@@ -374,7 +374,7 @@ except (ValueError,E.ParseError): pass' evidence/vpn-consent.xml)
   consent_clicked=0
   for attempt in $(seq 1 30); do
     if [ -n "$(vpn_id)" ]; then break; fi
-    if [ "$consent_clicked" = 0 ]; then
+    if [ "$consent_clicked" -lt 3 ]; then
       adb shell rm -f /sdcard/pepouz-preview-consent.xml
       if adb shell uiautomator dump /sdcard/pepouz-preview-consent.xml >/dev/null 2>&1 &&
          adb exec-out cat /sdcard/pepouz-preview-consent.xml > evidence/preview-consent.xml; then
@@ -386,8 +386,9 @@ try:
 except (ValueError,E.ParseError): pass' evidence/preview-consent.xml)
         if [ -n "$coords" ]; then
           adb shell input tap $coords
-          consent_clicked=1
-          echo "Preview VPN consent clicked on disposable emulator"
+          consent_clicked=$((consent_clicked + 1))
+          echo "Preview VPN consent clicked on disposable emulator (attempt $consent_clicked)"
+          sleep 2
         fi
       fi
     fi
@@ -395,7 +396,9 @@ except (ValueError,E.ParseError): pass' evidence/preview-consent.xml)
   done
   adb shell dumpsys connectivity > evidence/preview-connectivity.txt
   adb shell ip addr > evidence/preview-interfaces.txt
-  adb logcat -d -t 1500 > evidence/preview-startup-log.txt
+  adb logcat -d -s ActivityTaskManager:I AndroidRuntime:E Vpn:I VpnManagerService:I PepouzVpnLifecycle:I > evidence/preview-startup-log.txt
+  adb shell dumpsys activity activities > evidence/preview-activities.txt
+  adb shell dumpsys activity services "$pkg" > evidence/preview-services.txt
   if [ -z "$(vpn_id)" ]; then
     echo "::error::Preview VPN not established (consent_clicked=$consent_clicked)"
     exit 1
