@@ -189,6 +189,17 @@ final class Rules {
         }catch(java.security.GeneralSecurityException e){throw new IOException(e);}
         return hex.toString();
     }
+    private static boolean phonePreview(Context c)throws IOException{
+        java.io.InputStream stream;
+        try{stream=c.getAssets().open("recipe-ads-phone-preview.txt");}
+        catch(java.io.FileNotFoundException absent){return false;}
+        try(java.io.InputStream in=stream){
+            byte[] expected="j3-phone-preview".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            for(byte value:expected)if(in.read()!=(value&255))throw new IOException("Invalid phone preview marker");
+            if(in.read()!=-1)throw new IOException("Oversized phone preview marker");
+            return true;
+        }
+    }
     private static RuleRuntime runtimeForPublication(Context c)throws IOException{
         if(experimentalInitialized)return runtime;
         // Only a reviewed build-time configuration can select the operational signed path.
@@ -212,7 +223,7 @@ final class Rules {
                     "recipe-ads-pin.txt",64),java.nio.charset.StandardCharsets.US_ASCII);
             String revision=new String(ExperimentalFeedBootstrap.read(name->c.getAssets().open(name),
                     "recipe-ads-revision.txt",40),java.nio.charset.StandardCharsets.US_ASCII);
-            if(java.util.Arrays.asList(c.getAssets().list("")).contains("recipe-ads-phone-preview.txt")){
+            if(phonePreview(c)){
                 SignedFeedBootstrap.Profile preview=new SignedFeedBootstrap.Profile("j3-phone-preview",
                         "https://example.invalid/body","https://example.invalid/manifest",pin);
                 return SignedFeedBootstrap.create(new File(c.getFilesDir(),"j3-phone-preview").toPath(),
