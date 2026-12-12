@@ -208,6 +208,15 @@ final class Rules {
                 new File(c.getFilesDir(),SignedFeedBootstrap.DIRECTORY).toPath(),name->c.getAssets().open(name),
                 System::currentTimeMillis,securityRequested(c),advertisingRequested(c),SignedFeedBootstrap.APPROVED);
         if(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE){
+            if(phonePreview(c)){
+                String pin=new String(ExperimentalFeedBootstrap.read(name->c.getAssets().open(name),
+                        "recipe-ads-pin.txt",64),java.nio.charset.StandardCharsets.US_ASCII);
+                SignedFeedBootstrap.Profile preview=new SignedFeedBootstrap.Profile("j3-phone-preview",
+                        "https://example.invalid/body","https://example.invalid/manifest",pin);
+                return SignedFeedBootstrap.create(new File(c.getFilesDir(),"j3-phone-preview").toPath(),
+                        name->c.getAssets().open(name),System::currentTimeMillis,securityRequested(c),advertisingRequested(c),
+                        new SignedFeedBootstrap.Configuration(null,preview));
+            }
             File live=new File(c.getFilesDir(),"live-ads-input");
             if(new File(live,"vpn-recipe-enabled").isFile()){
                 byte[] der=ExperimentalFeedBootstrap.read(name->new java.io.FileInputStream(new File(live,name)),
@@ -223,13 +232,6 @@ final class Rules {
                     "recipe-ads-pin.txt",64),java.nio.charset.StandardCharsets.US_ASCII);
             String revision=new String(ExperimentalFeedBootstrap.read(name->c.getAssets().open(name),
                     "recipe-ads-revision.txt",40),java.nio.charset.StandardCharsets.US_ASCII);
-            if(phonePreview(c)){
-                SignedFeedBootstrap.Profile preview=new SignedFeedBootstrap.Profile("j3-phone-preview",
-                        "https://example.invalid/body","https://example.invalid/manifest",pin);
-                return SignedFeedBootstrap.create(new File(c.getFilesDir(),"j3-phone-preview").toPath(),
-                        name->c.getAssets().open(name),System::currentTimeMillis,securityRequested(c),advertisingRequested(c),
-                        new SignedFeedBootstrap.Configuration(null,preview));
-            }
             if(!revision.matches("[0-9a-f]{40}"))throw new IOException("Invalid recipe revision");
             SignedFeedBootstrap.Profile ads=new SignedFeedBootstrap.Profile("j2-recipe-ads",
                     "https://raw.githubusercontent.com/aurelien8485838/Pepouze/"+revision+"/tests/fixtures/j3-ads-renewal.txt",
