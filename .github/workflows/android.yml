@@ -163,7 +163,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
         with:
           gradle-version: '8.14.8'
-          cache-disabled: true
+          # Cache only on the trusted development branch; no pull-request trigger.
+          # The independent checksum admission gate is unchanged.
+          cache-disabled: ${{ github.ref != 'refs/heads/codex/jalon-2-recette' }}
+          cache-read-only: false
       - uses: android-actions/setup-android@138b5fb1cf087fdb4c5f3c621466fe304d0cf2e3 # v4.0.3
       - run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0' 'build-tools;35.0.0'
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
