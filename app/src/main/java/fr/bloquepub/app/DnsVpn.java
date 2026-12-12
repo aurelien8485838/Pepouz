@@ -241,8 +241,9 @@ public final class DnsVpn extends VpnService {
     }
     private void loop(ParcelFileDescriptor fd,ThreadPoolExecutor pool,ThreadPoolExecutor tcpPool,long token,NetworkDiagnostics stats,TcpHealth health){
         TcpVpnWorker tcp4=null,tcp6=null;
+        String phase="rules-load";
         try{
-            Rules.load(this);if(generation!=token)return;FileInputStream in=new FileInputStream(fd.getFileDescriptor());FileOutputStream out=new FileOutputStream(fd.getFileDescriptor());byte[] buf=new byte[Packet.MTU + 1];
+            Rules.load(this);phase="tun-open";if(generation!=token)return;FileInputStream in=new FileInputStream(fd.getFileDescriptor());FileOutputStream out=new FileOutputStream(fd.getFileDescriptor());byte[] buf=new byte[Packet.MTU + 1];
             try{
                 TcpVpnWorker.Send output=packet->{synchronized(out){if(generation==token&&health.running())out.write(packet);}};
                 java.util.function.Consumer<Throwable> failure=e->degradeTcp(token,health);
@@ -251,15 +252,18 @@ public final class DnsVpn extends VpnService {
             }catch(RuntimeException|LinkageError e){degradeTcp(token,health);}
             // A bounded poll prevents an idle blocking TUN read from retaining the
             // kernel file reference indefinitely after another thread closes it.
+            phase="tun-poll";
             android.system.StructPollfd ready=new android.system.StructPollfd();
             ready.fd=fd.getFileDescriptor();
             ready.events=(short)android.system.OsConstants.POLLIN;
             android.system.StructPollfd[] watched={ready};
             while(generation==token&&!Thread.currentThread().isInterrupted()){
+                phase="tun-poll";
                 int events=android.system.Os.poll(watched,500);
                 if(generation!=token||Thread.currentThread().isInterrupted())break;
                 if(events==0)continue;
                 if((ready.revents&android.system.OsConstants.POLLIN)==0)break;
+                phase="tun-read";
                 int n=in.read(buf);if(n<0)break;if(n>Packet.MTU){stats.invalidPacket(PacketReason.SIZE);continue;}
                 int family=TcpIpPacket.family(buf,n);if(family!=0){TcpVpnWorker w=family==4?tcp4:tcp6;if(!health.running()||w==null){stats.dropped(NetworkDiagnostics.channel(true,family));}else w.offer(buf,n);continue;}
                 Packet p=Packet.parse(buf,n);if(p==null){stats.invalidPacket(PacketReason.classify(buf,n));continue;}Dns.Question q=Dns.question(p.query);if(q==null){stats.invalidPacket(PacketReason.DNS_INVALID);continue;}
@@ -268,7 +272,7 @@ public final class DnsVpn extends VpnService {
                 Runnable task=()->{if(generation!=token||Thread.currentThread().isInterrupted())return;byte[] r;try{if(SystemClock.elapsedRealtime()-queued>2000){stats.rejected(channel);throw new IOException("Requête expirée");}r=resolveDns(p.query,token,stats,channel);}catch(Exception e){r=Dns.error(p.query,q,2);}send(out,p,r,q,token);};
                 try{pool.execute(task);}catch(RejectedExecutionException e){stats.rejected(channel);send(out,p,Dns.error(p.query,q,2),q,token);}
             }
-        }catch(Exception | LinkageError e){if(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE)android.util.Log.e("PepouzVpnLifecycle","Tunnel worker failed: "+e.getClass().getSimpleName());/* Recovery and error publication are serialized by tunnelFailed on MAIN. */}finally{if(tcp4!=null)tcp4.close();if(tcp6!=null)tcp6.close();MAIN.post(()->tunnelFailed(token,"Tunnel interrompu"));}
+        }catch(Exception | LinkageError e){if(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE)android.util.Log.e("PepouzVpnLifecycle","Tunnel worker failed phase="+phase+" type="+e.getClass().getSimpleName(),e);/* Recovery and error publication are serialized by tunnelFailed on MAIN. */}finally{if(tcp4!=null)tcp4.close();if(tcp6!=null)tcp6.close();MAIN.post(()->tunnelFailed(token,"Tunnel interrompu"));}
     }
     private byte[] resolveDns(byte[] query,long token,NetworkDiagnostics stats,int channel)throws IOException{
         // Never allow a worker from a retired TUN to use a replacement tunnel's resolver.
