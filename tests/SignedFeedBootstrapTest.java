@@ -133,6 +133,29 @@ public final class SignedFeedBootstrapTest {
             adsOnly.setAdvertisingEnabled(true);ok(adsOnly.current().blocked("ads.example"));
             reject(()->adsOnly.recoverSecurity());
             reject(()->adsOnly.replaceBase(Set.of("unsigned.example"),Set.of(),false,()->{}));
+            // Regression: Ads publication must retain its own 30-day window,
+            // not the 7-day Security default. Exercise fresh signed seed and restart.
+            final long day=86400000L;
+            for(long duration:new long[]{7*day,14*day,30*day,30*day+1,0}){
+                Map<String,byte[]> timed=new HashMap<>(data);
+                long expires=now.get()+duration;
+                timed.put("signed-advertising-manifest.txt",envelope(ak,A,a.source,1,expires,ADS));
+                Path candidate=root.resolve("ads-validity-"+duration);
+                var fresh=SignedFeedBootstrap.create(candidate,assets(timed),now::get,true,true,config(null,a),transport);
+                load(fresh,true,true);
+                boolean expected=duration>0&&duration<=30*day;
+                ok(fresh.current().advertisingActive()==expected);
+                ok(fresh.current().blocked("ads.example")==expected);
+                var restarted=SignedFeedBootstrap.create(candidate,assets(timed),now::get,true,true,config(null,a),transport);
+                load(restarted,true,true);
+                ok(restarted.current().advertisingActive()==expected);
+                if(expected){
+                    restarted.setAdvertisingEnabled(false);
+                    ok(!restarted.current().blocked("ads.example"));
+                    restarted.setAdvertisingEnabled(true);
+                    ok(restarted.current().blocked("ads.example"));
+                }
+            }
             // Corrupt local authenticated state must not be reset by the bundled seed.
             Path stored=dir.resolve("advertising-feed.bin");byte[] original=Files.readAllBytes(stored);byte[] corrupt={1,2,3};Files.write(stored,corrupt);
             var broken=SignedFeedBootstrap.create(dir,assets(data),now::get,true,true,cfg,transport);
