@@ -33,6 +33,9 @@ with tempfile.TemporaryDirectory() as tmp:
     (out / "signed-advertising-manifest.txt").write_bytes(message + signature.hex().encode("ascii") + b"\n")
     (out / "recipe-ads-pin.txt").write_text(hashlib.sha256(public).hexdigest(), encoding="ascii")
     if args.phone_preview:
+        # Preview must not depend on the technical recipe having run first.
+        (out / "recipe-ads-revision.txt").unlink(missing_ok=True)
+        pathlib.Path("recipe-ads-next-manifest.txt").unlink(missing_ok=True)
         marker.write_text("j3-phone-preview", encoding="ascii")
         (out / "recipe-ads-next-body.txt").unlink(missing_ok=True)
         (out / "recipe-ads-next-manifest.txt").unlink(missing_ok=True)
