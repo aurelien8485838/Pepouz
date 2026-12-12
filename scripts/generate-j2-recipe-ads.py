@@ -9,7 +9,10 @@ import time
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--phone-preview", action="store_true")
+parser.add_argument("--synthetic-scale", type=int, default=0, help="Local synthetic preview rules; never imports a third-party corpus")
 args = parser.parse_args()
+if args.synthetic_scale and (not args.phone_preview or not 4 <= args.synthetic_scale <= 100000):
+    parser.error("--synthetic-scale requires --phone-preview and 4..100000 rules")
 out = pathlib.Path("app/src/debug/assets")
 out.mkdir(parents=True, exist_ok=True)
 # Two independently chosen controls; not a redistribution of the AdAway list.
@@ -21,6 +24,9 @@ source = "j2-recipe-ads"
 if args.phone_preview:
     source = "j3-phone-preview"
     body = b"pepouz:ads:scope:v1\ne:ad.doubleclick.net\ne:googleads.g.doubleclick.net\ne:pagead2.googlesyndication.com\ne:securepubads.g.doubleclick.net\n"
+if args.synthetic_scale:
+    # Reserved .invalid namespace: exercise full-size signed bootstrap without redistribution.
+    body += b"".join(f"e:scale-{i:06d}.invalid\n".encode("ascii") for i in range(args.synthetic_scale - 4))
 with tempfile.TemporaryDirectory() as tmp:
     key = pathlib.Path(tmp) / "key.pem"
     subprocess.run(["openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048", "-out", str(key)], check=True, capture_output=True)
@@ -39,7 +45,7 @@ with tempfile.TemporaryDirectory() as tmp:
         marker.write_text("j3-phone-preview", encoding="ascii")
         (out / "recipe-ads-next-body.txt").unlink(missing_ok=True)
         (out / "recipe-ads-next-manifest.txt").unlink(missing_ok=True)
-        print("Phone preview: four exact demonstration rules, no automatic renewal")
+        print(f"Phone preview: {args.synthetic_scale or 4} exact demonstration rules, no automatic renewal")
         raise SystemExit(0)
     # Keep both original rules and add a resolvable neutral domain solely for recipe proof.
     next_body = pathlib.Path("tests/fixtures/j3-ads-renewal.txt").read_bytes()
