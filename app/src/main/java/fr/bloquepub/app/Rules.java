@@ -212,6 +212,13 @@ final class Rules {
                     "recipe-ads-pin.txt",64),java.nio.charset.StandardCharsets.US_ASCII);
             String revision=new String(ExperimentalFeedBootstrap.read(name->c.getAssets().open(name),
                     "recipe-ads-revision.txt",40),java.nio.charset.StandardCharsets.US_ASCII);
+            if(java.util.Arrays.asList(c.getAssets().list("")).contains("recipe-ads-phone-preview.txt")){
+                SignedFeedBootstrap.Profile preview=new SignedFeedBootstrap.Profile("j3-phone-preview",
+                        "https://example.invalid/body","https://example.invalid/manifest",pin);
+                return SignedFeedBootstrap.create(new File(c.getFilesDir(),"j3-phone-preview").toPath(),
+                        name->c.getAssets().open(name),System::currentTimeMillis,securityRequested(c),advertisingRequested(c),
+                        new SignedFeedBootstrap.Configuration(null,preview));
+            }
             if(!revision.matches("[0-9a-f]{40}"))throw new IOException("Invalid recipe revision");
             SignedFeedBootstrap.Profile ads=new SignedFeedBootstrap.Profile("j2-recipe-ads",
                     "https://raw.githubusercontent.com/aurelien8485838/Pepouze/"+revision+"/tests/fixtures/j3-ads-renewal.txt",
