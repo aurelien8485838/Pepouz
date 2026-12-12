@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mkdir -p evidence
+artifact_commit="$(git rev-parse HEAD)"
+if [ "${PEPOUZ_REPLAY_CI294:-0}" = 1 ]; then
+  artifact_commit=8222fc85e51ca3259708f81e8da0f76d970a7093
+  git merge-base --is-ancestor "$artifact_commit" HEAD
+  # Only recipe orchestration and documentation may differ; all build inputs must match.
+  git diff --exit-code "$artifact_commit" HEAD -- . ':!.github/workflows/android.yml' ':!.github/workflows/android-replay.yml' ':!scripts/run-android-doh-recipe.sh' ':!docs/codex/ETAT.md'
+fi
+printf 'artifact=%s\nrecipe=%s\n' "$artifact_commit" "$(git rev-parse HEAD)" > evidence/recipe-provenance.txt
 sdkmanager 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
 test -e /dev/kvm
 sudo chmod 666 /dev/kvm
@@ -79,7 +87,7 @@ test -n "$app" && test -n "$testapk"
 recipe_root="$(dirname "$app")"
 test "$testapk" = "$recipe_root/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
 (cd "$recipe_root" && sha256sum --strict -c Pepouze-probe.apk.sha256)
-test "$(cat "$recipe_root/Pepouze-recipe-commit.txt")" = "$(git rev-parse HEAD)"
+test "$(cat "$recipe_root/Pepouze-recipe-commit.txt")" = "$artifact_commit"
 printf '%s\n' 'PEPOUZ_RECIPE_ARTIFACT_INTEGRITY_PASS' > evidence/artifact-integrity.txt
 adb install "$app"
 adb install -t "$testapk"
@@ -354,7 +362,7 @@ except (ValueError,E.ParseError): pass' evidence/vpn-consent.xml)
   echo PEPOUZ_LIVE_ADS_VPN_PASS | tee evidence/live-ads-vpn.txt
   # Fresh installation of the exact user artifact; no injected corpus or trust.
   (cd phone-preview && sha256sum --strict -c Pepouze-phone-preview.apk.sha256)
-  test "$(cat phone-preview/Pepouze-recipe-commit.txt)" = "$(git rev-parse HEAD)"
+  test "$(cat phone-preview/Pepouze-recipe-commit.txt)" = "$artifact_commit"
   adb uninstall "$pkg"
   adb install phone-preview/Pepouze-phone-preview.apk
   # Restore the independent probe after uninstalling its target package.
