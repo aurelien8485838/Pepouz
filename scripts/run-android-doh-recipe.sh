@@ -357,23 +357,41 @@ except (ValueError,E.ParseError): pass' evidence/vpn-consent.xml)
   test "$(cat phone-preview/Pepouze-recipe-commit.txt)" = "$(git rev-parse HEAD)"
   adb uninstall "$pkg"
   adb install phone-preview/Pepouze-phone-preview.apk
+  # Restore the independent probe after uninstalling its target package.
+  adb install -r -t "$testapk"
+  adb shell input keyevent KEYCODE_WAKEUP
+  adb shell input keyevent 82
+  adb logcat -c
   adb shell am start -W -n "$pkg/fr.bloquepub.app.VpnRecipeActivity"
+  consent_clicked=0
   for attempt in $(seq 1 30); do
-    adb shell uiautomator dump /sdcard/pepouz-consent.xml >/dev/null 2>&1 || true
-    adb exec-out cat /sdcard/pepouz-consent.xml > evidence/preview-consent.xml || true
-    coords=$(python3 -c 'import sys,re,xml.etree.ElementTree as E
+    if [ -n "$(vpn_id)" ]; then break; fi
+    if [ "$consent_clicked" = 0 ]; then
+      adb shell rm -f /sdcard/pepouz-preview-consent.xml
+      if adb shell uiautomator dump /sdcard/pepouz-preview-consent.xml >/dev/null 2>&1 &&
+         adb exec-out cat /sdcard/pepouz-preview-consent.xml > evidence/preview-consent.xml; then
+        coords=$(python3 -c 'import sys,re,xml.etree.ElementTree as E
 try:
  for n in E.parse(sys.argv[1]).iter("node"):
-  if n.get("resource-id") in ("android:id/button1","com.android.vpndialogs:id/button1") and n.get("clickable")=="true":
-   a,b,c,d=map(int,re.findall(r"\d+",n.get("bounds",""))); print((a+c)//2,(b+d)//2); break
+  if n.get("package")=="com.android.vpndialogs" and n.get("resource-id") in ("android:id/button1","com.android.vpndialogs:id/button1") and n.get("enabled")=="true":
+   a,b,c,d=map(int,re.findall(r"[0-9]+",n.get("bounds",""))); print((a+c)//2,(b+d)//2); break
 except (ValueError,E.ParseError): pass' evidence/preview-consent.xml)
-    if [ -n "$coords" ] && grep -q 'com.android.vpndialogs' evidence/preview-consent.xml; then
-      adb shell input tap $coords
+        if [ -n "$coords" ]; then
+          adb shell input tap $coords
+          consent_clicked=1
+          echo "Preview VPN consent clicked on disposable emulator"
+        fi
+      fi
     fi
-    if [ -n "$(vpn_id)" ]; then break; fi
     sleep 2
   done
-  test -n "$(vpn_id)"
+  adb shell dumpsys connectivity > evidence/preview-connectivity.txt
+  adb shell ip addr > evidence/preview-interfaces.txt
+  adb logcat -d -t 1500 > evidence/preview-startup-log.txt
+  if [ -z "$(vpn_id)" ]; then
+    echo "::error::Preview VPN not established (consent_clicked=$consent_clicked)"
+    exit 1
+  fi
   adb shell am force-stop "$pkg.test"
   adb logcat -c
   adb shell am start -W -a live-ads -n "$pkg.test/fr.bloquepub.app.VpnProbeActivity"
