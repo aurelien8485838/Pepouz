@@ -156,6 +156,31 @@ public final class SignedFeedBootstrapTest {
                     ok(restarted.current().blocked("ads.example"));
                 }
             }
+            // Exercise the same signed exact-rule grammar as the autonomous preview,
+            // at measured corpus size and the declared capacity boundary.
+            for(int count:new int[]{6540,25000,50000,100000,100001}){
+                StringBuilder scoped=new StringBuilder("pepouz:ads:scope:v1\n");
+                for(int i=0;i<count;i++)scoped.append("e:scale-").append(i).append(".invalid\n");
+                byte[] body=scoped.toString().getBytes(StandardCharsets.US_ASCII);
+                Map<String,byte[]> scaled=new HashMap<>(data);
+                scaled.put("signed-advertising-domains.txt",body);
+                scaled.put("signed-advertising-manifest.txt",envelope(ak,A,a.source,1,now.get()+14*day,body));
+                Path candidate=root.resolve("ads-scale-"+count);
+                long started=System.nanoTime();
+                var fresh=SignedFeedBootstrap.create(candidate,assets(scaled),now::get,true,true,config(null,a),transport);
+                load(fresh,true,true);
+                boolean expected=count<=100000;
+                ok(fresh.current().advertisingActive()==expected);
+                ok(fresh.current().blocked("scale-0.invalid")==expected);
+                ok(fresh.current().blocked("scale-"+(count-1)+".invalid")==expected);
+                ok(!fresh.current().blocked("scale-"+count+".invalid"));
+                ok(!fresh.current().blocked("child.scale-0.invalid"));
+                var restarted=SignedFeedBootstrap.create(candidate,assets(scaled),now::get,true,true,config(null,a),transport);
+                load(restarted,true,true);
+                ok(restarted.current().advertisingActive()==expected);
+                ok(restarted.current().blocked("scale-"+(count-1)+".invalid")==expected);
+                System.out.println("Ads signed scale rules="+count+" accepted="+expected+" hostElapsedMs="+((System.nanoTime()-started)/1000000));
+            }
             // Corrupt local authenticated state must not be reset by the bundled seed.
             Path stored=dir.resolve("advertising-feed.bin");byte[] original=Files.readAllBytes(stored);byte[] corrupt={1,2,3};Files.write(stored,corrupt);
             var broken=SignedFeedBootstrap.create(dir,assets(data),now::get,true,true,cfg,transport);
