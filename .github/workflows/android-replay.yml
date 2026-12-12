@@ -1,0 +1,51 @@
+name: Android replay — CI294 binaries
+on:
+  push:
+    branches: [codex/jalon-2-recette]
+    paths: ['.github/workflows/android-replay.yml', 'scripts/run-android-doh-recipe.sh']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay-ci294:
+    if: github.ref == 'refs/heads/codex/jalon-2-recette'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require unchanged application and build inputs
+        run: |
+          git merge-base --is-ancestor 8222fc85e51ca3259708f81e8da0f76d970a7093 HEAD
+          git diff --exit-code 8222fc85e51ca3259708f81e8da0f76d970a7093 HEAD -- . ':!.github/workflows/android.yml' ':!.github/workflows/android-replay.yml' ':!scripts/run-android-doh-recipe.sh' ':!docs/codex/ETAT.md'
+      - uses: android-actions/setup-android@138b5fb1cf087fdb4c5f3c621466fe304d0cf2e3
+      - name: Download exact prior artifacts and verify archive digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p recipe phone-preview evidence
+          gh api repos/aurelien8485838/Pepouze/actions/artifacts/16631801483/zip > "$RUNNER_TEMP/recipe.zip"
+          gh api repos/aurelien8485838/Pepouze/actions/artifacts/16631990984/zip > "$RUNNER_TEMP/preview.zip"
+          printf '%s  %s\n' 3387faad227d8f8877063b213135d9396dd4752fc85682691844626de91533b7 "$RUNNER_TEMP/recipe.zip" a19775cc104e92a4eff03cf722a61a5fd75edb04b6a4e95417357750abea211c "$RUNNER_TEMP/preview.zip" | sha256sum --strict -c -
+          unzip -q "$RUNNER_TEMP/recipe.zip" -d recipe
+          unzip -q "$RUNNER_TEMP/preview.zip" -d phone-preview
+      - name: Replay network qualification (not a fresh build)
+        env:
+          PEPOUZ_REPLAY_CI294: '1'
+        run: bash scripts/run-android-doh-recipe.sh
+      - name: Require autonomous preview and existing VPN tests
+        run: |
+          grep -Fx PEPOUZ_PHONE_PREVIEW_PASS evidence/phone-preview.txt
+          grep -Fx PEPOUZ_VPN_LIFECYCLE_PASS evidence/vpn-lifecycle.txt
+          grep -Fx PEPOUZ_VPN_TRANSITIONS_PASS evidence/vpn-transitions.txt
+          grep -Fx PEPOUZ_LIVE_ADS_VPN_PASS evidence/live-ads-vpn.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: Android-replay-CI294-evidence
+          path: evidence/
+          if-no-files-found: warn
