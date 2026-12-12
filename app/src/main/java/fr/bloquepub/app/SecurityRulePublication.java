@@ -188,7 +188,7 @@ final class SecurityRulePublication {
                 throw new IOException("Active signed advertising requires atomic replacement");
             return;
         }
-        SecurityFeedManifest.requireFresh(manifest.expires(),now);
+        SecurityFeedManifest.requireFresh(SecurityFeedManifest.Family.ADVERTISING,manifest.expires(),now);
         if(acceptedAdvertising!=null&&(manifest.sequence()<acceptedAdvertising.sequence()||
                 manifest.sequence()==acceptedAdvertising.sequence()&&!manifest.sameRecord(acceptedAdvertising)))
             throw new IOException("Advertising candidate superseded");
