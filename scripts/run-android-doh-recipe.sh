@@ -352,4 +352,47 @@ except (ValueError,E.ParseError): pass' evidence/vpn-consent.xml)
   adb shell am force-stop "$pkg"
   adb shell run-as "$pkg" rm -rf files/live-ads-input files/live-ads-vpn-store
   echo PEPOUZ_LIVE_ADS_VPN_PASS | tee evidence/live-ads-vpn.txt
+  # Fresh installation of the exact user artifact; no injected corpus or trust.
+  (cd phone-preview && sha256sum --strict -c Pepouze-phone-preview.apk.sha256)
+  test "$(cat phone-preview/Pepouze-recipe-commit.txt)" = "$(git rev-parse HEAD)"
+  adb uninstall "$pkg"
+  adb install phone-preview/Pepouze-phone-preview.apk
+  adb shell am start -W -n "$pkg/fr.bloquepub.app.VpnRecipeActivity"
+  for attempt in $(seq 1 30); do
+    adb shell uiautomator dump /sdcard/pepouz-consent.xml >/dev/null 2>&1 || true
+    adb exec-out cat /sdcard/pepouz-consent.xml > evidence/preview-consent.xml || true
+    coords=$(python3 -c 'import sys,re,xml.etree.ElementTree as E
+try:
+ for n in E.parse(sys.argv[1]).iter("node"):
+  if n.get("resource-id") in ("android:id/button1","com.android.vpndialogs:id/button1") and n.get("clickable")=="true":
+   a,b,c,d=map(int,re.findall(r"\d+",n.get("bounds",""))); print((a+c)//2,(b+d)//2); break
+except (ValueError,E.ParseError): pass' evidence/preview-consent.xml)
+    if [ -n "$coords" ] && grep -q 'com.android.vpndialogs' evidence/preview-consent.xml; then
+      adb shell input tap $coords
+    fi
+    if [ -n "$(vpn_id)" ]; then break; fi
+    sleep 2
+  done
+  test -n "$(vpn_id)"
+  adb shell am force-stop "$pkg.test"
+  adb logcat -c
+  adb shell am start -W -a live-ads -n "$pkg.test/fr.bloquepub.app.VpnProbeActivity"
+  for attempt in $(seq 1 90); do
+    adb logcat -d -s PepouzVpnProbe:I > evidence/phone-preview-packets.txt
+    if grep -Eq 'PEPOUZ_VPN_PACKETS_(PASS|FAIL)' evidence/phone-preview-packets.txt; then break; fi
+    sleep 2
+  done
+  cat evidence/phone-preview-packets.txt
+  grep -F PEPOUZ_VPN_PACKETS_PASS evidence/phone-preview-packets.txt
+  if grep -Fq PEPOUZ_VPN_PACKETS_FAIL evidence/phone-preview-packets.txt; then exit 1; fi
+  for domain in googleads.g.doubleclick.net securepubads.g.doubleclick.net pagead2.googlesyndication.com ad.doubleclick.net; do
+    test "$(grep -F " $domain" evidence/phone-preview-packets.txt | grep -c "PepouzVpnProbe: PASS ")" -eq 4
+  done
+  adb shell am start -W -a stop -n "$pkg/fr.bloquepub.app.VpnRecipeActivity"
+  for attempt in $(seq 1 30); do
+    if [ -z "$(vpn_id)" ]; then break; fi
+    sleep 2
+  done
+  test -z "$(vpn_id)"
+  echo PEPOUZ_PHONE_PREVIEW_PASS | tee evidence/phone-preview.txt
 fi
