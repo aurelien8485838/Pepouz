@@ -268,7 +268,7 @@ public final class DnsVpn extends VpnService {
                 Runnable task=()->{if(generation!=token||Thread.currentThread().isInterrupted())return;byte[] r;try{if(SystemClock.elapsedRealtime()-queued>2000){stats.rejected(channel);throw new IOException("Requête expirée");}r=resolveDns(p.query,token,stats,channel);}catch(Exception e){r=Dns.error(p.query,q,2);}send(out,p,r,q,token);};
                 try{pool.execute(task);}catch(RejectedExecutionException e){stats.rejected(channel);send(out,p,Dns.error(p.query,q,2),q,token);}
             }
-        }catch(Exception | LinkageError e){/* Recovery and error publication are serialized by tunnelFailed on MAIN. */}finally{if(tcp4!=null)tcp4.close();if(tcp6!=null)tcp6.close();MAIN.post(()->tunnelFailed(token,"Tunnel interrompu"));}
+        }catch(Exception | LinkageError e){if(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE)android.util.Log.e("PepouzVpnLifecycle","Tunnel worker failed: "+e.getClass().getSimpleName());/* Recovery and error publication are serialized by tunnelFailed on MAIN. */}finally{if(tcp4!=null)tcp4.close();if(tcp6!=null)tcp6.close();MAIN.post(()->tunnelFailed(token,"Tunnel interrompu"));}
     }
     private byte[] resolveDns(byte[] query,long token,NetworkDiagnostics stats,int channel)throws IOException{
         // Never allow a worker from a retired TUN to use a replacement tunnel's resolver.
