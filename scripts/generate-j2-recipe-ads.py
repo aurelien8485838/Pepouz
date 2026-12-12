@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory() as tmp:
     if args.phone_preview:
         # Preview must not depend on the technical recipe having run first.
         (out / "recipe-ads-revision.txt").unlink(missing_ok=True)
-        pathlib.Path("recipe-ads-next-manifest.txt").unlink(missing_ok=True)
+        # Keep the separate technical manifest outside APK assets for CI artifact upload.
         marker.write_text("j3-phone-preview", encoding="ascii")
         (out / "recipe-ads-next-body.txt").unlink(missing_ok=True)
         (out / "recipe-ads-next-manifest.txt").unlink(missing_ok=True)
