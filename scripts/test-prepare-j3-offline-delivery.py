@@ -83,6 +83,43 @@ class DeliveryTest(unittest.TestCase):
         self.assertFalse(any("private" in p.name for p in self.a.output.rglob("*")))
         with self.assertRaises(subprocess.CalledProcessError):
             original_sign_bytes(self.a.private_key,b"test",passphrase_reader=lambda prompt:"incorrect")
+    def test_local_preview(self):
+        self.a.source="j3-phone-preview"
+        self.a.sequence=1
+        self.a.floor=0
+        self.a.valid_days=14
+        m.prepare(self.a)
+        root=self.a.output.parent
+        notice=root/"attribution.txt"
+        notice.write_text("Synthetic test fixture; no third-party content.\n",encoding="utf-8")
+        dist=self.a.output/"distribution"
+        preview=m.load("stage-j3-phone-preview")
+        a=SimpleNamespace(manifest=dist/"signed-advertising-manifest.txt",
+            body=dist/"signed-advertising-domains.txt",key=self.a.public_key,
+            psl=self.a.psl,attribution=notice,output=root/"preview",
+            key_sha256=self.a.public_key_sha256,body_sha256=self.a.body_sha256,
+            psl_sha256=self.a.psl_sha256,attribution_sha256=m.sha(notice),
+            rights_reviewed=True)
+        for field,bad in (("rights_reviewed",False),("attribution_sha256","0"*64),
+                          ("body_sha256","0"*64),("key_sha256","0"*64)):
+            old=getattr(a,field)
+            setattr(a,field,bad)
+            with self.assertRaises((ValueError,subprocess.CalledProcessError)):
+                preview.stage(a)
+            self.assertFalse(a.output.exists())
+            setattr(a,field,old)
+        report=preview.stage(a)
+        self.assertFalse(report["operational_approval"])
+        self.assertFalse(report["publication_authorized"])
+        self.assertEqual(len(report["assets_sha256"]),6)
+        assets=a.output/"assets"
+        self.assertEqual((assets/"recipe-ads-phone-preview.txt").read_text(),"j3-phone-preview")
+        self.assertEqual((assets/"recipe-ads-pin.txt").read_text(),report["verification"]["der_sha256"])
+        self.assertEqual((assets/"ADS-ATTRIBUTION.txt").read_bytes(),notice.read_bytes())
+        for name,digest in report["assets_sha256"].items():
+            self.assertEqual(m.sha(assets/name),digest)
+        self.assertFalse(any("private" in p.name for p in a.output.rglob("*")))
+        with self.assertRaises(ValueError): preview.stage(a)
     def test_bad_floor(self):
         self.a.floor=2
         with self.assertRaises(ValueError): m.prepare(self.a)
