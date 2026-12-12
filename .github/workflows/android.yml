@@ -352,6 +352,10 @@ jobs:
         with:
           name: Pepouze-test-experimental-dns
           path: recipe
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: Pepouze-phone-preview
+          path: phone-preview
       - name: Run real Android TLS and binary POST recipe
         run: bash scripts/run-android-doh-recipe.sh
       - name: Require complete VPN qualification
@@ -360,6 +364,7 @@ jobs:
           grep -F 'PEPOUZ_VPN_PACKETS_PASS' evidence/vpn-packets.txt
           grep -Fx 'PEPOUZ_VPN_LIFECYCLE_PASS' evidence/vpn-lifecycle.txt
           grep -Fx 'PEPOUZ_VPN_TRANSITIONS_PASS' evidence/vpn-transitions.txt
+          grep -Fx 'PEPOUZ_PHONE_PREVIEW_PASS' evidence/phone-preview.txt
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
