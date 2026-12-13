@@ -43,7 +43,22 @@ public final class ExperimentalFeedBootstrapTest {
         var disabledAgain=ExperimentalFeedBootstrap.create(dir,source,()->expiry,false);
         disabledAgain.replaceBase(Set.of("ads.example"),Set.of(),false,()->{});
         ok(disabledAgain.current().protection==SecurityRulePublication.Protection.DISABLED);
-        try{disabledAgain.setSecurityEnabled(true);throw new AssertionError("expired enabled");}catch(IOException expected){ok(disabledAgain.current().protection==SecurityRulePublication.Protection.DISABLED);}
+        disabledAgain.setSecurityEnabled(true);
+        ok(disabledAgain.current().protection==SecurityRulePublication.Protection.UNAVAILABLE);
+        ok(disabledAgain.current().manifest==null);
+        ok(disabledAgain.current().blocked("ads.example")&&!disabledAgain.current().blocked(blocked));
+        disabledAgain.setSecurityEnabled(false);
+        ok(disabledAgain.current().protection==SecurityRulePublication.Protection.DISABLED);
+        Path empty=Files.createTempDirectory("pepouz-exp-empty");
+        try {
+            var missing=ExperimentalFeedBootstrap.create(empty,source,()->expiry,false);
+            missing.replaceBase(Set.of("ads.example"),Set.of(),false,()->{});
+            missing.setSecurityEnabled(true);
+            ok(missing.current().protection==SecurityRulePublication.Protection.UNAVAILABLE);
+            ok(missing.current().manifest==null&&missing.current().blocked("ads.example")&&!missing.current().blocked(blocked));
+        } finally {
+            try(var files=Files.walk(empty)){for(Path p:(Iterable<Path>)files.sorted(Comparator.reverseOrder())::iterator)Files.deleteIfExists(p);}
+        }
         var expired=ExperimentalFeedBootstrap.create(dir,source,()->expiry);
         expired.replaceBase(Set.of("ads.example"),Set.of(),false,()->{});
         ok(expired.current().manifest==null&&expired.current().blocked("ads.example")&&!expired.current().blocked(blocked));
