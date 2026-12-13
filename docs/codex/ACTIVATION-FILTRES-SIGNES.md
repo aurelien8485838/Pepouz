@@ -85,3 +85,26 @@ py -3 scripts/create-ads-signing-key.py --private-dir C:\Pepouz-J3\private --pub
 La première commande exige le PSL obtenu et revu indépendamment ; la seconde est interactive, sur poste de confiance hors ligne, et ne doit être réalisée qu'une fois pour cette chaîne. Ne transmettre que le dossier public-review ; protéger et sauvegarder hors ligne le dossier privé. Ne jamais coller la phrase secrète dans le terminal comme argument ni la communiquer.
 
 Après revue effective des droits, du corps et des ancres, renseigner les empreintes approuvées et les URL HTTPS fixes retenues dans prepare-j3-offline-delivery.py. Séquence 1 / plancher 0 uniquement pour une nouvelle chaîne ; validité initiale 14 jours. Ne pas publier les fichiers ni intégrer l'overlay avant accord distinct et contrôles sur deux réseaux. Ne pas lancer le compte à rebours du manifeste avant que la distribution soit prête. Le paquet produit n'est pas une admission ; les portes APPROVED et APPROVED_ROUTE restent verrouillées.
+
+
+## Parcours court de livraison locale J3
+
+Décision de simplification : une seule commande après revue indépendante du corpus et du PSL.
+Le corpus initial est AdAway ; aucune nouvelle source n'est indispensable à la première recette physique.
+Le script `prepare-j3-local-phone-test.py` utilise une clé jetable, une validité de 14 jours et
+le profil expérimental. Il ne constitue pas un mécanisme de renouvellement opérationnel.
+
+```powershell
+python scripts/prepare-j3-local-phone-test.py --candidate "$HOME\pepouz-candidate" --psl "$HOME\pepouz-psl.dat" --psl-sha256 $ReviewedPsl --body-sha256 $ReviewedBody --attribution-sha256 $ReviewedAttribution --rights-reviewed --sdk "$env:ANDROID_HOME" --output "$HOME\pepouz-phone-test"
+```
+
+Prérequis : Python 3.11+, OpenSSL, Gradle compatible, SDK/build-tools 35.0.0 et quatre bibliothèques
+natives compilées ; empreintes revues indépendamment et droits effectivement examinés.
+Ne pas transmettre de clé privée. La commande ne publie rien. Le paquet expérimental doit être
+installé sur un appareil de recette distinct ou après sauvegarde ; ne pas écraser une installation
+existante sans accord. Vérifier le rapport et SHA256SUMS avant installation.
+
+CI 338 (49129509705) réussie ; le parcours local complet n'est pas encore exécuté avec le SDK réel.
+La recette physique et l'autorisation de distribution restent obligatoires. Pour la livraison durable,
+utiliser le parcours de signature opérateur existant et les deux routes HTTPS canoniques, sans
+nouveau service serveur si un hébergement statique autorisé suffit.
