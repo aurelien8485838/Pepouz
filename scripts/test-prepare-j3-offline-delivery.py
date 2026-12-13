@@ -285,6 +285,49 @@ class DeliveryTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             exporter.export(export)
 
+    def test_one_command_preview_preparation(self):
+        import sys
+        import os
+        import shutil
+        preview=m.load("prepare-j3-local-phone-test")
+        acquisition=m.load("acquire-j3-adaway")
+        root=self.a.output.parent
+        candidate=root/"candidate"
+        report=acquisition.acquire(self.a.psl,self.a.psl_sha256,candidate,
+            lambda url:b"# AdAway\n# https://creativecommons.org/licenses/by/3.0/\n127.0.0.1 ads.example.com\n")
+        output=root/"preview"
+        argv=["prepare","--candidate",str(candidate),"--psl",str(self.a.psl),
+              "--psl-sha256",self.a.psl_sha256,"--body-sha256",report["candidate_sha256"],
+              "--attribution-sha256",report["attribution_sha256"],"--rights-reviewed",
+              "--sdk",str(root/"sdk"),"--output",str(output)]
+        original=subprocess.run
+        builds=[]
+        def run(args,*pos,**kw):
+            if len(args)>1 and args[0]==sys.executable and Path(args[1]).name=="build-j3-local-phone-preview.py":
+                stage=Path(args[args.index("--staged")+1])
+                assets=stage/"assets"
+                review=json.loads((stage/"preview-review.json").read_text())
+                self.assertEqual(m.sha(assets/"signed-advertising-domains.txt"),report["candidate_sha256"])
+                self.assertEqual(m.sha(assets/"ADS-ATTRIBUTION.txt"),report["attribution_sha256"])
+                self.assertFalse(review["publication_authorized"])
+                self.assertFalse(review["operational_approval"])
+                self.assertFalse((stage.parent/"ephemeral.pem").exists())
+                self.assertEqual(review["verification"]["sequence"],1)
+                builds.append(stage.parent)
+                output.mkdir()
+                shutil.copyfile(stage/"preview-review.json",output/"fixture-review.json")
+                return subprocess.CompletedProcess(args,0)
+            return original(args,*pos,**kw)
+        with patch.object(sys,"argv",argv),patch.dict(os.environ,{},clear=True),patch.object(subprocess,"run",side_effect=run):
+            preview.main()
+            self.assertEqual(len(builds),1)
+            self.assertFalse(builds[0].exists())
+            self.assertTrue((output/"fixture-review.json").is_file())
+            with self.assertRaises(SystemExit):
+                preview.main()
+        # This test exercises actual acquisition reconstruction, RSA signing and
+        # staging. Only the SDK-dependent final build is substituted.
+
     def test_bad_floor(self):
         self.a.floor=2
         with self.assertRaises(ValueError): m.prepare(self.a)
