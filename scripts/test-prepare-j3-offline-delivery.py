@@ -146,6 +146,77 @@ class DeliveryTest(unittest.TestCase):
                       "recipe-ads-next-manifest.txt","unexpected.pem"):
             pack(extra=extra)
             with self.assertRaises(ValueError): verifier.verify(apk,review)
+    def test_local_build_orchestration(self):
+        # Exercise the actual orchestration, not a real Gradle/SDK build.
+        import os, sys, shutil, zipfile, hashlib
+        builder=m.load("build-j3-local-phone-preview")
+        root=self.a.output.parent
+        checkout=root/"checkout"
+        (checkout/"scripts").mkdir(parents=True)
+        shutil.copyfile(Path(__file__).with_name("verify-j3-phone-preview-apk.py"),
+                        checkout/"scripts/verify-j3-phone-preview-apk.py")
+        for abi in ("arm64-v8a","armeabi-v7a","x86","x86_64"):
+            lib=checkout/"app/src/main/jniLibs"/abi/"libbloquepub_tcp_spike.so"
+            lib.parent.mkdir(parents=True)
+            lib.write_bytes(b"fixture")
+        apk=checkout/"app/build/outputs/apk/debug/app-debug.apk"
+        apk.parent.mkdir(parents=True)
+        sdk=root/"sdk"
+        tools=sdk/"build-tools/35.0.0"
+        tools.mkdir(parents=True)
+        for name in ("apksigner","zipalign","apksigner.bat","zipalign.exe"):
+            (tools/name).touch()
+        staged=root/"staged"
+        assets=staged/"assets"
+        assets.mkdir(parents=True)
+        names=("signed-advertising-public.der","signed-advertising-manifest.txt",
+               "signed-advertising-domains.txt","recipe-ads-pin.txt",
+               "recipe-ads-phone-preview.txt","ADS-ATTRIBUTION.txt")
+        for name in names:
+            (assets/name).write_bytes(b"j3-phone-preview" if name=="recipe-ads-phone-preview.txt" else b"fixture")
+        (staged/"preview-review.json").write_text(json.dumps({
+            "schema":"pepouz-j3-local-preview-v1","operational_approval":False,
+            "publication_authorized":False,"rights_review_operator_declared":True,
+            "assets_sha256":{n:hashlib.sha256((assets/n).read_bytes()).hexdigest() for n in names}
+        }),encoding="utf-8")
+        out=root/"built"
+        argv=["build","--staged",str(staged),"--output",str(out),"--sdk",str(sdk)]
+        calls=[]
+        fail=[None]
+        def run(args,**kw):
+            calls.append(args)
+            if args[0]=="fake-gradle":
+                self.assertFalse(apk.exists())
+                if fail[0]=="gradle":
+                    raise subprocess.CalledProcessError(1,args)
+                with zipfile.ZipFile(apk,"w") as z:
+                    for n in names:
+                        z.write(assets/n,"assets/"+n)
+            elif "apksigner" in Path(args[0]).name and fail[0]=="signature":
+                raise subprocess.CalledProcessError(1,args)
+            return subprocess.CompletedProcess(args,0)
+        with patch.object(builder,"ROOT",checkout),patch.object(sys,"argv",argv),patch.dict(os.environ,{},clear=True),patch.object(shutil,"which",return_value="fake-gradle"),patch.object(subprocess,"run",side_effect=run),patch.object(subprocess,"check_output",return_value="a"*40+"\n"):
+            for mode in ("gradle","signature"):
+                fail[0]=mode
+                apk.write_bytes(b"old")
+                with self.assertRaises(subprocess.CalledProcessError):
+                    builder.main()
+                self.assertFalse(out.exists())
+                self.assertFalse(apk.exists())
+            fail[0]=None
+            builder.main()
+            result=json.loads((out/"verification.json").read_text())
+            self.assertTrue(result["asset_identity_verified"])
+            self.assertTrue(result["apk_signature_verified"])
+            self.assertTrue(result["apk_alignment_verified"])
+            self.assertFalse(result["android_execution_verified"])
+            self.assertFalse(result["publication_authorized"])
+            self.assertEqual(result["apk_sha256"],m.sha(out/"Pepouze-local-preview.apk"))
+            self.assertFalse(apk.exists())
+            self.assertIn("-PpepouzLocalPreviewAssets="+str(assets),calls[-3])
+            with self.assertRaises(SystemExit):
+                builder.main()
+
     def test_bad_floor(self):
         self.a.floor=2
         with self.assertRaises(ValueError): m.prepare(self.a)
