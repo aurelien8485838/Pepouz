@@ -104,9 +104,16 @@ final class SecurityFeedStore {
         return record==null?null:record.manifest;
     }
 
+    static final class NoFreshFeed extends IOException {
+        NoFreshFeed(){super("No fresh security feed");}
+    }
+
     synchronized Snapshot snapshot(long now) throws IOException {
         Record record = read();
-        if (record == null) throw new IOException("No fresh security feed");
+        if (record == null) throw new NoFreshFeed();
+        // A missing or genuinely expired authenticated record is distinct from corruption,
+        // an invalid clock, excessive future validity, cancellation or storage failure.
+        if (now >= 0 && record.manifest.expires() <= now) throw new NoFreshFeed();
         SecurityFeedManifest.requireFresh(family,record.manifest.expires(),now);
         return new Snapshot(record.manifest, record.domains, record.exact);
     }
