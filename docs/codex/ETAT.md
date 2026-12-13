@@ -1,3 +1,13 @@
+## J3 — Consolidation de la livraison (13 décembre 2026)
+
+- CI 343 (49141042778, 453d31b5) réussie, neuf jobs obligatoires. Preuve PEPOUZ_REAL_CORPUS_LOCAL_ANDROID_PASS dans le journal android-build 151166706803. Chaîne de renouvellement hors ligne et export statique intégrés aux tests. Aucun hébergement opérationnel.
+- CI 344 (49151579993, 7eba7ef0) réussie : alignement et identité du binaire réel qualifié ajoutés au workflow, sans export du corpus ni de cet APK.
+- CI 345 (49154072927, 2e1162a5) réussie : option de réutilisation locale du corpus dans le script d'installation physique.
+- Parcours unifié 84985bf4, tests de cohérence et documentation présents à 52430e34. CI 348 (49156489952) en cours lors du relevé ; host-test réussi. Aucun essai physique attesté.
+- Artefact expérimental CI343 : 16688155988, SHA256 archive b9a77f322a94cb5546b985617dfebf2010050afd30cc82b502707de9eacf1778. Quatre règles réelles de démonstration et variante de charge majoritairement synthétique ; ne pas présenter cet artefact comme le corpus AdAway complet.
+- Chemin critique restant : décision de revue des droits et du PSL exact, clé opérateur hors ligne, autorisation et qualification des routes HTTPS, admission DNS, APK opérationnel et recette physique. Les portes APPROVED et APPROVED_ROUTE restent fermées. Aucun lancement officiel, aucune fusion main.
+- Gel des nouveaux outils non indispensables : privilégier les actions opérateur réelles et la correction des défauts démontrés. Ne pas confondre succès CI et validation physique.
+
 ## J3 — Corpus réel embarqué et expiration (13 décembre 2026)
 
 - CI 333 (49119807517, 7a2db35b) : neuf jobs obligatoires réussis ; journal android-build 151099463206 : RuleRuntime 245 assertions, ExperimentalFeedBootstrap 43 checks, PEPOUZ_REAL_CORPUS_LOCAL_PACKAGING_PASS et PEPOUZ_REAL_CORPUS_LOCAL_ANDROID_PASS effectivement émis. Recette Android du corpus réel embarqué validée sur émulateur, sans distribution ni preuve physique. Priorité désormais au paquet local opérateur et renouvellement opérationnel.
