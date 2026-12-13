@@ -307,6 +307,35 @@ jobs:
           cp "$apk" Pepouze-phone-preview.apk
           sha256sum Pepouze-phone-preview.apk > Pepouze-phone-preview.apk.sha256
           printf '%s\n' 'EXPERIMENTAL: four demonstration Ads rules; 14-day seed; no official renewal or publication. Fresh test installation only.' > Pepouze-phone-preview.txt
+      - name: Qualify representative signed corpus packaging (synthetic only)
+        if: github.ref == 'refs/heads/codex/jalon-2-recette'
+        run: |
+          set -euo pipefail
+          python3 scripts/generate-j2-recipe-ads.py --phone-preview --synthetic-scale 6540
+          gradle --no-daemon --dependency-verification strict --no-configuration-cache --console=plain :app:assembleDebug -PpepouzVpnRecipe=true
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$apk"
+          python3 scripts/check-tcp-apk.py "$apk"
+          python3 - "$apk" <<'PY'
+          import hashlib
+          import pathlib
+          import sys
+          import zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              for name in ("signed-advertising-public.der", "signed-advertising-manifest.txt",
+                           "signed-advertising-domains.txt", "recipe-ads-pin.txt", "recipe-ads-phone-preview.txt"):
+                  assert z.read("assets/"+name) == (pathlib.Path("app/src/debug/assets")/name).read_bytes(), name
+              body=z.read("assets/signed-advertising-domains.txt")
+              lines=body.decode("ascii").splitlines()
+              assert lines[0]=="pepouz:ads:scope:v1"
+              assert len(lines)==6541 and len(set(lines[1:]))==6540
+              assert sum(x.startswith("e:scale-") and x.endswith(".invalid") for x in lines[1:])==6536
+              assert not any("assets/"+n in z.namelist() for n in ("recipe-ads-revision.txt","recipe-ads-next-body.txt","recipe-ads-next-manifest.txt"))
+              print("PEPOUZ_SCALE_APK_PACKAGING_PASS rules=6540 body_sha256="+hashlib.sha256(body).hexdigest())
+          PY
+          # Never upload the scale APK as the user preview; the original is already copied.
+          rm -f "$apk"
       - name: Check selected buildscript security pins
         run: python3 scripts/check-maven-pins.py app/build/reports/security/maven-inventory.json
       - name: Audit resolved Maven coordinates (blocking, no runtime telemetry)
