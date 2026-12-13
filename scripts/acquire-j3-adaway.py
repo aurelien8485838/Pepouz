@@ -50,7 +50,8 @@ def acquire(psl, pin, output, fetch=download):
         if review["candidate_sha256"] != sha(body):
             raise ValueError("candidate digest mismatch")
         (stage / "candidate.txt").write_bytes(body)
-        (stage / "ATTRIBUTION.txt").write_text(notice, encoding="utf-8")
+        # Preserve the reviewed bytes on Windows as well as Linux (no CRLF conversion).
+        (stage / "ATTRIBUTION.txt").write_bytes(notice.encode("utf-8"))
         report = {"schema": "pepouz-j3-adaway-candidate-v1",
                   "source": URL, "collected_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
                   "declared_license": "CC-BY-3.0",
@@ -71,6 +72,46 @@ def acquire(psl, pin, output, fetch=download):
             shutil.rmtree(output)
             raise
     return report
+
+def verify_acquired(directory, psl, pin):
+    """Reconstruct exact candidate and attribution from the original bytes, offline."""
+    directory = Path(directory)
+    with (directory / "review.json").open("rb") as f:
+        raw_report = f.read(65537)
+    if len(raw_report) > 65536:
+        raise ValueError("review too large")
+    report = json.loads(raw_report)
+    if (report.get("schema") != "pepouz-j3-adaway-candidate-v1"
+            or report.get("source") != URL
+            or report.get("declared_license") != "CC-BY-3.0"
+            or report.get("operational_approval") is not False
+            or report.get("redistribution_authorized") is not False
+            or report.get("psl_sha256") != pin):
+        raise ValueError("unexpected acquisition report")
+    def bounded(name, limit):
+        with (directory / name).open("rb") as f:
+            data = f.read(limit + 1)
+        if not data or len(data) > limit:
+            raise ValueError("unexpected acquisition file size")
+        return data
+    source = bounded("source.hosts", 16 * 1024 * 1024)
+    body = bounded("candidate.txt", 4194304)
+    notice = bounded("ATTRIBUTION.txt", 65536)
+    for data, field in ((source, "source_sha256"), (body, "candidate_sha256"),
+                        (notice, "attribution_sha256")):
+        if sha(data) != report.get(field):
+            raise ValueError("acquisition digest mismatch: " + field)
+    # Re-run the exact same acquisition and conversion using local bytes only.
+    with tempfile.TemporaryDirectory() as tmp:
+        rebuilt = Path(tmp) / "rebuilt"
+        fresh = acquire(psl, pin, rebuilt, fetch=lambda url: source)
+        if (rebuilt / "candidate.txt").read_bytes() != body or (rebuilt / "ATTRIBUTION.txt").read_bytes() != notice:
+            raise ValueError("candidate or attribution differs from original source")
+        if fresh["conversion"] != report.get("conversion"):
+            raise ValueError("conversion report mismatch")
+    return {"source_sha256": sha(source), "candidate_sha256": sha(body),
+            "attribution_sha256": sha(notice), "candidate_domains": fresh["conversion"]["candidate_domains"],
+            "offline_reconstruction_verified": True, "redistribution_authorized": False}
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
