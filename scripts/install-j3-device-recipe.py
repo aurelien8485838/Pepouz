@@ -53,7 +53,27 @@ def install(a):
         if sha(apk)!=a.apk_sha256:
             raise ValueError("APK snapshot mismatch")
         candidate=root/"candidate"
-        report=acquisition.acquire(a.psl,a.psl_sha256,candidate)
+        # Reuse an independently reviewed local acquisition when available;
+        # never silently fetch a different corpus if the operator selected one.
+        local=getattr(a,"candidate",None)
+        if local is None:
+            report=acquisition.acquire(a.psl,a.psl_sha256,candidate)
+        else:
+            local=local.resolve()
+            if not getattr(a,"rights_reviewed",False):
+                raise ValueError("local candidate requires explicit rights review")
+            for name,limit in (("source.hosts",16777216),("candidate.txt",4194304),
+                               ("ATTRIBUTION.txt",65536),("review.json",65536)):
+                with (local/name).open("rb") as stream:
+                    data=stream.read(limit+1)
+                if len(data)>limit:
+                    raise ValueError("candidate file too large")
+                candidate.mkdir(exist_ok=True)
+                (candidate/name).write_bytes(data)
+            verified=acquisition.verify_acquired(candidate,a.psl,a.psl_sha256)
+            if verified["candidate_sha256"]!=getattr(a,"body_sha256",None) or verified["attribution_sha256"]!=getattr(a,"attribution_sha256",None):
+                raise ValueError("local candidate differs from reviewed pins")
+            report=json.loads((candidate/"review.json").read_text(encoding="utf-8"))
         # Preserve the source declaration and conversion review before the
         # temporary acquisition directory disappears. No private key in evidence.
         attribution=(candidate/"ATTRIBUTION.txt").read_text(encoding="utf-8")
@@ -117,8 +137,16 @@ def main():
         p.add_argument("--"+n,type=Path,required=True)
     for n in ("apk-sha256","psl-sha256"):
         p.add_argument("--"+n,required=True)
+    p.add_argument("--candidate",type=Path)
+    p.add_argument("--body-sha256")
+    p.add_argument("--attribution-sha256")
+    p.add_argument("--rights-reviewed",action="store_true")
     p.add_argument("--consent-install-and-network",action="store_true",required=True)
     a=p.parse_args()
+    if a.candidate is None and (a.body_sha256 or a.attribution_sha256 or a.rights_reviewed):
+        p.error("local review arguments require --candidate")
+    if a.candidate is not None and not (a.body_sha256 and a.attribution_sha256 and a.rights_reviewed):
+        p.error("local candidate requires both reviewed pins and rights review")
     try:
         install(a)
     except (ValueError,OSError,RuntimeError,subprocess.SubprocessError):
