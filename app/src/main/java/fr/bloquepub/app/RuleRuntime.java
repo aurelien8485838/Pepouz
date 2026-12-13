@@ -220,7 +220,7 @@ final class RuleRuntime {
         }
     }
 
-    /** Local switch only. Enabling reauthenticates disk; failure leaves the layer disabled.
+    /** Local switch only. Enabling reauthenticates disk; absent or expired feed stays unavailable; other failures leave the layer disabled.
      * Serialized with all other writes; no network or persistence of preferences here. */
     synchronized void setSecurityEnabled(boolean enabled)throws IOException {
         RuleParser.checkInterrupted();
@@ -229,7 +229,14 @@ final class RuleRuntime {
         replacing=true;
         try {
             if(enabled&&coordinator==null)gate.markLocalSecurityAbsent(installed);
-            else if(enabled)coordinator.publishCurrent(gate,installed);
+            else if(enabled){
+                try{coordinator.publishCurrent(gate,installed);}
+                catch(SecurityFeedStore.NoFreshFeed unavailable){
+                    RuleParser.checkInterrupted();
+                    gate.current(clock);
+                    gate.markSecurityUnavailable(installed);
+                }
+            }
             else gate.suspendInstalled(installed);
             securityEnabled=enabled;
         } finally {replacing=false;}
