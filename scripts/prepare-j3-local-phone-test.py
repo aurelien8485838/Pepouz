@@ -50,8 +50,13 @@ def main():
         # Snapshot reviewed bytes before signing; downstream tools verify the explicit pins.
         body=work/"body.txt"
         notice=work/"ATTRIBUTION.txt"
-        body.write_bytes((candidate/"candidate.txt").read_bytes())
-        notice.write_bytes((candidate/"ATTRIBUTION.txt").read_bytes())
+        for target,source,limit in ((body,candidate/"candidate.txt",4194304),
+                                    (notice,candidate/"ATTRIBUTION.txt",65536)):
+            with source.open("rb") as stream:
+                data=stream.read(limit+1)
+            if not data or len(data)>limit:
+                p.error("candidate snapshot outside size limits")
+            target.write_bytes(data)
         if sha(body)!=a.body_sha256 or sha(notice)!=a.attribution_sha256:
             p.error("candidate changed after reconstruction")
         private=work/"ephemeral.pem"
