@@ -347,8 +347,13 @@ jobs:
           assets=app/src/debug/assets
           apk=app/build/outputs/apk/debug/app-debug.apk
           trap 'rm -rf "$work" "$assets" "$apk" app/build/intermediates' EXIT
-          psl="$(find "$JAVA_HOME" -name public_suffix_list.dat -print -quit)"
-          test -f "$psl"
+          # Resolve the actual Java executable, as in the qualified Android recipe.
+          psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
+          if [ ! -f "$psl" ]; then
+            echo "::error::JDK public suffix reference unavailable: $psl"
+            exit 1
+          fi
+          sha256sum "$psl"
           pin=16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3
           python3 scripts/acquire-j3-adaway.py --allow-network --psl "$psl" --psl-sha256 "$pin" --output "$work/candidate"
           python3 - "$work" "$psl" "$pin" <<'PY'
@@ -373,6 +378,7 @@ jobs:
           (assets/"signed-advertising-manifest.txt").write_bytes(message+sig.hex().encode("ascii")+b"\n")
           (assets/"recipe-ads-pin.txt").write_text(hashlib.sha256(public).hexdigest(),encoding="ascii")
           (assets/"ADS-ATTRIBUTION.txt").write_bytes((work/"candidate/ATTRIBUTION.txt").read_bytes())
+          (assets/"recipe-ads-phone-preview.txt").write_bytes(b"j3-phone-preview")
           PY
           gradle --no-daemon --no-build-cache --dependency-verification strict --no-configuration-cache --console=plain :app:assembleDebug -PpepouzVpnRecipe=true
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
