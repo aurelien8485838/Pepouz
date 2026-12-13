@@ -104,6 +104,11 @@ public final class RuleRuntimeTest {
         r.setSecurityEnabled(true);ok(r.current().blocked("malware.example")&&r.current().blocked("thirdads.example"));
         now.set(500);ok(r.current().protection==SecurityRulePublication.Protection.EXPIRED&&r.current().manifest==null);
         ok(r.current().advertisingActive()&&r.current().blocked("thirdads.example")&&!r.current().blocked("malware.example"));
+        r.setSecurityEnabled(false);
+        r.setSecurityEnabled(true);
+        ok(r.current().protection==SecurityRulePublication.Protection.UNAVAILABLE);
+        ok(r.current().manifest==null&&!r.current().blocked("malware.example"));
+        ok(r.current().advertisingActive()&&r.current().blocked("thirdads.example"));
         r.refreshSecurity(envelope(sk,sf,3,650,sec));ok(r.current().manifest.sequence()==3&&r.current().advertisingManifest.sequence()==3);
         now.set(499);SecurityRulePublication.State rollback=r.current();
         ok(rollback.protection==SecurityRulePublication.Protection.CLOCK_INVALID&&rollback.advertisingProtection==SecurityRulePublication.AdvertisingProtection.CLOCK_INVALID);
