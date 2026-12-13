@@ -334,7 +334,10 @@ jobs:
               assert not any("assets/"+n in z.namelist() for n in ("recipe-ads-revision.txt","recipe-ads-next-body.txt","recipe-ads-next-manifest.txt"))
               print("PEPOUZ_SCALE_APK_PACKAGING_PASS rules=6540 body_sha256="+hashlib.sha256(body).hexdigest())
           PY
-          # Never upload the scale APK as the user preview; the original is already copied.
+          # Preserve the measured synthetic APK separately for the disposable emulator.
+          # The public demonstration preview remains the original four-rule artifact.
+          cp "$apk" Pepouze-scale-recipe.apk
+          sha256sum Pepouze-scale-recipe.apk > Pepouze-scale-recipe.apk.sha256
           rm -f "$apk"
       - name: Check selected buildscript security pins
         run: python3 scripts/check-maven-pins.py app/build/reports/security/maven-inventory.json
@@ -358,6 +361,8 @@ jobs:
           path: |
             Pepouze-phone-preview.apk
             Pepouze-phone-preview.apk.sha256
+            Pepouze-scale-recipe.apk
+            Pepouze-scale-recipe.apk.sha256
             Pepouze-phone-preview.txt
             Pepouze-recipe-commit.txt
           if-no-files-found: error
