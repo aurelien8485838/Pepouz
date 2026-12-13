@@ -1,5 +1,7 @@
 ## J3 — Corpus réel embarqué et expiration (13 décembre 2026)
 
+- CI 333 (49119807517, 7a2db35b) : neuf jobs obligatoires réussis ; journal android-build 151099463206 : RuleRuntime 245 assertions, ExperimentalFeedBootstrap 43 checks, PEPOUZ_REAL_CORPUS_LOCAL_PACKAGING_PASS et PEPOUZ_REAL_CORPUS_LOCAL_ANDROID_PASS effectivement émis. Recette Android du corpus réel embarqué validée sur émulateur, sans distribution ni preuve physique. Priorité désormais au paquet local opérateur et renouvellement opérationnel.
+
 - CI 326 (49110253584, bf45b9b7) : neuf jobs obligatoires réussis. Preuve PEPOUZ_REAL_CORPUS_LOCAL_PACKAGING_PASS : compilation locale avec 6540 règles AdAway, empreinte du corps 69466bc4793ea31ef8a97feec1ec74564d30a4dd78f1c6ec86794a243114eda1, attribution vérifiée. Aucun APK contenant ce corpus distribué.
 - CI 328 (49116380299) : échec avant recette Android réelle, liste expérimentale Security expirée. Correctifs 85ae976d, cde620eb, 27951dc7 : choix de protection accepté en état UNAVAILABLE si record absent ou expiré, sans réutilisation de règles périmées ; erreurs d'intégrité et de stockage restent bloquantes. Tests a07c0c2b et 7a2db35b.
 - CI 332 (49118971226) : ancien test attendait un refus du choix après expiration ; corrigé dans 7a2db35b. CI 333 (49119807517) non terminée lors du relevé. Ne pas déclarer la recette réelle réussie sans PEPOUZ_REAL_CORPUS_LOCAL_ANDROID_PASS.
