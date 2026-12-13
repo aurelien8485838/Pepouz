@@ -213,11 +213,19 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         TextView version=text(getString(R.string.brand_version,BuildConfig.VERSION_NAME),16);bold(version);version.setGravity(Gravity.START);options.addView(version);
         protectionHelp(options,R.string.brand_slogan);
         protectionHelp(options,R.string.ui_settings_about_help);
+        protectionHelp(options,R.string.about_developer);
+        protectionHelp(options,R.string.about_test);
         BrandUi.heading(options,R.string.ui_settings_privacy_title);
         protectionHelp(options,R.string.ui_settings_privacy_help);
         protectionHelp(options,H4Admission.routeEnabled(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE)
                 ?R.string.ui_dns_privacy_protective:R.string.ui_dns_privacy_standard);
         protectionHelp(options,R.string.brand_limits);
+        BrandUi.heading(preferences,R.string.support_title);
+        LinearLayout support=BrandUi.card(preferences,R.color.pepouze_surface);
+        button(support,getString(R.string.welcome_reopen),()->showWelcome(false),0,false);
+        button(support,getString(R.string.support_bug),()->supportMail(true),0,false);
+        button(support,getString(R.string.support_suggestion),()->supportMail(false),0,false);
+        protectionHelp(support,R.string.support_privacy);
         advancedSettings=new BrandUi.Section(preferences,R.string.ui_advanced_settings,R.drawable.ic_pepouze_settings);
         LinearLayout advanced=advancedSettings.body;
         button(advanced,getString(R.string.ui_advanced_protection),()->selectTab(MainTab.PROTECTION),R.drawable.ic_pepouze_shield,false);
@@ -242,6 +250,39 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         selectTab(MainTab.restore(b==null?null:b.getString("main_tab")));
         Object retained=getLastNonConfigurationInstance();
         if(retained instanceof ExceptionInput.EditorTransfer)retainedException=((ExceptionInput.EditorTransfer)retained).take();
+    }
+    private AlertDialog welcomeDialog;
+    private static final String SUPPORT_EMAIL="contact@ledepanneurnumerique.fr";
+    private void showWelcome(boolean first){
+        if(isFinishing()||isDestroyed()||(welcomeDialog!=null&&welcomeDialog.isShowing()))return;
+        if(first&&getSharedPreferences("bp",0).getBoolean("welcome_v3_seen",false))return;
+        AlertDialog dialog=new AlertDialog.Builder(this)
+                .setTitle(R.string.welcome_title).setMessage(R.string.welcome_message)
+                .setPositiveButton(R.string.welcome_done,(d,w)->{
+                    if(first)getSharedPreferences("bp",0).edit().putBoolean("welcome_v3_seen",true).apply();
+                }).create();
+        dialog.setOnDismissListener(d->{if(welcomeDialog==dialog)welcomeDialog=null;});
+        welcomeDialog=dialog;
+        dialog.show();
+    }
+    private void supportMail(boolean bug){
+        if(!resumed||isFinishing()||isDestroyed())return;
+        String subject=getString(bug?R.string.support_bug_subject:R.string.support_suggestion_subject);
+        String body=bug?getString(R.string.support_bug_body,BuildConfig.VERSION_NAME,Build.VERSION.RELEASE,Build.MODEL)
+                :getString(R.string.support_suggestion_body,BuildConfig.VERSION_NAME);
+        Uri uri=Uri.parse("mailto:"+SUPPORT_EMAIL+"?subject="+Uri.encode(subject)+"&body="+Uri.encode(body));
+        try{startActivity(new Intent(Intent.ACTION_SENDTO,uri));}
+        catch(ActivityNotFoundException|SecurityException failure){
+            String draft=SUPPORT_EMAIL+"\n"+subject+"\n\n"+body;
+            new AlertDialog.Builder(this).setTitle(bug?R.string.support_bug:R.string.support_suggestion)
+                .setMessage(getString(R.string.support_no_mail)+"\n\n"+draft)
+                .setNegativeButton(R.string.support_close,null)
+                .setPositiveButton(R.string.support_copy,(d,w)->{
+                    ClipboardManager clipboard=getSystemService(ClipboardManager.class);
+                    if(clipboard!=null){clipboard.setPrimaryClip(ClipData.newPlainText(subject,draft));
+                        Toast.makeText(this,R.string.support_copied,Toast.LENGTH_SHORT).show();}
+                }).show();
+        }
     }
     private void openTests(){
         if(!resumed||selectedTab!=MainTab.ACTIVITY||isFinishing()||isDestroyed())return;
@@ -369,6 +410,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     @Override protected void onResume(){super.onResume();resumed=true;
         if(!DnsVpn.active&&!DnsVpn.recovering&&AutoStart.hasPause(this)&&AutoStart.canResume(this))deliverChoice();
         refreshSoon();
+        if(retainedException==null)showWelcome(true);
         ExceptionInput.EditorState restore=retainedException;retainedException=null;
         if(restore!=null&&selectedTab==MainTab.SETTINGS&&!isFinishing()&&!isDestroyed()){
             String saved=getSharedPreferences("bp",0).getString("exceptions","");
