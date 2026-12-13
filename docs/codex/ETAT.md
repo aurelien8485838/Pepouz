@@ -1,3 +1,10 @@
+## J3 — Corpus réel embarqué et expiration (13 décembre 2026)
+
+- CI 326 (49110253584, bf45b9b7) : neuf jobs obligatoires réussis. Preuve PEPOUZ_REAL_CORPUS_LOCAL_PACKAGING_PASS : compilation locale avec 6540 règles AdAway, empreinte du corps 69466bc4793ea31ef8a97feec1ec74564d30a4dd78f1c6ec86794a243114eda1, attribution vérifiée. Aucun APK contenant ce corpus distribué.
+- CI 328 (49116380299) : échec avant recette Android réelle, liste expérimentale Security expirée. Correctifs 85ae976d, cde620eb, 27951dc7 : choix de protection accepté en état UNAVAILABLE si record absent ou expiré, sans réutilisation de règles périmées ; erreurs d'intégrité et de stockage restent bloquantes. Tests a07c0c2b et 7a2db35b.
+- CI 332 (49118971226) : ancien test attendait un refus du choix après expiration ; corrigé dans 7a2db35b. CI 333 (49119807517) non terminée lors du relevé. Ne pas déclarer la recette réelle réussie sans PEPOUZ_REAL_CORPUS_LOCAL_ANDROID_PASS.
+- J3 reste ouvert : recette autonome réelle, admission opérationnelle, droits/PSL revus, clé opérateur, hébergement, renouvellement et essais physiques. APPROVED et APPROVED_ROUTE inchangés. Aucun déploiement.
+
 ## J3 — Qualification Ads autonome et capacité (12 décembre 2026)
 
 - CI 306 (`49030970736`, `b5e75422`) : 9 jobs obligatoires réussis, `PEPOUZ_PHONE_PREVIEW_PASS`, renouvellement et redémarrage signés, 6540 règles réelles sur APK technique. Correction de la confusion des fenêtres Ads (30 jours) et Security (7 jours).
