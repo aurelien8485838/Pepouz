@@ -213,6 +213,15 @@ final class SecurityRulePublication {
                     state.advertisingManifest,state.advertisingProtection);
     }
 
+    /** Requested security is not active until a fresh authenticated record arrives. */
+    synchronized void markSecurityUnavailable(Inputs inputs)throws IOException {
+        RuleParser.checkInterrupted();
+        requireInstalled(inputs);
+        if(trust==null||state.manifest!=null)throw new IOException("Unexpected security state");
+        state=new State(state.index.withoutSecurity(),null,Protection.UNAVAILABLE,state.loaded,state.downloaded,state.advertisingEnabled,
+                state.advertisingManifest,state.advertisingProtection);
+    }
+
     synchronized void markLocalSecurityAbsent(Inputs inputs)throws IOException {
         requireInstalled(inputs);
         if(trust!=null||state.manifest!=null)throw new IOException("Local security trust present");
