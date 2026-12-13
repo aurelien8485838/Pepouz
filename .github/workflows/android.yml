@@ -339,6 +339,53 @@ jobs:
           cp "$apk" Pepouze-scale-recipe.apk
           sha256sum Pepouze-scale-recipe.apk > Pepouze-scale-recipe.apk.sha256
           rm -f "$apk"
+      - name: Compile real signed corpus locally without distribution
+        if: github.ref == 'refs/heads/codex/jalon-2-recette'
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          assets=app/src/debug/assets
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          trap 'rm -rf "$work" "$assets" "$apk" app/build/intermediates' EXIT
+          psl="$(find "$JAVA_HOME" -name public_suffix_list.dat -print -quit)"
+          test -f "$psl"
+          pin=16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3
+          python3 scripts/acquire-j3-adaway.py --allow-network --psl "$psl" --psl-sha256 "$pin" --output "$work/candidate"
+          python3 - "$work" "$psl" "$pin" <<'PY'
+          import hashlib, importlib.util, pathlib, sys, subprocess, time
+          work=pathlib.Path(sys.argv[1])
+          spec=importlib.util.spec_from_file_location("acquire","scripts/acquire-j3-adaway.py")
+          m=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(m)
+          report=m.verify_acquired(work/"candidate",pathlib.Path(sys.argv[2]),sys.argv[3])
+          assert report["candidate_sha256"]=="69466bc4793ea31ef8a97feec1ec74564d30a4dd78f1c6ec86794a243114eda1"
+          body=(work/"candidate/candidate.txt").read_bytes()
+          key=work/"ephemeral.pem"
+          subprocess.run(["openssl","genpkey","-algorithm","RSA","-pkeyopt","rsa_keygen_bits:2048","-out",str(key)],check=True,capture_output=True)
+          public=subprocess.check_output(["openssl","pkey","-in",str(key),"-pubout","-outform","DER"])
+          expires=int(time.time()*1000)+14*86400000
+          message=f"pepouze.advertising-feed.v1\nj3-phone-preview\n1\n{expires}\n{len(body)}\n{hashlib.sha256(body).hexdigest()}\n".encode("ascii")
+          sig=subprocess.check_output(["openssl","dgst","-sha256","-sign",str(key)],input=message)
+          key.unlink()
+          assets=pathlib.Path("app/src/debug/assets")
+          (assets/"signed-advertising-public.der").write_bytes(public)
+          (assets/"signed-advertising-domains.txt").write_bytes(body)
+          (assets/"signed-advertising-manifest.txt").write_bytes(message+sig.hex().encode("ascii")+b"\n")
+          (assets/"recipe-ads-pin.txt").write_text(hashlib.sha256(public).hexdigest(),encoding="ascii")
+          (assets/"ADS-ATTRIBUTION.txt").write_bytes((work/"candidate/ATTRIBUTION.txt").read_bytes())
+          PY
+          gradle --no-daemon --no-build-cache --dependency-verification strict --no-configuration-cache --console=plain :app:assembleDebug -PpepouzVpnRecipe=true
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+          python3 - "$apk" "$work" <<'PY'
+          import hashlib, pathlib, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              for name,source in (("signed-advertising-domains.txt","candidate.txt"),("ADS-ATTRIBUTION.txt","ATTRIBUTION.txt")):
+                  assert z.read("assets/"+name)==(pathlib.Path(sys.argv[2])/"candidate"/source).read_bytes()
+              assert z.read("assets/recipe-ads-phone-preview.txt")==b"j3-phone-preview"
+              assert not any("assets/"+n in z.namelist() for n in ("recipe-ads-revision.txt","recipe-ads-next-body.txt","recipe-ads-next-manifest.txt"))
+          print("PEPOUZ_REAL_CORPUS_LOCAL_PACKAGING_PASS")
+          PY
+          # Never publish this APK, corpus, or ephemeral trust. Cleanup via EXIT trap.
       - name: Check selected buildscript security pins
         run: python3 scripts/check-maven-pins.py app/build/reports/security/maven-inventory.json
       - name: Audit resolved Maven coordinates (blocking, no runtime telemetry)
