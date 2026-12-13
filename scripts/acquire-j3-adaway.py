@@ -57,6 +57,9 @@ def acquire(psl, pin, output, fetch=download):
                   "license_uri": "https://creativecommons.org/licenses/by/3.0/",
                   "transformation": "normalize and deduplicate exact hosts; no suffix expansion",
                   "source_sha256": sha(raw), "candidate_sha256": sha(body),
+                  "attribution_sha256": sha(notice.encode("utf-8")),
+                  "upstream_repository": "https://github.com/AdAway/adaway.github.io",
+                  "declared_license_reference": "https://creativecommons.org/licenses/by/3.0/",
                   "psl_sha256": pin, "conversion": review,
                   "operational_approval": False, "redistribution_authorized": False}
         (stage / "review.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
