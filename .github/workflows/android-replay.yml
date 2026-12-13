@@ -1,8 +1,6 @@
 name: Android replay — CI294 binaries
 on:
-  push:
-    branches: [codex/jalon-2-recette]
-    paths: ['.github/workflows/android-replay.yml', 'scripts/run-android-doh-recipe.sh']
+  # Historical replay only; current builds use android.yml.
   workflow_dispatch:
 permissions:
   contents: read
