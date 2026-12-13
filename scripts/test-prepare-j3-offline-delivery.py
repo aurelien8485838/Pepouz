@@ -217,6 +217,44 @@ class DeliveryTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 builder.main()
 
+    def test_renewal_continuity(self):
+        acquisition=m.load("acquire-j3-adaway")
+        renewal=m.load("prepare-j3-renewal")
+        root=self.a.output.parent
+        previous=m.prepare(self.a)
+        manifest=self.a.output/"distribution/signed-advertising-manifest.txt"
+        candidate=root/"candidate"
+        report=acquisition.acquire(self.a.psl,self.a.psl_sha256,candidate,
+            lambda url:b"# AdAway\n# https://creativecommons.org/licenses/by/3.0/\n127.0.0.1 newads.example.com\n")
+        args=SimpleNamespace(previous=self.a.output,candidate=candidate,private_key=self.a.private_key,
+            public_key=self.a.public_key,psl=self.a.psl,output=root/"renewed",source=self.a.source,
+            key_sha256=self.a.public_key_sha256,psl_sha256=self.a.psl_sha256,
+            body_sha256=report["candidate_sha256"],attribution_sha256=report["attribution_sha256"],
+            previous_manifest_sha256=m.sha(manifest),body_url=self.a.body_url,
+            manifest_url=self.a.manifest_url,rights_reviewed=True,valid_days=14)
+        for field,bad in (("previous_manifest_sha256","0"*64),("key_sha256","0"*64),
+                          ("body_sha256","0"*64),("attribution_sha256","0"*64),
+                          ("rights_reviewed",False),("source","different"),
+                          ("body_url","https://other.example.org/body")):
+            old=getattr(args,field)
+            setattr(args,field,bad)
+            with self.assertRaises((ValueError,subprocess.CalledProcessError)):
+                renewal.prepare(args)
+            self.assertFalse(args.output.exists())
+            setattr(args,field,old)
+        result=renewal.prepare(args)
+        self.assertEqual(result["sequence"],previous["sequence"]+1)
+        self.assertEqual(result["previous_floor"],previous["sequence"])
+        self.assertEqual(result["reviewed_key_sha256"],previous["reviewed_key_sha256"])
+        self.assertEqual(result["reviewed_body_sha256"],args.body_sha256)
+        self.assertFalse(result["publication_authorized"])
+        self.assertFalse(result["operational_approval"])
+        self.assertEqual(m.sha(manifest),args.previous_manifest_sha256)
+        self.assertEqual((args.output/"distribution/signed-advertising-domains.txt").read_bytes(),
+                         (candidate/"candidate.txt").read_bytes())
+        with self.assertRaises(ValueError):
+            renewal.prepare(args)
+
     def test_bad_floor(self):
         self.a.floor=2
         with self.assertRaises(ValueError): m.prepare(self.a)
