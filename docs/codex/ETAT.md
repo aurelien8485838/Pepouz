@@ -1,3 +1,8 @@
+## J3 — Qualification de la compilation intégrée (13 décembre 2026)
+
+- CI 352 (49164426130, 0a6992f2) entièrement réussie. Journal android-build 151241339815 : PEPOUZ_INTEGRATED_LOCAL_BUILD_PASS et PEPOUZ_REAL_CORPUS_LOCAL_ANDROID_PASS effectivement émis. Le premier atteste la chaîne locale intégrée avec fixture synthétique et SDK réel, le second la recette distincte du corpus AdAway embarqué sur émulateur. Ni preuve physique ni autorisation de distribution.
+- La chaîne de compilation intégrée n'est plus un obstacle technique démontré. Ne pas ajouter de nouvelles variantes de préparation sans défaut constaté. Le prochain passage exige des décisions opérateur : revue des droits et PSL exact, génération de clé officielle hors ligne, autorisation HTTPS et distribution, admission DNS, qualification physique. Les portes APPROVED et APPROVED_ROUTE restent fermées. Ne pas neutraliser les contrôles pour livrer un APK officiel.
+
 ## J3 — Consolidation de la livraison (13 décembre 2026)
 
 - CI 343 (49141042778, 453d31b5) réussie, neuf jobs obligatoires. Preuve PEPOUZ_REAL_CORPUS_LOCAL_ANDROID_PASS dans le journal android-build 151166706803. Chaîne de renouvellement hors ligne et export statique intégrés aux tests. Aucun hébergement opérationnel.
