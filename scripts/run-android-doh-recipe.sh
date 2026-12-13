@@ -99,7 +99,19 @@ pkg=fr.bloquepub.app.experimental
   test "$(cat phone-preview/Pepouze-recipe-commit.txt)" = "$artifact_commit"
   # Exercise the representative synthetic corpus in the disposable emulator.
   # The separate four-rule preview is retained unchanged for phone handoff.
-  if [ "${PEPOUZ_REPLAY_CI294:-0}" = 1 ]; then
+  if [ -n "${PEPOUZ_LOCAL_REAL_APK:-}" ]; then
+    # Same disposable runner as compilation; never download or upload this APK.
+    preview_apk="$PEPOUZ_LOCAL_REAL_APK"
+    python3 - "$preview_apk" <<'PY'
+import hashlib, sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as z:
+    body=z.read("assets/signed-advertising-domains.txt")
+    assert hashlib.sha256(body).hexdigest()=="69466bc4793ea31ef8a97feec1ec74564d30a4dd78f1c6ec86794a243114eda1"
+    assert len(body.splitlines())==6541
+    assert hashlib.sha256(z.read("assets/ADS-ATTRIBUTION.txt")).hexdigest()=="46d6408668a2af79659a16b55b83b68bf5cd0d8aebfdb532a7d84539eea1e301"
+PY
+    echo "Qualifying local real 6540-rule APK" | tee evidence/preview-variant.txt
+  elif [ "${PEPOUZ_REPLAY_CI294:-0}" = 1 ]; then
     preview_apk=phone-preview/Pepouze-phone-preview.apk
     echo "Qualifying historical four-rule APK" | tee evidence/preview-variant.txt
   else
@@ -176,6 +188,12 @@ except (ValueError,E.ParseError): pass' evidence/preview-consent.xml)
     sleep 2
   done
   test -z "$(vpn_id)"
+  if [ -n "${PEPOUZ_LOCAL_REAL_APK:-}" ]; then
+    adb uninstall "$pkg.test"
+    adb uninstall "$pkg"
+    echo PEPOUZ_REAL_CORPUS_LOCAL_ANDROID_PASS | tee evidence/real-corpus-android.txt
+    exit 0
+  fi
   echo PEPOUZ_PHONE_PREVIEW_PASS | tee evidence/phone-preview.txt
   if [ "${PEPOUZ_REPLAY_CI294:-0}" != 1 ]; then
     echo PEPOUZ_SCALE_ANDROID_PASS | tee evidence/scale-android.txt
