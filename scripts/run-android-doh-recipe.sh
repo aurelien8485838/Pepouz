@@ -97,7 +97,17 @@ pkg=fr.bloquepub.app.experimental
   # Fresh installation of the exact user artifact; no injected corpus or trust.
   (cd phone-preview && sha256sum --strict -c Pepouze-phone-preview.apk.sha256)
   test "$(cat phone-preview/Pepouze-recipe-commit.txt)" = "$artifact_commit"
-  adb install phone-preview/Pepouze-phone-preview.apk
+  # Exercise the representative synthetic corpus in the disposable emulator.
+  # The separate four-rule preview is retained unchanged for phone handoff.
+  if [ -f phone-preview/Pepouze-scale-recipe.apk ]; then
+    (cd phone-preview && sha256sum --strict -c Pepouze-scale-recipe.apk.sha256)
+    preview_apk=phone-preview/Pepouze-scale-recipe.apk
+    echo "Qualifying synthetic 6540-rule APK" | tee evidence/preview-variant.txt
+  else
+    preview_apk=phone-preview/Pepouze-phone-preview.apk
+    echo "Qualifying four-rule APK" | tee evidence/preview-variant.txt
+  fi
+  adb install "$preview_apk"
   adb install -t "$testapk"
   adb shell svc wifi enable
   adb shell svc data enable
