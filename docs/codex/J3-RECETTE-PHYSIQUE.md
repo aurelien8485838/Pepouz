@@ -25,3 +25,14 @@ L'opérateur démarre explicitement le VPN, accepte la boîte Android et confirm
 ## Intégrité des deux APK de recette
 
 L'archive CI `Pepouze-test-experimental-dns` contient les deux APK, leurs empreintes SHA256 séparées et le commit de construction. Le fichier `Pepouze-probe.apk.sha256` référence `app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk`. Comparer les deux empreintes après extraction (`Get-FileHash -Algorithm SHA256` sous PowerShell), et vérifier le commit dans `Pepouze-recipe-commit.txt` contre la CI sélectionnée. Ne sélectionner qu'une CI intégralement réussie. Ces APK expérimentaux ne sont ni une distribution officielle ni une preuve de qualification physique.
+
+
+## Corpus local revu : recette reproductible sans nouvelle acquisition
+
+Le parcours unifié accepte désormais un dossier d'acquisition local, avec les deux empreintes indépendamment revues et la revue effective des droits. Il reconstruit le corpus à partir du snapshot source et refuse toute divergence avant installation. Utiliser les deux APK d'une même CI intégralement réussie ; ce mode ne nécessite pas de recompiler l'APK ni de télécharger de nouveau le corpus.
+
+```powershell
+py -3 scripts/run-j3-physical-recipe.py --apk C:\Test\Pepouze-test.apk --apk-sha256 $ApkPin --probe-apk C:\Test\app-debug-androidTest.apk --probe-sha256 $ProbePin --psl C:\Test\public_suffix_list.dat --psl-sha256 $PslPin --candidate C:\Test\candidate --body-sha256 $ReviewedBody --attribution-sha256 $ReviewedAttribution --rights-reviewed --output C:\Test\recette-02 --consent-physical-recipe
+```
+
+Les variables doivent être renseignées à partir des preuves CI et de la revue indépendante, jamais calculées pour approuver automatiquement un fichier inconnu. Le dossier candidate contient source.hosts, candidate.txt, ATTRIBUTION.txt et review.json. La signature expérimentale locale reste temporaire ; aucun consentement VPN automatisé, aucune désinstallation automatique, aucune publication. Les rapports lient le corpus exact aux deux APK et aux 24 sondes. Une réussite ne démontre ni l'efficacité représentative ni l'autonomie énergétique à long terme. CI 347 en cours lors de la rédaction ; aucune recette physique constatée.
