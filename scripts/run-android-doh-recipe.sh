@@ -99,13 +99,22 @@ pkg=fr.bloquepub.app.experimental
   test "$(cat phone-preview/Pepouze-recipe-commit.txt)" = "$artifact_commit"
   # Exercise the representative synthetic corpus in the disposable emulator.
   # The separate four-rule preview is retained unchanged for phone handoff.
-  if [ -f phone-preview/Pepouze-scale-recipe.apk ]; then
+  if [ "${PEPOUZ_REPLAY_CI294:-0}" = 1 ]; then
+    preview_apk=phone-preview/Pepouze-phone-preview.apk
+    echo "Qualifying historical four-rule APK" | tee evidence/preview-variant.txt
+  else
+    # Current qualification must never silently downgrade to four rules.
     (cd phone-preview && sha256sum --strict -c Pepouze-scale-recipe.apk.sha256)
     preview_apk=phone-preview/Pepouze-scale-recipe.apk
+    python3 - "$preview_apk" <<'PY'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as z:
+    lines=z.read("assets/signed-advertising-domains.txt").decode("ascii").splitlines()
+    assert lines[0]=="pepouz:ads:scope:v1"
+    assert len(lines)==6541 and len(set(lines[1:]))==6540
+    assert sum(x.startswith("e:scale-") and x.endswith(".invalid") for x in lines[1:])==6536
+PY
     echo "Qualifying synthetic 6540-rule APK" | tee evidence/preview-variant.txt
-  else
-    preview_apk=phone-preview/Pepouze-phone-preview.apk
-    echo "Qualifying four-rule APK" | tee evidence/preview-variant.txt
   fi
   adb install "$preview_apk"
   adb install -t "$testapk"
@@ -168,6 +177,9 @@ except (ValueError,E.ParseError): pass' evidence/preview-consent.xml)
   done
   test -z "$(vpn_id)"
   echo PEPOUZ_PHONE_PREVIEW_PASS | tee evidence/phone-preview.txt
+  if [ "${PEPOUZ_REPLAY_CI294:-0}" != 1 ]; then
+    echo PEPOUZ_SCALE_ANDROID_PASS | tee evidence/scale-android.txt
+  fi
 # Remove only the two disposable CI packages before running the technical recipe.
 adb uninstall "$pkg.test"
 adb uninstall "$pkg"
