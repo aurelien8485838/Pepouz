@@ -254,6 +254,36 @@ class DeliveryTest(unittest.TestCase):
                          (candidate/"candidate.txt").read_bytes())
         with self.assertRaises(ValueError):
             renewal.prepare(args)
+        # Export the actual renewed signed record; only public files leave the package.
+        exporter=m.load("export-j3-static-hosting")
+        signed=args.output/"distribution/signed-advertising-manifest.txt"
+        export=SimpleNamespace(delivery=args.output,candidate=candidate,public_key=args.public_key,
+            psl=args.psl,output=root/"hosting",source=args.source,key_sha256=args.key_sha256,
+            psl_sha256=args.psl_sha256,body_sha256=args.body_sha256,
+            attribution_sha256=args.attribution_sha256,manifest_sha256=m.sha(signed),
+            body_url=args.body_url,manifest_url=args.manifest_url,floor=previous["sequence"],
+            rights_reviewed=True)
+        for field,bad in (("manifest_sha256","0"*64),("attribution_sha256","0"*64),
+                          ("floor",result["sequence"]),("rights_reviewed",False),
+                          ("manifest_url","https://other.example.org/manifest")):
+            old=getattr(export,field)
+            setattr(export,field,bad)
+            with self.assertRaises((ValueError,subprocess.CalledProcessError)):
+                exporter.export(export)
+            self.assertFalse(export.output.exists())
+            setattr(export,field,old)
+        evidence=exporter.export(export)
+        public=export.output/"public"
+        self.assertEqual({p.name for p in public.iterdir()},
+            {"signed-advertising-domains.txt","signed-advertising-manifest.txt","ATTRIBUTION.txt"})
+        self.assertEqual(evidence["sequence"],result["sequence"])
+        self.assertFalse(evidence["publication_authorized"])
+        self.assertFalse(evidence["operational_approval"])
+        for name,digest in evidence["files_sha256"].items():
+            self.assertEqual(m.sha(public/name),digest)
+        self.assertEqual((public/"ATTRIBUTION.txt").read_bytes(),(candidate/"ATTRIBUTION.txt").read_bytes())
+        with self.assertRaises(ValueError):
+            exporter.export(export)
 
     def test_bad_floor(self):
         self.a.floor=2
