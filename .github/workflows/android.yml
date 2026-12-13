@@ -339,6 +339,36 @@ jobs:
           cp "$apk" Pepouze-scale-recipe.apk
           sha256sum Pepouze-scale-recipe.apk > Pepouze-scale-recipe.apk.sha256
           rm -f "$apk"
+      - name: Exercise integrated local preview build on isolated runner
+        if: github.ref == 'refs/heads/codex/jalon-2-recette'
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work" app/build/intermediates' EXIT
+          psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
+          pin=16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3
+          # Only an invented example-domain fixture enters this isolated build.
+          python3 - "$work" "$psl" "$pin" <<'PY'
+          import importlib.util, pathlib, sys
+          spec=importlib.util.spec_from_file_location("acquire","scripts/acquire-j3-adaway.py")
+          m=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(m)
+          root=pathlib.Path(sys.argv[1])
+          report=m.acquire(pathlib.Path(sys.argv[2]),sys.argv[3],root/"candidate",
+              lambda url:b"# AdAway synthetic test fixture\n# https://creativecommons.org/licenses/by/3.0/\n127.0.0.1 ads.example.com\n")
+          (root/"pins").write_text(report["candidate_sha256"]+"\n"+report["attribution_sha256"]+"\n")
+          PY
+          mapfile -t pins < "$work/pins"
+          # The local-only guard is exercised inside a disposable, non-publishing
+          # subprocess with synthetic inputs; no real corpus or release credentials.
+          env -u CI python3 scripts/prepare-j3-local-phone-test.py --candidate "$work/candidate" --psl "$psl" --psl-sha256 "$pin" --body-sha256 "${pins[0]}" --attribution-sha256 "${pins[1]}" --rights-reviewed --sdk "$ANDROID_HOME" --output "$work/preview"
+          python3 - "$work/preview/verification.json" <<'PY'
+          import json, sys
+          r=json.load(open(sys.argv[1]))
+          assert r["asset_identity_verified"] and r["apk_signature_verified"] and r["apk_alignment_verified"]
+          assert not r["publication_authorized"] and not r["android_execution_verified"]
+          print("PEPOUZ_INTEGRATED_LOCAL_BUILD_PASS")
+          PY
       - name: Compile real signed corpus locally without distribution
         if: github.ref == 'refs/heads/codex/jalon-2-recette'
         run: |
