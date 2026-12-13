@@ -3,7 +3,49 @@ apply plugin: 'com.android.application'
 if (providers.gradleProperty('pepouzExperimental').orNull != 'true' || System.getenv('BP_KEYSTORE')) {
     throw new GradleException('Experimental DNS build requires explicit opt-in and no production keystore')
 }
+// Local reviewed preview assets only; never use this path for release or CI publication.
+def localPreview = providers.gradleProperty('pepouzLocalPreviewAssets').orNull
+if (localPreview != null) {
+    if (System.getenv('CI') || providers.gradleProperty('pepouzVpnRecipe').orNull != 'true') {
+        throw new GradleException('Local preview requires explicit recipe opt-in outside CI')
+    }
+    def assetDir = file(localPreview).canonicalFile
+    def checkout = rootProject.projectDir.canonicalFile
+    if (assetDir.toPath().startsWith(checkout.toPath()) || !assetDir.isDirectory()) {
+        throw new GradleException('Preview assets must be staged outside checkout')
+    }
+    def expected = ['signed-advertising-public.der','signed-advertising-manifest.txt',
+        'signed-advertising-domains.txt','recipe-ads-pin.txt','recipe-ads-phone-preview.txt','ADS-ATTRIBUTION.txt'] as Set
+    if ((assetDir.listFiles().collect { it.name } as Set) != expected ||
+        assetDir.listFiles().any { !it.isFile() || java.nio.file.Files.isSymbolicLink(it.toPath()) }) {
+        throw new GradleException('Unexpected local preview assets')
+    }
+    def review = new File(assetDir.parentFile, 'preview-review.json')
+    if (!review.isFile() || review.length() > 65536) throw new GradleException('Missing local preview review')
+    def report = new groovy.json.JsonSlurper().parse(review)
+    if (report.schema != 'pepouz-j3-local-preview-v1' || report.operational_approval != false ||
+        report.publication_authorized != false || report.rights_review_operator_declared != true ||
+        report.assets_sha256.keySet() != expected) throw new GradleException('Invalid local preview review')
+    expected.each { name ->
+        def input = new File(assetDir,name)
+        if (input.length() <= 0 || input.length() > 4194304 ||
+            java.security.MessageDigest.getInstance('SHA-256').digest(input.bytes).encodeHex().toString() != report.assets_sha256[name]) {
+            throw new GradleException('Local preview asset digest mismatch: ' + name)
+        }
+    }
+    if (new File(assetDir,'recipe-ads-phone-preview.txt').getText('US-ASCII') != 'j3-phone-preview') {
+        throw new GradleException('Invalid local preview marker')
+    }
+    gradle.taskGraph.whenReady { graph ->
+        if (graph.allTasks.any { it.name.toLowerCase(java.util.Locale.ROOT).contains('release') }) {
+            throw new GradleException('Local preview assets are forbidden in release tasks')
+        }
+    }
+}
 android {
+    if (localPreview != null) {
+        sourceSets { debug { assets.setSrcDirs([file(localPreview).canonicalFile]) } }
+    }
     buildFeatures { buildConfig true }
     namespace 'fr.bloquepub.app'
     compileSdk 35
