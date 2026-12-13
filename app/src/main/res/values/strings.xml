@@ -176,7 +176,7 @@
     <string name="ui_dns_privacy_standard">Les noms de domaine nécessaires à la résolution DNS sont transmis par connexion chiffrée à Cloudflare ou Google. Ces fournisseurs appliquent leurs propres règles de confidentialité.</string>
     <string name="ui_dns_privacy_protective">Le mode DNS sécurisé utilise Cloudflare Security et CleanBrowsing Security. Les noms de domaine nécessaires à la résolution leur sont transmis par connexion chiffrée. Le mode standard utilise Cloudflare ou Google. Ces fournisseurs appliquent leurs propres règles de confidentialité.</string>
     <string name="ui_settings_about_title">À propos de Pépouz\'</string>
-    <string name="ui_settings_about_help">Pépouz\' filtre les requêtes DNS prises en charge. Il ne remplace pas un antivirus.</string>
+    <string name="ui_settings_about_help">Pépouz’ est une application gratuite conçue pour rendre votre quotidien numérique plus agréable et plus sûr. Elle réduit les publicités et les traqueurs indésirables et contribue à limiter l’accès aux sites dangereux connus lorsque la protection correspondante est disponible.\n\nNotre ambition : rendre la protection numérique accessible à tous, sans connaissances techniques ni réglages compliqués.\n\nSans publicité intégrée, sans abonnement et sans compte. Aucun historique de navigation enregistré par Pépouz’. Le filtrage ne bloque pas toutes les publicités et ne remplace pas un antivirus.</string>
     <string name="ui_appearance_title">Apparence</string>
     <string name="ui_appearance_help">Choisissez le thème de Pépouz\' sans modifier celui du téléphone.</string>
     <string name="ui_appearance_current">Thème : %1$s</string>
@@ -287,4 +287,22 @@
     <string name="ui_stop_durable">Désactiver la protection</string>
     <string name="ui_stop_durable_detail">Le filtrage restera arrêté jusqu’à votre prochaine activation. Android peut imposer un VPN permanent.</string>
     <string name="ui_pause_lockdown">Android impose le VPN. Modifiez le blocage hors VPN dans les réglages Android pour arrêter la protection.</string>
+    <string name="welcome_title">Bienvenue dans Pépouz’ !</string>
+    <string name="welcome_message">Profitez de votre téléphone plus sereinement. Pépouz’ réduit les publicités et les traqueurs indésirables et peut limiter l’accès aux sites dangereux connus lorsque la protection correspondante est disponible.\n\nGratuit, sans publicité intégrée, sans abonnement et sans compte.\n\nPour fonctionner, Pépouz’ utilise un VPN local. Android vous demandera votre accord séparément. Pépouz’ ne masque pas votre identité, ne bloque pas toutes les publicités et ne remplace pas un antivirus.</string>
+    <string name="welcome_done">C’est parti !</string>
+    <string name="welcome_reopen">Comment fonctionne Pépouz’ ?</string>
+    <string name="support_title">Aide et assistance</string>
+    <string name="support_bug">Signaler un bug</string>
+    <string name="support_suggestion">Suggérer une amélioration</string>
+    <string name="support_bug_subject">Pépouz’ — Signalement d’un bug</string>
+    <string name="support_suggestion_subject">Pépouz’ — Suggestion d’amélioration</string>
+    <string name="support_bug_body">Bonjour,\n\nJe souhaite signaler un problème avec Pépouz’.\n\nDescription du problème :\n\nDans quelles circonstances apparaît-il ?\n\nVersion de Pépouz’ : %1$s\nVersion d’Android : %2$s\nModèle du téléphone : %3$s\n\nCordialement.</string>
+    <string name="support_suggestion_body">Bonjour,\n\nVoici ma suggestion pour améliorer Pépouz’ :\n\n\nVersion de Pépouz’ : %1$s\n\nCordialement.</string>
+    <string name="support_privacy">Votre application de messagerie ouvrira un brouillon modifiable. Aucun message ni rapport ne sera envoyé automatiquement.</string>
+    <string name="support_no_mail">Aucune application de messagerie disponible. Vous pouvez copier le destinataire et le message.</string>
+    <string name="support_copy">Copier le message</string>
+    <string name="support_copied">Message copié.</string>
+    <string name="support_close">Fermer</string>
+    <string name="about_developer">Développé par Le Dépanneur Numérique\nwww.ledepanneurnumerique.fr\ncontact@ledepanneurnumerique.fr</string>
+    <string name="about_test">Version expérimentale : certaines protections et les mises à jour des filtres restent à qualifier.</string>
 </resources>
