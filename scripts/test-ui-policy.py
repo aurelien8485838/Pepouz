@@ -234,8 +234,19 @@ class UiPolicy(unittest.TestCase):
         home=ET.parse(RES/'drawable/ic_pepouze_home.xml').getroot().find('path')
         self.assertEqual(home.get(ns+'strokeColor'),'@color/pepouze_onsurface')
         self.assertEqual(home.get(ns+'strokeWidth'),'1.8')
-        for name in ('Notifications','DnsVpn'):
-            self.assertIn('setSmallIcon(R.drawable.ic_pepouze_notification)',source(name))
+        self.assertIn('setSmallIcon(R.drawable.ic_pepouze_notification)',source('Notifications'))
+        vpn=source('DnsVpn')
+        self.assertIn('setSmallIcon(notificationIcon(message))',vpn)
+        glyphs=set()
+        for name in ('active','warning','progress','pause','error'):
+            glyph=ET.parse(RES/'drawable'/('ic_pepouze_notify_'+name+'.xml')).getroot()
+            self.assertEqual(glyph.get(ns+'width'),'24dp')
+            self.assertEqual(glyph.get(ns+'height'),'24dp')
+            path=glyph.find('path')
+            self.assertEqual(path.get(ns+'fillColor'),'#FFFFFFFF')
+            glyphs.add(path.get(ns+'pathData'))
+            self.assertIn('R.drawable.ic_pepouze_notify_'+name,vpn)
+        self.assertEqual(len(glyphs),5)
 
     def test_plain_dynamic_messages_preserve_guards(self):
         strings={x.get('name'):x.text for x in ET.parse(RES/'values/strings.xml').getroot().findall('string')}
@@ -255,12 +266,15 @@ class UiPolicy(unittest.TestCase):
 
     def test_plain_language_keeps_protection_limits(self):
         strings={x.attrib['name']: x.text or '' for x in ET.parse(RES/'values/strings.xml').getroot().findall('string')}
-        self.assertEqual(strings['protection_active'], 'Filtrage DNS actif')
+        self.assertEqual(strings['protection_active'], 'Filtrage actif')
         self.assertEqual(strings['protection_inactive'], 'Protection arrêtée')
-        self.assertIn('Réglages avancés et Activité et diagnostics',strings['brand_error_detail'])
+        self.assertIn('Assistance et outils techniques, et Activité et diagnostics',strings['brand_error_detail'])
         self.assertIn('applications exclues',strings['brand_active_detail'])
         for key in ('dns_outage_udp_detail','tcp_degraded_detail'):
-            self.assertIn('UDP',strings[key]);self.assertIn('TCP',strings[key]);self.assertIn('réactivez',strings[key])
+            self.assertIn('Une partie du filtrage réseau ne fonctionne plus',strings[key])
+            self.assertIn('réactivez',strings[key])
+        self.assertIn('DNS TCP indisponible',strings['tcp_degraded_detail'])
+        self.assertIn('inaccessibles',strings['dns_outage_udp_detail'])
         for fragment in ('Cloudflare ou Google','HTTPS','Un seul VPN','blocage hors VPN','sans masquer votre identité'):
             self.assertIn(fragment,strings['brand_limits'])
         for fragment in ('deux','example.com','A et AAAA','Cloudflare ou Google','HTTPS'):
@@ -439,7 +453,7 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('if: ${{ false }}',workflow)
         strings={x.get('name'):x.text for x in ET.parse(RES/'values/strings.xml').getroot()}
         self.assertEqual(strings['brand_slogan'],'Naviguez l’esprit tranquille.')
-        self.assertEqual(strings['protection_active'],'Filtrage DNS actif')
+        self.assertEqual(strings['protection_active'],'Filtrage actif')
         self.assertEqual(strings['app_name'],"Pépouz\\'")
 
     def test_outline_error_and_primary_contrast(self):
@@ -572,7 +586,7 @@ class UiPolicy(unittest.TestCase):
 
     def test_master_v1_full_state_and_public_exception_scope(self):
         strings={x.get('name'):x.text for x in ET.parse(RES/'values/strings.xml').getroot() if x.tag=='string'}
-        self.assertEqual(strings['ui_filters_active'],'Vous êtes protégé')
+        self.assertEqual(strings['ui_filters_active'],'Protection active')
         self.assertIn('Cette exception ne modifie pas les règles de sécurité',strings['ui_protection_domains_help'])
         s=source('MainActivity')
         self.assertEqual(s.count('R.string.ui_filters_active'),1)
@@ -699,7 +713,7 @@ class UiPolicy(unittest.TestCase):
         self.assertNotIn('setSingleLine(true)',s)
     def test_activity_history_notice_without_collection(self):
         strings={n.get('name'):n.text for n in ET.parse(RES/'values/strings.xml').getroot() if n.tag=='string'}
-        self.assertEqual(strings['ui_home_no_history'],'Aucun historique conservé. Chaque session a son propre compteur.')
+        self.assertEqual(strings['ui_home_no_history'],'Aucun historique de navigation conservé. Les compteurs de session sont distincts du total publicitaire cumulé.')
         s=source('MainActivity')
         self.assertIn('protectionHelp(activityStats,R.string.ui_home_no_history)',s)
         self.assertEqual(s.count('activityStats.blockedForUi()'),1)
