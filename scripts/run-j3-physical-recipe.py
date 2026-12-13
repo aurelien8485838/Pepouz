@@ -30,6 +30,21 @@ def recipe(a,confirm=input):
             raise ValueError("input digest mismatch")
     if not 1<=a.samples<=60 or not 1<=a.interval<=60:
         raise ValueError("invalid sampling parameters")
+    local=getattr(a,"candidate",None)
+    body_pin=getattr(a,"body_sha256",None)
+    notice_pin=getattr(a,"attribution_sha256",None)
+    rights=getattr(a,"rights_reviewed",False)
+    local_args=[]
+    if local is not None:
+        if not rights or not all(isinstance(pin,str) and re.fullmatch(r"[0-9a-f]{64}",pin)
+                                 for pin in (body_pin,notice_pin)):
+            raise ValueError("reviewed candidate requires rights and both pins")
+        if not local.is_dir() or sha(local/"candidate.txt")!=body_pin or sha(local/"ATTRIBUTION.txt")!=notice_pin:
+            raise ValueError("local candidate digest mismatch")
+        local_args=["--candidate",local,"--body-sha256",body_pin,
+                    "--attribution-sha256",notice_pin,"--rights-reviewed"]
+    elif body_pin or notice_pin or rights:
+        raise ValueError("local review arguments require candidate")
     output.mkdir()
     setup=output/"installation.json"
     probes=output/"probes.json"
@@ -39,7 +54,7 @@ def recipe(a,confirm=input):
            "probe_sha256":a.probe_sha256}
     try:
         run("install-j3-device-recipe.py","--apk",a.apk,"--apk-sha256",a.apk_sha256,
-            "--psl",a.psl,"--psl-sha256",a.psl_sha256,"--output",setup,"--consent-install-and-network")
+            "--psl",a.psl,"--psl-sha256",a.psl_sha256,"--output",setup,"--consent-install-and-network",*local_args)
         print("On the test phone, accept Android VPN consent manually. Do not use a critical device.")
         print("Start the experimental VPN with: adb shell am start -n "+PKG+"/fr.bloquepub.app.VpnRecipeActivity")
         if confirm("Type READY only after checking the VPN is active: ").strip()!="READY":
@@ -61,6 +76,8 @@ def recipe(a,confirm=input):
                 or not re.fullmatch(r"[0-9a-f]{64}",str(sr.get("candidate_sha256","")))
                 or pr.get("candidate_sha256")!=sr.get("candidate_sha256")):
             raise ValueError("inconsistent setup and probe identity")
+        if local is not None and sr["candidate_sha256"]!=body_pin:
+            raise ValueError("physical recipe did not use reviewed corpus")
         index["candidate_sha256"]=sr["candidate_sha256"]
         index["status"]="FIXED_PROBES_AND_OBSERVATIONS_COMPLETE"
         return index
@@ -74,6 +91,10 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for n in ("apk","probe-apk","psl","output"):p.add_argument("--"+n,type=Path,required=True)
     for n in ("apk-sha256","probe-sha256","psl-sha256"):p.add_argument("--"+n,required=True)
+    p.add_argument("--candidate",type=Path)
+    p.add_argument("--body-sha256")
+    p.add_argument("--attribution-sha256")
+    p.add_argument("--rights-reviewed",action="store_true")
     p.add_argument("--samples",type=int,default=5)
     p.add_argument("--interval",type=int,default=10)
     p.add_argument("--consent-physical-recipe",action="store_true",required=True)
