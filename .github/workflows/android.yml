@@ -402,6 +402,7 @@ jobs:
           grep -Fx 'PEPOUZ_VPN_LIFECYCLE_PASS' evidence/vpn-lifecycle.txt
           grep -Fx 'PEPOUZ_VPN_TRANSITIONS_PASS' evidence/vpn-transitions.txt
           grep -Fx 'PEPOUZ_PHONE_PREVIEW_PASS' evidence/phone-preview.txt
+          grep -Fx 'PEPOUZ_SCALE_ANDROID_PASS' evidence/scale-android.txt
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
