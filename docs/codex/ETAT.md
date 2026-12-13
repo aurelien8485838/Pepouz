@@ -1,3 +1,16 @@
+## J3 — Révision globale UI/UX V3.0 (mandat utilisateur)
+
+Chantier groupé, à terminer avant la prochaine livraison privée. Branding V2.8, mascotte, moteur, sécurité et confidentialité conservés.
+- Notifications monochromes distinctes : actif confirmé, partiel/limité, démarrage/reconnexion, pause, indisponibilité ; disparition à l'arrêt complet. Aucun état de protection présenté comme confirmé sans preuve.
+- Présentation au premier lancement, consultable ensuite ; consentement VPN distinct et explicite.
+- À propos : mission, gratuité, limites, développeur Le Dépanneur Numérique, version, sources et licences, confidentialité.
+- Revue exhaustive des textes visibles (ressources et chaînes intégrées), erreurs, confirmations, diagnostics et rapports : vocabulaire simple, exact, cohérent ; préserver les données techniques nécessaires.
+- Assistance accessible : signaler un bug et suggérer une amélioration par brouillon email vers contact@ledepanneurnumerique.fr ; aucun envoi automatique ni données de navigation, solution de copie si aucun client email.
+- Harmoniser glyphes, états de protection, réglages, explications VPN/pause cinq minutes/expiration, thèmes clair et sombre, contraste, tailles de boutons (48 dp minimum), texte agrandi et navigation accessible ; consulter les licences sans réseau obligatoire.
+- Tests de non-régression et qualification Android : premier lancement et rotation, reprise de session, mail absent, notifications, états dégradés, thèmes et grandes polices. Ne pas déclarer la recette physique effectuée sans preuve.
+- CI356 (49171952994) réussie. CI355 (49169971448) : livraison privée du corpus réel effectuée dans la conversation ; transfert temporaire fermé par ac2bba15. Aucune publication officielle, aucune fusion main.
+- Après UI/UX : qualification physique, renouvellement durable, confiance officielle, hébergement et admission DNS, puis J4.
+
 ## J3 — Qualification de la compilation intégrée (13 décembre 2026)
 
 - CI 352 (49164426130, 0a6992f2) entièrement réussie. Journal android-build 151241339815 : PEPOUZ_INTEGRATED_LOCAL_BUILD_PASS et PEPOUZ_REAL_CORPUS_LOCAL_ANDROID_PASS effectivement émis. Le premier atteste la chaîne locale intégrée avec fixture synthétique et SDK réel, le second la recette distincte du corpus AdAway embarqué sur émulateur. Ni preuve physique ni autorisation de distribution.
