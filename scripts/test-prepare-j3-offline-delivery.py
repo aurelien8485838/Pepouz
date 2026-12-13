@@ -120,6 +120,32 @@ class DeliveryTest(unittest.TestCase):
             self.assertEqual(m.sha(assets/name),digest)
         self.assertFalse(any("private" in p.name for p in a.output.rglob("*")))
         with self.assertRaises(ValueError): preview.stage(a)
+        # Verify the exact staged bytes using a synthetic APK-shaped ZIP.
+        # This is not an Android build or APK signature test.
+        import zipfile
+        verifier=m.load("verify-j3-phone-preview-apk")
+        apk=root/"preview-fixture.apk"
+        review=a.output/"preview-review.json"
+        def pack(change=None,extra=None):
+            with zipfile.ZipFile(apk,"w") as z:
+                for p in assets.iterdir():
+                    z.writestr("assets/"+p.name,b"tampered" if p.name==change else p.read_bytes())
+                if extra:
+                    z.writestr("assets/"+extra,b"fixture")
+        pack()
+        verified=verifier.verify(apk,review)
+        self.assertTrue(verified["asset_identity_verified"])
+        self.assertFalse(verified["apk_signature_verified"])
+        self.assertFalse(verified["android_execution_verified"])
+        self.assertFalse(verified["publication_authorized"])
+        self.assertEqual(verified["apk_sha256"],m.sha(apk))
+        for name in report["assets_sha256"]:
+            pack(change=name)
+            with self.assertRaises(ValueError): verifier.verify(apk,review)
+        for extra in ("recipe-ads-revision.txt","recipe-ads-next-body.txt",
+                      "recipe-ads-next-manifest.txt","unexpected.pem"):
+            pack(extra=extra)
+            with self.assertRaises(ValueError): verifier.verify(apk,review)
     def test_bad_floor(self):
         self.a.floor=2
         with self.assertRaises(ValueError): m.prepare(self.a)
