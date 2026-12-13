@@ -391,6 +391,13 @@ jobs:
               assert not any("assets/"+n in z.namelist() for n in ("recipe-ads-revision.txt","recipe-ads-next-body.txt","recipe-ads-next-manifest.txt"))
           print("PEPOUZ_REAL_CORPUS_LOCAL_PACKAGING_PASS")
           PY
+          # Run the real corpus on the same disposable runner, without artifact transfer.
+          mkdir -p recipe/app/build/outputs/apk/androidTest/debug phone-preview
+          cp Pepouze-test.apk Pepouze-test.apk.sha256 Pepouze-probe.apk.sha256 Pepouze-recipe-commit.txt recipe/
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk recipe/app/build/outputs/apk/androidTest/debug/
+          cp Pepouze-phone-preview.apk Pepouze-phone-preview.apk.sha256 Pepouze-recipe-commit.txt phone-preview/
+          PEPOUZ_LOCAL_REAL_APK="$apk" bash scripts/run-android-doh-recipe.sh
+          grep -Fx PEPOUZ_REAL_CORPUS_LOCAL_ANDROID_PASS evidence/real-corpus-android.txt
           # Never publish this APK, corpus, or ephemeral trust. Cleanup via EXIT trap.
       - name: Check selected buildscript security pins
         run: python3 scripts/check-maven-pins.py app/build/reports/security/maven-inventory.json
