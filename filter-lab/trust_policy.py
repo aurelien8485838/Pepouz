@@ -271,3 +271,52 @@ def sign_reviewed_family(document, signature, root_key, root_pin, checkpoint,
                   'family':family,'policy_sha256':checkpoint[1],
                   'manifest_sha256':digest(wire),'verified':checked,
                   'operational_approval':False,'publication_authorized':False}
+
+
+def prepare_reviewed_distribution(document, signature, root_key, root_pin, checkpoint,
+                                  family_keys, now_ms, delegation_signatures, delegation_pins,
+                                  candidates, psl, psl_hash, *, rights_reviewed):
+    """Produce a private build handoff and a separate static-hosting payload.
+    Inputs per family are exact reviewed bytes, sequence, expiry, independent floor,
+    local signing key and attribution bytes with independent digest.
+    No upload, automatic rights admission or deployment authorization.
+    """
+    if rights_reviewed is not True or set(candidates) != FAMILIES:
+        raise ValueError('independent rights review and both candidates required')
+    assets, trust_report = android_public_assets(document, signature, root_key, root_pin,
+        checkpoint, family_keys, now_ms, delegation_signatures, delegation_pins)
+    # Validate both requests before any signing operation.
+    required = {'body','reviewed_body_sha256','sequence','expires_ms','external_floor',
+                'private_key','attribution','attribution_sha256'}
+    for family in sorted(FAMILIES):
+        c = candidates[family]
+        if set(c) != required:
+            raise ValueError('invalid candidate fields')
+        notice = c['attribution']
+        if type(notice) is not bytes or not 0 < len(notice) <= 65536 or not hexhash(c['attribution_sha256']) or digest(notice) != c['attribution_sha256']:
+            raise ValueError('attribution differs from independent review')
+        signing_preflight(document, signature, root_key, root_pin, checkpoint, family_keys,
+            now_ms, family=family, source=trust_report['families'][family]['source'],
+            **{k:c[k] for k in ('body','reviewed_body_sha256','sequence','expires_ms','external_floor')})
+    public = {}
+    reports = {}
+    for family in sorted(FAMILIES):
+        c = candidates[family]
+        wire, report = sign_reviewed_family(document, signature, root_key, root_pin, checkpoint,
+            family_keys, now_ms, family=family, psl=psl, psl_hash=psl_hash,
+            **{k:c[k] for k in ('body','reviewed_body_sha256','sequence','expires_ms','external_floor','private_key')})
+        prefix = 'signed-'+family
+        public[prefix+'-domains.txt'] = c['body']
+        public[prefix+'-manifest.txt'] = wire
+        public[prefix+'-ATTRIBUTION.txt'] = c['attribution']
+        assets[prefix+'-domains.txt'] = c['body']
+        assets[prefix+'-manifest.txt'] = wire
+        reports[family] = report
+    public['_headers'] = b'/*\n  Cache-Control: no-store\n  X-Content-Type-Options: nosniff\n'
+    return assets, public, {
+        'schema':'pepouz.reviewed.distribution.v1',
+        'trust':trust_report,'families':reports,
+        'apk_assets_sha256':{name:digest(data) for name,data in assets.items()},
+        'hosting_files_sha256':{name:digest(data) for name,data in public.items()},
+        'operational_approval':False,'publication_authorized':False,
+        'independent_manifest_review':False}

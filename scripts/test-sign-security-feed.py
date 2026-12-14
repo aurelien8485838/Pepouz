@@ -113,6 +113,30 @@ class SigningTest(unittest.TestCase):
                     with self.assertRaises((ValueError,subprocess.CalledProcessError)):
                         trust.sign_reviewed_family(document,sig,keys['root'],trust.digest(keys['root']),
                             checkpoint,family_keys,100,**{**options,**changes})
+            notice=b'Synthetic test fixture; not a distributable source.\n'
+            candidates={f:dict(body=feed.read_bytes(),reviewed_body_sha256=trust.digest(feed.read_bytes()),
+                sequence=2,expires_ms=200,external_floor=1,private_key=p/(f+'.pem'),
+                attribution=notice,attribution_sha256=trust.digest(notice)) for f in family_keys}
+            apk, hosting, handoff=trust.prepare_reviewed_distribution(document,sig,keys['root'],
+                trust.digest(keys['root']),checkpoint,family_keys,100,detached,pins,
+                candidates,psl,psl_hash,rights_reviewed=True)
+            self.assertEqual(len(apk),11)
+            self.assertEqual(len(hosting),7)
+            self.assertFalse(handoff['publication_authorized'])
+            self.assertFalse(handoff['independent_manifest_review'])
+            self.assertEqual(handoff['hosting_files_sha256'],{n:trust.digest(v) for n,v in hosting.items()})
+            for f in family_keys:
+                prefix='signed-'+f
+                self.assertEqual(apk[prefix+'-manifest.txt'],hosting[prefix+'-manifest.txt'])
+                self.assertEqual(apk[prefix+'-domains.txt'],hosting[prefix+'-domains.txt'])
+            self.assertNotIn('signed-root-public.der',hosting)
+            with self.assertRaises(ValueError):
+                trust.prepare_reviewed_distribution(document,sig,keys['root'],trust.digest(keys['root']),
+                    checkpoint,family_keys,100,detached,pins,candidates,psl,psl_hash,rights_reviewed=False)
+            bad={**candidates,'security':{**candidates['security'],'attribution_sha256':'0'*64}}
+            with self.assertRaises(ValueError):
+                trust.prepare_reviewed_distribution(document,sig,keys['root'],trust.digest(keys['root']),
+                    checkpoint,family_keys,100,detached,pins,bad,psl,psl_hash,rights_reviewed=True)
             assets, report=trust.android_public_assets(document,sig,keys['root'],trust.digest(keys['root']),
                 checkpoint,family_keys,100,detached,pins)
             self.assertEqual(len(assets),7)
