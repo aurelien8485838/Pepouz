@@ -65,6 +65,27 @@ final class DelegatedFeedTrust {
                 rsa(key).getModulus().equals(rsa(previous.key).getModulus()))
             throw new IOException("Invalid delegated rotation");
     }
+    /** Parse the exact bounded canonical wire produced by Filter Lab. The
+     * independent root and checkpoint pins must originate in local configuration. */
+    static DelegatedFeedTrust decode(SecurityFeedManifest.Family family,String source,PublicKey key,
+            PublicKey root,byte[] rootPin,byte[] checkpoint,byte[] message,byte[] signature,long now)throws IOException{
+        if(message==null||message.length==0||message.length>1024)
+            throw new IOException("Invalid delegation envelope size");
+        byte[] snapshot=message.clone();
+        for(byte v:snapshot)if(v!='\n'&&(v<32||v>126))throw new IOException("Invalid delegation character");
+        String[] fields=new String(snapshot,StandardCharsets.US_ASCII).split("\n",-1);
+        if(fields.length!=9||!HEADER.equals(fields[0])||family==null||!family.header.equals(fields[1])||
+                !fields[2].equals(source)||!fields[8].isEmpty())
+            throw new IOException("Invalid delegation envelope");
+        try{
+            long epoch=Long.parseLong(fields[3]),floor=Long.parseLong(fields[4]),
+                issued=Long.parseLong(fields[5]),expires=Long.parseLong(fields[6]);
+            if(!java.util.Arrays.equals(snapshot,canonical(family,source,key,epoch,floor,issued,expires)))
+                throw new IOException("Noncanonical delegation envelope");
+            return verify(family,source,key,root,rootPin,epoch,floor,issued,expires,now,checkpoint,signature);
+        }catch(NumberFormatException e){throw new IOException("Invalid delegation number",e);}
+    }
+
     byte[] checkpointIdentity()throws IOException{
         try{
             return hash(canonical(family,source,key,epoch,floor,issued,expires));

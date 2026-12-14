@@ -39,6 +39,27 @@ final class SignedFeedBootstrap {
             this.delegation=delegation;
         }
     }
+    /** Resolve a build-reviewed profile from public assets only. Both pins are
+     * supplied independently by the caller, not by an asset or remote response. */
+    static Profile delegatedProfile(ExperimentalFeedBootstrap.Assets assets,Profile profile,
+            SecurityFeedManifest.Family family,byte[] rootPin,byte[] checkpoint,long now)throws IOException{
+        if(profile==null||profile.delegation!=null||family==null||assets==null)
+            throw new IOException("Invalid delegated profile input");
+        validate(profile,new HashSet<>());
+        PublicKey delegate=key(assets,profile,family);
+        byte[] der=ExperimentalFeedBootstrap.read(assets,"signed-root-public.der",1024);
+        try{
+            PublicKey root=KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(der));
+            if(!Arrays.equals(der,root.getEncoded()))throw new IOException("Noncanonical root key");
+            String prefix=prefix(family);
+            byte[] message=ExperimentalFeedBootstrap.read(assets,prefix+"-delegation.txt",1024);
+            byte[] signature=ExperimentalFeedBootstrap.read(assets,prefix+"-delegation.sig",512);
+            DelegatedFeedTrust trust=DelegatedFeedTrust.decode(family,profile.source,delegate,root,
+                    rootPin,checkpoint,message,signature,now);
+            return new Profile(profile.source,profile.body,profile.manifest,profile.publicKeySha256,trust);
+        }catch(GeneralSecurityException e){throw new IOException("Invalid delegation root",e);}
+    }
+
     static final class Configuration {
         final Profile security, advertising;
         Configuration(Profile security,Profile advertising) {

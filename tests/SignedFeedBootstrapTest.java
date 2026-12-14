@@ -139,9 +139,21 @@ public final class SignedFeedBootstrapTest {
             byte[] message=DelegatedFeedTrust.canonical(A,a.source,ak.getPublic(),1,0,100,500);
             Signature signer=Signature.getInstance("SHA256withRSA");
             signer.initSign(authority.getPrivate());signer.update(message);
-            var delegation=DelegatedFeedTrust.verify(A,a.source,ak.getPublic(),authority.getPublic(),rootPin,
-                1,0,100,500,100,MessageDigest.getInstance("SHA-256").digest(message),signer.sign());
-            var delegatedProfile=new SignedFeedBootstrap.Profile(a.source,AB,AM,ap,delegation);
+            byte[] delegationSignature=signer.sign();
+            byte[] checkpoint=MessageDigest.getInstance("SHA-256").digest(message);
+            Map<String,byte[]> delegationAssets=new HashMap<>(data);
+            delegationAssets.put("signed-root-public.der",authority.getPublic().getEncoded());
+            delegationAssets.put("signed-advertising-delegation.txt",message);
+            delegationAssets.put("signed-advertising-delegation.sig",delegationSignature);
+            var delegatedProfile=SignedFeedBootstrap.delegatedProfile(assets(delegationAssets),a,A,rootPin,checkpoint,100);
+            var delegation=delegatedProfile.delegation;
+            reject(()->SignedFeedBootstrap.delegatedProfile(assets(delegationAssets),a,A,new byte[32],checkpoint,100));
+            reject(()->SignedFeedBootstrap.delegatedProfile(assets(delegationAssets),a,A,rootPin,new byte[32],100));
+            reject(()->SignedFeedBootstrap.delegatedProfile(assets(delegationAssets),a,A,rootPin,checkpoint,500));
+            byte[] tampered=message.clone();tampered[0]^=1;
+            delegationAssets.put("signed-advertising-delegation.txt",tampered);
+            reject(()->SignedFeedBootstrap.delegatedProfile(assets(delegationAssets),a,A,rootPin,checkpoint,100));
+            delegationAssets.put("signed-advertising-delegation.txt",message);
             var delegatedConfig=config(null,delegatedProfile);
             Path delegatedDir=root.resolve("delegated");
             int beforeNetwork=network.get();
@@ -150,7 +162,8 @@ public final class SignedFeedBootstrapTest {
             ok(delegated.current().blocked("ads.example")&&delegated.current().advertisingManifest.sequence()==1);
             ok(delegated.renewAdvertising(true,(family,url)->a2)==SecurityFeedCoordinator.RenewalResult.UPDATED);
             ok(delegated.current().blocked("newads.example")&&network.get()==beforeNetwork+1);
-            reject(()->delegated.renewAdvertising(true,(family,url)->envelope(ak,A,a.source,3,501,ADS2)));
+            byte[] outsideDelegation=envelope(ak,A,a.source,3,501,ADS2);
+            reject(()->delegated.renewAdvertising(true,(family,url)->outsideDelegation));
             ok(network.get()==beforeNetwork+1&&delegated.current().advertisingManifest.sequence()==2);
             var restartedDelegated=SignedFeedBootstrap.create(delegatedDir,keysOnly,now::get,true,true,delegatedConfig,transport);
             load(restartedDelegated,true,true);
