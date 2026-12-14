@@ -17,6 +17,7 @@ final class SecurityFeedStore {
     private final String prefix;
     private final String source;
     private final PublicKey key;
+    private final DelegatedFeedTrust delegation;
     interface CommitProbe { void checkpoint(boolean renamed) throws IOException; }
     private final CommitProbe probe;
 
@@ -33,6 +34,16 @@ final class SecurityFeedStore {
         this(directory,source,key,SecurityFeedManifest.Family.SECURITY,probe);
     }
     private SecurityFeedStore(Path directory,String source,PublicKey key,SecurityFeedManifest.Family family,CommitProbe probe)throws IOException {
+        this(directory,source,key,family,probe,null);
+    }
+
+    /** Explicit qualification-only delegated store; no change to legacy callers. */
+    SecurityFeedStore(Path directory,DelegatedFeedTrust delegation)throws IOException{
+        this(directory,delegation.source(),delegation.key(),delegation.family(),renamed->{},delegation);
+    }
+
+    private SecurityFeedStore(Path directory,String source,PublicKey key,SecurityFeedManifest.Family family,CommitProbe probe,DelegatedFeedTrust delegation)throws IOException{
+        this.delegation=delegation;
         this.probe = java.util.Objects.requireNonNull(probe);
         this.family=java.util.Objects.requireNonNull(family);
         this.prefix=family==SecurityFeedManifest.Family.SECURITY?"security":"advertising";
@@ -115,6 +126,7 @@ final class SecurityFeedStore {
         // an invalid clock, excessive future validity, cancellation or storage failure.
         if (now >= 0 && record.manifest.expires() <= now) throw new NoFreshFeed();
         SecurityFeedManifest.requireFresh(family,record.manifest.expires(),now);
+        if(delegation!=null)delegation.requireScope(record.manifest,now);
         return new Snapshot(record.manifest, record.domains, record.exact);
     }
 
@@ -137,6 +149,7 @@ final class SecurityFeedStore {
      * No fallback to the old key for ordinary loading or updates. */
     synchronized void migrateFrom(PublicKey previousKey, long now, long sequence, long expires,
                                   byte[] digest, byte[] signature, byte[] body) throws IOException {
+        if (delegation!=null)throw new IOException("Delegated rotation requires separate trust transition");
         if (!(previousKey instanceof java.security.interfaces.RSAPublicKey) ||
                 !(key instanceof java.security.interfaces.RSAPublicKey) ||
                 ((java.security.interfaces.RSAPublicKey)previousKey).getModulus().equals(
@@ -169,6 +182,7 @@ final class SecurityFeedStore {
         SecurityFeedManifest.requireFresh(family,expires,now);
         SecurityFeedManifest m = SecurityFeedManifest.verify(family, source, key, rollbackFloor, now, source,
                 sequence, expires, content.length, hash, sig);
+        if(delegation!=null)delegation.requireScope(m,now);
         validateBody(m, content);
         RuleParser.checkInterrupted();
         // All cooperating writers hold the same persistent lock file. Never unlink it.

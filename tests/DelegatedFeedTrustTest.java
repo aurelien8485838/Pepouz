@@ -37,6 +37,27 @@ public final class DelegatedFeedTrustTest {
         reject(()->DelegatedFeedTrust.verify(family,"test",root.getPublic(),root.getPublic(),pin,1,4,now,expiry,now,checkpoint,signature));
         reject(()->DelegatedFeedTrust.verify(family,"test",ads.getPublic(),root.getPublic(),new byte[32],1,4,now,expiry,now,checkpoint,signature));
         reject(()->DelegatedFeedTrust.verify(family,"test",ads.getPublic(),root.getPublic(),pin,1,4,now,expiry,now,checkpoint,new byte[256]));
+        java.nio.file.Path dir=java.nio.file.Files.createTempDirectory("delegated-store-test");
+        try{
+            byte[] body="ads.example.com\n".getBytes(StandardCharsets.US_ASCII);
+            SecurityFeedStore store=new SecurityFeedStore(dir,trust);
+            store.commit(now,good.sequence,good.expires,good.digest(),good.signature(),body);
+            if(store.snapshot(now).manifest.sequence()!=5)throw new AssertionError("Missing delegated record");
+            if(!new SecurityFeedStore(dir,trust).snapshot(now).domains.contains("ads.example.com"))
+                throw new AssertionError("Missing recovered domain");
+            var excessive=declaration(family,"test",6,expiry+1,ads.getPrivate());
+            reject(()->store.commit(now,excessive.sequence,excessive.expires,excessive.digest(),excessive.signature(),body));
+            reject(()->store.snapshot(expiry));
+            if(store.floor()!=5)throw new AssertionError("Rejected update changed rollback floor");
+            var next=declaration(family,"test",6,expiry,ads.getPrivate());
+            store.commit(now,next.sequence,next.expires,next.digest(),next.signature(),body);
+            if(store.snapshot(now).manifest.sequence()!=6)throw new AssertionError("Renewal failed");
+        }finally{
+            try(var files=java.nio.file.Files.list(dir)){
+                for(var file:files.toArray(java.nio.file.Path[]::new))java.nio.file.Files.delete(file);
+            }
+            java.nio.file.Files.delete(dir);
+        }
         System.out.println("DelegatedFeedTrustTest OK");
     }
 }

@@ -54,6 +54,15 @@ final class DelegatedFeedTrust {
         }catch(GeneralSecurityException e){throw new IOException("Delegation verification failed",e);}
         return new DelegatedFeedTrust(family,source,key,floor,issued,expires);
     }
+    SecurityFeedManifest.Family family(){return family;}
+    String source(){return source;}
+    PublicKey key(){return key;}
+    void requireScope(SecurityFeedManifest manifest,long now)throws IOException{
+        if(manifest==null||manifest.family()!=family||!source.equals(manifest.source())||
+                manifest.sequence()<=floor||now<issued||now>=expires||manifest.expires()>expires)
+            throw new IOException("Stored feed outside delegated scope");
+        SecurityFeedManifest.requireFresh(family,manifest.expires(),now);
+    }
     SecurityFeedManifest verifyFeed(SecurityManifestWire.Declaration declaration,long externalFloor,long now)throws IOException{
         if(declaration==null||declaration.family!=family||externalFloor<0||now<issued||now>=expires||declaration.expires>expires)
             throw new IOException("Feed outside delegated scope");
