@@ -1,3 +1,8 @@
+## J3 — Sortie de développement UI/UX et chemin critique (14 décembre 2026)
+
+CI376 (49230088000, 26ea1507) réussie. Journal android-build : PEPOUZ_RUST_NOTICES_PACKAGED_PASS et PEPOUZ_REAL_CORPUS_LOCAL_ANDROID_PASS effectivement émis. Présentation, assistance, notifications distinctes, vocabulaire principal et notices Rust paginées implémentés. La revue exhaustive et la recette interactive (rotation, TalkBack, grandes polices, thèmes, messagerie) restent ouvertes ; aucune qualification physique ni nouvelle livraison privée attestée.
+Décision de séquencement : geler les retouches cosmétiques non bloquantes, reprendre la mise en service durable en parallèle de la recette UI. Réutiliser les outils existants de signature, renouvellement et export statique ; pas de nouvelle infrastructure de préparation sans défaut démontré. Priorité : choisir un hébergement HTTPS existant, confirmer l'autorisation de diffusion des fichiers signés et la revue des droits/PSL, puis générer la clé officielle chez l'opérateur. Aucun secret dans GitHub. Les portes APPROVED et APPROVED_ROUTE restent fermées jusqu'à admission documentée. Aucun coût ni publication autorisés implicitement.
+
 ## J3 — Révision globale UI/UX V3.0 (mandat utilisateur)
 
 Chantier groupé, à terminer avant la prochaine livraison privée. Branding V2.8, mascotte, moteur, sécurité et confidentialité conservés.
