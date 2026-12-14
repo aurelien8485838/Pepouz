@@ -8,12 +8,26 @@ from pathlib import Path
 import shutil
 import tempfile
 import time
+from urllib.parse import urlsplit
 
 def load(name):
     spec=importlib.util.spec_from_file_location(name,Path(__file__).with_name(name+".py"))
     mod=importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+def cloudflare_headers(body_url, manifest_url):
+    """Static-only root deployment; the config never contains private material."""
+    routes=load("prepare-ads-distribution")
+    body=urlsplit(routes.route(body_url))
+    manifest=urlsplit(routes.route(manifest_url))
+    if (body.hostname!=manifest.hostname
+            or body.path!="/signed-advertising-domains.txt"
+            or manifest.path!="/signed-advertising-manifest.txt"):
+        raise ValueError("Cloudflare profile requires one host and canonical root filenames")
+    return ("/*\n"
+            "  Cache-Control: no-store\n"
+            "  X-Content-Type-Options: nosniff\n").encode("ascii")
 
 def export(a):
     verifier=load("verify-filter-bundle")
@@ -36,6 +50,10 @@ def export(a):
     reviewed=acquisition.verify_acquired(a.candidate,a.psl,a.psl_sha256)
     if reviewed["candidate_sha256"]!=a.body_sha256 or reviewed["attribution_sha256"]!=a.attribution_sha256:
         raise ValueError("candidate differs from review")
+    profile=getattr(a,"hosting_profile","generic")
+    if profile not in ("generic","cloudflare-static"):
+        raise ValueError("unsupported hosting profile")
+    headers=cloudflare_headers(a.body_url,a.manifest_url) if profile=="cloudflare-static" else None
     dist=delivery/"distribution"
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         root=Path(tmp)
@@ -59,12 +77,17 @@ def export(a):
             "operational_approval":False,"body_url":a.body_url,"manifest_url":a.manifest_url,
             "sequence":result["sequence"],"expires_ms":result["expires_ms"],
             "files_sha256":{n:sha(root/n) for n in names}}
+        if headers is not None:
+            index["hosting_profile"]=profile
+            index["deployment_config_sha256"]={"_headers":hashlib.sha256(headers).hexdigest()}
         output.mkdir()
         try:
             public=output/"public"
             public.mkdir()
             for n in names:
                 shutil.copyfile(root/n,public/n)
+            if headers is not None:
+                (public/"_headers").write_bytes(headers)
             (output/"export-review.json").write_text(json.dumps(index,indent=2,sort_keys=True)+"\n",encoding="utf-8")
         except BaseException:
             shutil.rmtree(output)
@@ -78,6 +101,7 @@ def main():
     for n in ("source","key-sha256","body-sha256","psl-sha256","attribution-sha256","manifest-sha256","body-url","manifest-url"):
         p.add_argument("--"+n,required=True)
     p.add_argument("--floor",type=int,required=True)
+    p.add_argument("--hosting-profile",choices=("generic","cloudflare-static"),default="generic")
     p.add_argument("--rights-reviewed",action="store_true",required=True)
     print(json.dumps(export(p.parse_args()),sort_keys=True))
 

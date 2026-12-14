@@ -293,6 +293,41 @@ class DeliveryTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             exporter.export(export)
 
+    def test_cloudflare_static_profile(self):
+        exporter=m.load("export-j3-static-hosting")
+        root=self.a.output.parent
+        self.a.body_url="https://feeds.example.org/signed-advertising-domains.txt"
+        self.a.manifest_url="https://feeds.example.org/signed-advertising-manifest.txt"
+        acquisition=m.load("acquire-j3-adaway")
+        candidate=root/"candidate"
+        report=acquisition.acquire(self.a.psl,self.a.psl_sha256,candidate,
+            lambda url:b"# AdAway\n# https://creativecommons.org/licenses/by/3.0/\n127.0.0.1 ads.example.com\n")
+        self.a.feed=candidate/"candidate.txt"
+        self.a.body_sha256=report["candidate_sha256"]
+        result=m.prepare(self.a)
+        manifest=self.a.output/"distribution/signed-advertising-manifest.txt"
+        args=SimpleNamespace(delivery=self.a.output,candidate=candidate,public_key=self.a.public_key,
+            psl=self.a.psl,output=root/"hosting",source=self.a.source,key_sha256=self.a.public_key_sha256,
+            psl_sha256=self.a.psl_sha256,body_sha256=self.a.body_sha256,
+            attribution_sha256=report["attribution_sha256"],manifest_sha256=m.sha(manifest),
+            body_url=self.a.body_url,manifest_url=self.a.manifest_url,floor=self.a.floor,
+            rights_reviewed=True,hosting_profile="cloudflare-static")
+        evidence=exporter.export(args)
+        public=args.output/"public"
+        self.assertEqual({p.name for p in public.iterdir()},
+            {"signed-advertising-domains.txt","signed-advertising-manifest.txt","ATTRIBUTION.txt","_headers"})
+        self.assertEqual((public/"_headers").read_bytes(),
+            b"/*\n  Cache-Control: no-store\n  X-Content-Type-Options: nosniff\n")
+        self.assertEqual(evidence["deployment_config_sha256"]["_headers"],m.sha(public/"_headers"))
+        self.assertFalse(evidence["publication_authorized"])
+        self.assertFalse(evidence["operational_approval"])
+        for url in ("https://other.example.org/signed-advertising-manifest.txt",
+                    "https://feeds.example.org/nested/signed-advertising-manifest.txt",
+                    "https://feeds.example.org/signed-advertising-domains.txt"):
+            with self.assertRaises(ValueError):
+                exporter.cloudflare_headers(args.body_url,url)
+        self.assertEqual(evidence["sequence"],result["sequence"])
+
     def test_one_command_preview_preparation(self):
         import sys
         import os
