@@ -94,7 +94,82 @@ def export(a):
             raise
     return index
 
+def verify_export(a):
+    verifier=load("verify-filter-bundle")
+    routes=load("prepare-ads-distribution")
+    root=a.export.resolve()
+    public=root/"public"
+    if public.is_symlink() or not public.is_dir():
+        raise ValueError("invalid public directory")
+    report_file=root/"export-review.json"
+    if report_file.is_symlink():
+        raise ValueError("symlinked review")
+    report=json.loads(verifier.v.bounded(report_file,65536))
+    if (report.get("schema")!="pepouz-j3-static-export-v1"
+            or report.get("publication_authorized") is not False
+            or report.get("operational_approval") is not False):
+        raise ValueError("invalid export review")
+    for field in ("body_url","manifest_url"):
+        if report.get(field)!=routes.route(getattr(a,field)):
+            raise ValueError("route differs from independent review")
+    if a.body_url==a.manifest_url:
+        raise ValueError("distinct routes required")
+    names={"signed-advertising-domains.txt":(4194304,a.body_sha256),
+           "signed-advertising-manifest.txt":(2048,a.manifest_sha256),
+           "ATTRIBUTION.txt":(65536,a.attribution_sha256)}
+    profile=getattr(a,"hosting_profile","generic")
+    if profile not in ("generic","cloudflare-static"):
+        raise ValueError("unsupported hosting profile")
+    headers=cloudflare_headers(a.body_url,a.manifest_url) if profile=="cloudflare-static" else None
+    expected=set(names)
+    if headers is not None:
+        expected.add("_headers")
+    if {x.name for x in public.iterdir()}!=expected:
+        raise ValueError("unexpected deployment entries")
+    if any(x.is_symlink() or not x.is_file() for x in public.iterdir()):
+        raise ValueError("nonregular deployment entry")
+    digests={}
+    with tempfile.TemporaryDirectory() as work:
+        stage=Path(work)
+        for name,(limit,pin) in names.items():
+            data=verifier.v.bounded(public/name,limit)
+            digests[name]=hashlib.sha256(data).hexdigest()
+            if digests[name]!=pin:
+                raise ValueError("deployment differs from independent pin: "+name)
+            (stage/name).write_bytes(data)
+        if report.get("files_sha256")!=digests:
+            raise ValueError("export review digests differ")
+        if headers is not None:
+            actual=verifier.v.bounded(public/"_headers",1024)
+            if actual!=headers or report.get("hosting_profile")!=profile or report.get("deployment_config_sha256")!={"_headers":hashlib.sha256(headers).hexdigest()}:
+                raise ValueError("deployment configuration differs")
+        elif "hosting_profile" in report or "deployment_config_sha256" in report:
+            raise ValueError("unexpected deployment profile")
+        result=verifier.verify_ads_only((stage/"signed-advertising-manifest.txt",
+            stage/"signed-advertising-domains.txt",a.public_key,a.source,a.floor,
+            a.key_sha256,a.body_sha256),a.psl,a.psl_sha256,time.time_ns()//1000000)["advertising"]
+        if result["sequence"]!=report.get("sequence") or result["expires_ms"]!=report.get("expires_ms"):
+            raise ValueError("signed identity differs from export review")
+    return {"schema":"pepouz-j3-static-preflight-v1","technical_checks":"passed",
+            "publication_authorized":False,"operational_approval":False,
+            "sequence":result["sequence"],"expires_ms":result["expires_ms"],
+            "files_sha256":digests,"hosting_profile":profile,
+            "body_url":a.body_url,"manifest_url":a.manifest_url}
+
+def verify_cli(argv):
+    p=argparse.ArgumentParser(description="Revalidate a prepared static deployment offline; no publication")
+    for n in ("export","public-key","psl"):
+        p.add_argument("--"+n,type=Path,required=True)
+    for n in ("source","key-sha256","body-sha256","psl-sha256","attribution-sha256","manifest-sha256","body-url","manifest-url"):
+        p.add_argument("--"+n,required=True)
+    p.add_argument("--floor",type=int,required=True)
+    p.add_argument("--hosting-profile",choices=("generic","cloudflare-static"),default="generic")
+    print(json.dumps(verify_export(p.parse_args(argv)),sort_keys=True))
+
 def main():
+    import sys
+    if sys.argv[1:2]==["verify"]:
+        return verify_cli(sys.argv[2:])
     p=argparse.ArgumentParser(description=__doc__)
     for n in ("delivery","candidate","public-key","psl","output"):
         p.add_argument("--"+n,type=Path,required=True)

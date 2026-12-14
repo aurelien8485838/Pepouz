@@ -327,6 +327,32 @@ class DeliveryTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 exporter.cloudflare_headers(args.body_url,url)
         self.assertEqual(evidence["sequence"],result["sequence"])
+        args.export=args.output
+        verified=exporter.verify_export(args)
+        self.assertEqual(verified["sequence"],result["sequence"])
+        self.assertFalse(verified["publication_authorized"])
+        self.assertFalse(verified["operational_approval"])
+        for name in ("signed-advertising-domains.txt","signed-advertising-manifest.txt","ATTRIBUTION.txt","_headers"):
+            path=public/name
+            original=path.read_bytes()
+            path.write_bytes(original+b"tampered")
+            with self.assertRaises(ValueError):
+                exporter.verify_export(args)
+            path.write_bytes(original)
+        extra=public/"private.pem"
+        extra.write_text("synthetic unexpected file")
+        with self.assertRaises(ValueError):
+            exporter.verify_export(args)
+        extra.unlink()
+        review_path=args.output/"export-review.json"
+        original=review_path.read_bytes()
+        altered=json.loads(original)
+        altered["sequence"]+=1
+        review_path.write_text(json.dumps(altered),encoding="utf-8")
+        with self.assertRaises(ValueError):
+            exporter.verify_export(args)
+        review_path.write_bytes(original)
+        self.assertEqual(exporter.verify_export(args),verified)
 
     def test_one_command_preview_preparation(self):
         import sys
