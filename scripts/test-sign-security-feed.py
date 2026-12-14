@@ -137,6 +137,33 @@ class SigningTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 trust.prepare_reviewed_distribution(document,sig,keys['root'],trust.digest(keys['root']),
                     checkpoint,family_keys,100,detached,pins,bad,psl,psl_hash,rights_reviewed=True)
+            output=p/'handoff'
+            exported=trust.export_reviewed_distribution(output,document,sig,keys['root'],
+                trust.digest(keys['root']),checkpoint,family_keys,100,detached,pins,
+                candidates,psl,psl_hash,rights_reviewed=True)
+            report_pin=trust.digest((output/'distribution-review.json').read_bytes())
+            expected_apk=handoff['apk_assets_sha256']; expected_hosting=handoff['hosting_files_sha256']
+            self.assertEqual(exported,handoff)
+            self.assertEqual(trust.verify_reviewed_handoff(output,expected_apk,expected_hosting,report_pin)['technical_checks'],'passed')
+            with self.assertRaises(ValueError):
+                trust.export_reviewed_distribution(output,document,sig,keys['root'],
+                    trust.digest(keys['root']),checkpoint,family_keys,100,detached,pins,
+                    candidates,psl,psl_hash,rights_reviewed=True)
+            for folder,files in [('apk-assets',apk),('public',hosting)]:
+                for name,original in files.items():
+                    path=output/folder/name
+                    path.write_bytes(original+b'X')
+                    with self.assertRaises(ValueError):
+                        trust.verify_reviewed_handoff(output,expected_apk,expected_hosting,report_pin)
+                    path.write_bytes(original)
+            extra=output/'public'/'unexpected.pem'
+            extra.write_bytes(b'not a key')
+            with self.assertRaises(ValueError):
+                trust.verify_reviewed_handoff(output,expected_apk,expected_hosting,report_pin)
+            extra.unlink()
+            with self.assertRaises(ValueError):
+                trust.verify_reviewed_handoff(output,expected_apk,expected_hosting,'0'*64)
+            self.assertEqual(trust.verify_reviewed_handoff(output,expected_apk,expected_hosting,report_pin)['technical_checks'],'passed')
             assets, report=trust.android_public_assets(document,sig,keys['root'],trust.digest(keys['root']),
                 checkpoint,family_keys,100,detached,pins)
             self.assertEqual(len(assets),7)

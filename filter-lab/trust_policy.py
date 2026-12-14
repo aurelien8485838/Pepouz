@@ -320,3 +320,96 @@ def prepare_reviewed_distribution(document, signature, root_key, root_pin, check
         'hosting_files_sha256':{name:digest(data) for name,data in public.items()},
         'operational_approval':False,'publication_authorized':False,
         'independent_manifest_review':False}
+
+
+def export_reviewed_distribution(output, document, signature, root_key, root_pin, checkpoint,
+                                 family_keys, now_ms, delegation_signatures, delegation_pins,
+                                 candidates, psl, psl_hash, *, rights_reviewed):
+    """Write a new local handoff outside the checkout; never upload or overwrite."""
+    import shutil
+    import os
+    output = Path(output).resolve()
+    checkout = Path(__file__).resolve().parents[1]
+    if output.exists() or output == checkout or checkout in output.parents or output in checkout.parents:
+        raise ValueError('new independent output outside checkout required')
+    for item in [Path(psl), *(Path(c['private_key']) for c in candidates.values())]:
+        item = item.resolve()
+        if output == item or output in item.parents or item in output.parents:
+            raise ValueError('output overlaps signing input')
+    assets, hosting, report = prepare_reviewed_distribution(document, signature, root_key,
+        root_pin, checkpoint, family_keys, now_ms, delegation_signatures, delegation_pins,
+        candidates, psl, psl_hash, rights_reviewed=rights_reviewed)
+    # Exclusive destination creation prevents overwriting an earlier handoff.
+    # A completion report is written last. An interrupted handoff without it is unusable.
+    output.mkdir(mode=0o700)
+    try:
+        for directory, files in (('apk-assets', assets), ('public', hosting)):
+            target = output/directory
+            target.mkdir(mode=0o700)
+            for name, data in files.items():
+                with (target/name).open('xb') as handle:
+                    handle.write(data)
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                if digest((target/name).read_bytes()) != digest(data):
+                    raise ValueError('handoff write differs from verified bytes')
+        with (output/'distribution-review.json').open('xb') as handle:
+            handle.write(canonical(report)+b'\n')
+            handle.flush()
+            os.fsync(handle.fileno())
+    except BaseException:
+        shutil.rmtree(output)
+        raise
+    return report
+
+
+def verify_reviewed_handoff(output, expected_assets, expected_hosting, expected_report_sha256):
+    """Recheck exact files against independently retained digests, without signing.
+    This checks a local handoff, not source rights, network publication or rollback state.
+    """
+    output = Path(output)
+    if output.is_symlink() or not output.is_dir():
+        raise ValueError('invalid handoff directory')
+    if set(x.name for x in output.iterdir()) != {'apk-assets','public','distribution-review.json'}:
+        raise ValueError('unexpected handoff entries')
+    def read(path, limit):
+        if path.is_symlink() or not path.is_file():
+            raise ValueError('nonregular handoff file')
+        with path.open('rb') as handle:
+            data = handle.read(limit+1)
+        if not 0 < len(data) <= limit:
+            raise ValueError('handoff file size')
+        return data
+    raw = read(output/'distribution-review.json',65536)
+    if not hexhash(expected_report_sha256) or digest(raw) != expected_report_sha256:
+        raise ValueError('handoff report differs from independent pin')
+    report = json.loads(raw)
+    if (report.get('schema') != 'pepouz.reviewed.distribution.v1'
+        or report.get('operational_approval') is not False
+        or report.get('publication_authorized') is not False
+        or report.get('independent_manifest_review') is not False):
+        raise ValueError('invalid handoff report')
+    apk_names = {'signed-root-public.der'}
+    hosting_names = {'_headers'}
+    for family in FAMILIES:
+        prefix = 'signed-'+family
+        apk_names.update(prefix+s for s in ('-public.der','-delegation.txt','-delegation.sig','-domains.txt','-manifest.txt'))
+        hosting_names.update(prefix+s for s in ('-domains.txt','-manifest.txt','-ATTRIBUTION.txt'))
+    for dirname, expected, names, report_key in (
+            ('apk-assets',expected_assets,apk_names,'apk_assets_sha256'),
+            ('public',expected_hosting,hosting_names,'hosting_files_sha256')):
+        directory = output/dirname
+        if directory.is_symlink() or not directory.is_dir() or set(expected) != names:
+            raise ValueError('invalid handoff file set')
+        if {p.name for p in directory.iterdir()} != names or report.get(report_key) != expected:
+            raise ValueError('handoff inventory differs')
+        for name in sorted(names):
+            if not hexhash(expected[name]) or digest(read(directory/name,4194304)) != expected[name]:
+                raise ValueError('handoff file differs from independent pin')
+    for family in FAMILIES:
+        for suffix in ('-domains.txt','-manifest.txt'):
+            name = 'signed-'+family+suffix
+            if expected_assets[name] != expected_hosting[name]:
+                raise ValueError('APK and hosting generations differ')
+    return {'technical_checks':'passed','publication_authorized':False,
+            'operational_approval':False,'report_sha256':expected_report_sha256}
