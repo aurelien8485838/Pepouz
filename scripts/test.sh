@@ -123,6 +123,8 @@ java -cp "$out" fr.bloquepub.app.SecurityDomainFeedTest
 java -cp "$out" fr.bloquepub.app.SecurityFeedRefreshTest
 
 java -cp "$out" fr.bloquepub.app.SecurityFeedManifestTest
+javac --release 17 -encoding UTF-8 -cp "$out" -d "$out" "$src/DelegatedFeedTrust.java" tests/DelegatedFeedTrustTest.java
+java -cp "$out" fr.bloquepub.app.DelegatedFeedTrustTest
 java -cp "$out" fr.bloquepub.app.SecurityManifestWireTest
 
 java -cp "$out" fr.bloquepub.app.SecurityFeedTransportTest

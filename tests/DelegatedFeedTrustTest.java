@@ -1,0 +1,42 @@
+package fr.bloquepub.app;
+import java.io.IOException;
+import java.security.*;
+import java.nio.charset.StandardCharsets;
+
+public final class DelegatedFeedTrustTest {
+    interface Checked{void run()throws Exception;}
+    static void reject(Checked c)throws Exception{try{c.run();throw new AssertionError("accepted invalid delegation");}catch(IOException expected){}}
+    static byte[] hash(byte[] b)throws Exception{return MessageDigest.getInstance("SHA-256").digest(b);}
+    static byte[] sign(PrivateKey k,byte[] b)throws Exception{Signature s=Signature.getInstance("SHA256withRSA");s.initSign(k);s.update(b);return s.sign();}
+    static SecurityManifestWire.Declaration declaration(SecurityFeedManifest.Family f,String source,long seq,long expiry,PrivateKey k)throws Exception{
+        byte[] body="ads.example.com\n".getBytes(StandardCharsets.US_ASCII);
+        byte[] canonical=SecurityFeedManifest.canonical(f,source,seq,expiry,body.length,hash(body));
+        StringBuilder wire=new StringBuilder(new String(canonical,StandardCharsets.US_ASCII));
+        for(byte v:sign(k,canonical))wire.append(String.format(java.util.Locale.ROOT,"%02x",v&255));
+        wire.append('\n');
+        return SecurityManifestWire.decode(f,wire.toString().getBytes(StandardCharsets.US_ASCII));
+    }
+    public static void main(String[] args)throws Exception{
+        KeyPairGenerator generator=KeyPairGenerator.getInstance("RSA");generator.initialize(2048);
+        KeyPair root=generator.generateKeyPair(),ads=generator.generateKeyPair(),peer=generator.generateKeyPair();
+        long now=1796659200000L,expiry=now+3600000;
+        var family=SecurityFeedManifest.Family.ADVERTISING;
+        byte[] canonical=DelegatedFeedTrust.canonical(family,"test",ads.getPublic(),1,4,now,expiry);
+        byte[] checkpoint=hash(canonical),pin=hash(root.getPublic().getEncoded()),signature=sign(root.getPrivate(),canonical);
+        var trust=DelegatedFeedTrust.verify(family,"test",ads.getPublic(),root.getPublic(),pin,1,4,now,expiry,now,checkpoint,signature);
+        var good=declaration(family,"test",5,expiry,ads.getPrivate());
+        if(trust.verifyFeed(good,4,now).sequence()!=5)throw new AssertionError();
+        reject(()->trust.verifyFeed(good,5,now));
+        reject(()->trust.verifyFeed(good,4,expiry));
+        reject(()->trust.verifyFeed(declaration(family,"test",6,expiry+1,ads.getPrivate()),4,now));
+        reject(()->trust.verifyFeed(declaration(family,"other",6,expiry,ads.getPrivate()),4,now));
+        reject(()->trust.verifyFeed(declaration(family,"test",6,expiry,peer.getPrivate()),4,now));
+        reject(()->trust.verifyFeed(declaration(SecurityFeedManifest.Family.SECURITY,"test",6,expiry,ads.getPrivate()),4,now));
+        reject(()->DelegatedFeedTrust.verify(family,"test",ads.getPublic(),root.getPublic(),pin,2,4,now,expiry,now,checkpoint,signature));
+        reject(()->DelegatedFeedTrust.verify(family,"test",peer.getPublic(),root.getPublic(),pin,1,4,now,expiry,now,checkpoint,signature));
+        reject(()->DelegatedFeedTrust.verify(family,"test",root.getPublic(),root.getPublic(),pin,1,4,now,expiry,now,checkpoint,signature));
+        reject(()->DelegatedFeedTrust.verify(family,"test",ads.getPublic(),root.getPublic(),new byte[32],1,4,now,expiry,now,checkpoint,signature));
+        reject(()->DelegatedFeedTrust.verify(family,"test",ads.getPublic(),root.getPublic(),pin,1,4,now,expiry,now,checkpoint,new byte[256]));
+        System.out.println("DelegatedFeedTrustTest OK");
+    }
+}
