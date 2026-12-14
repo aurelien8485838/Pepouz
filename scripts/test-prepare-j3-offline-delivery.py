@@ -242,6 +242,14 @@ class DeliveryTest(unittest.TestCase):
                 renewal.prepare(args)
             self.assertFalse(args.output.exists())
             setattr(args,field,old)
+        # Old acquisition metadata may be reconstructed for audit, but cannot renew.
+        review_file=candidate/"review.json"
+        stale=dict(report,collected_utc="2020-01-01T00:00:00+00:00")
+        review_file.write_text(json.dumps(stale),encoding="utf-8")
+        with self.assertRaises(ValueError):
+            renewal.prepare(args)
+        self.assertFalse(args.output.exists())
+        review_file.write_text(json.dumps(report),encoding="utf-8")
         result=renewal.prepare(args)
         self.assertEqual(result["sequence"],previous["sequence"]+1)
         self.assertEqual(result["previous_floor"],previous["sequence"])

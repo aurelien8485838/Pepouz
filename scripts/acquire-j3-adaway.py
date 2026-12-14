@@ -73,7 +73,24 @@ def acquire(psl, pin, output, fetch=download):
             raise
     return report
 
-def verify_acquired(directory, psl, pin):
+def require_recent_collection(report, now=None):
+    """Check declared local acquisition time; not authenticated upstream freshness."""
+    now = datetime.datetime.now(datetime.timezone.utc) if now is None else now
+    value = report.get("collected_utc")
+    if not isinstance(value, str) or len(value) > 40:
+        raise ValueError("missing acquisition timestamp")
+    try:
+        collected = datetime.datetime.fromisoformat(value)
+        if collected.tzinfo is None or collected.utcoffset() != datetime.timedelta(0):
+            raise ValueError("UTC timestamp required")
+        age = now - collected
+    except (ValueError, TypeError, OverflowError) as exc:
+        raise ValueError("invalid acquisition timestamp") from exc
+    if not datetime.timedelta(0) <= age <= datetime.timedelta(hours=24):
+        raise ValueError("acquisition timestamp outside 24-hour review window")
+    return value
+
+def verify_acquired(directory, psl, pin, *, require_recent=False):
     """Reconstruct exact candidate and attribution from the original bytes, offline."""
     directory = Path(directory)
     with (directory / "review.json").open("rb") as f:
@@ -88,6 +105,8 @@ def verify_acquired(directory, psl, pin):
             or report.get("redistribution_authorized") is not False
             or report.get("psl_sha256") != pin):
         raise ValueError("unexpected acquisition report")
+    if require_recent:
+        require_recent_collection(report)
     def bounded(name, limit):
         with (directory / name).open("rb") as f:
             data = f.read(limit + 1)

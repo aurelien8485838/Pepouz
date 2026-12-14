@@ -50,7 +50,7 @@ def prepare(a):
         raise ValueError("previous signed identity mismatch")
     if expiry>time.time_ns()//1000000+30*86400000:
         raise ValueError("previous expiry implausible")
-    candidate=acquisition.verify_acquired(a.candidate,a.psl,a.psl_sha256)
+    candidate=acquisition.verify_acquired(a.candidate,a.psl,a.psl_sha256,require_recent=True)
     if candidate["candidate_sha256"]!=a.body_sha256 or candidate["attribution_sha256"]!=a.attribution_sha256:
         raise ValueError("new candidate differs from independent review")
     if not a.rights_reviewed:

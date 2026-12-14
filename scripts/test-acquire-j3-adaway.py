@@ -54,6 +54,26 @@ class AcquireTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             m.verify_acquired(self.out, self.psl, self.pin)
 
+    def test_recent_collection(self):
+        import datetime
+        now = datetime.datetime(2026, 12, 14, 12, tzinfo=datetime.timezone.utc)
+        for hours in (0, 1, 24):
+            value = (now - datetime.timedelta(hours=hours)).isoformat()
+            self.assertEqual(m.require_recent_collection({"collected_utc": value}, now), value)
+        for value in (None, 42, "", "invalid", "2026-12-14T12:00:00",
+                      "2026-12-14T13:00:00+01:00",
+                      (now + datetime.timedelta(seconds=1)).isoformat(),
+                      (now - datetime.timedelta(hours=24, seconds=1)).isoformat()):
+            with self.assertRaises(ValueError):
+                m.require_recent_collection({"collected_utc": value}, now)
+        r = m.acquire(self.psl, self.pin, self.out, lambda url: self.raw)
+        m.verify_acquired(self.out, self.psl, self.pin, require_recent=True)
+        r["collected_utc"] = "2020-01-01T00:00:00+00:00"
+        (self.out / "review.json").write_text(json.dumps(r), encoding="utf-8")
+        self.assertTrue(m.verify_acquired(self.out, self.psl, self.pin)["offline_reconstruction_verified"])
+        with self.assertRaises(ValueError):
+            m.verify_acquired(self.out, self.psl, self.pin, require_recent=True)
+
     def test_license_change(self):
         with self.assertRaises(ValueError):
             m.acquire(self.psl, self.pin, self.out, lambda url: self.raw.replace(b"by/3.0", b"by/4.0"))
