@@ -72,3 +72,71 @@ def rehearse(inputs, psl, psl_hash, now):
         verified = verifier.verify_bundle(pairs['security'],pairs['advertising'],psl,psl_hash,now_ms)
     return {'schema':'pepouz.filterlab.crypto.rehearsal.v1','technical_checks':'passed','families':verified,
             'operational_approval':False,'publication':'forbidden','temporary_keys':True}
+
+
+def rehearse_delegated(bodies, reviewed, sources, floors, psl, psl_hash, now_ms, expires_ms):
+    """Exercise root -> family delegation -> signed feed -> retention.
+    All keys generated here are disposable. No caller-supplied signing key,
+    exported signature, production approval or publication.
+    """
+    import trust_policy as trust
+    import recovery
+    families=set(recovery.FAMILIES)
+    if any(set(x)!=families for x in (bodies,reviewed,sources,floors,expires_ms)):
+        raise ValueError('both families required')
+    if not trust.number(now_ms) or any(not trust.number(floors[f]) or floors[f]>=trust.MAX for f in families):
+        raise ValueError('invalid time or sequence')
+    if any(not trust.number(expires_ms[f]) for f in families):
+        raise ValueError('invalid expiry')
+    with tempfile.TemporaryDirectory(prefix='pepouz-delegated-rehearsal-') as tmp:
+        root=Path(tmp)
+        private,public={},{}
+        for name in ('root','security','advertising'):
+            private[name]=root/(name+'.key')
+            pub=root/(name+'.pub')
+            subprocess.run(['openssl','genpkey','-algorithm','RSA','-pkeyopt','rsa_keygen_bits:2048','-out',str(private[name])],check=True,capture_output=True,timeout=60)
+            private[name].chmod(0o600)
+            subprocess.run(['openssl','pkey','-in',str(private[name]),'-pubout','-out',str(pub)],check=True,capture_output=True,timeout=15)
+            public[name]=pub.read_bytes()
+        policy={'schema':'pepouz.filterlab.trust.rehearsal.v1','epoch':1,
+                'issued_ms':now_ms,'expires_ms':max(expires_ms.values()),
+                'previous_sha256':None,'families':{},'revoked':[]}
+        for f in families:
+            pin=trust.digest(public[f])
+            policy['families'][f]={'key_sha256':pin,'modulus_id':trust.identity(public[f],pin)[0],
+                                  'floor':floors[f],'source':sources[f]}
+        doc=trust.canonical(policy)
+        sig=signer.sign_bytes(private['root'],doc)
+        private['root'].unlink()
+        checkpoint=(1,trust.digest(doc))
+        keys={f:public[f] for f in families}
+        root_pin=trust.digest(public['root'])
+        plans={}
+        # Check both requests before any feed is signed.
+        for f in sorted(families):
+            plans[f]=trust.signing_preflight(doc,sig,public['root'],root_pin,checkpoint,keys,now_ms,
+                family=f,source=sources[f],sequence=floors[f]+1,expires_ms=expires_ms[f],
+                external_floor=floors[f],body=bodies[f],reviewed_body_sha256=reviewed[f])
+        db=recovery.connect(':memory:')
+        try:
+            verified={}
+            for f in sorted(families):
+                feed=root/(f+'.body')
+                feed.write_bytes(bodies[f])
+                wire=signer.sign(feed,private[f],sources[f],floors[f]+1,expires_ms[f],now_ms,
+                                 reviewed[f],psl,psl_hash,f)
+                private[f].unlink()
+                canonical=b'\n'.join(wire.split(b'\n')[:6])+b'\n'
+                if trust.digest(canonical)!=plans[f]['canonical_sha256']:
+                    raise ValueError('signed request differs from delegation preflight')
+                trust.apply('retain',db,f,doc,sig,public['root'],root_pin,checkpoint,keys,
+                            reviewed,psl,psl_hash,now_ms,(wire,bodies[f]))
+                verified[f]=trust.apply('recover',db,f,doc,sig,public['root'],root_pin,
+                    checkpoint,keys,reviewed,psl,psl_hash,now_ms)['families'][f]
+                if verified[f]['sequence']!=plans[f]['sequence'] or verified[f]['expires_ms']!=expires_ms[f]:
+                    raise ValueError('retained identity differs')
+        finally:
+            db.close()
+    return {'schema':'pepouz.filterlab.delegated.crypto.rehearsal.v1',
+            'technical_checks':'passed','families':verified,'temporary_keys':True,
+            'operational_approval':False,'publication':'forbidden'}

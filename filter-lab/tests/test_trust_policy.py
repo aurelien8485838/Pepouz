@@ -142,3 +142,24 @@ class TrustPolicyTest(unittest.TestCase):
         self.assertEqual(check(family='advertising',expires_ms=NOW+30*86400000)['family'],'advertising')
         with self.assertRaises(ValueError):
             check(family='advertising',expires_ms=NOW+30*86400000+1)
+
+
+    def test_delegated_crypto_end_to_end(self):
+        import rehearsal_crypto as crypto
+        args=dict(bodies=dict.fromkeys(rec.FAMILIES,self.body),
+                  reviewed=dict.fromkeys(rec.FAMILIES,t.digest(self.body)),
+                  sources=dict.fromkeys(rec.FAMILIES,'rehearsal-only'),
+                  floors={'security':4,'advertising':12},psl=self.psl,psl_hash=self.ph,
+                  now_ms=NOW,expires_ms={'security':NOW+3600000,'advertising':NOW+7200000})
+        result=crypto.rehearse_delegated(**args)
+        self.assertEqual(result['technical_checks'],'passed')
+        self.assertEqual(result['families']['security']['sequence'],5)
+        self.assertEqual(result['families']['advertising']['sequence'],13)
+        self.assertTrue(result['temporary_keys'])
+        self.assertFalse(result['operational_approval'])
+        self.assertEqual(result['publication'],'forbidden')
+        for change in (dict(reviewed={'security':'0'*64,'advertising':t.digest(self.body)}),
+                       dict(expires_ms={'security':NOW+8*86400000,'advertising':NOW+3600000}),
+                       dict(floors={'security':True,'advertising':12})):
+            with self.subTest(change=change),self.assertRaises(ValueError):
+                crypto.rehearse_delegated(**{**args,**change})
