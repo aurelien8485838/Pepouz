@@ -96,3 +96,49 @@ class TrustPolicyTest(unittest.TestCase):
         apply('retain',p,keys,pair(2,'replacement'))
         self.assertEqual(apply('recover',p,keys)['families']['security']['sequence'],2)
         self.assertEqual(peer_read(p,keys)['families']['advertising']['sequence'],1)
+
+
+    def test_signing_preflight(self):
+        doc=t.canonical(self.p)
+        sig=self.sign(doc)
+        args=dict(family='advertising',source='rehearsal-only',sequence=2,
+                  expires_ms=NOW+1000,external_floor=1,body=self.body,
+                  reviewed_body_sha256=t.digest(self.body))
+        def check(**overrides):
+            return t.signing_preflight(doc,sig,self.keys['root'],t.digest(self.keys['root']),
+                (1,t.digest(doc)),self.family_keys,NOW,**{**args,**overrides})
+        result=check()
+        canonical=f"pepouze.advertising-feed.v1\nrehearsal-only\n2\n{NOW+1000}\n{len(self.body)}\n{t.digest(self.body)}\n".encode('ascii')
+        self.assertEqual(result['canonical_sha256'],t.digest(canonical))
+        self.assertEqual(result['key_sha256'],t.digest(self.keys['advertising']))
+        self.assertFalse(result['operational_approval'])
+        self.assertEqual(result['signature'],'forbidden')
+        self.assertEqual(result['publication'],'forbidden')
+        for change in (dict(family='unknown'),dict(source='different'),dict(sequence=1),
+                       dict(sequence=True),dict(external_floor=2),dict(expires_ms=NOW),
+                       dict(expires_ms=self.p['expires_ms']+1),dict(body=b'changed'),
+                       dict(reviewed_body_sha256='0'*64)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                check(**change)
+        with self.assertRaises(ValueError):
+            t.signing_preflight(doc,b'bad',self.keys['root'],t.digest(self.keys['root']),
+                (1,t.digest(doc)),self.family_keys,NOW,**args)
+
+    def test_signing_preflight_family_lifetime_and_policy_floor(self):
+        self.p['expires_ms']=NOW+40*86400000
+        self.p['families']['security']['floor']=8
+        doc=t.canonical(self.p)
+        sig=self.sign(doc)
+        args=dict(family='security',source='rehearsal-only',sequence=9,
+                  expires_ms=NOW+7*86400000,external_floor=0,body=self.body,
+                  reviewed_body_sha256=t.digest(self.body))
+        def check(**overrides):
+            return t.signing_preflight(doc,sig,self.keys['root'],t.digest(self.keys['root']),
+                (1,t.digest(doc)),self.family_keys,NOW,**{**args,**overrides})
+        self.assertEqual(check()['sequence'],9)
+        for change in (dict(sequence=8),dict(expires_ms=NOW+7*86400000+1)):
+            with self.assertRaises(ValueError):
+                check(**change)
+        self.assertEqual(check(family='advertising',expires_ms=NOW+30*86400000)['family'],'advertising')
+        with self.assertRaises(ValueError):
+            check(family='advertising',expires_ms=NOW+30*86400000+1)

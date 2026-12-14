@@ -120,3 +120,35 @@ def apply(operation, db, family, snapshot, signature, root_key, root_pin, checkp
     if operation == 'recover' and pair is None:
         return recovery.recover_family(db,family,policy,psl,psl_hash,now_ms,floor)
     raise ValueError('invalid rehearsal operation')
+
+
+def signing_preflight(document, signature, root_key, root_pin, checkpoint,
+                      family_keys, now_ms, *, family, source, sequence, expires_ms,
+                      external_floor, body, reviewed_body_sha256):
+    """Authenticate a proposed signing request; never sign or grant admission.
+
+    The caller supplies independent root/checkpoint, last accepted sequence and
+    reviewed body digest. The policy lifetime also bounds the feed lifetime.
+    This remains a rehearsal contract, not an Android trust transition.
+    """
+    import re
+    p = verify(document, signature, root_key, root_pin, checkpoint, family_keys, now_ms)
+    if family not in FAMILIES:
+        raise ValueError('invalid signing family')
+    entry = p['families'][family]
+    if not isinstance(source, str) or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,63}', source) or source != entry['source']:
+        raise ValueError('signing source outside delegation')
+    if not number(external_floor) or not number(sequence, 1) or sequence <= max(external_floor, entry['floor']):
+        raise ValueError('signing sequence rollback')
+    duration = 30*86400000 if family == 'advertising' else 7*86400000
+    if not number(expires_ms) or not now_ms < expires_ms <= min(p['expires_ms'], now_ms+duration):
+        raise ValueError('signing expiry outside delegation')
+    if type(body) is not bytes or not 0 < len(body) <= 4194304 or not hexhash(reviewed_body_sha256) or digest(body) != reviewed_body_sha256:
+        raise ValueError('signing body differs from independent review')
+    message = f"pepouze.{family}-feed.v1\n{source}\n{sequence}\n{expires_ms}\n{len(body)}\n{reviewed_body_sha256}\n".encode('ascii')
+    return {'schema':'pepouz.filterlab.signing.preflight.v1',
+            'family':family,'source':source,'sequence':sequence,'expires_ms':expires_ms,
+            'policy_epoch':p['epoch'],'policy_sha256':checkpoint[1],
+            'key_sha256':entry['key_sha256'],'body_sha256':reviewed_body_sha256,
+            'canonical_sha256':digest(message),'signature':'forbidden',
+            'publication':'forbidden','operational_approval':False}
