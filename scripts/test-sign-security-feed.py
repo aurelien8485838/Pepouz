@@ -56,6 +56,49 @@ class SigningTest(unittest.TestCase):
             feed.write_bytes(b'*\n')
             with self.assertRaises(ValueError): signer.sign(feed,key,'synthetic',2,200,100,approved,psl,digest)
 
+    def test_delegation_interop(self):
+        import sys
+        root=pathlib.Path(__file__).resolve().parents[1]
+        sys.path.insert(0,str(root/'filter-lab'))
+        try:
+            import trust_policy as trust
+        finally:
+            sys.path.pop(0)
+        with tempfile.TemporaryDirectory() as d:
+            p=pathlib.Path(d)
+            psl,psl_hash=reference(p)
+            keys={}
+            for name in ('root','security','advertising'):
+                key=p/(name+'.pem'); pub=p/(name+'.pub'); der=p/(name+'.der')
+                subprocess.run(['openssl','genpkey','-algorithm','RSA','-pkeyopt','rsa_keygen_bits:2048','-out',str(key)],check=True,capture_output=True,timeout=60)
+                subprocess.run(['openssl','pkey','-in',str(key),'-pubout','-out',str(pub)],check=True,timeout=15)
+                subprocess.run(['openssl','pkey','-pubin','-in',str(pub),'-outform','DER','-out',str(der)],check=True,timeout=15)
+                keys[name]=pub.read_bytes()
+            policy=dict(schema='pepouz.filterlab.trust.rehearsal.v1',epoch=1,issued_ms=100,expires_ms=300,
+                        previous_sha256=None,families={},revoked=[])
+            family_keys={f:keys[f] for f in ('security','advertising')}
+            for family,pub in family_keys.items():
+                pin=trust.digest(pub)
+                policy['families'][family]=dict(key_sha256=pin,modulus_id=trust.identity(pub,pin)[0],floor=1,source='synthetic')
+            document=trust.canonical(policy)
+            sig=signer.sign_bytes(p/'root.pem',document)
+            checkpoint=(1,trust.digest(document))
+            src=root/'app/src/main/java/fr/bloquepub/app'
+            classes=p/'classes'; classes.mkdir()
+            names=('RuleParser','FilterIndex','SecurityDomainFeed','SecurityFeedManifest','SecurityManifestWire','DelegatedFeedTrust')
+            subprocess.run(['javac','--release','17','-encoding','UTF-8','-d',str(classes),
+                            *(str(src/(n+'.java')) for n in names),str(root/'tests/DelegationSigningInterop.java')],check=True,timeout=60)
+            feed=p/'body'; feed.write_bytes(b'example.test\n')
+            for family in family_keys:
+                message=trust.android_delegation_message(document,sig,keys['root'],trust.digest(keys['root']),checkpoint,family_keys,100,family)
+                delegation=p/'delegation'; delegation.write_bytes(message)
+                signature=p/'delegation.sig'; signature.write_bytes(signer.sign_bytes(p/'root.pem',message))
+                manifest=p/'manifest'; manifest.write_bytes(signer.sign(feed,p/(family+'.pem'),'synthetic',2,200,100,trust.digest(feed.read_bytes()),psl,psl_hash,family))
+                subprocess.run(['java','-cp',str(classes),'fr.bloquepub.app.DelegationSigningInterop',
+                    str(p/'root.der'),str(p/(family+'.der')),str(delegation),str(signature),str(manifest),str(feed),family.upper()],check=True,timeout=60)
+            with self.assertRaises(ValueError):
+                trust.android_delegation_message(document,b'bad',keys['root'],trust.digest(keys['root']),checkpoint,family_keys,100,'advertising')
+
     def test_review_gate_before_key_access(self):
         with tempfile.TemporaryDirectory() as d:
             p = pathlib.Path(d); feed = p/'feed'; key = p/'absent.pem'

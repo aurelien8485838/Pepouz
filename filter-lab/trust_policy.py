@@ -152,3 +152,27 @@ def signing_preflight(document, signature, root_key, root_pin, checkpoint,
             'key_sha256':entry['key_sha256'],'body_sha256':reviewed_body_sha256,
             'canonical_sha256':digest(message),'signature':'forbidden',
             'publication':'forbidden','operational_approval':False}
+
+
+def android_delegation_message(document, signature, root_key, root_pin, checkpoint,
+                               family_keys, now_ms, family):
+    """Project an authenticated rehearsal policy to the Android canonical wire.
+    No signature or checkpoint approval is created by this conversion.
+    The offline root operator must sign the exact returned bytes separately.
+    """
+    import re
+    p=verify(document,signature,root_key,root_pin,checkpoint,family_keys,now_ms)
+    if family not in FAMILIES:
+        raise ValueError('invalid delegation family')
+    entry=p['families'][family]
+    if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,63}',entry['source']):
+        raise ValueError('invalid Android source')
+    # Android pins canonical SubjectPublicKeyInfo DER, not PEM file bytes.
+    with tempfile.TemporaryDirectory() as tmp:
+        key=Path(tmp)/'public.pem'
+        key.write_bytes(family_keys[family])
+        der=subprocess.run(['openssl','pkey','-pubin','-in',str(key),'-outform','DER'],
+                           check=True,capture_output=True,timeout=15).stdout
+    return (f"pepouze.feed-delegation.v1\npepouze.{family}-feed.v1\n"
+            f"{entry['source']}\n{p['epoch']}\n{entry['floor']}\n"
+            f"{p['issued_ms']}\n{p['expires_ms']}\n{digest(der)}\n").encode('ascii')
