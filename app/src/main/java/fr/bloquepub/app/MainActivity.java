@@ -77,6 +77,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         return isChangingConfigurations()&&exceptionEditor!=null&&exceptionEditor.isShowing()&&exceptionSnapshot!=null?new ExceptionInput.EditorTransfer(exceptionSnapshot.get()):null;
     }
     @Override protected void onDestroy(){
+        if(welcomeDialog!=null)welcomeDialog.dismiss();
         if(securityExceptionDialog!=null)securityExceptionDialog.dismiss();
         if(exceptionConfirmation!=null)exceptionConfirmation.dismiss();
         exceptionConfirmation=null;
@@ -220,6 +221,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         protectionHelp(options,H4Admission.routeEnabled(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE)
                 ?R.string.ui_dns_privacy_protective:R.string.ui_dns_privacy_standard);
         protectionHelp(options,R.string.brand_limits);
+        button(options,getString(R.string.about_sources),this::showSources,0,false);
         BrandUi.heading(preferences,R.string.support_title);
         LinearLayout support=BrandUi.card(preferences,R.color.pepouze_surface);
         button(support,getString(R.string.welcome_reopen),()->showWelcome(false),0,false);
@@ -250,6 +252,29 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         selectTab(MainTab.restore(b==null?null:b.getString("main_tab")));
         Object retained=getLastNonConfigurationInstance();
         if(retained instanceof ExceptionInput.EditorTransfer)retainedException=((ExceptionInput.EditorTransfer)retained).take();
+    }
+    private void showSources(){
+        if(!resumed||isFinishing()||isDestroyed())return;
+        StringBuilder text=new StringBuilder(getString(R.string.about_sources_intro));
+        text.append("\n\n").append(getString(R.string.about_components));
+        text.append("\n\n").append(getString(R.string.about_source_code));
+        try(java.io.InputStream in=getAssets().open("ADS-ATTRIBUTION.txt")){
+            java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
+            byte[] buffer=new byte[4096];int n;
+            while((n=in.read(buffer))!=-1){
+                if(bytes.size()+n>65536)throw new java.io.IOException("notice too large");
+                bytes.write(buffer,0,n);
+            }
+            if(bytes.size()==0)throw new java.io.IOException("empty notice");
+            text.append("\n\n").append(getString(R.string.about_adaway_source))
+                .append("\n\n").append(new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));
+        }catch(java.io.FileNotFoundException absent){
+            text.append("\n\n").append(getString(R.string.about_no_adaway_notice));
+        }catch(java.io.IOException unavailable){
+            text.append("\n\n").append(getString(R.string.about_notice_unavailable));
+        }
+        new AlertDialog.Builder(this).setTitle(R.string.about_sources).setMessage(text)
+                .setPositiveButton(R.string.support_close,null).show();
     }
     private AlertDialog welcomeDialog;
     private static final String SUPPORT_EMAIL="contact@ledepanneurnumerique.fr";
