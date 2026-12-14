@@ -236,7 +236,7 @@ public final class SignedFeedBootstrapTest {
                 reject(()->SignedFeedBootstrap.create(rejected,name->{throw new AssertionError("unexpected read");},now::get,true,true,cfg,transport));
                 ok(Thread.currentThread().isInterrupted());
             }finally{Thread.interrupted();}
-            ok(!Files.exists(rejected)&&network.get()==1);
+            ok(!Files.exists(rejected)&&network.get()==beforeNetwork+1);
             System.out.println("SignedFeedBootstrap: "+checks+" assertions OK");
         }finally{try(var files=Files.walk(root)){for(Path p:files.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}}
     }
