@@ -305,6 +305,16 @@ public final class MainActivity extends SecurityDiagnosticActivity {
                 .setTitle(R.string.about_sources)
                 .setMessage(notices.substring(start,end))
                 .setNegativeButton(R.string.support_close,null);
+        if(start>0)builder.setNeutralButton("Précédent",(d,w)->{
+            int previous=0;
+            while(previous<start){
+                int boundary=Math.min(previous+12000,notices.length());
+                if(boundary<notices.length()&&Character.isHighSurrogate(notices.charAt(boundary-1)))boundary--;
+                if(boundary>=start)break;
+                previous=boundary;
+            }
+            showRustNoticePage(notices,previous);
+        });
         if(next<notices.length())builder.setPositiveButton("Suite",(d,w)->showRustNoticePage(notices,next));
         builder.show();
     }
