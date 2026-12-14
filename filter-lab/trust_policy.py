@@ -230,3 +230,44 @@ def android_public_assets(document, signature, root_key, root_pin, checkpoint,
                     'root_der_sha256':digest(assets['signed-root-public.der']),
                     'families':profiles,'assets':{name:digest(data) for name,data in assets.items()},
                     'operational_approval':False,'publication_authorized':False}
+
+
+def sign_reviewed_family(document, signature, root_key, root_pin, checkpoint,
+                         family_keys, now_ms, *, family, body, reviewed_body_sha256,
+                         sequence, expires_ms, external_floor, private_key, psl, psl_hash):
+    """Sign one independently reviewed candidate with its delegated key.
+    No publication, scheduling, rights approval or automatic sequence allocation.
+    Only return a manifest after checking it against the authorized public key.
+    """
+    policy = verify(document, signature, root_key, root_pin, checkpoint, family_keys, now_ms)
+    if family not in FAMILIES:
+        raise ValueError('invalid family')
+    entry = policy['families'][family]
+    plan = signing_preflight(document, signature, root_key, root_pin, checkpoint,
+        family_keys, now_ms, family=family, source=entry['source'], sequence=sequence,
+        expires_ms=expires_ms, external_floor=external_floor, body=body,
+        reviewed_body_sha256=reviewed_body_sha256)
+    crypto = recovery.crypto
+    with tempfile.TemporaryDirectory(prefix='pepouz-reviewed-sign-') as work:
+        base = Path(work)
+        feed, manifest, public, peer = (base/n for n in ('body','manifest','public','peer'))
+        feed.write_bytes(body)
+        public.write_bytes(family_keys[family])
+        other = next(f for f in FAMILIES if f != family)
+        peer.write_bytes(family_keys[other])
+        # Signer repeats domain, size, PSL and exact body checks before key access.
+        wire = crypto.signer.sign(feed,private_key,entry['source'],sequence,expires_ms,
+                                  now_ms,reviewed_body_sha256,psl,psl_hash,family)
+        if digest(b'\n'.join(wire.split(b'\n')[:6])+b'\n') != plan['canonical_sha256']:
+            raise ValueError('signed manifest differs from authorized request')
+        manifest.write_bytes(wire)
+        checked = crypto.verifier.verify_family(family,
+            (manifest,feed,public,entry['source'],max(external_floor,entry['floor']),
+             entry['key_sha256'],reviewed_body_sha256),
+            peer,policy['families'][other]['key_sha256'],psl,psl_hash,now_ms)
+        if checked['sequence'] != sequence or checked['expires_ms'] != expires_ms:
+            raise ValueError('signed identity differs from authorized request')
+    return wire, {'schema':'pepouz.reviewed.delegated.signing.v1',
+                  'family':family,'policy_sha256':checkpoint[1],
+                  'manifest_sha256':digest(wire),'verified':checked,
+                  'operational_approval':False,'publication_authorized':False}

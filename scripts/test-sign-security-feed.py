@@ -98,6 +98,21 @@ class SigningTest(unittest.TestCase):
                 manifest=p/'manifest'; manifest.write_bytes(signer.sign(feed,p/(family+'.pem'),'synthetic',2,200,100,trust.digest(feed.read_bytes()),psl,psl_hash,family))
                 subprocess.run(['java','-cp',str(classes),'fr.bloquepub.app.DelegationSigningInterop',
                     str(p/'root.der'),str(p/(family+'.der')),str(delegation),str(signature),str(manifest),str(feed),family.upper()],check=True,timeout=60)
+            for family in family_keys:
+                options=dict(family=family,body=feed.read_bytes(),reviewed_body_sha256=trust.digest(feed.read_bytes()),
+                             sequence=2,expires_ms=200,external_floor=1,private_key=p/(family+'.pem'),
+                             psl=psl,psl_hash=psl_hash)
+                signed, reviewed=trust.sign_reviewed_family(document,sig,keys['root'],trust.digest(keys['root']),
+                    checkpoint,family_keys,100,**options)
+                self.assertEqual(signed,signer.sign(feed,p/(family+'.pem'),'synthetic',2,200,100,
+                    options['reviewed_body_sha256'],psl,psl_hash,family))
+                self.assertEqual(reviewed['manifest_sha256'],trust.digest(signed))
+                self.assertFalse(reviewed['publication_authorized'])
+                for changes in ({'sequence':1},{'expires_ms':301},{'external_floor':2},
+                                {'reviewed_body_sha256':'0'*64},{'private_key':p/'root.pem'}):
+                    with self.assertRaises((ValueError,subprocess.CalledProcessError)):
+                        trust.sign_reviewed_family(document,sig,keys['root'],trust.digest(keys['root']),
+                            checkpoint,family_keys,100,**{**options,**changes})
             assets, report=trust.android_public_assets(document,sig,keys['root'],trust.digest(keys['root']),
                 checkpoint,family_keys,100,detached,pins)
             self.assertEqual(len(assets),7)
