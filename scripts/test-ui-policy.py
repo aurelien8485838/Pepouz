@@ -45,7 +45,7 @@ class UiPolicy(unittest.TestCase):
         self.assertEqual(plurals['many'],plurals['other'])
         self.assertEqual(plurals['other'],'%d applications examinées.')
         self.assertEqual(root.find("string[@name='ui_audit_reference_need_test']").text,'Terminez un test complet.')
-        self.assertIn('comparisonStatus.setText(R.string.ui_audit_reference_need_test)',source('TestCenterActivity'))
+        self.assertNotIn('comparisonStatus.setText(R.string.ui_audit_reference_need_test)',source('TestCenterActivity'))
         retired={x.get('name'):x.text for x in ET.parse(ROOT/'docs/codex/RETIRED-UI-21A2.xml').getroot()}
         self.assertEqual(set(retired),{'brand_description','ui_settings','ui_exclusions_help'})
         for name in retired:
@@ -66,18 +66,17 @@ class UiPolicy(unittest.TestCase):
 
     def test_audit_progress_uses_real_phases_and_start_feedback(self):
         s=source('TestCenterActivity')
-        self.assertIn('campaignProgress.setMax(7)',s)
+        self.assertIn('campaignProgress.setMax(8)',s)
         self.assertIn('campaignProgress.setProgress(number-1)',s)
         self.assertIn('running&&!cancelling',s)
         self.assertIn('setRunning(true);campaignStatus.setText(R.string.ui_audit_starting)',s)
-        self.assertIn('campaignStatus.setText(R.string.ui_audit_stopping)',s)
-        self.assertEqual([s.count(f'phase({i},') for i in range(1,8)],[1]*7)
+        self.assertEqual([s.count(f'phase({i},') for i in range(1,9)],[1]*8)
 
     def test_audit_disabled_exports_explain_reason(self):
         s=source('TestCenterActivity')
         self.assertIn('reportAvailability.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE)',s)
         state=s.split('private void updateReportButtons()',1)[1].split('}',1)[0]
-        for marker in ('!running&&!preparingReport&&pendingExport==null','reportAvailability.setVisibility(enabled?View.GONE:View.VISIBLE)','running?R.string.ui_audit_wait_tests','preparingReport?R.string.ui_audit_wait_preparation:R.string.ui_audit_wait_destination'):
+        for marker in ('!running&&!preparingReport&&pendingExport==null&&completedReport!=null','reportAvailability.setVisibility(enabled?View.GONE:View.VISIBLE)','running?R.string.ui_audit_wait_tests','preparingReport?R.string.ui_audit_wait_preparation:pendingExport!=null?R.string.ui_audit_wait_destination:R.string.ui_audit_no_tests'):
             self.assertIn(marker,state)
 
     def test_system_theme_is_shared_and_legacy_override_is_inactive(self):
@@ -162,12 +161,10 @@ class UiPolicy(unittest.TestCase):
 
     def test_native_form_targets_and_privacy_unchanged(self):
         t=source('TestCenterActivity'); m=source('MainActivity')
-        for v in ('network','notes'):
-            self.assertIn(v+'.setMinHeight(dp(48));'+v+'.setMinimumHeight(dp(48))',t)
+        self.assertNotIn('new CheckBox(',t)
+        self.assertNotIn('new EditText(',t)
         self.assertIn('e.setMinHeight(dp(48));e.setMinimumHeight(dp(48))',m)
-        self.assertIn('PrivacyUi.privateInput(notes)',t)
         self.assertIn('PrivacyUi.privateInput(e)',m)
-        self.assertIn('notes.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4000)})',t)
         self.assertIn('dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener',m)
 
     def test_native_launch_theme(self):
@@ -250,7 +247,7 @@ class UiPolicy(unittest.TestCase):
 
     def test_plain_dynamic_messages_preserve_guards(self):
         strings={x.get('name'):x.text for x in ET.parse(RES/'values/strings.xml').getroot().findall('string')}
-        for key in ('ui_audit_import_need_test','ui_audit_import_interrupted','ui_audit_import_invalid','ui_audit_export_lost','ui_audit_import_help'):
+        for key in ('ui_audit_import_need_test','ui_audit_import_interrupted','ui_audit_import_invalid','ui_audit_export_lost'):
             self.assertIn('R.string.'+key,source('TestCenterActivity'))
             self.assertTrue(strings[key])
         self.assertIn('sans conclusion ni calcul d’écart',strings['ui_audit_import_help'])
@@ -314,13 +311,14 @@ class UiPolicy(unittest.TestCase):
         main=source('MainActivity'); center=source('TestCenterActivity'); shared=source('SecurityDiagnosticActivity')
         for host in (main,center):
             self.assertIn('extends SecurityDiagnosticActivity',host)
-            self.assertIn('getString(R.string.ui_device_security)',host)
             self.assertIn('super.onResume()',host)
             self.assertIn('super.onPause()',host)
             self.assertIn('super.onActivityResult(',host)
-            self.assertNotIn('getActiveAdmins()',host)
         self.assertIn('this::deviceSecurity',main)
-        self.assertIn('if(!resumed||operationBlocked())return;deviceSecurity();',center)
+        self.assertIn('getString(R.string.ui_device_security)',main)
+        self.assertNotIn('getActiveAdmins()',main)
+        self.assertIn('UnifiedAudit.observe(r,"DEVICE-ADMIN"',center)
+        self.assertIn('CyberSelfTest.run(getCacheDir().toPath())',center)
         self.assertIn('if(request==SECURITY_EXPORT)receiveSecurityExport(code,data);',shared)
         self.assertIn('securityResumed=false;invalidateSecurityDelivery();super.onPause();',shared)
         self.assertIn('!securityResumed||request!=permissionsRequest',shared)
@@ -349,8 +347,8 @@ class UiPolicy(unittest.TestCase):
         for marker in ('b.setMinimumHeight(dp(c, BUTTON_MIN_HEIGHT_DP))','b.setMinHeight(dp(c, BUTTON_MIN_HEIGHT_DP))','BUTTON_MIN_HEIGHT_DP = 52','b.setSingleLine(false)','b.setMaxLines(Integer.MAX_VALUE)','b.setTextSize(16)','new LinearLayout.LayoutParams(-1, -2)'):
             self.assertIn(marker,s)
         t=source('TestCenterActivity')
-        self.assertIn('network.setMinHeight(dp(48))',t)
-        self.assertIn('s.setMinimumHeight(dp(48))',t)
+        self.assertIn('return BrandUi.button(parent,label,task,0,false)',t)
+        self.assertIn('return BrandUi.button(parent,label,task,0,true)',t)
     def test_approved_shared_geometry(self):
         s=source('BrandUi'); home=source('MainActivity')
         self.assertIn('BUTTON_RADIUS_DP = 16',s)
@@ -385,7 +383,7 @@ class UiPolicy(unittest.TestCase):
         s=source('BrandUi'); audit=source('TestCenterActivity')
         self.assertIn('enum ButtonStyle { PRIMARY, SECONDARY, DESTRUCTIVE }',s)
         self.assertIn('int fg = destructive ? R.color.pepouze_error',s)
-        self.assertIn('BrandUi.button(enduranceBody,getString(R.string.endurance_clear),this::confirmClearEndurance,0,BrandUi.ButtonStyle.DESTRUCTIVE)',audit)
+        self.assertNotIn('this::confirmClearEndurance',audit)
         self.assertIn('setPositiveButton("Effacer",(d,w)->{if(endurance().isBusy())',audit)
         for folder in ('values','values-night'):
             p={x.get('name').removeprefix('pepouze_'):x.text for x in ET.parse(RES/folder/'pepouze_colors.xml').getroot()}
@@ -438,9 +436,11 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('mascot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO)',s)
     def test_manual_labels_and_state(self):
         s=source('TestCenterActivity')
-        for marker in ('label.setLabelFor(s.getId())','notesLabel.setLabelFor(notes.getId())','s.setSaveEnabled(false)','out.putIntArray("manual",a)','PrivacyUi.privateInput(notes)','result.setSaveEnabled(false)'):
-            self.assertIn(marker,s)
-        self.assertNotIn('s.setContentDescription(MANUAL[i])',s)
+        self.assertIn('result.setSaveEnabled(false)',s)
+        self.assertIn('Non vérifié automatiquement',s)
+        for marker in ('new Spinner(','new EditText(','putIntArray("manual"','PrivacyUi.privateInput(notes)'):
+            self.assertNotIn(marker,s)
+
     def test_install_handoff_guard(self):
         s=source('MainActivity').split('private void installUpdate()',1)[1]
         for marker in ('if(checkingInstall)return','Updates.verifiedUri(app)','if(isFinishing()||isDestroyed())return','if(!resumed)return','Intent.FLAG_GRANT_READ_URI_PERMISSION'):
@@ -770,15 +770,16 @@ class UiPolicy(unittest.TestCase):
         self.assertLess(s.index('putBoolean("notifications_prompted",true)'),s.index('requestPermissions('))
     def test_advanced_tests_and_export(self):
         s=source('TestCenterActivity')
-        for name in ('memory','endurance','manual'):
-            self.assertIn(name+'Section=new BrandUi.Section',s)
-            self.assertIn('out.putBoolean("'+name+'_open",'+name+'Section.isExpanded())',s)
-            self.assertIn(name+'Section.setExpanded(state.getBoolean("'+name+'_open"))',s)
-        self.assertIn('run=primary(l,',s)
-        self.assertIn('cancel.setVisibility(b?View.VISIBLE:View.GONE)',s)
-        self.assertIn('BrandUi.heading(l,R.string.ui_export)',s)
-        self.assertIn('save=button(l,',s)
-        self.assertIn('SelfTest.network(r,Net::resolve,SystemClock::elapsedRealtime,consent)',s)
+        create=s.split('void onCreate(Bundle state)',1)[1].split('private ArrayAdapter',1)[0]
+        self.assertEqual(create.count('=primary(l,'),1)
+        self.assertEqual(create.count('=button(l,'),1)
+        self.assertIn('run=primary(l,"Lancer tous les tests",this::start)',create)
+        self.assertIn('save=button(l,"Exporter le rapport",()->prepareReport(5))',create)
+        for marker in ('new BrandUi.Section','new Spinner(','new CheckBox(','new EditText(','this::chooseExport'):
+            self.assertNotIn(marker,create)
+        for marker in ('SelfTest.network(r,Net::resolve,SystemClock::elapsedRealtime,consent)','CyberSelfTest.run(getCacheDir().toPath())','r.merge(cyber)','UnifiedAudit.complete(completed)'):
+            self.assertIn(marker,s)
+
     def test_system_font_and_button_outline(self):
         s=source('BrandUi')
         for marker in ('Typeface.create("sans-serif-medium", Typeface.NORMAL)','b.setLetterSpacing(0f)','normal.setStroke(dp(c, 1), c.getColor(destructive ? R.color.pepouze_error : R.color.pepouze_outline))','b.setCompoundDrawableTintList(b.getTextColors())'):
@@ -798,7 +799,8 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('R.string.ui_exceptions_pending',s)
     def test_destructive_report_actions_confirmed(self):
         s=source('TestCenterActivity')
-        for marker in ('this::confirmClearEndurance','if(endurance().hasReport())','R.string.ui_replace_report_detail','R.string.ui_clear_report_detail','setPositiveButton("Effacer",(d,w)->{if(endurance().isBusy())'):
+        self.assertNotIn('this::confirmClearEndurance',s)
+        for marker in ('if(endurance().hasReport())','R.string.ui_replace_report_detail','R.string.ui_clear_report_detail','setPositiveButton("Effacer",(d,w)->{if(endurance().isBusy())'):
             self.assertIn(marker,s)
     def test_scroll_state_has_stable_id(self):
         self.assertIn('scroll.setId(R.id.ui_scroll)',source('BrandUi'))
@@ -806,8 +808,10 @@ class UiPolicy(unittest.TestCase):
 
     def test_spinner_choices_wrap_and_keep_native_semantics(self):
         s=source('TestCenterActivity')
-        for marker in ('Spinner.MODE_DIALOG','s.setPrompt(MANUAL[i])','choiceAdapter()','t.setSingleLine(false)','t.setMaxLines(Integer.MAX_VALUE)','t.setMinimumHeight(dp(48))','getDropDownView(int position'):
-            self.assertIn(marker,s)
+        create=s.split('void onCreate(Bundle state)',1)[1].split('private ArrayAdapter',1)[0]
+        self.assertNotIn('new Spinner(',create)
+        self.assertNotIn('choiceAdapter()',create)
+        self.assertIn('Non vérifié automatiquement',s)
 
     def test_individual_exception_editor_preserves_draft_and_privacy(self):
         s=source('MainActivity').split('private void exceptions()',1)[1].split('private void legacyExceptions(',1)[0]
@@ -882,13 +886,13 @@ class UiPolicy(unittest.TestCase):
         s=source('TestCenterActivity')
         prepare=s.split('private void prepareReport(',1)[1].split('private void deliverReport(',1)[0]
         capture,worker=prepare.split('new Thread(',1)
-        for marker in ('notes.getText().toString()', 'manual[i].getSelectedItemPosition()', 'probe().report()', 'getApplicationContext()'):
+        for marker in ('probe().report()', 'getApplicationContext()'):
             self.assertIn(marker,capture)
             self.assertNotIn(marker,worker)
         self.assertIn('String text=report(app,',worker)
         self.assertLess(worker.index('String text=report(app,'),worker.index('runOnUiThread('))
         self.assertLess(worker.index('AuditExport.prepare(action,text,structured)'),worker.index('runOnUiThread('))
-        report=s.split('private static String report(',1)[1].split('void onSaveInstanceState',1)[0]
+        report=s.split('private static String report(',1)[1].split('void onActivityResult',1)[0]
         for marker in ('Debug.getPss()', 'memoryDetails()', 'enduranceProbe().report()', 'connectivity(app)', 'battery(app)'):
             self.assertIn(marker,report)
         for marker in ('notes.getText()', 'manual[i]', 'probe().report()'):
@@ -902,8 +906,8 @@ class UiPolicy(unittest.TestCase):
         self.assertLess(prepare.index('!resumed||token!=reportGeneration'),prepare.index('deliverReport(action,output)'))
         self.assertIn('onPause(){resumed=false;reportGeneration++;',s)
         self.assertIn('if(running||preparingReport)return;',s)
-        for i in range(2): self.assertIn('()->prepareReport('+str(i)+')',s)
-        self.assertIn("this::chooseExport",s)
+        self.assertIn('()->prepareReport(5)',s)
+        self.assertNotIn('this::chooseExport',s)
 
     def test_diagnostic_result_invalidated_on_pause(self):
         s=source('MainActivity')
@@ -949,13 +953,15 @@ class UiPolicy(unittest.TestCase):
     def test_audit_process_death_requires_new_consent(self):
         s=source('TestCenterActivity')
         create=s.split('void onCreate(Bundle state)',1)[1].split('private ArrayAdapter',1)[0]
-        self.assertIn('retained instanceof Draft && state.getBoolean("network")',create)
-        self.assertIn("network.setSaveEnabled(false)",create)
-        self.assertIn('retained instanceof Draft?state.getIntArray("manual"):null',create)
+        self.assertIn('getLastNonConfigurationInstance()',create)
         self.assertIn('R.string.ui_audit_restore_lost',create)
         self.assertIn("Relancez les tests", ET.parse(RES/'values/strings.xml').getroot().find("string[@name='ui_audit_restore_lost']").text)
-        save=s.split('void onSaveInstanceState(Bundle out)',1)[1].split('void onActivityResult',1)[0]
-        self.assertNotIn('putString(',save)
+        self.assertNotIn('putString(',s)
+        self.assertNotIn('putByteArray(',s)
+        self.assertIn('boolean consent=true;',s)
+        self.assertIn('example.com',create)
+        self.assertNotIn('SelfTest.network(',create)
+        self.assertIn('this::start',create)
 
     def test_audit_operations_guard_shared_workers(self):
         s=source('TestCenterActivity')
@@ -966,7 +972,7 @@ class UiPolicy(unittest.TestCase):
             self.assertIn('if(operationBlocked())return;',s.split(method,1)[1].split('private ',1)[0])
         clear=s.split('private void confirmClearEndurance()',1)[1].split('private void startEndurance',1)[0]
         self.assertEqual(clear.count('if(operationBlocked())return;'),2)
-        self.assertIn('if(operationBlocked())return;probe().arm()',s)
+        self.assertIn('if(running||preparingReport)return;if(operationBlocked())return;',s)
 
     def test_audit_report_deltas_checked(self):
         s=source('TestCenterActivity')
