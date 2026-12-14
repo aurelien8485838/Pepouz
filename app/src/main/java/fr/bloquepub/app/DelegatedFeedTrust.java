@@ -13,9 +13,10 @@ final class DelegatedFeedTrust {
     private final SecurityFeedManifest.Family family;
     private final String source;
     private final PublicKey key;
-    private final long floor, issued, expires;
-    private DelegatedFeedTrust(SecurityFeedManifest.Family family,String source,PublicKey key,long floor,long issued,long expires){
-        this.family=family;this.source=source;this.key=key;this.floor=floor;this.issued=issued;this.expires=expires;
+    private final long epoch, floor, issued, expires;
+    private final byte[] rootPin;
+    private DelegatedFeedTrust(SecurityFeedManifest.Family family,String source,PublicKey key,long epoch,long floor,long issued,long expires,byte[] rootPin){
+        this.family=family;this.source=source;this.key=key;this.epoch=epoch;this.floor=floor;this.issued=issued;this.expires=expires;this.rootPin=rootPin.clone();
     }
     private static byte[] hash(byte[] bytes)throws GeneralSecurityException{return MessageDigest.getInstance("SHA-256").digest(bytes);}
     private static String hex(byte[] bytes){
@@ -52,7 +53,17 @@ final class DelegatedFeedTrust {
             verifier.initVerify(root);verifier.update(message);
             if(!verifier.verify(signature.clone()))throw new IOException("Invalid delegation signature");
         }catch(GeneralSecurityException e){throw new IOException("Delegation verification failed",e);}
-        return new DelegatedFeedTrust(family,source,key,floor,issued,expires);
+        return new DelegatedFeedTrust(family,source,key,epoch,floor,issued,expires,rootPin);
+    }
+    /** Both delegations must have been verified against independently retained checkpoints.
+     * This local transition does not establish a remote revocation history. */
+    void requireRotationFrom(DelegatedFeedTrust previous,long acceptedFloor,long now)throws IOException{
+        if(previous==null||family!=previous.family||!source.equals(previous.source)||
+                !MessageDigest.isEqual(rootPin,previous.rootPin)||previous.epoch==Long.MAX_VALUE||
+                epoch!=previous.epoch+1||issued<previous.issued||now<issued||now>=expires||
+                acceptedFloor<0||floor<Math.max(previous.floor,acceptedFloor)||
+                rsa(key).getModulus().equals(rsa(previous.key).getModulus()))
+            throw new IOException("Invalid delegated rotation");
     }
     SecurityFeedManifest.Family family(){return family;}
     String source(){return source;}

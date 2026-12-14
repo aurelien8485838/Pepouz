@@ -166,6 +166,28 @@ final class SecurityFeedStore {
         }
     }
 
+    /** Explicit checkpoint-approved key replacement. The prior record is used
+     * only to authenticate the rollback floor, never as a fresh fallback. */
+    synchronized void rotateDelegated(DelegatedFeedTrust previous,long now,
+            SecurityManifestWire.Declaration next,byte[] body)throws IOException{
+        if(delegation==null||previous==null||next==null)
+            throw new IOException("Missing delegated rotation configuration");
+        RuleParser.checkInterrupted();
+        try(FileChannel channel=FileChannel.open(directory.resolve(prefix+"-feed.lock"),
+                StandardOpenOption.CREATE,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS);
+            FileLock lock=acquire(channel)){
+            delegation.requireRotationFrom(previous,0,now);
+            SecurityFeedStore old=new SecurityFeedStore(directory,previous);
+            Record record=old.read();
+            if(record==null)throw new IOException("Missing previous authenticated record");
+            long floor=record.manifest.sequence();
+            delegation.requireRotationFrom(previous,floor,now);
+            delegation.verifyFeed(next,floor,now);
+            if(body==null||body.length!=next.length)throw new IOException("Invalid rotation body length");
+            commitLocked(now,next.sequence,next.expires,next.digest(),next.signature(),body,floor);
+        }
+    }
+
     static FileLock acquire(FileChannel channel) throws IOException {
         try {
             FileLock lock = channel.tryLock();

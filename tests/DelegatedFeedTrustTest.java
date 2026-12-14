@@ -73,6 +73,25 @@ public final class DelegatedFeedTrustTest {
             reject(()->coordinator.renewAdvertising(newer));
             reject(()->coordinator.advertisingSnapshot());
             if(store.floor()!=7)throw new AssertionError("Expired rollback floor lost");
+            long later=expiry, newExpiry=later+3600000;
+            byte[] replacementMessage=DelegatedFeedTrust.canonical(family,"test",peer.getPublic(),2,7,later,newExpiry);
+            var replacement=DelegatedFeedTrust.verify(family,"test",peer.getPublic(),root.getPublic(),pin,
+                2,7,later,newExpiry,later,hash(replacementMessage),sign(root.getPrivate(),replacementMessage));
+            var rotated=new SecurityFeedStore(dir,replacement);
+            var newRecord=declaration(family,"test",8,newExpiry,peer.getPrivate());
+            var oldSigned=declaration(family,"test",8,newExpiry,ads.getPrivate());
+            reject(()->rotated.rotateDelegated(trust,later,oldSigned,body));
+            reject(()->rotated.rotateDelegated(trust,later,newRecord,"wrong.example.com\n".getBytes(StandardCharsets.US_ASCII)));
+            if(store.floor()!=7)throw new AssertionError("Failed rotation changed old record");
+            rotated.rotateDelegated(trust,later,newRecord,body);
+            if(rotated.snapshot(later).manifest.sequence()!=8)throw new AssertionError("Rotation lost sequence");
+            reject(()->store.snapshot(later));
+            reject(()->rotated.rotateDelegated(trust,later,newRecord,body));
+            var lowerMessage=DelegatedFeedTrust.canonical(family,"test",peer.getPublic(),2,6,later,newExpiry);
+            var lower=DelegatedFeedTrust.verify(family,"test",peer.getPublic(),root.getPublic(),pin,
+                2,6,later,newExpiry,later,hash(lowerMessage),sign(root.getPrivate(),lowerMessage));
+            reject(()->lower.requireRotationFrom(trust,7,later));
+            reject(()->trust.requireRotationFrom(replacement,8,later));
         }finally{
             try(var files=java.nio.file.Files.list(dir)){
                 for(var file:files.toArray(java.nio.file.Path[]::new))java.nio.file.Files.delete(file);
