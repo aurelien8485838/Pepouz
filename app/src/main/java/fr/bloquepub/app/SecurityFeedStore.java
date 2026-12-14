@@ -11,6 +11,7 @@ import java.util.Set;
 /** Experimental single-source store. Exclusive writer per private directory; no VPN activation. */
 final class SecurityFeedStore {
     private static final int SECURITY_MAGIC = 0x50534631, ADVERTISING_MAGIC = 0x50414631;
+    private static final int DELEGATED_SECURITY_MAGIC = 0x50534632, DELEGATED_ADVERTISING_MAGIC = 0x50414632;
     private final Path directory, state;
     private final SecurityFeedManifest.Family family;
     private final int magic;
@@ -47,7 +48,9 @@ final class SecurityFeedStore {
         this.probe = java.util.Objects.requireNonNull(probe);
         this.family=java.util.Objects.requireNonNull(family);
         this.prefix=family==SecurityFeedManifest.Family.SECURITY?"security":"advertising";
-        this.magic=family==SecurityFeedManifest.Family.SECURITY?SECURITY_MAGIC:ADVERTISING_MAGIC;
+        this.magic=family==SecurityFeedManifest.Family.SECURITY
+                ?(delegation==null?SECURITY_MAGIC:DELEGATED_SECURITY_MAGIC)
+                :(delegation==null?ADVERTISING_MAGIC:DELEGATED_ADVERTISING_MAGIC);
         this.directory = directory.toRealPath();
         if (!Files.isDirectory(this.directory)) throw new IOException("Invalid security directory");
         this.state = this.directory.resolve(prefix+"-feed.bin");
@@ -68,6 +71,11 @@ final class SecurityFeedStore {
         catch (NoSuchFileException e) { return null; }
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(raw))) {
             if (in.readInt() != magic) throw new IOException("Invalid security store format");
+            if(delegation!=null){
+                byte[] identity=new byte[32];in.readFully(identity);
+                if(!MessageDigest.isEqual(identity,delegation.checkpointIdentity()))
+                    throw new IOException("Stored delegation checkpoint mismatch");
+            }
             long sequence = in.readLong(), expires = in.readLong();
             int length = in.readInt();
             byte[] digest = new byte[32]; in.readFully(digest);
@@ -217,7 +225,9 @@ final class SecurityFeedStore {
         Path temporary = Files.createTempFile(directory, prefix+"-stage-", ".tmp");
         try {
             try (FileOutputStream stream = new FileOutputStream(temporary.toFile()); DataOutputStream out = new DataOutputStream(stream)) {
-                out.writeInt(magic); out.writeLong(sequence); out.writeLong(expires); out.writeInt(content.length);
+                out.writeInt(magic);
+                if(delegation!=null)out.write(delegation.checkpointIdentity());
+                out.writeLong(sequence); out.writeLong(expires); out.writeInt(content.length);
                 out.write(hash); out.writeShort(sig.length); out.write(sig); out.write(content);
                 out.flush(); stream.getFD().sync();
             }

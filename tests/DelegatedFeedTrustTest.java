@@ -92,6 +92,25 @@ public final class DelegatedFeedTrustTest {
                 2,6,later,newExpiry,later,hash(lowerMessage),sign(root.getPrivate(),lowerMessage));
             reject(()->lower.requireRotationFrom(trust,7,later));
             reject(()->trust.requireRotationFrom(replacement,8,later));
+            // Even another correctly signed delegation for the same key cannot open
+            // this generation unless it is the exact accepted checkpoint.
+            byte[] alternateMessage=DelegatedFeedTrust.canonical(family,"test",peer.getPublic(),3,7,later,newExpiry);
+            var alternate=DelegatedFeedTrust.verify(family,"test",peer.getPublic(),root.getPublic(),pin,
+                3,7,later,newExpiry,later,hash(alternateMessage),sign(root.getPrivate(),alternateMessage));
+            var alternateStore=new SecurityFeedStore(dir,alternate);
+            reject(()->alternateStore.snapshot(later));
+            reject(()->alternateStore.commit(later,9,newExpiry,newRecord.digest(),
+                declaration(family,"test",9,newExpiry,peer.getPrivate()).signature(),body));
+            reject(()->new SecurityFeedStore(dir,"test",peer.getPublic(),family).snapshot(later));
+            if(new SecurityFeedStore(dir,replacement).snapshot(later).manifest.sequence()!=8)
+                throw new AssertionError("Checkpoint not retained");
+            java.nio.file.Path recordPath=dir.resolve("advertising-feed.bin");
+            byte[] saved=java.nio.file.Files.readAllBytes(recordPath);
+            byte[] corrupt=saved.clone();corrupt[4]^=1;
+            java.nio.file.Files.write(recordPath,corrupt);
+            reject(()->new SecurityFeedStore(dir,replacement).snapshot(later));
+            java.nio.file.Files.write(recordPath,saved);
+            if(rotated.snapshot(later).manifest.sequence()!=8)throw new AssertionError("Checkpoint recovery failed");
         }finally{
             try(var files=java.nio.file.Files.list(dir)){
                 for(var file:files.toArray(java.nio.file.Path[]::new))java.nio.file.Files.delete(file);

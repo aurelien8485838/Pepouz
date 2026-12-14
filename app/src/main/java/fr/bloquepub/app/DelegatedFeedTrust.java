@@ -65,6 +65,11 @@ final class DelegatedFeedTrust {
                 rsa(key).getModulus().equals(rsa(previous.key).getModulus()))
             throw new IOException("Invalid delegated rotation");
     }
+    byte[] checkpointIdentity()throws IOException{
+        try{
+            return hash(canonical(family,source,key,epoch,floor,issued,expires));
+        }catch(GeneralSecurityException e){throw new IOException(e);}
+    }
     SecurityFeedManifest.Family family(){return family;}
     String source(){return source;}
     PublicKey key(){return key;}
