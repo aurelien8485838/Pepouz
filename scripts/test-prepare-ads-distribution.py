@@ -60,7 +60,10 @@ class PrepareAdsTest(unittest.TestCase):
         good='https://feeds.example.org/ads.manifest'
         for i,bad in enumerate(('http://feeds.example.org/ads.txt','https://user@feeds.example.org/ads.txt',
                  'https://feeds.example.org:443/ads.txt','https://feeds.example.org/../ads.txt',
-                 'https://feeds.example.org/ads.txt?x=1','https://127.0.0.1/ads.txt',good)):
+                 'https://feeds.example.org/ads.txt?x=1','https://127.0.0.1/ads.txt',
+                 ' https://feeds.example.org/ads.txt','https://feeds.example.org/ads\t.txt',
+                 'https://feeds.example.org/ads\n.txt','https://feeds.example.org/ads\r.txt',
+                 '\x01https://feeds.example.org/ads.txt',good)):
             with self.subTest(route=bad):
                 r,p=self.invoke('route-'+str(i),**{'body-url':bad,'manifest-url':good})
                 self.assertNotEqual(r.returncode,0)

@@ -19,6 +19,10 @@ def load(name):
     return module
 
 def route(value):
+    # urlsplit silently removes some ASCII controls and leading spaces.
+    # Reject them before parsing so the signed profile uses the exact route.
+    if not value or any(ord(ch) <= 32 or ord(ch) >= 127 for ch in value):
+        raise ValueError('invalid canonical HTTPS distribution route')
     parsed = urlsplit(value)
     # Strict subset of the Android canonical HTTPS route policy.
     if (parsed.scheme != 'https' or not parsed.hostname
