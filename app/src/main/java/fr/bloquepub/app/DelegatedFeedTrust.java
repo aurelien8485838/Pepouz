@@ -70,6 +70,11 @@ final class DelegatedFeedTrust {
             return hash(canonical(family,source,key,epoch,floor,issued,expires));
         }catch(GeneralSecurityException e){throw new IOException(e);}
     }
+    void requireConfiguration(SecurityFeedManifest.Family expected,String expectedSource,PublicKey expectedKey)throws IOException{
+        if(expected!=family||!source.equals(expectedSource)||expectedKey==null||
+                !MessageDigest.isEqual(key.getEncoded(),expectedKey.getEncoded()))
+            throw new IOException("Delegation differs from configured family, source or key");
+    }
     SecurityFeedManifest.Family family(){return family;}
     String source(){return source;}
     PublicKey key(){return key;}

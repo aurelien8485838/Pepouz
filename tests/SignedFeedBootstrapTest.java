@@ -133,6 +133,32 @@ public final class SignedFeedBootstrapTest {
             adsOnly.setAdvertisingEnabled(true);ok(adsOnly.current().blocked("ads.example"));
             reject(()->adsOnly.recoverSecurity());
             reject(()->adsOnly.replaceBase(Set.of("unsigned.example"),Set.of(),false,()->{}));
+            // Full delegated bootstrap, seed, renewal, active index and restart.
+            KeyPair authority=gen.generateKeyPair();
+            byte[] rootPin=MessageDigest.getInstance("SHA-256").digest(authority.getPublic().getEncoded());
+            byte[] message=DelegatedFeedTrust.canonical(A,a.source,ak.getPublic(),1,0,100,500);
+            Signature signer=Signature.getInstance("SHA256withRSA");
+            signer.initSign(authority.getPrivate());signer.update(message);
+            var delegation=DelegatedFeedTrust.verify(A,a.source,ak.getPublic(),authority.getPublic(),rootPin,
+                1,0,100,500,100,MessageDigest.getInstance("SHA-256").digest(message),signer.sign());
+            var delegatedProfile=new SignedFeedBootstrap.Profile(a.source,AB,AM,ap,delegation);
+            var delegatedConfig=config(null,delegatedProfile);
+            Path delegatedDir=root.resolve("delegated");
+            int beforeNetwork=network.get();
+            var delegated=SignedFeedBootstrap.create(delegatedDir,assets(data),now::get,true,true,delegatedConfig,transport);
+            load(delegated,true,true);
+            ok(delegated.current().blocked("ads.example")&&delegated.current().advertisingManifest.sequence()==1);
+            ok(delegated.renewAdvertising(true,(family,url)->a2)==SecurityFeedCoordinator.RenewalResult.UPDATED);
+            ok(delegated.current().blocked("newads.example")&&network.get()==beforeNetwork+1);
+            reject(()->delegated.renewAdvertising(true,(family,url)->envelope(ak,A,a.source,3,501,ADS2)));
+            ok(network.get()==beforeNetwork+1&&delegated.current().advertisingManifest.sequence()==2);
+            var restartedDelegated=SignedFeedBootstrap.create(delegatedDir,keysOnly,now::get,true,true,delegatedConfig,transport);
+            load(restartedDelegated,true,true);
+            ok(restartedDelegated.current().blocked("newads.example"));
+            now.set(500);ok(!restartedDelegated.current().advertisingActive());
+            now.set(100);
+            var mismatched=new SignedFeedBootstrap.Profile("other-source",AB,AM,ap,delegation);
+            reject(()->SignedFeedBootstrap.create(root.resolve("wrong-delegation"),assets(data),now::get,true,true,config(null,mismatched),transport));
             // Regression: Ads publication must retain its own 30-day window,
             // not the 7-day Security default. Exercise fresh signed seed and restart.
             final long day=86400000L;

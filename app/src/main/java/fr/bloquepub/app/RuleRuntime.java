@@ -48,6 +48,18 @@ final class RuleRuntime {
                 SecurityFeedCoordinator.Download download,String manifestEndpoint,
                 String advertisingSource,String advertisingEndpoint,PublicKey advertisingKey,
                 SecurityFeedCoordinator.Download advertisingDownload,String advertisingManifestEndpoint)throws IOException {
+        this(directory,source,endpoint,key,clock,download,manifestEndpoint,advertisingSource,advertisingEndpoint,advertisingKey,
+                advertisingDownload,advertisingManifestEndpoint,null,null);
+    }
+
+    /** Explicit local delegation configuration; never inferred from downloaded metadata. */
+    RuleRuntime(Path directory,String source,String endpoint,PublicKey key,LongSupplier clock,
+                SecurityFeedCoordinator.Download download,String manifestEndpoint,
+                String advertisingSource,String advertisingEndpoint,PublicKey advertisingKey,
+                SecurityFeedCoordinator.Download advertisingDownload,String advertisingManifestEndpoint,
+                DelegatedFeedTrust securityDelegation,DelegatedFeedTrust advertisingDelegation)throws IOException {
+        if(securityDelegation!=null)securityDelegation.requireConfiguration(SecurityFeedManifest.Family.SECURITY,source,key);
+        if(advertisingDelegation!=null)advertisingDelegation.requireConfiguration(SecurityFeedManifest.Family.ADVERTISING,advertisingSource,advertisingKey);
         if(manifestEndpoint!=null)SecurityFeedTransport.authorized(manifestEndpoint,manifestEndpoint);
         this.manifestEndpoint=manifestEndpoint;
         this.clock=Objects.requireNonNull(clock);
@@ -64,9 +76,14 @@ final class RuleRuntime {
         if(signed&&localSecurity&&((java.security.interfaces.RSAPublicKey)key).getModulus().equals(
                 ((java.security.interfaces.RSAPublicKey)advertisingKey).getModulus()))
             throw new IOException("Independent signing keys required");
-        coordinator=localSecurity?new SecurityFeedCoordinator(directory,source,endpoint,key,Collections.emptySet(),Collections.emptySet(),clock,download):null;
-        advertisingCoordinator=signed?new SecurityFeedCoordinator(directory,advertisingSource,advertisingEndpoint,advertisingKey,
-                Collections.emptySet(),Collections.emptySet(),clock,advertisingDownload,SecurityFeedManifest.Family.ADVERTISING):null;
+        coordinator=localSecurity?(securityDelegation==null?
+                new SecurityFeedCoordinator(directory,source,endpoint,key,Collections.emptySet(),Collections.emptySet(),clock,download):
+                new SecurityFeedCoordinator(directory,securityDelegation,endpoint,Collections.emptySet(),Collections.emptySet(),clock,download)):null;
+        advertisingCoordinator=signed?(advertisingDelegation==null?
+                new SecurityFeedCoordinator(directory,advertisingSource,advertisingEndpoint,advertisingKey,
+                    Collections.emptySet(),Collections.emptySet(),clock,advertisingDownload,SecurityFeedManifest.Family.ADVERTISING):
+                new SecurityFeedCoordinator(directory,advertisingDelegation,advertisingEndpoint,
+                    Collections.emptySet(),Collections.emptySet(),clock,advertisingDownload)):null;
     }
 
     synchronized void initializeSecurityChoice(boolean enabled)throws IOException {

@@ -30,8 +30,13 @@ final class SignedFeedBootstrap {
 
     static final class Profile {
         final String source, body, manifest, publicKeySha256;
+        final DelegatedFeedTrust delegation;
         Profile(String source,String body,String manifest,String publicKeySha256) {
+            this(source,body,manifest,publicKeySha256,null);
+        }
+        Profile(String source,String body,String manifest,String publicKeySha256,DelegatedFeedTrust delegation){
             this.source=source;this.body=body;this.manifest=manifest;this.publicKeySha256=publicKeySha256;
+            this.delegation=delegation;
         }
     }
     static final class Configuration {
@@ -72,6 +77,7 @@ final class SignedFeedBootstrap {
             PublicKey key=KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(der));
             if(!Arrays.equals(der,key.getEncoded()))throw new IOException("Noncanonical signed distribution key");
             new SecurityFeedCoordinator.Trust(p.source,p.body,key,family);
+            if(p.delegation!=null)p.delegation.requireConfiguration(family,p.source,key);
             return key;
         }catch(GeneralSecurityException e){throw new IOException("Invalid signed distribution key",e);}
     }
@@ -101,7 +107,8 @@ final class SignedFeedBootstrap {
         if(!Files.isDirectory(directory,LinkOption.NOFOLLOW_LINKS))throw new IOException("Invalid signed distribution directory");
         RuleRuntime runtime=new RuleRuntime(directory,s==null?null:s.source,s==null?null:s.body,sk,clock,
                 s==null?null:(requested,m)->transport.fetch(s.body,requested,m),s==null?null:s.manifest,
-                a.source,a.body,ak,(requested,m)->transport.fetch(a.body,requested,m),a.manifest);
+                a.source,a.body,ak,(requested,m)->transport.fetch(a.body,requested,m),a.manifest,
+                s==null?null:s.delegation,a.delegation);
         runtime.initializeSecurityChoice(security);
         runtime.initializeAdvertisingChoice(advertising);
         // Seed independent empty stores from signed APK assets only. An expired or
@@ -113,16 +120,20 @@ final class SignedFeedBootstrap {
     private static void seed(Path dir,ExperimentalFeedBootstrap.Assets assets,LongSupplier clock,
             Profile profile,PublicKey key,SecurityFeedManifest.Family family)throws IOException {
         try {
-            SecurityFeedStore store=new SecurityFeedStore(dir,profile.source,key,family);
+            SecurityFeedStore store=profile.delegation==null?new SecurityFeedStore(dir,profile.source,key,family):new SecurityFeedStore(dir,profile.delegation);
             if(store.floor()!=0)return; // retain even an expired authenticated rollback floor
             String prefix=prefix(family);
             SecurityManifestWire.Declaration declaration=SecurityManifestWire.decode(family,
                     ExperimentalFeedBootstrap.read(assets,prefix+"-manifest.txt",SecurityManifestWire.MAX_BYTES));
-            new SecurityFeedCoordinator(dir,profile.source,profile.body,key,Collections.emptySet(),Collections.emptySet(),clock,
-                    (url,m)->{
-                        if(!profile.body.equals(url)||m.family()!=family)throw new IOException("Unexpected seed route");
-                        return ExperimentalFeedBootstrap.read(assets,prefix+"-domains.txt",m.length());
-                    },family).update(declaration.source,declaration.sequence,declaration.expires,declaration.length,declaration.digest(),declaration.signature());
+
+            SecurityFeedCoordinator.Download seed=(url,m)->{
+                if(!profile.body.equals(url)||m.family()!=family)throw new IOException("Unexpected seed route");
+                return ExperimentalFeedBootstrap.read(assets,prefix+"-domains.txt",m.length());
+            };
+            SecurityFeedCoordinator coordinator=profile.delegation==null?
+                new SecurityFeedCoordinator(dir,profile.source,profile.body,key,Collections.emptySet(),Collections.emptySet(),clock,seed,family):
+                new SecurityFeedCoordinator(dir,profile.delegation,profile.body,Collections.emptySet(),Collections.emptySet(),clock,seed);
+            coordinator.update(declaration.source,declaration.sequence,declaration.expires,declaration.length,declaration.digest(),declaration.signature());
         }catch(InterruptedIOException cancelled){throw cancelled;}
         catch(IOException unavailable){RuleParser.checkInterrupted(); /* no seed applied; authenticated maintenance may recover */}
     }
