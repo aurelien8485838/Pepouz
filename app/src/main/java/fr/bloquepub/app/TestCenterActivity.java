@@ -28,8 +28,8 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
     private EnduranceProbe endurance(){return ((PepouzeApp)getApplication()).enduranceProbe();}
     private MemoryProbe probe(){return ((PepouzeApp)getApplication()).memoryProbe();}
     private Button run,share,save,cancel,copy;
-    private CheckBox network;
-    private EditText notes;
+    
+    
     private volatile Thread worker;
     private Thread preparationWorker; // UI-owned; cancel preparation, never an accepted export.
     private Thread importWorker; // UI-owned; interruption is cooperative, not a provider timeout.
@@ -63,7 +63,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
         Draft(String automatic,byte[] pending,SelfTest.Report completed,String notes,String summary,NetworkDiagnostics stats,NetworkDiagnostics.Snapshot snapshot,long at,int battery){this.automatic=automatic;this.pending=pending;this.completed=completed;this.notes=notes;this.summary=summary;this.stats=stats;this.snapshot=snapshot;this.at=at;this.battery=battery;}
     }
     private String completedOrInterrupted(){return running?getString(R.string.ui_audit_interrupted)+"\n":automatic;}
-    @Override public Object onRetainNonConfigurationInstance(){Draft draft=new Draft(completedOrInterrupted(),pendingExport,running?null:completedReport,notes.getText().toString(),running?getString(R.string.ui_audit_interrupted):summary,startStats,startSnapshot,startAt,startBattery);draft.pendingImport=pendingImport;draft.reference=reference;draft.current=running?null:current;draft.comparisonText=running?"":comparisonText;return draft;}
+    @Override public Object onRetainNonConfigurationInstance(){Draft draft=new Draft(completedOrInterrupted(),pendingExport,running?null:completedReport,"",running?getString(R.string.ui_audit_interrupted):summary,startStats,startSnapshot,startAt,startBattery);draft.pendingImport=pendingImport;draft.reference=reference;draft.current=running?null:current;draft.comparisonText=running?"":comparisonText;return draft;}
     private int dp(int n){return BrandUi.dp(this,n);}
     private TextView text(LinearLayout parent,String value,int size){TextView t=BrandUi.text(this,value,size,android.view.Gravity.START | android.view.Gravity.TOP);parent.addView(t);return t;}
     private Button button(LinearLayout parent,String label,Runnable task){return BrandUi.button(parent,label,task,0,false);}
@@ -74,16 +74,16 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
         text(l,"Diagnostic complet : contrôles locaux et requêtes DNS de test vers example.com, hors tunnel. Aucun historique de navigation ni envoi automatique de rapport.",16);
         run=primary(l,"Lancer tous les tests",this::start);
         summary=getString(R.string.ui_audit_no_tests);automatic=summary+"\n";campaignStatus=text(l,summary,16);campaignStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        campaignProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);campaignProgress.setMax(7);campaignProgress.setVisibility(View.GONE);campaignProgress.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);l.addView(campaignProgress,new LinearLayout.LayoutParams(-1,-2));
+        campaignProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);campaignProgress.setMax(8);campaignProgress.setVisibility(View.GONE);campaignProgress.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);l.addView(campaignProgress,new LinearLayout.LayoutParams(-1,-2));
         result=text(l,automatic,14);result.setTextIsSelectable(true);result.setSaveEnabled(false);
         reportAvailability=text(l,"",14);reportAvailability.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         save=button(l,"Exporter le rapport",()->prepareReport(5));
         // No additional visible controls. Historical comparison/long-duration data remains exportable.
         comparisonStatus=new TextView(this);probeStatus=new TextView(this);enduranceStatus=new TextView(this);
-        notes=new EditText(this);network=new CheckBox(this);network.setChecked(true);
+        
         endurance().load();
         Object retained=getLastNonConfigurationInstance();
-        if(retained instanceof Draft){Draft draft=(Draft)retained;automatic=draft.automatic;pendingExport=draft.pending;pendingImport=draft.pendingImport;completedReport=draft.completed;reference=draft.reference;current=draft.current;comparisonText=draft.comparisonText;notes.setText(draft.notes);result.setText(automatic);summary=draft.summary;campaignStatus.setText(summary);startStats=draft.stats;startSnapshot=draft.snapshot;startAt=draft.at;startBattery=draft.battery;}
+        if(retained instanceof Draft){Draft draft=(Draft)retained;automatic=draft.automatic;pendingExport=draft.pending;pendingImport=draft.pendingImport;completedReport=draft.completed;reference=draft.reference;current=draft.current;comparisonText=draft.comparisonText;result.setText(automatic);summary=draft.summary;campaignStatus.setText(summary);startStats=draft.stats;startSnapshot=draft.snapshot;startAt=draft.at;startBattery=draft.battery;}
         else {captureBaseline();if(state!=null){automatic=getString(R.string.ui_audit_restore_lost)+"\n";summary=automatic.trim();result.setText(automatic);campaignStatus.setText(summary);}}
         refreshComparison();updateReportButtons();
     }
@@ -136,9 +136,9 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
         catch(java.util.concurrent.ExecutionException|java.util.concurrent.TimeoutException e){return null;}
         finally{task.cancel(false);main.removeCallbacks(task);}
     }
-    private void phase(int number,String label){runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()&&running&&!cancelling){campaignProgress.setProgress(number-1);campaignStatus.setText(getString(R.string.ui_audit_phase,number,7,label));}});}
+    private void phase(int number,String label){runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()&&running&&!cancelling){campaignProgress.setProgress(number-1);campaignStatus.setText(getString(R.string.ui_audit_phase,number,8,label));}});}
     private void start(){if(running||preparingReport)return;if(operationBlocked())return;if(endurance().isBusy()){Toast.makeText(this,"Attendez la fin du test de durée.",Toast.LENGTH_LONG).show();return;}if(!CAMPAIGN.acquire()){Toast.makeText(this,getString(R.string.ui_audit_stop_previous),Toast.LENGTH_LONG).show();return;}
-        try{completedReport=null;current=null;comparisonText="";refreshComparison();cancelling=false;campaignProgress.setProgress(0);probe().cancelUnfinished();probeStatus.setText(probe().status());captureBaseline();setRunning(true);campaignStatus.setText(R.string.ui_audit_starting);automatic=getString(R.string.ui_audit_starting)+"\n";result.setText(automatic);run.setText(R.string.ui_tests_running);boolean consent=network.isChecked();campaignContext=comparisonContext(consent);
+        try{completedReport=null;current=null;comparisonText="";refreshComparison();cancelling=false;campaignProgress.setProgress(0);probe().cancelUnfinished();probeStatus.setText(probe().status());captureBaseline();setRunning(true);campaignStatus.setText(R.string.ui_audit_starting);automatic=getString(R.string.ui_audit_starting)+"\n";result.setText(automatic);run.setText(R.string.ui_tests_running);boolean consent=true;campaignContext=comparisonContext(consent);
         final StabilityAudit.Sample stabilityStart=stabilitySample();
         worker=new Thread(()->{
             SelfTest.Report r=new SelfTest.Report();
@@ -165,6 +165,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
                 ()->(getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC)!=0);
             phase(6,"Contrôles réseau");SelfTest.network(r,Net::resolve,SystemClock::elapsedRealtime,consent);
             phase(7,"Stabilité");StabilityAudit.run(r,stabilityStart,this::endStabilitySample);
+            phase(8,"Cyberprotection et sécurité Android");
             boolean baseComplete=AuditCampaign.complete(r);
             SelfTest.Report cyber=CyberSelfTest.run(getCacheDir().toPath());
             r.merge(cyber);
@@ -248,7 +249,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
         // Views and MemoryProbe belong to the main thread. Capture immutable values before dispatch.
         StringBuilder manualText=new StringBuilder();
         for(String item:MANUAL)manualText.append(item).append(" : Non vérifié automatiquement\n");
-        final String manualReport=manualText.toString(), observations=notes.getText().toString(), campaign=automatic+(comparisonText.isEmpty()?"":"\n"+comparisonText), memoryReport=probe().report();
+        final String manualReport=manualText.toString(), observations="", campaign=automatic+(comparisonText.isEmpty()?"":"\n"+comparisonText), memoryReport=probe().report();
         final NetworkDiagnostics baselineStats=startStats;
         final NetworkDiagnostics.Snapshot baselineSnapshot=startSnapshot;
         final long baselineAt=startAt;

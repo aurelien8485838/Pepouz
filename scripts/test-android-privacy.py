@@ -127,12 +127,22 @@ class PrivacyPolicy(unittest.TestCase):
 
     def test_report_state_source_contract(self):
         s=(JAVA/'TestCenterActivity.java').read_text()
-        save=s.split('void onSaveInstanceState(Bundle out)',1)[1].split('void onActivityResult',1)[0]
-        self.assertNotIn('putString(',save)
-        for marker in ('PrivacyUi.privateInput(notes)', 'result.setSaveEnabled(false)',
-                       'getLastNonConfigurationInstance()', 'setRecentsScreenshotEnabled(false)',
-                       'PrivacyUi.copySensitive(this', 'openOutputStream(destination,"wt")'):
+        # The simplified screen has no user-entered notes or format selection.
+        # Report contents remain in process memory, never Android saved state.
+        self.assertNotIn('putString(',s)
+        self.assertNotIn('putByteArray(',s)
+        self.assertNotIn('new EditText(',s)
+        self.assertNotIn('new CheckBox(',s)
+        create=s.split('void onCreate(Bundle state)',1)[1].split('private ArrayAdapter',1)[0]
+        self.assertEqual(create.count('=primary(l,'),1)
+        self.assertEqual(create.count('=button(l,'),1)
+        self.assertIn('prepareReport(5)',create)
+        self.assertIn('completedReport!=null;save.setEnabled(enabled)',s)
+        for marker in ('result.setSaveEnabled(false)', 'getLastNonConfigurationInstance()',
+                       'setRecentsScreenshotEnabled(false)', 'openOutputStream(destination,"wt")',
+                       'boolean consent=true;', 'example.com'):
             self.assertIn(marker,s)
+
     def test_privacy_helpers_source_contract(self):
         s=(JAVA/'PrivacyUi.java').read_text()
         for marker in ('setSaveEnabled(false)', 'IMPORTANT_FOR_AUTOFILL_NO',

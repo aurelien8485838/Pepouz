@@ -7,6 +7,9 @@ import java.util.Set;
 final class UnifiedAudit {
     static final String[] MEMORY_KEYS={"summary.code","summary.stack","summary.graphics","summary.private-other","summary.system","summary.total-swap"};
     static final int EXPECTED=52+16+6+6+3;
+    private static final Set<String> CYBER_IDS=new HashSet<>(java.util.Arrays.asList("CYBER-PARSE","CYBER-PARSE-REJECT","CYBER-FILTER","CYBER-EXCEPTION","CYBER-EXPIRY","CYBER-CACHE","CYBER-SIGNATURE","CYBER-SIGNATURE-REJECT","CYBER-SEQUENCE","CYBER-INTEGRITY","CYBER-REFRESH-RECOVERY","CYBER-STORE-REOPEN","CYBER-STORE-CORRUPTION","CYBER-STORE-RECOVERY","CYBER-BENCH-MERGE","CYBER-BENCH-LOOKUP"));
+    private static final Set<String> DEVICE_IDS=new HashSet<>(java.util.Arrays.asList("DEVICE-LOCK","DEVICE-PATCH","DEVICE-ENCRYPTION","DEVICE-ADMIN","DEVICE-ACCESSIBILITY","DEVICE-ADB"));
+    private static final Set<String> LIMIT_IDS=new HashSet<>(java.util.Arrays.asList("LIMIT-TUN","LIMIT-ENDURANCE","LIMIT-RESTART"));
     private UnifiedAudit(){}
     static void observe(SelfTest.Report r,String id,DeviceSecurityCheck.Finding f){
         r.add(id,SelfTest.Scope.LIVE_SNAPSHOT,Thread.currentThread().isInterrupted()?SelfTest.Status.SKIP:
@@ -28,10 +31,10 @@ final class UnifiedAudit {
         int c=0,d=0,m=0,l=0;
         for(SelfTest.Report.Entry e:r.snapshot()){
             if(!ids.add(e.id)||e.status==null)return false;
-            if(e.id.startsWith("CYBER-")){if(e.scope!=SelfTest.Scope.SYNTHETIC)return false;c++;}
-            else if(e.id.startsWith("DEVICE-")){if(e.scope!=SelfTest.Scope.LIVE_SNAPSHOT)return false;d++;}
-            else if(e.id.startsWith("MEM-DETAIL-")){if(e.scope!=SelfTest.Scope.LIVE_SNAPSHOT)return false;m++;}
-            else if(e.id.startsWith("LIMIT-")){if(e.scope!=SelfTest.Scope.LIVE_SNAPSHOT||e.status!=SelfTest.Status.SKIP)return false;l++;}
+            if(e.id.startsWith("CYBER-")){if(e.scope!=SelfTest.Scope.SYNTHETIC||!CYBER_IDS.contains(e.id))return false;c++;}
+            else if(e.id.startsWith("DEVICE-")){if(e.scope!=SelfTest.Scope.LIVE_SNAPSHOT||!DEVICE_IDS.contains(e.id))return false;d++;}
+            else if(e.id.startsWith("MEM-DETAIL-")){if(e.scope!=SelfTest.Scope.LIVE_SNAPSHOT||!java.util.Arrays.asList(MEMORY_KEYS).contains(e.id.substring("MEM-DETAIL-".length())))return false;m++;}
+            else if(e.id.startsWith("LIMIT-")){if(e.scope!=SelfTest.Scope.LIVE_SNAPSHOT||e.status!=SelfTest.Status.SKIP||!LIMIT_IDS.contains(e.id))return false;l++;}
             else base.add(e.id,e.scope,e.status,e.detail);
         }
         return c==16&&d==6&&m==6&&l==3&&AuditCampaign.complete(base);
