@@ -52,6 +52,27 @@ public final class DelegatedFeedTrustTest {
             var next=declaration(family,"test",6,expiry,ads.getPrivate());
             store.commit(now,next.sequence,next.expires,next.digest(),next.signature(),body);
             if(store.snapshot(now).manifest.sequence()!=6)throw new AssertionError("Renewal failed");
+            java.util.concurrent.atomic.AtomicLong clock=new java.util.concurrent.atomic.AtomicLong(now);
+            java.util.concurrent.atomic.AtomicInteger downloads=new java.util.concurrent.atomic.AtomicInteger();
+            var coordinator=new SecurityFeedCoordinator(dir,trust,"https://example.invalid/body",
+                java.util.Collections.emptySet(),java.util.Collections.emptySet(),clock::get,(url,m)->{
+                    downloads.incrementAndGet();return body;
+                });
+            if(coordinator.renewAdvertising(next)!=SecurityFeedCoordinator.RenewalResult.UNCHANGED||downloads.get()!=0)
+                throw new AssertionError("Same generation downloaded");
+            var newer=declaration(family,"test",7,expiry,ads.getPrivate());
+            if(coordinator.renewAdvertising(newer)!=SecurityFeedCoordinator.RenewalResult.UPDATED||downloads.get()!=1)
+                throw new AssertionError("Delegated renewal failed");
+            var outside=declaration(family,"test",8,expiry+1,ads.getPrivate());
+            reject(()->coordinator.renewAdvertising(outside));
+            if(downloads.get()!=1||store.floor()!=7)throw new AssertionError("Rejected request downloaded or changed state");
+            var wrong=declaration(family,"test",8,expiry,peer.getPrivate());
+            reject(()->coordinator.renewAdvertising(wrong));
+            if(downloads.get()!=1)throw new AssertionError("Untrusted download");
+            clock.set(expiry);
+            reject(()->coordinator.renewAdvertising(newer));
+            reject(()->coordinator.advertisingSnapshot());
+            if(store.floor()!=7)throw new AssertionError("Expired rollback floor lost");
         }finally{
             try(var files=java.nio.file.Files.list(dir)){
                 for(var file:files.toArray(java.nio.file.Path[]::new))java.nio.file.Files.delete(file);

@@ -17,6 +17,7 @@ final class SecurityFeedCoordinator {
     private final SecurityFeedManifest.Family family;
     private final PublicKey key;
     private final SecurityFeedStore store;
+    private final DelegatedFeedTrust delegation;
     private final Path operationLock;
     private final LongSupplier clock;
     private final Download download;
@@ -72,13 +73,26 @@ final class SecurityFeedCoordinator {
     SecurityFeedCoordinator(Path directory,String source,String endpoint,PublicKey key,
                             Set<String> base,Set<String> exceptions,LongSupplier clock,Download download,
                             SecurityFeedManifest.Family family)throws IOException {
+        this(directory,source,endpoint,key,base,exceptions,clock,download,family,null);
+    }
+
+    /** Locally authenticated delegation only; not a remote trust configuration. */
+    SecurityFeedCoordinator(Path directory,DelegatedFeedTrust delegation,String endpoint,
+                            Set<String> base,Set<String> exceptions,LongSupplier clock,Download download)throws IOException {
+        this(directory,delegation.source(),endpoint,delegation.key(),base,exceptions,clock,download,delegation.family(),delegation);
+    }
+
+    private SecurityFeedCoordinator(Path directory,String source,String endpoint,PublicKey key,
+                            Set<String> base,Set<String> exceptions,LongSupplier clock,Download download,
+                            SecurityFeedManifest.Family family,DelegatedFeedTrust delegation)throws IOException {
+        this.delegation=delegation;
         this.family=Objects.requireNonNull(family);
         this.trust = new Trust(source, endpoint, key,family);
         this.source = source; this.endpoint = endpoint; this.key = key;
         this.clock = Objects.requireNonNull(clock); this.download = Objects.requireNonNull(download);
         this.base = Collections.unmodifiableSet(new HashSet<>(base));
         this.exceptions = Collections.unmodifiableSet(new HashSet<>(exceptions));
-        this.store = new SecurityFeedStore(directory, source, key,family);
+        this.store = delegation==null?new SecurityFeedStore(directory,source,key,family):new SecurityFeedStore(directory,delegation);
         this.operationLock = directory.toRealPath().resolve(family==SecurityFeedManifest.Family.SECURITY?"security-refresh.lock":"advertising-refresh.lock");
     }
 
@@ -95,6 +109,11 @@ final class SecurityFeedCoordinator {
         return FileChannel.open(operationLock, StandardOpenOption.CREATE, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
     }
 
+    private void requireScope(SecurityFeedManifest manifest,long now)throws IOException {
+        SecurityFeedManifest.requireFresh(family,manifest.expires(),now);
+        if(delegation!=null)delegation.requireScope(manifest,now);
+    }
+
     private void updateLocked(String declaredSource, long sequence, long expires, int length,
                               byte[] digest, byte[] signature, SecurityRulePublication.Inputs inputs) throws IOException {
         RuleParser.checkInterrupted();
@@ -105,7 +124,7 @@ final class SecurityFeedCoordinator {
         SecurityFeedManifest m = SecurityFeedManifest.verify(family,source, key, store.floor(), now,
                 declaredSource, sequence, expires, length, hash, sig);
         // Authentication and rollback-floor parsing can take time; recheck before opening the connection.
-        SecurityFeedManifest.requireFresh(family,m.expires(),clock.getAsLong());
+        requireScope(m,clock.getAsLong());
         RuleParser.checkInterrupted();
         byte[] body = download.fetch(endpoint, m);
         if (body == null || body.length != length) throw new IOException("Invalid security download length");
@@ -161,6 +180,7 @@ final class SecurityFeedCoordinator {
                 SecurityFeedManifest same=SecurityFeedManifest.verify(source,key,floor-1,now,
                         declaration.source,declaration.sequence,declaration.expires,declaration.length,
                         declaration.digest(),declaration.signature());
+                requireScope(same,clock.getAsLong());
                 if(!previous.sameRecord(same))throw new IOException("Conflicting security declaration at same sequence");
                 RuleParser.checkInterrupted();
                 if(gate.alreadyApplied(inputs,same,clock))return RenewalResult.UNCHANGED;
@@ -194,7 +214,7 @@ final class SecurityFeedCoordinator {
                         declaration.source,declaration.sequence,declaration.expires,declaration.length,
                         declaration.digest(),declaration.signature());
                 if(!previous.sameRecord(same))throw new IOException("Conflicting advertising declaration");
-                SecurityFeedManifest.requireFresh(family,same.expires(),clock.getAsLong());
+                requireScope(same,clock.getAsLong());
                 RuleParser.checkInterrupted();
                 return RenewalResult.UNCHANGED;
             }
@@ -210,7 +230,7 @@ final class SecurityFeedCoordinator {
         RuleParser.checkInterrupted();
         try(FileChannel channel=openOperationLock();FileLock lock=SecurityFeedStore.acquire(channel)) {
             SecurityFeedStore.Snapshot snapshot=store.snapshot(clock.getAsLong());
-            SecurityFeedManifest.requireFresh(family,snapshot.manifest.expires(),clock.getAsLong());
+            requireScope(snapshot.manifest,clock.getAsLong());
             RuleParser.checkInterrupted();
             return snapshot;
         }
@@ -236,7 +256,7 @@ final class SecurityFeedCoordinator {
             AdvertisingRecord record;
             try {
                 SecurityFeedStore.Snapshot snapshot=store.snapshot(clock.getAsLong());
-                SecurityFeedManifest.requireFresh(family,snapshot.manifest.expires(),clock.getAsLong());
+                requireScope(snapshot.manifest,clock.getAsLong());
                 record=new AdvertisingRecord(trust,snapshot);
             }catch(IOException unavailable){
                 if(!allowUnavailable||unavailable instanceof InterruptedIOException||Thread.currentThread().isInterrupted())throw unavailable;
@@ -271,7 +291,7 @@ final class SecurityFeedCoordinator {
         RuleParser.checkInterrupted();
         long currentSequence = store.floor();
         long now = clock.getAsLong();
-        SecurityFeedManifest.requireFresh(family,snapshot.manifest.expires(),now);
+        requireScope(snapshot.manifest,now);
         if (currentSequence != snapshot.manifest.sequence())
             throw new IOException("Security candidate expired or superseded");
         RuleParser.checkInterrupted();
@@ -289,7 +309,7 @@ final class SecurityFeedCoordinator {
             Candidate candidate = recoverCandidate();
             RuleParser.checkInterrupted();
             long now = clock.getAsLong();
-            SecurityFeedManifest.requireFresh(family,candidate.manifest.expires(),now);
+            requireScope(candidate.manifest,now);
             publisher.publish(candidate);
         }
     }
