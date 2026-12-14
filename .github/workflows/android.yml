@@ -173,6 +173,12 @@ jobs:
         with:
           pattern: native-*
           path: native-out
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: Rust-licence-evidence
+          path: rust-notice-evidence
+      - name: Bundle verified Rust notices into main assets
+        run: python3 scripts/bundle-rust-notices.py rust-notice-evidence experimental/smoltcp/Cargo.lock app/src/main/assets/RUST-NOTICES.txt
       - name: Assemble unified debug and release APKs
         run: |
           set -euo pipefail
@@ -260,6 +266,13 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$apk" | tee app/build/reports/security/apk-alignment.txt
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$apk" | tee app/build/reports/security/apk-signature.txt
           python3 scripts/check-tcp-apk.py "$apk"
+          python3 - "$apk" <<'PY'
+          import pathlib, sys, zipfile
+          expected=pathlib.Path("app/src/main/assets/RUST-NOTICES.txt").read_bytes()
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              assert z.read("assets/RUST-NOTICES.txt")==expected
+          print("PEPOUZ_RUST_NOTICES_PACKAGED_PASS")
+          PY
           release=app/build/outputs/apk/release/app-release-unsigned.apk
           test -s "$release"
           # The shell-launched recipe must never exist in a delivery APK.
