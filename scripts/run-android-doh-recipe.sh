@@ -139,6 +139,13 @@ PY
   consent_clicked=0
   for attempt in $(seq 1 30); do
     if [ -n "$(vpn_id)" ]; then break; fi
+    # Some emulator images can obscure the dialog after cold start.
+    # Retry the ordinary consent activity once; never grant VPN by shell policy.
+    if [ "$attempt" = 12 ] && [ "$consent_clicked" = 0 ]; then
+      adb shell input keyevent KEYCODE_WAKEUP
+      adb shell input keyevent 82
+      timeout 15s adb shell am start -W -n "$pkg/fr.bloquepub.app.VpnRecipeActivity" >> evidence/preview-consent-dump.log 2>&1 || true
+    fi
     if [ "$consent_clicked" -lt 3 ]; then
       adb shell rm -f /sdcard/pepouz-preview-consent.xml
       if timeout 15s adb shell uiautomator dump /sdcard/pepouz-preview-consent.xml >> evidence/preview-consent-dump.log 2>&1 &&
@@ -171,9 +178,12 @@ except (ValueError,E.ParseError): pass' evidence/preview-consent.xml)
     python3 -c 'import sys,xml.etree.ElementTree as E
 try:
  for n in E.parse(sys.argv[1]).iter("node"):
-  if n.get("package")=="com.android.vpndialogs":
-   print({k:n.get(k) for k in ("resource-id","class","enabled","clickable","bounds")})
+  if n.get("package") in ("com.android.vpndialogs","com.android.systemui","fr.bloquepub.app.experimental","android"):
+   print({k:n.get(k) for k in ("package","resource-id","class","enabled","clickable","bounds")})
 except (OSError,E.ParseError): print("No parseable VPN consent hierarchy")' evidence/preview-consent.xml
+    # Record only foreground component and lifecycle markers, not full UI text.
+    grep -E 'mResumedActivity|topResumedActivity' evidence/preview-activities.txt | head -8 || true
+    grep -E 'PepouzVpnLifecycle|AndroidRuntime|ConfirmDialog' evidence/preview-startup-log.txt | tail -25 || true
     echo "::error::Preview VPN not established (consent_clicked=$consent_clicked)"
     exit 1
   fi
