@@ -89,13 +89,30 @@ class SigningTest(unittest.TestCase):
             subprocess.run(['javac','--release','17','-encoding','UTF-8','-d',str(classes),
                             *(str(src/(n+'.java')) for n in names),str(root/'tests/DelegationSigningInterop.java')],check=True,timeout=60)
             feed=p/'body'; feed.write_bytes(b'example.test\n')
+            detached, pins = {}, {}
             for family in family_keys:
                 message=trust.android_delegation_message(document,sig,keys['root'],trust.digest(keys['root']),checkpoint,family_keys,100,family)
                 delegation=p/'delegation'; delegation.write_bytes(message)
                 signature=p/'delegation.sig'; signature.write_bytes(signer.sign_bytes(p/'root.pem',message))
+                detached[family]=signature.read_bytes(); pins[family]=trust.digest(message)
                 manifest=p/'manifest'; manifest.write_bytes(signer.sign(feed,p/(family+'.pem'),'synthetic',2,200,100,trust.digest(feed.read_bytes()),psl,psl_hash,family))
                 subprocess.run(['java','-cp',str(classes),'fr.bloquepub.app.DelegationSigningInterop',
                     str(p/'root.der'),str(p/(family+'.der')),str(delegation),str(signature),str(manifest),str(feed),family.upper()],check=True,timeout=60)
+            assets, report=trust.android_public_assets(document,sig,keys['root'],trust.digest(keys['root']),
+                checkpoint,family_keys,100,detached,pins)
+            self.assertEqual(len(assets),7)
+            self.assertEqual(report['root_der_sha256'],trust.digest((p/'root.der').read_bytes()))
+            self.assertFalse(report['operational_approval'])
+            self.assertFalse(report['publication_authorized'])
+            for family in family_keys:
+                self.assertEqual(assets['signed-'+family+'-public.der'],(p/(family+'.der')).read_bytes())
+                self.assertEqual(assets['signed-'+family+'-delegation.sig'],detached[family])
+                self.assertEqual(trust.digest(assets['signed-'+family+'-delegation.txt']),pins[family])
+            for bad_sigs,bad_pins in [({**detached,'advertising':detached['security']},pins),
+                (detached,{**pins,'advertising':'0'*64}),({},pins)]:
+                with self.assertRaises(ValueError):
+                    trust.android_public_assets(document,sig,keys['root'],trust.digest(keys['root']),
+                        checkpoint,family_keys,100,bad_sigs,bad_pins)
             with self.assertRaises(ValueError):
                 trust.android_delegation_message(document,b'bad',keys['root'],trust.digest(keys['root']),checkpoint,family_keys,100,'advertising')
 

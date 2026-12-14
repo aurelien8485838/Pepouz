@@ -176,3 +176,57 @@ def android_delegation_message(document, signature, root_key, root_pin, checkpoi
     return (f"pepouze.feed-delegation.v1\npepouze.{family}-feed.v1\n"
             f"{entry['source']}\n{p['epoch']}\n{entry['floor']}\n"
             f"{p['issued_ms']}\n{p['expires_ms']}\n{digest(der)}\n").encode('ascii')
+
+
+def android_public_assets(document, signature, root_key, root_pin, checkpoint,
+                          family_keys, now_ms, delegation_signatures, delegation_pins):
+    """Assemble verified public APK resources, never private keys or approval.
+
+    Delegation pins must have been separately reviewed. The returned bytes are
+    suitable for the existing Android asset loader, not a hosting deployment.
+    """
+    policy = verify(document, signature, root_key, root_pin, checkpoint, family_keys, now_ms)
+    if set(delegation_signatures) != FAMILIES or set(delegation_pins) != FAMILIES:
+        raise ValueError('both delegation signatures and pins required')
+    def public_der(key):
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work)/'public.pem'
+            path.write_bytes(key)
+            der = subprocess.run(['openssl','pkey','-pubin','-in',str(path),'-outform','DER'],
+                                 check=True,capture_output=True,timeout=15).stdout
+        if not 0 < len(der) <= 1024:
+            raise ValueError('Android public key size')
+        return der
+    assets = {'signed-root-public.der':public_der(root_key)}
+    profiles = {}
+    for family in sorted(FAMILIES):
+        message = android_delegation_message(document,signature,root_key,root_pin,
+                                             checkpoint,family_keys,now_ms,family)
+        sig = delegation_signatures[family]
+        if not hexhash(delegation_pins[family]) or digest(message)!=delegation_pins[family]:
+            raise ValueError('independent Android delegation pin mismatch')
+        if type(sig) is not bytes or not 256 <= len(sig) <= 512:
+            raise ValueError('invalid delegation signature size')
+        with tempfile.TemporaryDirectory() as work:
+            root, msg, detached = (Path(work)/name for name in ('root','message','signature'))
+            root.write_bytes(root_key)
+            msg.write_bytes(message)
+            detached.write_bytes(sig)
+            result = subprocess.run(['openssl','dgst','-sha256','-verify',str(root),
+                                     '-signature',str(detached),str(msg)],
+                                    capture_output=True,timeout=15)
+            if result.returncode:
+                raise ValueError('Android delegation signature rejected')
+        prefix = 'signed-'+family
+        der = public_der(family_keys[family])
+        assets[prefix+'-public.der'] = der
+        assets[prefix+'-delegation.txt'] = message
+        assets[prefix+'-delegation.sig'] = sig
+        profiles[family] = {'source':policy['families'][family]['source'],
+                            'public_key_sha256':digest(der),
+                            'delegation_sha256':delegation_pins[family]}
+    return assets, {'schema':'pepouz.android.delegation.assets.v1',
+                    'epoch':policy['epoch'],'expires_ms':policy['expires_ms'],
+                    'root_der_sha256':digest(assets['signed-root-public.der']),
+                    'families':profiles,'assets':{name:digest(data) for name,data in assets.items()},
+                    'operational_approval':False,'publication_authorized':False}
