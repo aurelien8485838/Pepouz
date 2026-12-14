@@ -141,12 +141,12 @@ PY
     if [ -n "$(vpn_id)" ]; then break; fi
     if [ "$consent_clicked" -lt 3 ]; then
       adb shell rm -f /sdcard/pepouz-preview-consent.xml
-      if adb shell uiautomator dump /sdcard/pepouz-preview-consent.xml >/dev/null 2>&1 &&
-         adb exec-out cat /sdcard/pepouz-preview-consent.xml > evidence/preview-consent.xml; then
+      if timeout 15s adb shell uiautomator dump /sdcard/pepouz-preview-consent.xml >> evidence/preview-consent-dump.log 2>&1 &&
+         timeout 10s adb exec-out cat /sdcard/pepouz-preview-consent.xml > evidence/preview-consent.xml; then
         coords=$(python3 -c 'import sys,re,xml.etree.ElementTree as E
 try:
  for n in E.parse(sys.argv[1]).iter("node"):
-  if n.get("package")=="com.android.vpndialogs" and n.get("resource-id") in ("android:id/button1","com.android.vpndialogs:id/button1") and n.get("enabled")=="true":
+  if n.get("package")=="com.android.vpndialogs" and n.get("resource-id") in ("android:id/button1","com.android.vpndialogs:id/button1") and n.get("enabled")=="true" and n.get("clickable")=="true":
    a,b,c,d=map(int,re.findall(r"[0-9]+",n.get("bounds",""))); print((a+c)//2,(b+d)//2); break
 except (ValueError,E.ParseError): pass' evidence/preview-consent.xml)
         if [ -n "$coords" ]; then
@@ -165,6 +165,15 @@ except (ValueError,E.ParseError): pass' evidence/preview-consent.xml)
   adb shell dumpsys activity activities > evidence/preview-activities.txt
   adb shell dumpsys activity services "$pkg" > evidence/preview-services.txt
   if [ -z "$(vpn_id)" ]; then
+    # Print bounded diagnostics before the local real-corpus workspace is removed.
+    # Only UI dump status and VPN dialog button attributes; never corpus bytes.
+    tail -30 evidence/preview-consent-dump.log 2>/dev/null || true
+    python3 -c 'import sys,xml.etree.ElementTree as E
+try:
+ for n in E.parse(sys.argv[1]).iter("node"):
+  if n.get("package")=="com.android.vpndialogs":
+   print({k:n.get(k) for k in ("resource-id","class","enabled","clickable","bounds")})
+except (OSError,E.ParseError): print("No parseable VPN consent hierarchy")' evidence/preview-consent.xml
     echo "::error::Preview VPN not established (consent_clicked=$consent_clicked)"
     exit 1
   fi
