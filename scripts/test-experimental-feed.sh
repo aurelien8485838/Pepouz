@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
 src=app/src/main/java/fr/bloquepub/app
-javac --release 17 -d "$out" "$src"/{ExperimentalFeedBootstrap,SignedFeedBootstrap,RefreshPlan,RuleRuntime,SecurityFeedCoordinator,SecurityFeedStore,ScopedAdvertisingFeed,SecurityRulePublication,SecurityFeedManifest,SecurityManifestWire,SecurityDomainFeed,SecurityFeedTransport,SecurityFeedRefresh,FilterIndex,RuleParser,DnsPolicy,Dns,DnsCache,Resolver,Net,H4Admission,Packet,NetworkDiagnostics,AdvertisingCounter,PacketReason}.java tests/ExperimentalFeedBootstrapTest.java tests/SignedFeedBootstrapTest.java tests/SecurityRenewalTest.java tests/SecurityFeedTransportTest.java
+javac --release 17 -d "$out" "$src"/{ExperimentalFeedBootstrap,SignedFeedBootstrap,RefreshPlan,RuleRuntime,SecurityFeedCoordinator,DelegatedFeedTrust,SecurityFeedStore,ScopedAdvertisingFeed,SecurityRulePublication,SecurityFeedManifest,SecurityManifestWire,SecurityDomainFeed,SecurityFeedTransport,SecurityFeedRefresh,FilterIndex,RuleParser,DnsPolicy,Dns,DnsCache,Resolver,Net,H4Admission,Packet,NetworkDiagnostics,AdvertisingCounter,PacketReason}.java tests/ExperimentalFeedBootstrapTest.java tests/SignedFeedBootstrapTest.java tests/SecurityRenewalTest.java tests/SecurityFeedTransportTest.java
 java -cp "$out" fr.bloquepub.app.ExperimentalFeedBootstrapTest app/src/main/assets
 java -cp "$out" fr.bloquepub.app.SignedFeedBootstrapTest
 
