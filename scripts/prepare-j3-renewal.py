@@ -9,6 +9,8 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 import time
+import tempfile
+import shutil
 
 ROOT=Path(__file__).resolve().parent
 def load(name):
@@ -60,6 +62,60 @@ def prepare(a):
         public_key_sha256=a.key_sha256,psl_sha256=a.psl_sha256,body_url=a.body_url,
         manifest_url=a.manifest_url,sequence=seq+1,floor=seq,valid_days=a.valid_days))
 
+def prepare_package(a):
+    """Orchestrate reviewed renewal, export and preflight; never deploy.
+    A newly signed manifest digest is derived here, not an independent review.
+    Retain the package and its digest for subsequent independent approval.
+    """
+    output=a.output.resolve()
+    checkout=ROOT.parent
+    if output.exists() or output==checkout or checkout in output.parents:
+        raise ValueError("use a new output directory outside checkout")
+    for item in (a.previous,a.candidate,a.private_key,a.public_key,a.psl):
+        item=item.resolve()
+        if output==item or item in output.parents or output in item.parents:
+            raise ValueError("output must be independent of input")
+    exporter=load("export-j3-static-hosting")
+    profile=getattr(a,"hosting_profile","generic")
+    if profile not in ("generic","cloudflare-static"):
+        raise ValueError("invalid hosting profile")
+    if profile=="cloudflare-static":
+        exporter.cloudflare_headers(a.body_url,a.manifest_url)
+    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+        stage=Path(tmp)
+        delivery=stage/"delivery"
+        hosting=stage/"hosting"
+        renewed=prepare(SimpleNamespace(**{**vars(a),"output":delivery}))
+        manifest=delivery/"distribution/signed-advertising-manifest.txt"
+        manifest_pin=hashlib.sha256(manifest.read_bytes()).hexdigest()
+        args=SimpleNamespace(delivery=delivery,candidate=a.candidate,public_key=a.public_key,
+            psl=a.psl,output=hosting,source=a.source,key_sha256=a.key_sha256,
+            psl_sha256=a.psl_sha256,body_sha256=a.body_sha256,attribution_sha256=a.attribution_sha256,
+            manifest_sha256=manifest_pin,body_url=a.body_url,manifest_url=a.manifest_url,
+            floor=renewed["previous_floor"],rights_reviewed=a.rights_reviewed,hosting_profile=profile)
+        exported=exporter.export(args)
+        args.export=hosting
+        checked=exporter.verify_export(args)
+        if not renewed["sequence"]==exported["sequence"]==checked["sequence"]:
+            raise ValueError("renewal sequence mismatch")
+        if not renewed["expires_ms"]==exported["expires_ms"]==checked["expires_ms"]:
+            raise ValueError("renewal expiry mismatch")
+        report={"schema":"pepouz-j3-renewal-package-v1","technical_checks":"passed",
+                "operational_approval":False,"publication_authorized":False,
+                "independent_manifest_review":False,"manifest_sha256":manifest_pin,
+                "previous_manifest_sha256":a.previous_manifest_sha256,
+                "sequence":checked["sequence"],"expires_ms":checked["expires_ms"],
+                "hosting_profile":profile,"preflight":checked}
+        output.mkdir()
+        try:
+            shutil.copytree(delivery,output/"delivery")
+            shutil.copytree(hosting,output/"hosting")
+            (output/"renewal-review.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n",encoding="utf-8")
+        except BaseException:
+            shutil.rmtree(output)
+            raise
+    return report
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for n in ("previous","candidate","private-key","public-key","psl","output"):
@@ -68,8 +124,10 @@ def main():
         p.add_argument("--"+n,required=True)
     p.add_argument("--rights-reviewed",action="store_true",required=True)
     p.add_argument("--valid-days",type=int,default=14)
+    p.add_argument("--package",action="store_true",help="also export and verify static hosting files")
+    p.add_argument("--hosting-profile",choices=("generic","cloudflare-static"),default="generic")
     a=p.parse_args()
-    result=prepare(a)
+    result=prepare_package(a) if a.package else prepare(a)
     print(json.dumps(result,sort_keys=True))
 
 if __name__=="__main__":

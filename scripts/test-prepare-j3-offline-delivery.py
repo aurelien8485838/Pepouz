@@ -251,6 +251,22 @@ class DeliveryTest(unittest.TestCase):
         self.assertFalse(args.output.exists())
         review_file.write_text(json.dumps(report),encoding="utf-8")
         result=renewal.prepare(args)
+        package_args=SimpleNamespace(**{**vars(args),"output":root/"renewal-package"})
+        package=renewal.prepare_package(package_args)
+        self.assertEqual(package["sequence"],result["sequence"])
+        self.assertFalse(package["publication_authorized"])
+        self.assertFalse(package["operational_approval"])
+        self.assertFalse(package["independent_manifest_review"])
+        self.assertEqual(package["manifest_sha256"],m.sha(package_args.output/"hosting/public/signed-advertising-manifest.txt"))
+        self.assertEqual(package["manifest_sha256"],m.sha(package_args.output/"delivery/distribution/signed-advertising-manifest.txt"))
+        self.assertEqual({p.name for p in (package_args.output/"hosting/public").iterdir()},
+            {"signed-advertising-domains.txt","signed-advertising-manifest.txt","ATTRIBUTION.txt"})
+        with self.assertRaises(ValueError):
+            renewal.prepare_package(package_args)
+        bad=SimpleNamespace(**{**vars(package_args),"output":root/"bad-package","body_sha256":"0"*64})
+        with self.assertRaises(ValueError):
+            renewal.prepare_package(bad)
+        self.assertFalse(bad.output.exists())
         self.assertEqual(result["sequence"],previous["sequence"]+1)
         self.assertEqual(result["previous_floor"],previous["sequence"])
         self.assertEqual(result["reviewed_key_sha256"],previous["reviewed_key_sha256"])
