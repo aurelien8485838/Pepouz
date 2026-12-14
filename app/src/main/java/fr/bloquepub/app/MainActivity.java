@@ -274,7 +274,39 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             text.append("\n\n").append(getString(R.string.about_notice_unavailable));
         }
         new AlertDialog.Builder(this).setTitle(R.string.about_sources).setMessage(text)
+                .setNeutralButton("Notices Rust",(d,w)->showRustNotices())
                 .setPositiveButton(R.string.support_close,null).show();
+    }
+    private void showRustNotices(){
+        if(!resumed||isFinishing()||isDestroyed())return;
+        try(java.io.InputStream in=getAssets().open("RUST-NOTICES.txt")){
+            java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
+            byte[] buffer=new byte[4096];int n;
+            while((n=in.read(buffer))!=-1){
+                if(bytes.size()+n>2097152)throw new java.io.IOException("notice too large");
+                bytes.write(buffer,0,n);
+            }
+            if(bytes.size()==0)throw new java.io.IOException("empty notice");
+            // A paginated text view avoids laying out the entire inventory at once.
+            String notices=new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8);
+            showRustNoticePage(notices,0);
+        }catch(java.io.IOException unavailable){
+            new AlertDialog.Builder(this).setTitle(R.string.about_sources)
+                    .setMessage(R.string.about_notice_unavailable)
+                    .setPositiveButton(R.string.support_close,null).show();
+        }
+    }
+    private void showRustNoticePage(String notices,int start){
+        if(!resumed||isFinishing()||isDestroyed())return;
+        int end=Math.min(start+12000,notices.length());
+        if(end<notices.length()&&Character.isHighSurrogate(notices.charAt(end-1)))end--;
+        final int next=end;
+        AlertDialog.Builder builder=new AlertDialog.Builder(this)
+                .setTitle(R.string.about_sources)
+                .setMessage(notices.substring(start,end))
+                .setNegativeButton(R.string.support_close,null);
+        if(next<notices.length())builder.setPositiveButton("Suite",(d,w)->showRustNoticePage(notices,next));
+        builder.show();
     }
     private AlertDialog welcomeDialog;
     private static final String SUPPORT_EMAIL="contact@ledepanneurnumerique.fr";
