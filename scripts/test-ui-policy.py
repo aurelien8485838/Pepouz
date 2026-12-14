@@ -1143,4 +1143,35 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('if(securityExceptionDialog!=null)securityExceptionDialog.dismiss()',s.split('void onPause()',1)[1])
         self.assertNotIn('putString(',method)
 
+    def test_v3_welcome_support_and_offline_attribution(self):
+        main=source('MainActivity')
+        strings={x.get('name'):x.text or '' for x in ET.parse(RES/'values/strings.xml').getroot().findall('string')}
+        welcome=main.split('private void showWelcome(boolean first)',1)[1].split('private void supportMail',1)[0]
+        self.assertIn('if(first&&getSharedPreferences("bp",0).getBoolean("welcome_v3_seen",false))return;',welcome)
+        self.assertIn('if(first)getSharedPreferences("bp",0).edit().putBoolean("welcome_v3_seen",true).apply();',welcome)
+        self.assertIn('setPositiveButton(R.string.welcome_done',welcome)
+        self.assertNotIn('VpnService.prepare',welcome)
+        self.assertNotIn('deliverChoice',welcome)
+        self.assertIn('if(welcomeDialog!=null)welcomeDialog.dismiss();',main)
+        self.assertIn('()->showWelcome(false)',main)
+        self.assertIn('Android vous demandera votre accord séparément',strings['welcome_message'])
+        self.assertIn('ne remplace pas un antivirus',strings['welcome_message'])
+        mail=main.split('private void supportMail(boolean bug)',1)[1].split('private void openTests()',1)[0]
+        self.assertIn('SUPPORT_EMAIL="contact@ledepanneurnumerique.fr"',main)
+        self.assertIn('Intent.ACTION_SENDTO',mail)
+        self.assertIn('Uri.encode(subject)',mail)
+        self.assertIn('Uri.encode(body)',mail)
+        self.assertIn('catch(ActivityNotFoundException|SecurityException failure)',mail)
+        self.assertIn('setPositiveButton(R.string.support_copy',mail)
+        for marker in ('EXTRA_STREAM','Settings.Secure','getSharedPreferences','Net.','diagnostics','getInstalledPackages'):
+            self.assertNotIn(marker,mail)
+        self.assertIn('Aucun message ni rapport ne sera envoyé automatiquement',strings['support_privacy'])
+        notices=main.split('private void showSources()',1)[1].split('private AlertDialog welcomeDialog',1)[0]
+        for marker in ('getAssets().open("ADS-ATTRIBUTION.txt")','bytes.size()+n>65536','about_no_adaway_notice','about_notice_unavailable','StandardCharsets.UTF_8'):
+            self.assertIn(marker,notices)
+        self.assertNotIn('Net.',notices)
+        self.assertIn('CC BY 3.0',strings['about_adaway_source'])
+        self.assertIn('sans extension aux sous-domaines',strings['about_adaway_source'])
+        self.assertIn('ne remplace pas les notices complètes',strings['about_components'])
+
 if __name__ == '__main__': unittest.main(verbosity=2)
