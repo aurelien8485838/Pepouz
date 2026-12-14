@@ -384,8 +384,6 @@ jobs:
           PY
       - name: Compile and qualify real signed corpus locally
         if: github.ref == 'refs/heads/codex/jalon-2-recette'
-        env:
-          PRIVATE_TEST_DELIVERY: ${{ github.repository == 'aurelien8485838/Pepouze' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event_name == 'push' && contains(github.event.head_commit.message, '[private-apk-20261214-082849b5]') }}
         run: |
           set -euo pipefail
           work="$(mktemp -d)"
@@ -426,65 +424,8 @@ jobs:
           # Retain only the APK identity and test verdict, never the real APK or corpus.
           sha256sum "$apk" | cut -d " " -f1 > "$work/apk-sha256"
           printf "commit=%s\napk_sha256=%s\nPEPOUZ_REAL_CORPUS_LOCAL_ANDROID_PASS\n" "$(git rev-parse HEAD)" "$(cat "$work/apk-sha256")" > real-corpus-qualification.txt
-          # One explicitly authorized private test delivery. The public repository
-          # must never receive the plaintext APK or the transport private key.
-          if [ "$PRIVATE_TEST_DELIVERY" = "true" ]; then
-            test "$(sha256sum "$work/candidate/source.hosts" | cut -d ' ' -f1)" = 8c925c37a5eaa5e1c582c76e12301797861addee5ad0fa0e6e46c9dd0136fe55
-            cat > "$work/recipient.crt" <<'CERT'
-
-          -----BEGIN CERTIFICATE-----
-          MIIEQzCCAqugAwIBAgIUNj9jXblf3ToS2aNvTBre311TpXkwDQYJKoZIhvcNAQEL
-          BQAwMTEvMC0GA1UEAwwmUGVwb3V6IHByaXZhdGUgdGVzdCB0cmFuc3BvcnQgMjAy
-          NjEyMTQwHhcNMjYxMjE0MTAzODQ4WhcNMjYxMjIxMTAzODQ4WjAxMS8wLQYDVQQD
-          DCZQZXBvdXogcHJpdmF0ZSB0ZXN0IHRyYW5zcG9ydCAyMDI2MTIxNDCCAaIwDQYJ
-          KoZIhvcNAQEBBQADggGPADCCAYoCggGBAMt1wkh3knLbyxncXFRavXybmV9K2Tf2
-          w3mN0KTZtpW+/03vEjzvWNR9Kx6GEW+o6w8xgxPYNpTIT0ungzxETUeCRF/eXcJa
-          WLS3LDZ3BI0EEMUJkj5OlzNw3ImCgLDpbyD+JnnqVoomB4U6/U522ZcrxjfE615o
-          uAMp0SvstuX76uM3w07OuC61HPbF7LB/AoQY43ZnJZjB6feKBaFuztJ8nQbPZoMk
-          NtpME3i12vhNnpEiZ45EJYsYYHN2aUTjxULf/FDXGjxKubVzjs1Tp60YQnHr8okk
-          DiXDWH8IhYoRRorECN9GyqfORQTAiCQrq5DLjI4OT151JEi482CYEpQYu5jSX9Qp
-          PWBc5844b/6ouxmpegtuz35M3hlhMYQujZE1RaLANxpJEd7g702u8iIBkHQmKKHm
-          1nW9MG28Ng+Xe6H0X4V/BlSr23IALPuR0+bPaPl2e6jCGxFNRr3GaygJ+rwx5qiB
-          tDt/fN6qAierpWEzvZ4XEbgdGEOwNX2SCQIDAQABo1MwUTAdBgNVHQ4EFgQUiN43
-          cw1TG4JKhhWT1whkVQEYsS8wHwYDVR0jBBgwFoAUiN43cw1TG4JKhhWT1whkVQEY
-          sS8wDwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAYEAdNuk7YC4T6v8
-          Io9muLXD5khoL1LR/25R+6Sth1cmhjVh/qRAX4WeDw1X5O5R/4dTMhg8jLl4LyfH
-          CqXA/rj1NLNg1AUzhRAYO0F9zy1wfb71DrLuNpEACa1/QBWDE6dEMQmj/rkp6JCl
-          rYeAv3sGFd9gHHM6EqRMxdCcqDgfSz69/w9Wx6UvCX8I0aBufDPsf7O2m1B81bfQ
-          NaICwcjTAvXxfo+Rg0l9wgQahsLRi2xzgaHnJDZ7+ARk4i1pT2D0GmkJjBxVXSXQ
-          Oeay9ACziF9mmiuwlvRrghDarZDfBbUHK4eK9hCgiV2s0FX+lfpWL2hWeGF5KVa5
-          3ou//vaDBvK/WcIeOtJoMR8gGdSMHBV4hVE6RGwYLFSleNEL2g6rCzT6P8z5TIdG
-          KSsWQMq8uX5YNFivXAzZ+rb+KfnRtEmnD5JZI4EwjPfpOG3PnI+HxksTZNhKkO9g
-          egU9y4fdOsdPg0P4eFMIUH4g0MK7nLcViLhjcU5usZ2Q6Bqx1rHQ
-          -----END CERTIFICATE-----
-          CERT
-            test "$(openssl x509 -in "$work/recipient.crt" -outform DER | sha256sum | cut -d ' ' -f1)" = 082849b5fd3ca245924ba6622c659c9c8131607e2e5905beeea4ed6eb2d1a0eb
-            openssl x509 -in "$work/recipient.crt" -noout -checkend 0
-            cp "$work/candidate/ATTRIBUTION.txt" "$work/preview/ADAWAY-ATTRIBUTION.txt"
-            cp "$work/candidate/review.json" "$work/preview/corpus-review.json"
-            cp real-corpus-qualification.txt "$work/preview/"
-            printf '%s\n' 'AdAway hosts file — Kicelo, Dominik Schuermann and contributors.' 'Source: https://github.com/AdAway/adaway.github.io/blob/master/hosts.txt' 'License: CC BY 3.0 https://creativecommons.org/licenses/by/3.0/' 'Adaptation: normalized and deduplicated exact hostnames, no suffix expansion.' 'Original notices are preserved in ADAWAY-ATTRIBUTION.txt and the APK.' 'Experimental private test: 14-day signed seed, no official renewal or production admission.' > "$work/preview/README.txt"
-            python3 - "$work" <<'PY'
-          import pathlib, sys, zipfile
-          root=pathlib.Path(sys.argv[1])
-          names=("Pepouze-local-preview.apk","verification.json","SHA256SUMS","ADAWAY-ATTRIBUTION.txt","corpus-review.json","real-corpus-qualification.txt","README.txt")
-          with zipfile.ZipFile(root/"delivery.zip","w",zipfile.ZIP_DEFLATED) as z:
-              for name in names:
-                  z.write(root/"preview"/name,name)
-          PY
-            openssl cms -encrypt -binary -aes-256-gcm -in "$work/delivery.zip" -outform DER -out "$work/delivery.cms" -recip "$work/recipient.crt" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
-            cp "$work/delivery.cms" Pepouze-private-test.cms
-            echo PEPOUZ_PRIVATE_ENCRYPTED_DELIVERY_PASS
-          fi
+          # Private deliveries CI355 and CI380 were one-time encrypted transfers. No further APK export.
           # All plaintext remains in the temporary directory and is removed by EXIT.
-      - name: Transfer encrypted private test package only
-        if: github.repository == 'aurelien8485838/Pepouze' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event_name == 'push' && contains(github.event.head_commit.message, '[private-apk-20261214-082849b5]')
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        with:
-          name: Pepouze-private-test-encrypted
-          path: Pepouze-private-test.cms
-          retention-days: 1
-          if-no-files-found: error
       - name: Export real corpus qualification identity only
         if: github.ref == 'refs/heads/codex/jalon-2-recette'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

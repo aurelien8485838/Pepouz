@@ -1,3 +1,7 @@
+## J3 — Livraison privée V3.0 (14 décembre 2026)
+
+- CI379 (49263746128, 3a26eac9) et CI380 (49267485701, 0feb5811) : neuf jobs obligatoires réussis. CI380 : transfert chiffré temporaire, récupéré et déchiffré, APK de 3 644 250 octets, SHA256 a1568c8b1fc045f5fbbb1fc03951e380078862671d5ba0e2a145dc07228eeea9, six assets vérifiés localement, 6540 règles AdAway, quatre ABI, recette émulateur attestée. Signature et alignement attestés par la CI, non réexécutés localement. Livraison privée dans la conversation, seed de 14 jours, pas de qualification physique ni de renouvellement officiel. Retrait du transfert ponctuel dans ce commit. Prochaine priorité : recette physique et admission infrastructure/DNS, sans publication officielle ni fusion main.
+
 ## J3 — Sortie de développement UI/UX et chemin critique (14 décembre 2026)
 
 CI376 (49230088000, 26ea1507) réussie. Journal android-build : PEPOUZ_RUST_NOTICES_PACKAGED_PASS et PEPOUZ_REAL_CORPUS_LOCAL_ANDROID_PASS effectivement émis. Présentation, assistance, notifications distinctes, vocabulaire principal et notices Rust paginées implémentés. La revue exhaustive et la recette interactive (rotation, TalkBack, grandes polices, thèmes, messagerie) restent ouvertes ; aucune qualification physique ni nouvelle livraison privée attestée.
