@@ -29,6 +29,7 @@ final class SelfTest {
             measure(id,()->{BenchmarkSample sample=test.run();if(!Thread.currentThread().isInterrupted())metric(id,sample.p50);return sample.text;});
         }
         List<Entry> snapshot(){return Collections.unmodifiableList(new ArrayList<>(entries));}
+        void merge(Report other){for(Entry e:other.snapshot())add(e.id,e.scope,e.status,e.detail,e.durationMs);for(Map.Entry<String,Long> m:other.metrics().entrySet())metric(m.getKey(),m.getValue());}
         int pass,fail,skip,warn,info;
         void add(String id,Status status,String detail){add(id,Scope.SYNTHETIC,status,detail,null);}
         void add(String id,Scope scope,Status status,String detail){add(id,scope,status,detail,null);}
