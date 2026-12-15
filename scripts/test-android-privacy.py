@@ -127,7 +127,7 @@ class PrivacyPolicy(unittest.TestCase):
 
     def test_report_state_source_contract(self):
         s=(JAVA/'TestCenterActivity.java').read_text()
-        # The simplified screen has no user-entered notes or format selection.
+        # The simplified screen has no user-entered notes; export formats are in a dialog.
         # Report contents remain in process memory, never Android saved state.
         self.assertNotIn('putString(',s)
         self.assertNotIn('putByteArray(',s)
@@ -136,7 +136,11 @@ class PrivacyPolicy(unittest.TestCase):
         create=s.split('void onCreate(Bundle state)',1)[1].split('private ArrayAdapter',1)[0]
         self.assertEqual(create.count('=primary(l,'),1)
         self.assertEqual(create.count('=button(l,'),1)
-        self.assertIn('prepareReport(5)',create)
+        self.assertIn('this::chooseSimpleExport',create)
+        chooser=s.split('private void chooseSimpleExport()',1)[1].split('private void chooseExport()',1)[0]
+        self.assertIn('new int[]{1,0,2,5}',chooser)
+        self.assertIn('openInputStream(destination)',s)
+        self.assertIn('setPositiveButton(action==0?',s)
         self.assertIn('completedReport!=null;save.setEnabled(enabled)',s)
         for marker in ('result.setSaveEnabled(false)', 'getLastNonConfigurationInstance()',
                        'setRecentsScreenshotEnabled(false)', 'openOutputStream(destination,"wt")',
