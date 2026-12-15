@@ -385,7 +385,7 @@ jobs:
       - name: Compile and qualify real signed corpus locally
         if: github.ref == 'refs/heads/codex/jalon-2-recette'
         env:
-          PRIVATE_TEST_DELIVERY: ${{ github.repository == 'aurelien8485838/Pepouze' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event_name == 'push' && github.event.head_commit.message == 'J3 private physical recipe APK [private-apk-20261215-dd4b7cfe]' }}
+          PRIVATE_TEST_DELIVERY: ${{ github.repository == 'aurelien8485838/Pepouze' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event_name == 'push' && github.event.head_commit.message == 'J3 pin reviewed corpus and private recipe [private-apk-20261215-dd4b7cfe]' }}
         run: |
           set -euo pipefail
           work="$(mktemp -d)"
@@ -399,7 +399,20 @@ jobs:
           fi
           sha256sum "$psl"
           pin=16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3
-          python3 scripts/acquire-j3-adaway.py --allow-network --psl "$psl" --psl-sha256 "$pin" --output "$work/candidate"
+          # Reproduce the reviewed fixture, not the mutable upstream live feed.
+          # The production acquisition path remains unchanged.
+          python3 - "$psl" "$pin" "$work/candidate" <<'PY'
+          import hashlib, importlib.util, pathlib, sys
+          spec=importlib.util.spec_from_file_location("acquire", "scripts/acquire-j3-adaway.py")
+          mod=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(mod)
+          def fetch(_url):
+              raw=mod.download("https://raw.githubusercontent.com/AdAway/adaway.github.io/876b53bb871310275bd3bab2b1f840b9bc3e13fa/hosts.txt")
+              if hashlib.sha256(raw).hexdigest() != "8c925c37a5eaa5e1c582c76e12301797861addee5ad0fa0e6e46c9dd0136fe55":
+                  raise ValueError("reviewed immutable source digest mismatch")
+              return raw
+          mod.acquire(pathlib.Path(sys.argv[1]), sys.argv[2], pathlib.Path(sys.argv[3]), fetch=fetch)
+          PY
           # These are fixed qualification fixture identities, not legal approval.
           # Reuse the production preparation logic without exporting the result.
           env -u CI python3 scripts/prepare-j3-local-phone-test.py --candidate "$work/candidate" --psl "$psl" --psl-sha256 "$pin" --body-sha256 69466bc4793ea31ef8a97feec1ec74564d30a4dd78f1c6ec86794a243114eda1 --attribution-sha256 46d6408668a2af79659a16b55b83b68bf5cd0d8aebfdb532a7d84539eea1e301 --rights-reviewed --sdk "$ANDROID_HOME" --output "$work/preview"
@@ -478,7 +491,7 @@ jobs:
           fi
           # All plaintext remains in the temporary directory and is removed by EXIT.
       - name: Transfer encrypted private test package only
-        if: github.repository == 'aurelien8485838/Pepouze' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event_name == 'push' && github.event.head_commit.message == 'J3 private physical recipe APK [private-apk-20261215-dd4b7cfe]'
+        if: github.repository == 'aurelien8485838/Pepouze' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event_name == 'push' && github.event.head_commit.message == 'J3 pin reviewed corpus and private recipe [private-apk-20261215-dd4b7cfe]'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: Pepouze-private-test-encrypted
