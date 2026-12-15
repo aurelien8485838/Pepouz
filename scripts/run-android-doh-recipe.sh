@@ -138,6 +138,7 @@ PY
   adb shell am start -W -n "$pkg/fr.bloquepub.app.VpnRecipeActivity"
   consent_clicked=0
   anr_recovered=0
+  consent_retry=0
   for attempt in $(seq 1 30); do
     if [ -n "$(vpn_id)" ]; then break; fi
     # Some emulator images can obscure the dialog after cold start.
@@ -146,6 +147,17 @@ PY
       adb shell input keyevent KEYCODE_WAKEUP
       adb shell input keyevent 82
       timeout 15s adb shell am start -W -n "$pkg/fr.bloquepub.app.VpnRecipeActivity" >> evidence/preview-consent-dump.log 2>&1 || true
+    fi
+    # A tap is not evidence that the activity received the consent result.
+    # Retry normal preparation once if the original callback never arrives.
+    # VpnService.prepare still decides whether consent is needed; no shell grant.
+    if [ "$attempt" -ge 18 ] && [ "$consent_clicked" -gt 0 ] && [ "$consent_retry" = 0 ]; then
+      adb logcat -d -s PepouzVpnLifecycle:I > evidence/preview-consent-retry.txt
+      if ! grep -Eq 'RECIPE_CONSENT_RESULT|RECIPE_START_REQUESTED|RECIPE_START_FAILED' evidence/preview-consent-retry.txt; then
+        consent_retry=1
+        echo "Retrying ordinary VPN preparation after missing consent callback"
+        timeout 15s adb shell am start -W -n "$pkg/fr.bloquepub.app.VpnRecipeActivity" >> evidence/preview-consent-dump.log 2>&1 || true
+      fi
     fi
     if [ "$consent_clicked" -lt 3 ]; then
       adb shell rm -f /sdcard/pepouz-preview-consent.xml
