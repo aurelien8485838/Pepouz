@@ -31,6 +31,30 @@ public final class SecurityAuditTest {
         r=new SelfTest.Report();SecurityAudit.run(r,()->new SecurityAudit.FilterSample(index,true,true,SecurityRulePublication.Protection.EXPIRED),()->100L,()->200L,()->0,()->false,()->false);
         check(r.text().contains("liste expirée"));
 
+        // Signed freshness is independent of the historical unsigned refresh timestamp.
+        var family=SecurityFeedManifest.Family.ADVERTISING;
+        var generator=java.security.KeyPairGenerator.getInstance("RSA");generator.initialize(2048);
+        var key=generator.generateKeyPair();byte[] digest=new byte[32];
+        var signer=java.security.Signature.getInstance("SHA256withRSA");
+        signer.initSign(key.getPrivate());signer.update(SecurityFeedManifest.canonical(family,"synthetic",1,1000,12,digest));
+        var manifest=SecurityFeedManifest.verify(family,"synthetic",key.getPublic(),0,200,"synthetic",1,1000,12,digest,signer.sign());
+        var active=new SecurityAudit.FilterSample(index,true,true,SecurityRulePublication.Protection.NOT_CONFIGURED,SecurityRulePublication.AdvertisingProtection.ACTIVE,manifest);
+        r=new SelfTest.Report();SecurityAudit.run(r,()->active,()->0L,()->200L,()->0,()->false,()->false);
+        check(r.info==3&&r.skip==0&&r.text().contains("validité restante ms=800"));
+        check(r.text().contains("renouvellement distant non attestés"));
+        r=new SelfTest.Report();SecurityAudit.run(r,()->active,()->0L,()->1000L,()->0,()->false,()->false);
+        check(r.warn==1&&r.text().contains("hors fenêtre de validité"));
+        for(var state:new SecurityRulePublication.AdvertisingProtection[]{SecurityRulePublication.AdvertisingProtection.EXPIRED,SecurityRulePublication.AdvertisingProtection.CLOCK_INVALID,SecurityRulePublication.AdvertisingProtection.UNAVAILABLE}){
+            var unavailable=new SecurityAudit.FilterSample(index,true,false,SecurityRulePublication.Protection.NOT_CONFIGURED,state,null);
+            r=new SelfTest.Report();SecurityAudit.run(r,()->unavailable,()->0L,()->200L,()->0,()->false,()->false);
+            check(r.warn==2&&r.skip==0);
+        }
+        var disabled=new SecurityAudit.FilterSample(index,true,false,SecurityRulePublication.Protection.NOT_CONFIGURED,SecurityRulePublication.AdvertisingProtection.DISABLED,null);
+        r=new SelfTest.Report();SecurityAudit.run(r,()->disabled,()->0L,()->200L,()->0,()->false,()->false);
+        check(r.skip==1&&r.warn==0);
+        calls[0]=0;r=new SelfTest.Report();SecurityAudit.run(r,()->calls[0]++==0?active:disabled,()->0L,()->200L,()->0,()->false,()->false);
+        check(r.skip==1&&r.text().contains("modifié pendant la mesure"));
+
         java.lang.reflect.Field deny=FilterIndex.class.getDeclaredField("deny");deny.setAccessible(true);Object packed=deny.get(index);java.lang.reflect.Field offsets=packed.getClass().getDeclaredField("offsets");offsets.setAccessible(true);((int[])offsets.get(packed))[1]=-1;
         check(!index.auditSample());
         r=new SelfTest.Report();SecurityAudit.run(r,()->f,()->100L,()->200L,()->0,()->false,()->false);check(r.fail==1);
