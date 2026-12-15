@@ -4,6 +4,11 @@ import java.util.concurrent.atomic.*;
 /** Real Java workers, fake native engine. No Android or native timing claims. */
 public final class IdleBackoffTest {
  public static void main(String[] args)throws Exception {
+  for(int quiet=0;quiet<=100;quiet++){
+   long expected=quiet<3?1000:quiet<5?5000:15000;
+   if(TcpVpnWorker.pollDelay(false,quiet)!=expected||TcpVpnWorker.pollDelay(true,quiet)!=20)
+       throw new AssertionError("cadence "+quiet);
+  }
   for(int family:new int[]{4,6}){
    AtomicInteger polls=new AtomicInteger();AtomicReference<Throwable> error=new AtomicReference<>();
    CountDownLatch quiet=new CountDownLatch(3),offered=new CountDownLatch(1),active=new CountDownLatch(3);

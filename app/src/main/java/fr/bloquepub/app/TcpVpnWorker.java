@@ -15,6 +15,7 @@ public final class TcpVpnWorker implements AutoCloseable {
     public interface Resolve {byte[] resolve(byte[] query)throws IOException;}
     public interface Send {void packet(byte[] packet)throws IOException;}
     private static final int PACKETS=16, REPLIES=8;
+    static long pollDelay(boolean busy,int quiet){return busy?20L:quiet<3?1000L:quiet<5?5000L:15000L;}
     private static final class Reply {
         final long connection,request;final byte[] data;
         Reply(long c,long r,byte[] b){connection=c;request=r;data=b;}
@@ -84,8 +85,9 @@ public final class TcpVpnWorker implements AutoCloseable {
             BooleanSupplier pending=()->!alive()||!packets.isEmpty()||!replies.isEmpty();
             while(alive()&&!Thread.currentThread().isInterrupted()){
                 // Native timers retain their 20 ms cadence whenever any slot is not listening.
-                // After three quiet cycles, only a bounded health poll remains; queue signals bypass it.
-                wake.await(pending,busy?20:(quiet>=3?5000:1000));
+                // After three quiet cycles, health polls slow to 5 s, then 15 s after five.
+                // Only listening slots qualify; queue signals bypass the entire delay.
+                wake.await(pending,pollDelay(busy,quiet));
                 if(!alive())break;
                 boolean work=false;
                 byte[] p=packets.poll();
@@ -96,7 +98,7 @@ public final class TcpVpnWorker implements AutoCloseable {
                 // Bound the drain as well, even if a native defect reports infinite data.
                 for(int i=0;i<PACKETS&&alive();i++){byte[] b=tcp.take();if(b.length==0)break;send.packet(b);busy=true;}
                 // Keep the fast follow-up after input, even if all slots are listening.
-                busy|=work;quiet=busy?0:Math.min(3,quiet+1);
+                busy|=work;quiet=busy?0:Math.min(5,quiet+1);
             }
         }catch(InterruptedException e){Thread.currentThread().interrupt();if(alive())failed.accept(e);}
         catch(IOException|RuntimeException|LinkageError e){if(alive())failed.accept(e);}
