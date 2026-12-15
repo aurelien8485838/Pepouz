@@ -116,13 +116,21 @@ public final class VpnRecipeActivity extends Activity {
             status.setText("RECIPE_STOP_REQUESTED");
             finish();return;
         }
-        Intent consent=VpnService.prepare(this);
-        if(consent!=null){status.setText("RECIPE_CONSENT_REQUIRED");startActivityForResult(consent,42);}
-        else launch();
+        try {
+            Intent consent=VpnService.prepare(this);
+            android.util.Log.i("PepouzVpnLifecycle",consent==null?"RECIPE_CONSENT_ALREADY_GRANTED":"RECIPE_CONSENT_REQUIRED");
+            if(consent!=null){status.setText("RECIPE_CONSENT_REQUIRED");startActivityForResult(consent,42);}
+            else launch();
+        } catch(Exception e) {
+            android.util.Log.e("PepouzVpnLifecycle","RECIPE_CONSENT_PREPARE_FAILED "+e.getClass().getSimpleName());
+            status.setText("RECIPE_CONSENT_PREPARE_FAILED");
+        }
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
-        if(request==42 && result==RESULT_OK)launch();
+        if(request!=42)return;
+        android.util.Log.i("PepouzVpnLifecycle","RECIPE_CONSENT_RESULT "+result);
+        if(result==RESULT_OK)launch();
         else status.setText("RECIPE_CONSENT_DENIED");
     }
     // Debug-only, per-connection trust for the disposable CI loopback TLS server.
@@ -145,13 +153,22 @@ public final class VpnRecipeActivity extends Activity {
         }catch(java.security.GeneralSecurityException e){throw new java.io.IOException("Recipe TLS trust setup failed",e);}
     }
     private void launch(){
+        String stage="security_choice";
         try{
             Rules.setSecurityRequested(this,true);
+            stage="advertising_choice";
             Rules.setAdvertisingRequested(this,true);
+            stage="persist_autostart";
             if(!AutoStart.remember(this,true))throw new java.io.IOException("choice persistence");
-            startForegroundService(new Intent(this,DnsVpn.class).setAction(DnsVpn.USER_CHOICE));
+            stage="foreground_service";
+            if(startForegroundService(new Intent(this,DnsVpn.class).setAction(DnsVpn.USER_CHOICE))==null)
+                throw new IllegalStateException("service unavailable");
+            android.util.Log.i("PepouzVpnLifecycle","RECIPE_START_REQUESTED");
             status.setText("RECIPE_START_REQUESTED");
             finish();
-        }catch(Exception e){status.setText("RECIPE_START_FAILED "+e.getClass().getSimpleName());}
+        }catch(Exception e){
+            android.util.Log.e("PepouzVpnLifecycle","RECIPE_START_FAILED stage="+stage+" type="+e.getClass().getSimpleName());
+            status.setText("RECIPE_START_FAILED "+e.getClass().getSimpleName());
+        }
     }
 }
