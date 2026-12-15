@@ -21,7 +21,8 @@ public final class TcpTransportTest {
   // Two frames in one input buffer: process only the first until its reply is drained.
   time.set(16000);ok(a.opened(15));byte[] both=new byte[2*frame.length];
   System.arraycopy(frame,0,both,0,frame.length);System.arraycopy(frame,0,both,frame.length,frame.length);
-  both[frame.length]=9;f.put(15,both);a.tick();long first=requests.get(15L);
+  // The TCP length prefix is two bytes; change the DNS transaction ID only.
+  both[frame.length+2]=9;f.put(15,both);a.tick();long first=requests.get(15L);
   ok(Arrays.equals(q,queries.get(15L)));ok(a.reply(15,first,r));
   for(int i=0;i<20;i++)a.tick();
   ok(requests.get(15L)>first);ok(queries.get(15L)[0]==9);ok(!a.reply(15,first,r));
