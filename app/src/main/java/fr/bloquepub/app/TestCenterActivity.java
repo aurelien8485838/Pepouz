@@ -71,7 +71,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
     @Override public void onCreate(Bundle state){super.onCreate(state);if(Build.VERSION.SDK_INT>=33)setRecentsScreenshotEnabled(false);setTitle(R.string.ui_test_center_title);
         ScrollView scroll=new ScrollView(this);LinearLayout l=BrandUi.content(scroll);setContentView(scroll);
         BrandUi.heading(l,R.string.ui_test_center).setTextSize(24);
-        text(l,"Diagnostic complet : contrôles locaux et requêtes DNS de test vers example.com, hors tunnel. Aucun historique de navigation ni envoi automatique de rapport.",16);
+        text(l,"Diagnostic : contrôles locaux, observation du VPN et requêtes DNS de test vers example.com hors tunnel. Le trafic des autres applications n’est pas testé. Aucun historique de navigation ni envoi automatique de rapport.",16);
         run=primary(l,"Lancer tous les tests",this::start);
         summary=getString(R.string.ui_audit_no_tests);automatic=summary+"\n";campaignStatus=text(l,summary,16);campaignStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         campaignProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);campaignProgress.setMax(8);campaignProgress.setVisibility(View.GONE);campaignProgress.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);l.addView(campaignProgress,new LinearLayout.LayoutParams(-1,-2));
@@ -115,6 +115,31 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
     private int battery(){return battery(this);}
     private static int battery(Context context){BatteryManager b=context.getSystemService(BatteryManager.class);int v=b==null?-1:b.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);return v>=0&&v<=100?v:-1;}
     private static String connectivity(Context context){try{ConnectivityManager c=context.getSystemService(ConnectivityManager.class);Network n=c==null?null:c.getActiveNetwork();NetworkCapabilities x=n==null?null:c.getNetworkCapabilities(n);if(x==null)return "indisponible";return "Wi-Fi="+x.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)+", mobile="+x.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)+", VPN="+x.hasTransport(NetworkCapabilities.TRANSPORT_VPN)+", validé="+x.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)+", DNS privé actif="+privateDns(c,n);}catch(RuntimeException e){return "indisponible";}}
+    // The app UID is deliberately excluded from its own VPN. Android may hide
+    // VPN networks from this UID; absence is therefore not proof of failure.
+    // Export only booleans, never interfaces, addresses or browsing history.
+    private static String vpnObservation(Context context){
+        try {
+            ConnectivityManager c=context.getSystemService(ConnectivityManager.class);
+            if(c==null)return "indisponible";
+            boolean vpnVisible=false,localDnsVisible=false;
+            for(Network n:c.getAllNetworks()){
+                NetworkCapabilities caps=c.getNetworkCapabilities(n);
+                if(caps==null||!caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN))continue;
+                vpnVisible=true;
+                LinkProperties link=c.getLinkProperties(n);
+                if(link==null)continue;
+                for(java.net.InetAddress dns:link.getDnsServers()){
+                    byte[] address=dns.getAddress();
+                    if(java.util.Arrays.equals(address,new byte[]{10,(byte)231,0,2})||
+                       java.util.Arrays.equals(address,new byte[]{(byte)0xfd,0x42,0x42,0x50,0,0,0,0,0,0,0,0,0,0,0,2}))
+                        localDnsVisible=true;
+                }
+            }
+            return "VPN visible="+vpnVisible+"; DNS local attendu visible="+localDnsVisible+
+                "; UID Pépouz’ exclu du tunnel; absence non concluante; trafic tiers non vérifié";
+        }catch(RuntimeException e){return "indisponible; trafic tiers non vérifié";}
+    }
     private static String privateDns(ConnectivityManager c,Network n){if(Build.VERSION.SDK_INT<28)return "non applicable";LinkProperties p=c.getLinkProperties(n);return p==null?"inconnu":Boolean.toString(p.isPrivateDnsActive());}
     private void setRunning(boolean b){running=b;campaignProgress.setVisibility(b?View.VISIBLE:View.GONE);run.setEnabled(!b);updateReportButtons();}
     // Called on the main looper: tunnel lifecycle transitions cannot interleave.
@@ -167,6 +192,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
                 ()->(getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC)!=0);
             phase(6,"Contrôles réseau");SelfTest.network(r,Net::resolve,SystemClock::elapsedRealtime,consent);
             phase(7,"Stabilité");StabilityAudit.run(r,stabilityStart,this::endStabilitySample);
+            String vpnEvidence=vpnObservation(this);
             phase(8,"Cyberprotection et sécurité Android");
             boolean baseComplete=AuditCampaign.complete(r);
             SelfTest.Report cyber=CyberSelfTest.run(getCacheDir().toPath());
@@ -180,7 +206,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
             for(String key:UnifiedAudit.MEMORY_KEYS)UnifiedAudit.memory(r,key,mem.getMemoryStat(key));
             UnifiedAudit.limits(r);
             boolean cancelled=Thread.currentThread().isInterrupted();
-            output=r.text()+"Durée campagne ms : "+(SystemClock.elapsedRealtime()-t)+"\nCPU thread ms : "+(Debug.threadCpuTimeNanos()-cpu)/1000000+"\nPSS avant/après Kio : "+pss+" / "+Debug.getPss()+"\nCampagne annulée : "+cancelled+"\n";
+            output=r.text()+"Observation réseau Android : "+vpnEvidence+"\nDurée campagne ms : "+(SystemClock.elapsedRealtime()-t)+"\nCPU thread ms : "+(Debug.threadCpuTimeNanos()-cpu)/1000000+"\nPSS avant/après Kio : "+pss+" / "+Debug.getPss()+"\nCampagne annulée : "+cancelled+"\n";
             status=UnifiedAudit.summary(r,cancelled,baseComplete);completed=cancelled?null:r;
             }catch(RuntimeException|LinkageError|AssertionError e){output=r.text()+"Campagne interrompue par une erreur interne.\n";status=AuditCampaign.summary(r,Thread.currentThread().isInterrupted(),true);completed=null;}
             finally{CAMPAIGN.release();}
