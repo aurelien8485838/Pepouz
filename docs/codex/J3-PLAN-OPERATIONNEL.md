@@ -1,0 +1,26 @@
+# J3 — Plan opérationnel consolidé, 15 décembre 2026
+
+Base vérifiée : CI 424, 98f80ffa74490217546d7c21aa5a36c4ad9072eb, neuf jobs obligatoires réussis. APK privé CI 423 livré ; SHA-256 568be993f06266b984ef95e9ebd517faec33b3311d7cbf88a4ba0dc73b5ab77d. Ce binaire expérimental ne vaut pas admission opérationnelle.
+
+## Chemin critique
+
+1. En parallèle : recette physique CI423 (rapport exporté, puis sondes indépendantes et mesures selon J3-RECETTE-PHYSIQUE.md) ; revue des droits du corpus exact et du PSL ; clarification des conditions CleanBrowsing et validation des deux résolveurs depuis la France.
+2. Opérateur : créer une ancre Ads officielle sur poste de confiance hors ligne via create-ads-signing-key.py ; sauvegarde privée chiffrée hors dépôt ; transmettre exclusivement les éléments publics et empreintes pour revue. Ne pas réutiliser la clé jetable de recette.
+3. Choisir et autoriser un hébergement HTTPS statique sans frais. Cloudflare Pages est candidat, pas approuvé ; retenir les deux routes fixes et contrôler le cache, les journaux et la continuité. Ne pas publier de corpus sans revue des droits et accord distinct.
+4. Acquérir le corpus actuel via acquire-j3-adaway.py, conserver provenance et attribution, revoir les empreintes exactes ; la fixture historique CI (876b53bb871310275bd3bab2b1f840b9bc3e13fa) n'est pas la source de renouvellement.
+5. Préparer la génération 1 via prepare-j3-offline-delivery.py, puis export-j3-static-hosting.py et sa commande verify. N'envoyer au serveur que le répertoire public explicitement vérifié. Réserver la signature à la fenêtre proche du déploiement.
+6. Après autorisation, vérifier les octets servis via check-j3-operational-candidate.py sur deux réseaux indépendants ; comparer les rapports et faire vérifier leur origine. Préparer la génération 2 via prepare-j3-renewal.py --package ; contrôler continuité, refus de signature invalide, expiration, panne et absence de retour arrière.
+7. Revue indépendante de la configuration Android et des assets, admission DNS distincte, puis seulement modification des verrous APPROVED et APPROVED_ROUTE avec les preuves requises. Recompiler et qualifier le véritable APK opérationnel ; recommencer les essais physiques pertinents sur ce binaire.
+
+## Actions opérateur incompressibles
+
+- Création et sauvegarde de la clé officielle hors ligne.
+- Autorisation de l'hébergement et de la distribution après revue des droits.
+- Essais sur téléphone et réseaux français réels ; preuve d'indépendance des réseaux.
+- Validation des conditions du fournisseur DNS secondaire. Utiliser la demande déjà rédigée dans J2-ADMISSION-DNS-20261209.md ; aucune réponse ou autorisation présumée.
+
+## Critères de passage
+
+Aucune clôture J3 sur la seule CI. Exiger preuve du renouvellement réel, admission des deux fournisseurs DNS, absence de repli silencieux non filtrant, qualification physique et preuves de performances selon référentiel actif. Les constats antérieurs de PSS élevé et zéro blocage observé doivent être réévalués ; ne pas conclure sur un compteur seul. Les objectifs de taille et performances ne sont pas abaissés. J4 regroupe la revue finale, les régressions restantes et la livraison ; aucun changement de branding ou ajout de fonctions secondaires sans nécessité.
+
+Aucune clé officielle, aucun compte, aucun déploiement, aucune approbation ni publication créés par ce document. Aucun coût autorisé.
