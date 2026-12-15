@@ -24,6 +24,14 @@ public final class TcpTransportAdapter {
     private final TcpSessions sessions;
     private final Map<Long,State> active=new HashMap<>();
     private long highest, nextRequest;
+    private final long[] iterationIds=new long[TcpSessions.MAX_SESSIONS];
+    private boolean iterating;
+    private long[] acquireIds(){
+        if(iterating)return new long[TcpSessions.MAX_SESSIONS];
+        iterating=true;return iterationIds;
+    }
+    private void releaseIds(long[] ids){if(ids==iterationIds)iterating=false;}
+    private int snapshotIds(long[] ids){int n=0;for(long c:active.keySet())ids[n++]=c;return n;}
     private static final class State {
         final long id; long deadline, request; boolean waiting, drained; byte[] output, input; int offset, inputOffset;
         State(long id){this.id=id;}
@@ -41,8 +49,10 @@ public final class TcpTransportAdapter {
     public void tick(){
         check();if(active.isEmpty())return;
         sessions.expire();
-        for(long c:active.keySet().stream().mapToLong(Long::longValue).toArray()){
-            State s=active.get(c);if(s==null)continue;
+        long[] ids=acquireIds();
+        try{int count=snapshotIds(ids);
+        for(int i=0;i<count;i++){
+            long c=ids[i];State s=active.get(c);if(s==null)continue;
             try{
                 if(!sessions.contains(s.id)||((s.waiting||s.output!=null)&&clock.getAsLong()>=s.deadline)){abort(c);continue;}
                 if(s.output!=null){int n=Math.min(CHUNK,s.output.length-s.offset);int written=transport.write(c,Arrays.copyOfRange(s.output,s.offset,s.offset+n));
@@ -56,12 +66,13 @@ public final class TcpTransportAdapter {
                 while(s.input!=null&&!s.waiting){
                     int n=Math.min(sessions.bytesNeeded(s.id),s.input.length-s.inputOffset);
                     if(n<=0)throw new IOException("Invalid framing progress");
-                    byte[] query=sessions.feed(s.id,Arrays.copyOfRange(s.input,s.inputOffset,s.inputOffset+n));s.inputOffset+=n;
+                    byte[] query=sessions.feed(s.id,s.input,s.inputOffset,n);s.inputOffset+=n;
                     if(s.inputOffset==s.input.length){s.input=null;s.inputOffset=0;}
                     if(query!=null){s.waiting=true;s.deadline=clock.getAsLong()+15000;if(nextRequest==Long.MAX_VALUE)throw new IOException("Request IDs exhausted");s.request=++nextRequest;queries.submit(c,s.request,query);}
                 }
             }catch(IOException|RuntimeException e){abort(c);}
         }
+        }finally{releaseIds(ids);}
     }
     public boolean reply(long connection,long request,byte[] response){
         check();State s=active.get(connection);if(s==null||!s.waiting||s.request!=request)return false;
@@ -71,5 +82,5 @@ public final class TcpTransportAdapter {
     public boolean canFinish(long connection){check();State s=active.get(connection);return s!=null&&s.input==null&&s.drained&&!s.waiting&&s.output==null&&sessions.atBoundary(s.id);}
     /** Only after native CLOSE_WAIT: an empty read proves no more input can arrive. */
     public boolean truncatedAtEof(long connection){check();State s=active.get(connection);return s!=null&&s.input==null&&s.drained&&!s.waiting&&s.output==null&&!sessions.atBoundary(s.id);}
-    public void closeAll(){check();if(active.isEmpty())return;for(long c:active.keySet().stream().mapToLong(Long::longValue).toArray())abort(c);}
+    public void closeAll(){check();if(active.isEmpty())return;long[] ids=acquireIds();try{int count=snapshotIds(ids);for(int i=0;i<count;i++)abort(ids[i]);}finally{releaseIds(ids);}}
 }

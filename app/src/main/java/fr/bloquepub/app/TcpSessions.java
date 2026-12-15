@@ -37,14 +37,18 @@ public final class TcpSessions {
     public void expire(){check();long now=clock.getAsLong();Iterator<Session> it=sessions.values().iterator();while(it.hasNext()){Session s=it.next();if(s.pending!=null?now-s.started>=REQUEST_MS:(now-s.touched>=IDLE_MS||(s.partialSince>=0&&now-s.partialSince>=REQUEST_MS)))it.remove();}}
     /** Returns a copy of the complete query, or null until framing is complete. */
     public byte[] feed(long id,byte[] chunk)throws IOException {
+        return feed(id,chunk,0,chunk==null?0:chunk.length);
+    }
+    /** Consume only the requested range; framing owns its accumulated bytes. */
+    byte[] feed(long id,byte[] chunk,int offset,int count)throws IOException {
         check();expire();Session s=get(id);
         try {
-            if(chunk==null||chunk.length>4096||s.pending!=null)throw new IOException("Invalid chunk or backpressure");
-            if(chunk.length>0&&s.framing.atBoundary())s.partialSince=clock.getAsLong();
-            s.framing.feed(chunk,0,chunk.length,msg->{if(s.pending!=null||Dns.question(msg)==null)throw new IOException("Invalid or pipelined query");s.pending=msg;s.started=clock.getAsLong();});
+            if(chunk==null||offset<0||count<0||count>4096||offset>chunk.length-count||s.pending!=null)throw new IOException("Invalid chunk or backpressure");
+            if(count>0&&s.framing.atBoundary())s.partialSince=clock.getAsLong();
+            s.framing.feed(chunk,offset,count,msg->{if(s.pending!=null||Dns.question(msg)==null)throw new IOException("Invalid or pipelined query");s.pending=msg;s.started=clock.getAsLong();});
             if(s.pending!=null&&!s.framing.atBoundary())throw new IOException("Pipelined partial query");
             if(s.framing.atBoundary())s.partialSince=-1;
-            if(chunk.length>0)s.touched=clock.getAsLong();return s.pending==null?null:s.pending.clone();
+            if(count>0)s.touched=clock.getAsLong();return s.pending==null?null:s.pending.clone();
         }catch(IOException|RuntimeException e){close(id);throw e;}
     }
     public byte[] reply(long id,byte[] response)throws IOException {
