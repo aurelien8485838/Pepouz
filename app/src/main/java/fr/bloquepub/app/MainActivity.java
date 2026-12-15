@@ -67,6 +67,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     }
     private final ScrollView[] pages=new ScrollView[MainTab.values().length];
     private MainTab selectedTab;
+    private boolean artworkStarted;
     private AlertDialog exceptionEditor,exceptionConfirmation,securityExceptionDialog;
     private TextView securityExceptionStatus,appExclusionStatus;
     private Button securityExceptionButton;
@@ -385,6 +386,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             pages[selectedTab.ordinal()].setVisibility(View.GONE);
         }
         selectedTab=next;
+        if(artworkStarted)render();
         pages[next.ordinal()].setVisibility(View.VISIBLE);
         if(resumed)UiMotion.enterPage(pages[next.ordinal()]);
     }
@@ -473,7 +475,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         }
     }
     @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==10&&c==RESULT_OK&&!isFinishing()&&!isDestroyed()&&!DnsVpn.active&&!DnsVpn.recovering)startVpn();}
-    @Override protected void onStart(){super.onStart();logo.setImageResource(R.drawable.pepouz_brand_logo);render();}
+    @Override protected void onStart(){super.onStart();artworkStarted=true;render();}
     @Override protected void onResume(){super.onResume();resumed=true;
         if(!DnsVpn.active&&!DnsVpn.recovering&&AutoStart.hasPause(this)&&AutoStart.canResume(this))deliverChoice();
         refreshSoon();
@@ -488,7 +490,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     @Override protected void onPause(){resumed=false;if(securityExceptionDialog!=null)securityExceptionDialog.dismiss();appsRequest++;installRequest++;diagnosticRequest++;h.removeCallbacks(tick);
         for(ScrollView page:pages)UiMotion.reset(page);
         UiMotion.reset(mascot);UiMotion.reset(protectionMascot);super.onPause();}
-    @Override protected void onStop(){logo.setImageDrawable(null);mascot.setImageDrawable(null);mascot.setTag(null);protectionMascot.setImageDrawable(null);super.onStop();}
+    @Override protected void onStop(){logo.setImageDrawable(null);mascot.setImageDrawable(null);mascot.setTag(null);protectionMascot.setImageDrawable(null);artworkStarted=false;protectionMascot.setTag(null);super.onStop();}
     private void render(){
         boolean active=DnsVpn.active,recovering=DnsVpn.recovering;
         android.content.SharedPreferences prefs=getSharedPreferences("bp",0);
@@ -579,15 +581,28 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(appExclusionsPending)setIfChanged(appExclusionStatus,R.string.ui_apps_pending);
         int exceptionVisibility=Rules.exceptionsPending()?View.VISIBLE:View.GONE;
         if(exceptionStatus.getVisibility()!=exceptionVisibility){exceptionStatus.setVisibility(exceptionVisibility);protectionException.setVisibility(exceptionVisibility);}
-        if(!Integer.valueOf(mascotId).equals(mascot.getTag())){
-            boolean changed=mascot.getTag()!=null;
-            UiMotion.reset(mascot);UiMotion.reset(protectionMascot);
-            // Swap both images immediately: never keep a smiling emblem during an incident.
-            mascot.setImageResource(mascotId);protectionMascot.setImageResource(mascotId);mascot.setTag(mascotId);
-            if(resumed&&changed){
-                if(selectedTab==MainTab.HOME)UiMotion.statusChanged(mascot);
-                else if(selectedTab==MainTab.PROTECTION)UiMotion.statusChanged(protectionMascot);
+        // Keep only the visible page's artwork attached. Refresh before showing a tab.
+        boolean homeArt=artworkStarted&&selectedTab==MainTab.HOME;
+        boolean protectionArt=artworkStarted&&selectedTab==MainTab.PROTECTION;
+        if(homeArt){
+            if(logo.getDrawable()==null)logo.setImageResource(R.drawable.pepouz_brand_logo);
+            if(!Integer.valueOf(mascotId).equals(mascot.getTag())){
+                boolean changed=mascot.getTag()!=null;
+                UiMotion.reset(mascot);mascot.setImageResource(mascotId);mascot.setTag(mascotId);
+                if(resumed&&changed)UiMotion.statusChanged(mascot);
             }
+        }else{
+            if(logo.getDrawable()!=null)logo.setImageDrawable(null);
+            if(mascot.getDrawable()!=null){UiMotion.reset(mascot);mascot.setImageDrawable(null);mascot.setTag(null);}
+        }
+        if(protectionArt){
+            if(!Integer.valueOf(mascotId).equals(protectionMascot.getTag())){
+                boolean changed=protectionMascot.getTag()!=null;
+                UiMotion.reset(protectionMascot);protectionMascot.setImageResource(mascotId);protectionMascot.setTag(mascotId);
+                if(resumed&&changed)UiMotion.statusChanged(protectionMascot);
+            }
+        }else if(protectionMascot.getDrawable()!=null){
+            UiMotion.reset(protectionMascot);protectionMascot.setImageDrawable(null);protectionMascot.setTag(null);
         }
         setIfChanged(toggle,active||recovering?R.string.pause_protection:temporaryPause?R.string.ui_resume_now:state==HomeUiState.INCIDENT?R.string.retry:R.string.enable_protection);
         setIfChanged(protectionToggle,toggle.getText());
