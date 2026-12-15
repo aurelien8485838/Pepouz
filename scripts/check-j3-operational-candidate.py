@@ -36,6 +36,26 @@ def compare_reports(first, second, now):
             raise ValueError("expired or invalid evidence")
         if ad.get("body_sha256") != report["reviewed_body_sha256"]:
             raise ValueError("body identity mismatch")
+        if not isinstance(ad.get("der_sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", ad["der_sha256"]):
+            raise ValueError("invalid DER digest")
+        floor, sequence = report["previous_floor"], ad.get("sequence")
+        if type(floor) is not int or type(sequence) is not int or not 0 <= floor < sequence <= 2**63-1:
+            raise ValueError("invalid sequence continuity")
+        if type(ad.get("bytes")) is not int or not 0 < ad["bytes"] <= 4194304:
+            raise ValueError("invalid body length")
+        if type(ad.get("domains")) is not int or not 0 < ad["domains"] <= 100000:
+            raise ValueError("invalid domain count")
+        if not isinstance(report["source"], str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", report["source"]):
+            raise ValueError("invalid source")
+        if report["hosting_policy"] not in ("strict-no-store", "short-cache-candidate-age-zero"):
+            raise ValueError("invalid hosting policy")
+        if now - checked > 86400000 or ad["expires_ms"] - checked > 30 * 86400000:
+            raise ValueError("evidence outside review window")
+        if not all(isinstance(report[k], str) for k in ("body_url", "manifest_url")):
+            raise ValueError("invalid route type")
+        routes = load("prepare-ads-distribution")
+        if routes.route(report["body_url"]) == routes.route(report["manifest_url"]):
+            raise ValueError("duplicate distribution route")
     if {first.get("network_label"), second.get("network_label")} != {"network-1", "network-2"}:
         raise ValueError("two different operator labels required")
     if any(first[k] != second[k] for k in identity):
