@@ -205,7 +205,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
                 mem.getMemoryStat("summary.java-heap"),mem.getMemoryStat("summary.native-heap")});
             phase(5,"Sécurité locale");SecurityAudit.run(r,()->{
                 SecurityRulePublication.State rules=Rules.current();
-                return new SecurityAudit.FilterSample(rules.index,rules.loaded,rules.downloaded,rules.protection);
+                return new SecurityAudit.FilterSample(rules);
             },()->{
                 android.content.SharedPreferences prefs=getSharedPreferences("bp",0);
                 return prefs.getLong("filters",0);
