@@ -137,6 +137,7 @@ PY
   adb logcat -c
   adb shell am start -W -n "$pkg/fr.bloquepub.app.VpnRecipeActivity"
   consent_clicked=0
+  anr_recovered=0
   for attempt in $(seq 1 30); do
     if [ -n "$(vpn_id)" ]; then break; fi
     # Some emulator images can obscure the dialog after cold start.
@@ -150,6 +151,25 @@ PY
       adb shell rm -f /sdcard/pepouz-preview-consent.xml
       if timeout 15s adb shell uiautomator dump /sdcard/pepouz-preview-consent.xml >> evidence/preview-consent-dump.log 2>&1 &&
          timeout 10s adb exec-out cat /sdcard/pepouz-preview-consent.xml > evidence/preview-consent.xml; then
+        # Recover only a genuine system ANR on this disposable CI emulator.
+        # Never use the ANR control as consent; re-open the normal VPN dialog.
+        if [ "$anr_recovered" = 0 ] && grep -q 'resource-id="android:id/aerr_close"' evidence/preview-consent.xml; then
+          anr_coords=$(python3 -c 'import sys,re,xml.etree.ElementTree as E
+try:
+ for n in E.parse(sys.argv[1]).iter("node"):
+  if n.get("package")=="android" and n.get("resource-id")=="android:id/aerr_close" and n.get("enabled")=="true" and n.get("clickable")=="true":
+   a,b,c,d=map(int,re.findall(r"[0-9]+",n.get("bounds",""))); print((a+c)//2,(b+d)//2); break
+except (ValueError,E.ParseError): pass' evidence/preview-consent.xml)
+          if [ -n "$anr_coords" ]; then
+            anr_recovered=1
+            echo "Recovering system ANR once on disposable emulator"
+            adb shell input tap $anr_coords
+            sleep 5
+            adb shell am force-stop "$pkg"
+            timeout 15s adb shell am start -W -n "$pkg/fr.bloquepub.app.VpnRecipeActivity" >> evidence/preview-consent-dump.log 2>&1 || true
+            continue
+          fi
+        fi
         coords=$(python3 -c 'import sys,re,xml.etree.ElementTree as E
 try:
  for n in E.parse(sys.argv[1]).iter("node"):
