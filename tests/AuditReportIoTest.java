@@ -20,6 +20,17 @@ public final class AuditReportIoTest {
         }
         byte[] binary={0,1,-1,80,75};ByteArrayOutputStream target=new ByteArrayOutputStream();CountDownLatch written=new CountDownLatch(1);AtomicBoolean binaryOk=new AtomicBoolean();
         ok(io.exportBytes(binary,()->target,v->{binaryOk.set(v);written.countDown();}));ok(written.await(5,TimeUnit.SECONDS));ok(binaryOk.get());ok(java.util.Arrays.equals(binary,target.toByteArray()));
+        // Providers may silently discard or alter bytes even when close succeeds.
+        for(byte[] observed:new byte[][]{binary,new byte[0],new byte[]{0,1},new byte[]{0,1,0,80,75},new byte[]{0,1,-1,80,75,0}}){
+            CountDownLatch verified=new CountDownLatch(1);
+            AtomicBoolean outcome=new AtomicBoolean();
+            ok(io.exportBytes(binary,ByteArrayOutputStream::new,()->new ByteArrayInputStream(observed),
+                v->{outcome.set(v);verified.countDown();}));
+            ok(verified.await(5,TimeUnit.SECONDS));
+            ok(outcome.get()==java.util.Arrays.equals(binary,observed));ok(!io.busy());
+        }
+        try{io.exportBytes(new byte[0],ByteArrayOutputStream::new,v->{});throw new AssertionError();}
+        catch(IllegalArgumentException expected){ok(!io.busy());}
         // A caller mutation after submission must not change the authorized export.
         byte[] mutable={1,2,3};ByteArrayOutputStream snapshot=new ByteArrayOutputStream();
         CountDownLatch opening=new CountDownLatch(1),proceed=new CountDownLatch(1),finished=new CountDownLatch(1);
