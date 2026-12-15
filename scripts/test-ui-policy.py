@@ -774,7 +774,7 @@ class UiPolicy(unittest.TestCase):
         self.assertEqual(create.count('=primary(l,'),1)
         self.assertEqual(create.count('=button(l,'),1)
         self.assertIn('run=primary(l,"Lancer tous les tests",this::start)',create)
-        self.assertIn('save=button(l,"Exporter le rapport",()->prepareReport(5))',create)
+        self.assertIn('save=button(l,"Exporter le rapport",this::chooseSimpleExport)',create)
         for marker in ('new BrandUi.Section','new Spinner(','new CheckBox(','new EditText(','this::chooseExport'):
             self.assertNotIn(marker,create)
         for marker in ('SelfTest.network(r,Net::resolve,SystemClock::elapsedRealtime,consent)','CyberSelfTest.run(getCacheDir().toPath())','r.merge(cyber)','UnifiedAudit.complete(completed)'):
@@ -906,7 +906,12 @@ class UiPolicy(unittest.TestCase):
         self.assertLess(prepare.index('!resumed||token!=reportGeneration'),prepare.index('deliverReport(action,output)'))
         self.assertIn('onPause(){resumed=false;reportGeneration++;',s)
         self.assertIn('if(running||preparingReport)return;',s)
-        self.assertIn('()->prepareReport(5)',s)
+        self.assertIn('this::chooseSimpleExport',s)
+        chooser=s.split('private void chooseSimpleExport()',1)[1].split('private void chooseExport()',1)[0]
+        for marker in ('if(operationBlocked())return;', 'Partager le texte', 'Copier le texte', 'Enregistrer un TXT', 'Enregistrer un ZIP', 'prepareReport(new int[]{1,0,2,5}[i])'):
+            self.assertIn(marker,chooser)
+        self.assertIn('commitExport(action,output)',s)
+        self.assertIn('openInputStream(destination)',s)
         self.assertNotIn('this::chooseExport',s)
 
     def test_diagnostic_result_invalidated_on_pause(self):
