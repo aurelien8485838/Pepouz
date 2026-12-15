@@ -382,7 +382,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
         probeStatus.setText(probe().status());
         probeStatus.setVisibility(View.VISIBLE);
     }
-    @Override protected void onResume(){super.onResume();resumed=true;refreshMemoryInstruction();if(enduranceStatus!=null)enduranceStatus.setText(endurance().status());}
-    @Override protected void onPause(){resumed=false;reportGeneration++;if(preparationWorker!=null)preparationWorker.interrupt();if(importWorker!=null)importWorker.interrupt();if(previewDialog!=null)previewDialog.dismiss();super.onPause();}
+    @Override protected void onResume(){super.onResume();resumed=true;probe().setStatusListener(this::refreshMemoryInstruction);refreshMemoryInstruction();if(enduranceStatus!=null)enduranceStatus.setText(endurance().status());}
+    @Override protected void onPause(){resumed=false;reportGeneration++;probe().setStatusListener(null);if(preparationWorker!=null)preparationWorker.interrupt();if(importWorker!=null)importWorker.interrupt();if(previewDialog!=null)previewDialog.dismiss();super.onPause();}
     @Override protected void onDestroy(){Thread t=worker;if(t!=null)t.interrupt();if(preparationWorker!=null)preparationWorker.interrupt();if(importWorker!=null)importWorker.interrupt();super.onDestroy();}
 }
