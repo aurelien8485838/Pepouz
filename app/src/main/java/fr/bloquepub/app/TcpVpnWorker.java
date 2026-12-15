@@ -49,7 +49,14 @@ public final class TcpVpnWorker implements AutoCloseable {
     private boolean alive(){return !closed&&running.getAsBoolean();}
     /** Queue full means packet loss; smoltcp/client retransmission handles it. */
     public boolean offer(byte[] packet,int len){
-        if(!alive())return false;byte[] plain=TcpIpPacket.normalize(packet,len,family);if(plain==null)return false;
+        if(!alive())return false;
+        // A full queue is a deliberate drop. Validate without allocating an owned
+        // packet in that case; a racing consumer may free space for the next packet.
+        if(packets.remainingCapacity()==0){
+            if(TcpIpPacket.family(packet,len)==family&&!closed)stats.dropped(channel);
+            return false;
+        }
+        byte[] plain=TcpIpPacket.normalize(packet,len,family);if(plain==null)return false;
         boolean ok;synchronized(queueLifecycle){if(closed)return false;ok=packets.offer(plain);}
         if(!ok)stats.dropped(channel);else wake.signal();return ok;
     }

@@ -94,7 +94,16 @@ impl MultiEngine {
     fn offer(&mut self,data:Vec<u8>)->bool{if data.is_empty()||data.len()>MTU||self.wire.rx.len()>=QUEUE{return false;}self.wire.rx.push_back(data);true}
     fn poll(&mut self,now:i64)->Result<(),()>{if now<self.now||now>i64::MAX/1000{return Err(());}self.now=now;self.iface.poll(Instant::from_millis(now),&mut self.wire,&mut self.sockets);Ok(())}
     fn state(&mut self,slot:i32)->Result<i32,()>{Ok(match self.socket(slot)?.state(){tcp::State::Listen=>0,tcp::State::Established=>1,tcp::State::CloseWait=>2,tcp::State::Closed=>3,_=>4})}
-    fn read(&mut self,slot:i32)->Result<Vec<u8>,()>{let s=self.socket(slot)?;if !s.can_recv(){return Ok(vec![]);}let mut data=vec![0;4096];let n=s.recv_slice(&mut data).map_err(|_|())?;data.truncate(n);Ok(data)}
+    fn read(&mut self,slot:i32)->Result<Vec<u8>,()>{
+        let s=self.socket(slot)?;
+        if !s.can_recv(){return Ok(Vec::new());}
+        // Allocate only the contiguous bytes actually returned by the receive ring.
+        // A wrapped ring is consumed on subsequent reads, as allowed by TCP framing.
+        s.recv(|available|{
+            let n=available.len().min(4096);
+            (n,available[..n].to_vec())
+        }).map_err(|_|())
+    }
     fn write(&mut self,slot:i32,data:&[u8])->Result<usize,()>{let s=self.socket(slot)?;if !s.can_send(){return Ok(0);}s.send_slice(data).map_err(|_|())}
     fn relisten(&mut self,slot:i32)->Result<(),()>{let ip=self.ip;let s=self.socket(slot)?;if s.state()!=tcp::State::Closed{return Err(());}s.listen((ip,53)).map_err(|_|())}
 }
@@ -140,6 +149,18 @@ fn with_multi<T>(f:impl FnOnce(&mut MultiEngine)->Result<T,()>)->Result<T,()>{MU
             if received.iter().all(|v|*v){assert!(seen.iter().all(|v|*v));for i in 0..MULTI_SLOTS{server.socket(i as i32).unwrap().abort();}server.poll(tick+1).unwrap();for i in 0..MULTI_SLOTS{assert_eq!(server.state(i as i32).unwrap(),3);server.relisten(i as i32).unwrap();assert_eq!(server.state(i as i32).unwrap(),0);}return;}
         }
         panic!("multi-socket poll budget exhausted");
+    }
+    #[test] fn empty_reads_do_not_allocate(){
+        for family in [4,6] {
+            let mut e=MultiEngine::new(family,7).unwrap();
+            for _ in 0..1000 {
+                for slot in 0..MULTI_SLOTS {
+                    let bytes=e.read(slot as i32).unwrap();
+                    assert!(bytes.is_empty());
+                    assert_eq!(bytes.capacity(),0);
+                }
+            }
+        }
     }
     #[test] fn four_ipv4(){exchange(4);}
     #[test] fn four_ipv6(){exchange(6);}
