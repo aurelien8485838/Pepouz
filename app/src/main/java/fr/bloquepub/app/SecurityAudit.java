@@ -9,8 +9,14 @@ final class SecurityAudit {
         final FilterIndex index;
         final boolean loaded,downloaded;
         final SecurityRulePublication.Protection protection;
+        final SecurityRulePublication.AdvertisingProtection advertising;
+        final SecurityFeedManifest manifest;
         FilterSample(FilterIndex index,boolean loaded,boolean downloaded){this(index,loaded,downloaded,SecurityRulePublication.Protection.NOT_CONFIGURED);}
-        FilterSample(FilterIndex index,boolean loaded,boolean downloaded,SecurityRulePublication.Protection protection){this.index=index;this.loaded=loaded;this.downloaded=downloaded;this.protection=protection;}
+        FilterSample(FilterIndex index,boolean loaded,boolean downloaded,SecurityRulePublication.Protection protection){this(index,loaded,downloaded,protection,null,null);}
+        FilterSample(SecurityRulePublication.State state){this(state.index,state.loaded,state.downloaded,state.protection,state.advertisingProtection,state.advertisingManifest);}
+        FilterSample(FilterIndex index,boolean loaded,boolean downloaded,SecurityRulePublication.Protection protection,SecurityRulePublication.AdvertisingProtection advertising,SecurityFeedManifest manifest){
+            this.index=index;this.loaded=loaded;this.downloaded=downloaded;this.protection=protection;this.advertising=advertising;this.manifest=manifest;
+        }
     }
     private static <T> T read(Supplier<T> source){
         if(Thread.currentThread().isInterrupted())return null;
@@ -26,14 +32,27 @@ final class SecurityAudit {
         Long timestamp=read(updated),now=read(()->clock.getAsLong());
         FilterSample after=read(filters);
         boolean ready=f!=null&&f.loaded&&f.index!=null;
-        boolean comparable=ready&&after!=null&&after.index==f.index&&after.downloaded==f.downloaded&&after.protection==f.protection;
-        add(r,"SEC-FILTER-SOURCE",!ready?SelfTest.Status.SKIP:f.downloaded?SelfTest.Status.INFO:SelfTest.Status.WARN,
-                !ready?"Index non chargé":(f.downloaded?"Liste enregistrée et règles intégrées":"Règles intégrées seules; actualisation distante non attestée")+
-                "; entrées de blocage compactées (par couche)="+f.index.denyCount()+"; entrées d’exception="+f.index.allowCount()+"; cyberprotection DNS : "+f.protection.description());
+        boolean comparable=ready&&after!=null&&after.index==f.index&&after.downloaded==f.downloaded&&after.protection==f.protection&&after.advertising==f.advertising&&after.manifest==f.manifest;
+        boolean explicit=ready&&f.advertising!=null&&f.advertising!=SecurityRulePublication.AdvertisingProtection.LEGACY;
+        boolean adsActive=explicit&&f.advertising==SecurityRulePublication.AdvertisingProtection.ACTIVE&&f.manifest!=null&&f.manifest.family()==SecurityFeedManifest.Family.ADVERTISING;
+        boolean adsDisabled=explicit&&f.advertising==SecurityRulePublication.AdvertisingProtection.DISABLED;
+        SelfTest.Status sourceStatus=!ready?SelfTest.Status.SKIP:explicit?(adsActive||adsDisabled?SelfTest.Status.INFO:SelfTest.Status.WARN):f.downloaded?SelfTest.Status.INFO:SelfTest.Status.WARN;
+        String sourceDetail=!ready?"Index non chargé":explicit?
+                "Filtrage publicitaire : "+f.advertising.description()+(adsActive?"; génération="+f.manifest.sequence():""):
+                f.downloaded?"Liste enregistrée et règles intégrées":"Règles intégrées seules; actualisation distante non attestée";
+        add(r,"SEC-FILTER-SOURCE",sourceStatus,sourceDetail+(!ready?"":"; entrées de blocage compactées (par couche)="+f.index.denyCount()+"; entrées d’exception="+f.index.allowCount()+"; cyberprotection DNS : "+f.protection.description()));
         Long timestampAfter=read(updated);
         boolean stable=comparable&&timestamp!=null&&timestamp.equals(timestampAfter);
         // Metadata is an indication, not proof of the age or authenticity of the loaded file.
-        if(!stable||!f.downloaded||now==null||now<=0||timestamp<=0||timestamp>now)
+        if(explicit){
+            if(!comparable) add(r,"SEC-FILTER-AGE",SelfTest.Status.SKIP,"État du corpus publicitaire modifié pendant la mesure");
+            else if(adsDisabled) add(r,"SEC-FILTER-AGE",SelfTest.Status.SKIP,"Filtrage publicitaire désactivé");
+            else if(!adsActive) add(r,"SEC-FILTER-AGE",SelfTest.Status.WARN,"Validité du corpus authentifié non attestée : "+f.advertising.description());
+            else if(now==null||now<=0) add(r,"SEC-FILTER-AGE",SelfTest.Status.SKIP,"Horloge de mesure indisponible");
+            else if(f.manifest.expires()<=now||f.manifest.expires()-now>SecurityFeedManifest.ADS_MAX_REMAINING_MS)
+                add(r,"SEC-FILTER-AGE",SelfTest.Status.WARN,"Échéance signée hors fenêtre de validité");
+            else add(r,"SEC-FILTER-AGE",SelfTest.Status.INFO,"Génération signée="+f.manifest.sequence()+"; expiration UTC ms="+f.manifest.expires()+"; validité restante ms="+(f.manifest.expires()-now)+"; âge de publication et renouvellement distant non attestés");
+        }else if(!stable||!f.downloaded||now==null||now<=0||timestamp<=0||timestamp>now)
             add(r,"SEC-FILTER-AGE",SelfTest.Status.SKIP,"Date d’actualisation exploitable non attestée");
         else add(r,"SEC-FILTER-AGE",SelfTest.Status.INFO,"Dernière actualisation enregistrée: âge ms="+(now-timestamp)+"; planification indicative 6 h, sans seuil de sécurité");
         Boolean valid=ready?read(f.index::auditSample):null;
