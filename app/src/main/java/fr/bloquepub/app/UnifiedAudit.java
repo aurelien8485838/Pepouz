@@ -16,8 +16,13 @@ final class UnifiedAudit {
             f.state==DeviceSecurityCheck.State.UNKNOWN?SelfTest.Status.SKIP:f.state==DeviceSecurityCheck.State.REVIEW?SelfTest.Status.WARN:SelfTest.Status.INFO,f.detail);
     }
     static void memory(SelfTest.Report r,String key,String value){
-        Long parsed=MemoryAudit.parse(value);
-        r.add("MEM-DETAIL-"+key,SelfTest.Scope.LIVE_SNAPSHOT,parsed==null?SelfTest.Status.SKIP:SelfTest.Status.INFO,parsed==null?"Indisponible":key+"="+parsed+" Kio; catégories non additives");
+        if(!java.util.Arrays.asList(MEMORY_KEYS).contains(key))throw new IllegalArgumentException("Unknown memory category");
+        boolean cancelled=Thread.currentThread().isInterrupted();
+        Long parsed=cancelled?null:MemoryAudit.parse(value);
+        String id="MEM-DETAIL-"+key;
+        if(parsed!=null)r.metric(id,parsed);
+        r.add(id,SelfTest.Scope.LIVE_SNAPSHOT,parsed==null?SelfTest.Status.SKIP:SelfTest.Status.INFO,
+            cancelled?"Annulé":parsed==null?"Indisponible":key+"="+parsed+" Kio; catégories non additives");
     }
     static void limits(SelfTest.Report r){
         r.add("LIMIT-TUN",SelfTest.Scope.LIVE_SNAPSHOT,SelfTest.Status.SKIP,"Trafic d'une autre application via TUN non testé automatiquement");

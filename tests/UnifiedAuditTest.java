@@ -9,6 +9,12 @@ public final class UnifiedAuditTest {
         UnifiedAudit.observe(a,"DEVICE-ADB",DeviceSecurityCheck.usbDebugging(null));
         UnifiedAudit.memory(a,"summary.graphics","42");
         UnifiedAudit.memory(a,"summary.system","invalid");
+        require(a.metrics().get("MEM-DETAIL-summary.graphics")==42L);
+        require(!a.metrics().containsKey("MEM-DETAIL-summary.system"));
+        SelfTest.Report cancelled=new SelfTest.Report();
+        Thread.currentThread().interrupt();
+        try{UnifiedAudit.memory(cancelled,"summary.graphics","42");require(cancelled.skip==1&&cancelled.metrics().isEmpty());}
+        finally{Thread.interrupted();}
         UnifiedAudit.limits(a);
         if(a.warn!=1||a.skip!=5||a.info!=1||!a.json().contains("LIMIT-ENDURANCE"))throw new AssertionError(a.text());
         // Build the actual general and cyber suites; only Android-only observations are simulated.
@@ -28,6 +34,7 @@ public final class UnifiedAuditTest {
         for(String id:new String[]{"DEVICE-LOCK","DEVICE-PATCH","DEVICE-ENCRYPTION","DEVICE-ADMIN","DEVICE-ACCESSIBILITY","DEVICE-ADB"})
             UnifiedAudit.observe(full,id,DeviceSecurityCheck.lock(true));
         for(String key:UnifiedAudit.MEMORY_KEYS)UnifiedAudit.memory(full,key,"42");
+        for(String key:UnifiedAudit.MEMORY_KEYS)require(full.metrics().get("MEM-DETAIL-"+key)==42L);
         UnifiedAudit.limits(full);
         require(full.snapshot().size()==83&&UnifiedAudit.complete(full));
         require(UnifiedAudit.summary(full,false,true).contains("Diagnostic terminé"));
