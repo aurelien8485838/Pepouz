@@ -106,10 +106,18 @@ def prepare_package(a):
                 "previous_manifest_sha256":a.previous_manifest_sha256,
                 "sequence":checked["sequence"],"expires_ms":checked["expires_ms"],
                 "hosting_profile":profile,"preflight":checked}
+        # Recheck the copied package, not just its temporary source. A copy
+        # failure or altered destination must never leave a successful package.
         output.mkdir()
         try:
             shutil.copytree(delivery,output/"delivery")
             shutil.copytree(hosting,output/"hosting")
+            copied_manifest=output/"delivery/distribution/signed-advertising-manifest.txt"
+            if hashlib.sha256(copied_manifest.read_bytes()).hexdigest()!=manifest_pin:
+                raise ValueError("copied delivery manifest mismatch")
+            copied_args=SimpleNamespace(**{**vars(args),"delivery":output/"delivery","export":output/"hosting"})
+            if exporter.verify_export(copied_args)!=checked:
+                raise ValueError("copied hosting preflight mismatch")
             (output/"renewal-review.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n",encoding="utf-8")
         except BaseException:
             shutil.rmtree(output)
