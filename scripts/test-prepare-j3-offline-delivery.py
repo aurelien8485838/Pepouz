@@ -267,6 +267,21 @@ class DeliveryTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             renewal.prepare_package(bad)
         self.assertFalse(bad.output.exists())
+        # A corrupt copy must not leave a deliverable or a success report.
+        original_copy=renewal.shutil.copytree
+        for relative in ("hosting/public/signed-advertising-domains.txt",
+                         "delivery/distribution/signed-advertising-manifest.txt"):
+            corrupt=SimpleNamespace(**{**vars(package_args),"output":root/"corrupt-package"})
+            def copy(src,dst,*pos,**kw):
+                result_path=original_copy(src,dst,*pos,**kw)
+                target=corrupt.output/relative
+                if Path(dst).parent==corrupt.output and target.is_file():
+                    target.write_bytes(b"corrupted copy")
+                return result_path
+            with self.subTest(relative=relative), patch.object(renewal.shutil,"copytree",side_effect=copy):
+                with self.assertRaises((ValueError,subprocess.CalledProcessError)):
+                    renewal.prepare_package(corrupt)
+            self.assertFalse(corrupt.output.exists())
         self.assertEqual(result["sequence"],previous["sequence"]+1)
         self.assertEqual(result["previous_floor"],previous["sequence"])
         self.assertEqual(result["reviewed_key_sha256"],previous["reviewed_key_sha256"])
