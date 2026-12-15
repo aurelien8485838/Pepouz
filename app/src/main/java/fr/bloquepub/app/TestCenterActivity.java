@@ -79,7 +79,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
         reportAvailability=text(l,"",14);reportAvailability.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         save=button(l,"Exporter le rapport",this::chooseSimpleExport);
         // No additional visible controls. Historical comparison/long-duration data remains exportable.
-        comparisonStatus=new TextView(this);probeStatus=new TextView(this);enduranceStatus=new TextView(this);
+        comparisonStatus=new TextView(this);probeStatus=text(l,"",14);probeStatus.setVisibility(View.GONE);probeStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);enduranceStatus=new TextView(this);
         
         endurance().load();
         Object retained=getLastNonConfigurationInstance();
@@ -184,7 +184,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
     }
     private void phase(int number,String label){runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()&&running&&!cancelling){campaignProgress.setProgress(number-1);campaignStatus.setText(getString(R.string.ui_audit_phase,number,8,label));}});}
     private void start(){if(running||preparingReport)return;if(operationBlocked())return;if(endurance().isBusy()){Toast.makeText(this,"Attendez la fin du test de durée.",Toast.LENGTH_LONG).show();return;}if(!CAMPAIGN.acquire()){Toast.makeText(this,getString(R.string.ui_audit_stop_previous),Toast.LENGTH_LONG).show();return;}
-        try{completedReport=null;current=null;comparisonText="";refreshComparison();cancelling=false;campaignProgress.setProgress(0);probe().cancelUnfinished();probeStatus.setText(probe().status());captureBaseline();setRunning(true);campaignStatus.setText(R.string.ui_audit_starting);automatic=getString(R.string.ui_audit_starting)+"\n";result.setText(automatic);run.setText(R.string.ui_tests_running);boolean consent=true;campaignContext=comparisonContext(consent);
+        try{completedReport=null;current=null;comparisonText="";refreshComparison();cancelling=false;campaignProgress.setProgress(0);probe().cancelUnfinished();probeStatus.setVisibility(View.GONE);captureBaseline();setRunning(true);campaignStatus.setText(R.string.ui_audit_starting);automatic=getString(R.string.ui_audit_starting)+"\n";result.setText(automatic);run.setText(R.string.ui_tests_running);boolean consent=true;campaignContext=comparisonContext(consent);
         final StabilityAudit.Sample stabilityStart=stabilitySample();
         worker=new Thread(()->{
             SelfTest.Report r=new SelfTest.Report();
@@ -236,7 +236,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
         },"pepouze-self-test");worker.start();
         }catch(RuntimeException e){CAMPAIGN.release();finishCampaign("Démarrage impossible.\n","Démarrage impossible — aucun résultat.",null);}
     }
-    private void finishCampaign(String output,String status,SelfTest.Report completed){runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()){automatic=output+(cancelling&&completed!=null?"Annulation demandée avant publication — résultat non comparable.\n":"");completedReport=!cancelling&&UnifiedAudit.complete(completed)?completed:null;current=null;refreshComparison();summary=cancelling&&completed!=null?"Annulation demandée avant publication — résultat non comparable.":status;result.setText(automatic);campaignStatus.setText(summary);setRunning(false);run.setText("Lancer tous les tests");worker=null;if(completedReport!=null){probe().arm();result.append("\nMesure mémoire complémentaire : quittez Pépouz’ avec le bouton Accueil, attendez 20 secondes puis revenez exporter le rapport.\n");}}});
+    private void finishCampaign(String output,String status,SelfTest.Report completed){runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()){automatic=output+(cancelling&&completed!=null?"Annulation demandée avant publication — résultat non comparable.\n":"");completedReport=!cancelling&&UnifiedAudit.complete(completed)?completed:null;current=null;refreshComparison();summary=cancelling&&completed!=null?"Annulation demandée avant publication — résultat non comparable.":status;result.setText(automatic);campaignStatus.setText(summary);setRunning(false);run.setText("Lancer tous les tests");worker=null;if(completedReport!=null){probe().arm();refreshMemoryInstruction();}}});
     }
     private String comparisonContext(boolean consent){String link=connectivity(this);if("indisponible".equals(link)||DnsVpn.recovering)return "";return BuildConfig.VERSION_CODE+":"+Build.VERSION.SDK_INT+":"+DnsVpn.active+":"+consent+":"+link;}
     private void refreshComparison(){comparisonStatus.setText(!comparisonText.isEmpty()?comparisonText:reference==null?getString(R.string.ui_audit_comparison_empty):current==reference?"Référence sélectionnée. Lancez un nouveau test.":current==null?"Référence conservée. Terminez un test complet.":getString(R.string.ui_audit_comparison_ready));}
@@ -377,7 +377,12 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
                 Toast.makeText(this,"Enregistrement déjà en cours",Toast.LENGTH_SHORT).show();
         }catch(RuntimeException e){Toast.makeText(this,"Échec de l’enregistrement",Toast.LENGTH_LONG).show();}
     }
-    @Override protected void onResume(){super.onResume();resumed=true;if(probeStatus!=null)probeStatus.setText(probe().status());if(enduranceStatus!=null)enduranceStatus.setText(endurance().status());}
+    private void refreshMemoryInstruction(){
+        if(!resumed||running||completedReport==null)return;
+        probeStatus.setText(probe().status());
+        probeStatus.setVisibility(View.VISIBLE);
+    }
+    @Override protected void onResume(){super.onResume();resumed=true;refreshMemoryInstruction();if(enduranceStatus!=null)enduranceStatus.setText(endurance().status());}
     @Override protected void onPause(){resumed=false;reportGeneration++;if(preparationWorker!=null)preparationWorker.interrupt();if(importWorker!=null)importWorker.interrupt();if(previewDialog!=null)previewDialog.dismiss();super.onPause();}
     @Override protected void onDestroy(){Thread t=worker;if(t!=null)t.interrupt();if(preparationWorker!=null)preparationWorker.interrupt();if(importWorker!=null)importWorker.interrupt();super.onDestroy();}
 }
