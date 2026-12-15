@@ -18,28 +18,31 @@ final class MemoryProbe {
     private NetworkDiagnostics.PassiveTotals polls;
     private String comparison="";
     private long foregroundAt;
+    private Runnable statusListener;
+    void setStatusListener(Runnable listener){statusListener=listener;}
+    private void changed(){if(statusListener!=null)statusListener.run();}
     void arm(){
         if(gate.phase()==ProbeGate.Phase.BASELINE||gate.phase()==ProbeGate.Phase.ARMED)return;
-        clearPending();long token=gate.arm();before="";after="";comparison="";
+        clearPending();long token=gate.arm();before="";after="";comparison="";changed();
         if(gate.phase()!=ProbeGate.Phase.BASELINE)return;
         new Thread(()->{
             String value=measure();long at=SystemClock.elapsedRealtime();
-            main.post(()->{if(gate.baseline(token)){before=value;foregroundAt=at;}});
+            main.post(()->{if(gate.baseline(token)){before=value;foregroundAt=at;changed();}});
         },"bp-memory-foreground").start();
     }
-    void cancelUnfinished(){switch(gate.phase()){case BASELINE:case ARMED:case WAITING:case SAMPLING:gate.cancel();clearPending();break;default:break;}}
-    void started(){gate.start();if(gate.phase()==ProbeGate.Phase.CANCELLED)clearPending();}
-    void stopped(){if(!gate.stop())return;
+    void cancelUnfinished(){switch(gate.phase()){case BASELINE:case ARMED:case WAITING:case SAMPLING:gate.cancel();clearPending();changed();break;default:break;}}
+    void started(){gate.start();if(gate.phase()==ProbeGate.Phase.CANCELLED)clearPending();changed();}
+    void stopped(){boolean schedule=gate.stop();changed();if(!schedule)return;
         long token=gate.generation();hiddenAt=SystemClock.elapsedRealtime();hiddenCpu=android.os.Process.getElapsedCpuTime();
         tunnel=DnsVpn.diagnostics;vpn=DnsVpn.active;polls=tunnel.passiveTotals();
-        pending=()->{pending=null;if(!gate.sample(token))return;
+        pending=()->{pending=null;if(!gate.sample(token))return;changed();
             new Thread(()->{long at=SystemClock.elapsedRealtime(),cpu=android.os.Process.getElapsedCpuTime();
                 NetworkDiagnostics d=DnsVpn.diagnostics;NetworkDiagnostics.PassiveTotals end=d.passiveTotals();boolean active=DnsVpn.active;String value=measure();
                 main.post(()->{if(gate.finish(token)){after=value;boolean same=d==tunnel;
                     comparison="Intervalle masqué ms: "+(at-hiddenAt)+"\nCPU processus pendant intervalle ms: "+Math.max(0,cpu-hiddenCpu)
                         +"\nDélai mesure premier plan -> masquage ms: "+Math.max(0,hiddenAt-foregroundAt)
                         +"\nVPN début/fin: "+vpn+" / "+active+"\nMême compteur tunnel: "+same
-                        +(same?"\nDelta cycles TCP IPv4/IPv6: "+(end.polls4-polls.polls4)+" / "+(end.polls6-polls.polls6):"");}});
+                        +(same?"\nDelta cycles TCP IPv4/IPv6: "+(end.polls4-polls.polls4)+" / "+(end.polls6-polls.polls6):"");changed();}});
             },"bp-memory-background").start();
         };main.postDelayed(pending,DELAY_MS);
     }
