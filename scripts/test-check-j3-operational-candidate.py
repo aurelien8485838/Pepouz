@@ -54,7 +54,9 @@ class CandidateTest(unittest.TestCase):
             if url == self.bu:
                 return self.body.read_bytes() if remote_body is None else remote_body
             raise AssertionError("unexpected route")
-        with patch.object(m, "load", side_effect=lambda n:self.bundle if n=="verify-filter-bundle" else self.host), patch.object(self.host,"fetch",side_effect=fetch):
+        modules = {"verify-filter-bundle": self.bundle, "probe-security-host": self.host,
+                   "prepare-ads-distribution": m.load("prepare-ads-distribution")}
+        with patch.object(m, "load", side_effect=modules.__getitem__), patch.object(self.host,"fetch",side_effect=fetch):
             m.main([v for k,x in args.items() for v in ("--"+k,str(x))]+["--allow-network"])
         return output
 
@@ -141,6 +143,16 @@ class CandidateTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.run_candidate("same-route",**{"body-url":self.mu})
         self.assertFalse((self.root/"same-route.json").exists())
+
+    def test_noncanonical_routes_rejected_before_fetch(self):
+        for i, url in enumerate(("https://FEEDS.example.org/body", "https://feeds.example.org:443/body",
+                                 " https://feeds.example.org/body", "https://feeds.example.org/a/../body",
+                                 "https://feeds.example.org/body?", "https://feeds.example.org/body#",
+                                 "https://feeds.example.org/a//body", "https://feeds.example.org/body/")):
+            name = "noncanonical-" + str(i)
+            with self.subTest(url=url), self.assertRaises(SystemExit):
+                self.run_candidate(name, **{"body-url":url})
+            self.assertFalse((self.root/(name+".json")).exists())
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
