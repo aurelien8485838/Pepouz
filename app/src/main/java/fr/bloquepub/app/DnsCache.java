@@ -17,7 +17,7 @@ public final class DnsCache {
         private byte[] data; private int hash;
         Key(){}
         // Borrow only for synchronous lookups; stored keys own their bytes.
-        Key(byte[] q,boolean store){bind(store?q.clone():q);}
+        Key(byte[] q){bind(q.clone());}
         private void bind(byte[] q){data=q;int h=31*31;for(int i=2;i<q.length;i++)h=31*h+q[i];hash=h;}
         private void release(){data=null;hash=0;}
         public int hashCode(){return hash;}
@@ -36,8 +36,14 @@ public final class DnsCache {
     public synchronized void clear(){entries.clear();bytes=0;}
     public synchronized int size(){return entries.size();}
     private void remove(Key k){Entry e=entries.remove(k);if(e!=null)bytes-=e.size;}
+    // All callers hold the cache monitor. The temporary probe never owns or
+    // retains the caller's bytes and must not enter the stored key set.
+    private void removeQuery(byte[] q){
+        lookup.bind(q);
+        try{remove(lookup);}finally{lookup.release();}
+    }
     /** A higher-level DNS policy rejected a cached/raw reply. Drop only this query. */
-    synchronized void discard(byte[] q){if(q!=null&&q.length>=17&&q.length<=271)remove(new Key(q,false));}
+    synchronized void discard(byte[] q){if(q!=null&&q.length>=17&&q.length<=271)removeQuery(q);}
     public synchronized byte[] get(byte[] q){return get(q,null);}
     synchronized byte[] get(byte[] q,NetworkDiagnostics diagnostics){
         // Every stored key has passed eligibleQuestion and owns its wire bytes.
@@ -58,7 +64,7 @@ public final class DnsCache {
             return null;
         }
         long elapsed=clock.getAsLong()-e.time;long age=elapsed/1000+(elapsed%1000==0?0:1);
-        if(elapsed<0||age>=e.ttl){remove(new Key(q,false));record(diagnostics,NetworkDiagnostics.CacheResult.EXPIRED);return null;}
+        if(elapsed<0||age>=e.ttl){removeQuery(q);record(diagnostics,NetworkDiagnostics.CacheResult.EXPIRED);return null;}
         byte[] r=e.wire.clone();r[0]=q[0];r[1]=q[1];for(int p:e.offsets)put32(r,p,Math.max(0,u32(r,p)-age));
         record(diagnostics,NetworkDiagnostics.CacheResult.HIT);return r;
     }
@@ -78,12 +84,12 @@ public final class DnsCache {
         // positive answer, even when the new response is not itself cacheable.
         // Temporary errors and truncated responses do not invalidate it.
         int code=r[3]&15;if(code!=0&&code!=3)return;
-        remove(new Key(q,false));
+        removeQuery(q);
         if(code!=0||Dns.u16(r,6)==0||r.length>16384)return;
         int count=Dns.u16(r,6)+Dns.u16(r,8)+Dns.u16(r,10);if(count>512)return;
         int[] offsets=new int[count];long ttl=MAX_TTL;
         for(int i=0;i<count;i++){p=skipName(r,p);if(p<0||p+10>r.length)return;int type=Dns.u16(r,p),len=Dns.u16(r,p+8);if(type==41||type==250||type==24)return;long t=u32(r,p+4);if(t==0||t>0x7fffffffL)return;offsets[i]=p+4;ttl=Math.min(ttl,t);p+=10+len;if(p>r.length)return;}
-        if(p!=r.length)return;Key k=new Key(q,true);int size=q.length+r.length+4*count+128;if(size>byteLimit)return;Entry e=new Entry(r,offsets,clock.getAsLong(),ttl,size);entries.put(k,e);bytes+=size;
+        if(p!=r.length)return;Key k=new Key(q);int size=q.length+r.length+4*count+128;if(size>byteLimit)return;Entry e=new Entry(r,offsets,clock.getAsLong(),ttl,size);entries.put(k,e);bytes+=size;
         while(entries.size()>limit||bytes>byteLimit)remove(entries.keySet().iterator().next());
     }
     // Validate compressed name chains, including backward pointers, bounds and expanded size.

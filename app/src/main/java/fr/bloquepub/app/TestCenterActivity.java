@@ -150,10 +150,12 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
             phase(2,"Moteur natif");
             for(int family:new int[]{4,6})for(boolean pipeline:new boolean[]{false,true})r.check("JNI-IP"+family+(pipeline?"-PIPELINE":"-MULTI"),()->{NativeSelfTest.family(family,pipeline);return (pipeline?16:8)+" échanges natifs synthétiques sur cet appareil";});
             phase(3,"Performances");SelfTest.benchmarks(r);
-            phase(4,"Mémoire");MemoryAudit.run(r,()->{
-                Debug.MemoryInfo m=new Debug.MemoryInfo();Debug.getMemoryInfo(m);
-                return new String[]{m.getMemoryStat("summary.total-pss"),m.getMemoryStat("summary.java-heap"),m.getMemoryStat("summary.native-heap")};
-            });
+            phase(4,"Mémoire");
+            // One coherent Android sample for all nine categories. Do not mix
+            // pre- and post-cryptography measurements under the same snapshot.
+            Debug.MemoryInfo mem=new Debug.MemoryInfo();Debug.getMemoryInfo(mem);
+            MemoryAudit.run(r,()->new String[]{mem.getMemoryStat("summary.total-pss"),
+                mem.getMemoryStat("summary.java-heap"),mem.getMemoryStat("summary.native-heap")});
             phase(5,"Sécurité locale");SecurityAudit.run(r,()->{
                 SecurityRulePublication.State rules=Rules.current();
                 return new SecurityAudit.FilterSample(rules.index,rules.loaded,rules.downloaded,rules.protection);
@@ -175,7 +177,6 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
             UnifiedAudit.observe(r,"DEVICE-ADMIN",DeviceSecurityCheck.administrators(DeviceSecurityCheck.observe(()->{android.app.admin.DevicePolicyManager m=getSystemService(android.app.admin.DevicePolicyManager.class);if(m==null)return null;java.util.List<android.content.ComponentName> active=m.getActiveAdmins();return active!=null&&!active.isEmpty();})));
             UnifiedAudit.observe(r,"DEVICE-ACCESSIBILITY",DeviceSecurityCheck.accessibility(DeviceSecurityCheck.observe(()->{android.view.accessibility.AccessibilityManager m=getSystemService(android.view.accessibility.AccessibilityManager.class);return m==null?null:m.getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK).size();})));
             UnifiedAudit.observe(r,"DEVICE-ADB",DeviceSecurityCheck.usbDebugging(DeviceSecurityCheck.observe(()->android.provider.Settings.Global.getInt(getContentResolver(),android.provider.Settings.Global.ADB_ENABLED,-1))));
-            Debug.MemoryInfo mem=new Debug.MemoryInfo();Debug.getMemoryInfo(mem);
             for(String key:UnifiedAudit.MEMORY_KEYS)UnifiedAudit.memory(r,key,mem.getMemoryStat(key));
             UnifiedAudit.limits(r);
             boolean cancelled=Thread.currentThread().isInterrupted();

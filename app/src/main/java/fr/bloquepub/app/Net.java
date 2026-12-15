@@ -70,11 +70,17 @@ final class Net {
         return checkedBody(c.getInputStream(),length,budget);
     }
     static byte[] read(InputStream in,int max)throws IOException{
-        try(InputStream s=in;ByteArrayOutputStream out=new ByteArrayOutputStream()){copy(s,out,max);return out.toByteArray();}
+        return read(in,max,8192);
+    }
+    private static byte[] read(InputStream in,int max,int chunk)throws IOException{
+        try(InputStream s=in;ByteArrayOutputStream out=new ByteArrayOutputStream()){copy(s,out,max,chunk);return out.toByteArray();}
     }
     static void copy(InputStream in,OutputStream out,int max)throws IOException{
+        copy(in,out,max,8192);
+    }
+    private static void copy(InputStream in,OutputStream out,int max,int chunk)throws IOException{
         if(max<0)throw new IllegalArgumentException("Limite négative");
-        byte[] b=new byte[(int)Math.min(8192L,(long)max+1)];int total=0;
+        byte[] b=new byte[(int)Math.min((long)chunk,(long)max+1)];int total=0;
         while(true){
             if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
             int requested=(int)Math.min(b.length,(long)max-total+1);
@@ -208,7 +214,9 @@ final class Net {
             try(OutputStream o=c.getOutputStream()){o.write(q);}
             budget.check();int status=c.getResponseCode();if(status!=200)throw new HttpStatusException(status);budget.check();
             String mime=c.getContentType();if(mime==null||!mime.split(";",2)[0].trim().equalsIgnoreCase("application/dns-message"))throw new IOException("Type DNS invalide");
-            byte[] r=read(body(c,budget,65535),65535);
+            // Most DNS answers are small. Preserve the full 65535-byte bound,
+            // but avoid an 8 KiB scratch allocation for every exchange.
+            byte[] r=read(body(c,budget,65535),65535,1024);
             if(!freshAge(c.getHeaderField("Age")))throw new IOException("Réponse HTTP vieillie non acceptée");
             return r;
         }finally{if(c!=null)c.disconnect();}

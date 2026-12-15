@@ -49,7 +49,11 @@ public final class CacheHitAllocationTest {
             Object key=f.get(cache);var data=key.getClass().getDeclaredField("data");data.setAccessible(true);
             cache.get(original);if(data.get(key)!=null)throw new AssertionError("retained hit query");
             cache.get(CacheMixedTest.query(999));if(data.get(key)!=null)throw new AssertionError("retained miss query");
-            checks+=2;
+            cache.discard(original);if(data.get(key)!=null||cache.get(original)!=null)throw new AssertionError("discard probe");
+            cache.put(original,NetworkTest.answer(original,30));
+            cache.put(original,NetworkTest.answer(original,30));
+            if(data.get(key)!=null||cache.get(original)==null)throw new AssertionError("replacement probe");
+            checks+=4;
         }catch(ReflectiveOperationException e){throw new AssertionError(e);}
         clock.set(1);if(DnsCache.u32(cache.get(original),original.length+6)!=29)throw new AssertionError("TTL");checks++;
         clock.set(30000);if(cache.get(original)!=null)throw new AssertionError("expiry");checks++;
