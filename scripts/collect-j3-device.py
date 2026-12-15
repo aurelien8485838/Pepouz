@@ -7,6 +7,7 @@ import json
 import pathlib
 import re
 import subprocess
+import statistics
 import time
 
 PACKAGES = ("fr.bloquepub.app", "fr.bloquepub.app.experimental")
@@ -28,12 +29,12 @@ def require_physical():
 
 
 def pss(text):
-    match = re.search(r"TOTAL PSS:\s*(\d+)", text)
-    if not match:
-        match = re.search(r"(?m)^\s*TOTAL\s+(\d+)\s", text)
-    if not match:
-        raise RuntimeError("PSS unavailable; no measurement recorded")
-    return int(match.group(1))
+    matches = re.findall(r"TOTAL PSS:\s*(\d+)\b", text)
+    if not matches:
+        matches = re.findall(r"(?m)^\s*TOTAL\s+(\d+)\s", text)
+    if len(matches) != 1 or int(matches[0]) <= 0:
+        raise RuntimeError("PSS unavailable or ambiguous; no measurement recorded")
+    return int(matches[0])
 
 
 def installed_apk_hash(package):
@@ -81,6 +82,10 @@ def optional_observation(reader, *args):
 
 
 def collect(package, samples, interval, expected_sha256, extended=False):
+    if package not in PACKAGES or not 1 <= samples <= 60 or not 1 <= interval <= 60:
+        raise ValueError("Invalid collection parameters")
+    if not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
+        raise ValueError("Invalid expected APK digest")
     require_physical()
     sdk = int(adb("shell", "getprop", "ro.build.version.sdk"))
     abi = adb("shell", "getprop", "ro.product.cpu.abi")
@@ -127,6 +132,8 @@ def collect(package, samples, interval, expected_sha256, extended=False):
         "version_code": int(version.group(1)),
         "pss_kib": observations,
         "pss_max_kib": max(observations),
+        "pss_min_kib": min(observations),
+        "pss_median_kib": statistics.median(observations),
         "sample_interval_seconds": interval,
         "status": "OBSERVATIONS_ONLY",
         "unverified": ["VPN packet routing", "filter effectiveness", "battery impact",

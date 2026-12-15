@@ -18,6 +18,22 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(m.pss("TOTAL PSS: 12345"), 12345)
         self.assertEqual(m.pss("  TOTAL  45678  9  8"), 45678)
 
+    def test_ambiguous_or_zero_pss(self):
+        for value in ("TOTAL PSS: 12345\nTOTAL PSS: 45678",
+                      "  TOTAL  12345  9  8\n  TOTAL  45678  9  8",
+                      "TOTAL PSS: 0"):
+            with self.subTest(value=value), self.assertRaises(RuntimeError):
+                m.pss(value)
+
+    def test_invalid_collection_parameters(self):
+        for package, samples, interval, digest in (
+            ("other.package", 1, 1, HASH), (PKG, 0, 1, HASH),
+            (PKG, 61, 1, HASH), (PKG, 1, 0, HASH),
+            (PKG, 1, 61, HASH), (PKG, 1, 1, "invalid")):
+            with patch.object(m, "adb") as adb, self.assertRaises(ValueError):
+                m.collect(package, samples, interval, digest)
+            adb.assert_not_called()
+
     def test_missing_pss(self):
         with self.assertRaises(RuntimeError):
             m.pss("unavailable")
@@ -51,6 +67,8 @@ class CollectorTests(unittest.TestCase):
         with patch.object(m, "require_physical"), patch.object(m, "installed_apk_hash", return_value=HASH), patch.object(m, "adb", side_effect=["35", "arm64-v8a", " versionCode=42", "123", "TOTAL PSS: 20000", "123", "TOTAL PSS: 25000"]), patch.object(m.time, "sleep"):
             report = m.collect(PKG, 2, 1, HASH)
         self.assertEqual(report["pss_max_kib"], 25000)
+        self.assertEqual(report["pss_min_kib"], 20000)
+        self.assertEqual(report["pss_median_kib"], 22500)
         self.assertEqual(report["apk_sha256"], HASH)
         self.assertEqual(report["status"], "OBSERVATIONS_ONLY")
         self.assertIn("battery impact", report["unverified"])
