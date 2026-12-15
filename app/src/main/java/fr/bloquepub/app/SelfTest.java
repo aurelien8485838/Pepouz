@@ -206,7 +206,7 @@ final class SelfTest {
         });
         if(Thread.currentThread().isInterrupted()){r.add("FILTER-LIVE",Scope.LIVE_SNAPSHOT,Status.SKIP,"Annulé");return;}
         int denied=0;for(String d:rules.deny)if(live.test(d))denied++;
-        r.add("FILTER-LIVE",Scope.LIVE_SNAPSHOT,Status.INFO,denied+"/"+rules.deny.size()+" domaines embarqués bloqués par l’index courant; exceptions et état du VPN peuvent expliquer les écarts");
+        r.add("FILTER-LIVE",Scope.LIVE_SNAPSHOT,Status.INFO,denied+"/"+rules.deny.size()+" contrôles historiques bloqués par l’index courant; corpus et exceptions peuvent différer; ni mesure du trafic VPN ni taux de couverture");
     }
     // Fixed-size samples; no production cache, network, or live statistics.
     private static volatile int benchmarkSink;
