@@ -87,6 +87,34 @@ class CandidateTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             m.compare_reports(a,b,a["advertising"]["expires_ms"])
 
+    def test_matching_malformed_reports_refused(self):
+        first = json.loads(self.run_candidate("malformed-one", **{"network-label":"network-1"}).read_text())
+        second = json.loads(self.run_candidate("malformed-two", **{"network-label":"network-2"}).read_text())
+        now = time.time_ns() // 1000000
+        # Both reports may agree on an invalid identity; matching alone is insufficient.
+        cases = (
+            ({"previous_floor": 2}, {}),
+            ({"previous_floor": True}, {}),
+            ({}, {"sequence": True}),
+            ({}, {"der_sha256": "invalid"}),
+            ({}, {"bytes": 4194305}),
+            ({}, {"domains": 100001}),
+            ({}, {"domains": 0}),
+            ({"source": "Invalid source"}, {}),
+            ({"hosting_policy": "unknown"}, {}),
+            ({"checked_at_utc_ms": now - 86400001}, {}),
+            ({}, {"expires_ms": now + 31 * 86400000}),
+            ({"body_url": self.mu}, {}),
+            ({"body_url": "http://feeds.example.org/body"}, {}),
+        )
+        for top, advertising in cases:
+            with self.subTest(top=top, advertising=advertising), self.assertRaises(ValueError):
+                a = dict(first, **top)
+                b = dict(second, **top)
+                a["advertising"] = dict(first["advertising"], **advertising)
+                b["advertising"] = dict(second["advertising"], **advertising)
+                m.compare_reports(a,b,now)
+
     def test_exact_candidate(self):
         report = json.loads(self.run_candidate("valid").read_text())
         self.assertEqual(report["advertising"]["sequence"],2)
