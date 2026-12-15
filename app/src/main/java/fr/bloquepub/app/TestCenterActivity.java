@@ -77,7 +77,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
         campaignProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);campaignProgress.setMax(8);campaignProgress.setVisibility(View.GONE);campaignProgress.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);l.addView(campaignProgress,new LinearLayout.LayoutParams(-1,-2));
         result=text(l,automatic,14);result.setTextIsSelectable(true);result.setSaveEnabled(false);
         reportAvailability=text(l,"",14);reportAvailability.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        save=button(l,"Exporter le rapport",()->prepareReport(5));
+        save=button(l,"Exporter le rapport",this::chooseSimpleExport);
         // No additional visible controls. Historical comparison/long-duration data remains exportable.
         comparisonStatus=new TextView(this);probeStatus=new TextView(this);enduranceStatus=new TextView(this);
         
@@ -286,6 +286,13 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
             });
         },"bp-campaign-import");importWorker.start();}catch(RuntimeException e){importWorker=null;REPORT_PREPARATION.set(false);preparingReport=false;updateReportButtons();run.setEnabled(!running);Toast.makeText(this,"Import indisponible",Toast.LENGTH_LONG).show();}
     }
+    private void chooseSimpleExport(){
+        if(operationBlocked())return;
+        new AlertDialog.Builder(this).setTitle("Exporter le rapport")
+            .setItems(new String[]{"Partager le texte","Copier le texte","Enregistrer un TXT","Enregistrer un ZIP"},
+                (d,i)->prepareReport(new int[]{1,0,2,5}[i]))
+            .setNegativeButton("Annuler",null).show();
+    }
     private void chooseExport(){
         if(operationBlocked())return;
         String[] formats=completedReport==null?new String[]{"TXT — rapport complet","ZIP — rapport texte et manifeste"}:current==null?new String[]{"TXT — rapport complet","JSON — résultats automatiques","CSV — résultats automatiques","ZIP — tous les formats"}:new String[]{"TXT — rapport complet","JSON — résultats automatiques","CSV — résultats automatiques","ZIP — tous les formats","Campagne portable — référence non authentifiée"};
@@ -365,6 +372,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
         // The chosen provider may be remote/slow. No Activity captured by the worker.
         try {
             if(!REPORT_IO.exportBytes(value,()->app.getContentResolver().openOutputStream(destination,"wt"),
+                    ()->app.getContentResolver().openInputStream(destination),
                     ok->main.post(()->Toast.makeText(app,ok?"Rapport enregistré":"Échec de l’enregistrement : fichier éventuellement incomplet",Toast.LENGTH_LONG).show())))
                 Toast.makeText(this,"Enregistrement déjà en cours",Toast.LENGTH_SHORT).show();
         }catch(RuntimeException e){Toast.makeText(this,"Échec de l’enregistrement",Toast.LENGTH_LONG).show();}
