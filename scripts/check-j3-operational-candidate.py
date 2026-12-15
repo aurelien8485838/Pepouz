@@ -111,8 +111,15 @@ def main(argv=None):
     host = load("probe-security-host")
     if args.output.exists() or args.floor < 0:
         parser.error("existing output or invalid floor")
-    if host.endpoint(args.manifest_url) == host.endpoint(args.body_url):
-        parser.error("distinct HTTPS routes required")
+    routes = load("prepare-ads-distribution")
+    try:
+        # Apply the same exact route contract before any network request and in report comparison.
+        manifest_route = routes.route(args.manifest_url)
+        body_route = routes.route(args.body_url)
+        if host.endpoint(manifest_route) == host.endpoint(body_route):
+            raise ValueError("duplicate route")
+    except ValueError:
+        parser.error("distinct canonical HTTPS distribution routes required")
     with tempfile.TemporaryDirectory() as work:
         root = Path(work)
         manifest, body, key, psl = (root / n for n in ("manifest", "body", "key", "psl"))
