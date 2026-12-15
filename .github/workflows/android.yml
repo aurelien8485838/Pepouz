@@ -385,7 +385,7 @@ jobs:
       - name: Compile and qualify real signed corpus locally
         if: github.ref == 'refs/heads/codex/jalon-2-recette'
         env:
-          PRIVATE_TEST_DELIVERY: ${{ github.repository == 'aurelien8485838/Pepouze' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event_name == 'push' && github.event.head_commit.message == 'J3 pin reviewed corpus and private recipe [private-apk-20261215-dd4b7cfe]' }}
+          PRIVATE_TEST_DELIVERY: ${{ github.repository == 'aurelien8485838/Pepouze' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event_name == 'push' && github.event.head_commit.message == 'J3 qualify ANR recovery and encrypted private APK [private-apk-20261215-dd4b7cfe]' }}
         run: |
           set -euo pipefail
           work="$(mktemp -d)"
@@ -491,7 +491,7 @@ jobs:
           fi
           # All plaintext remains in the temporary directory and is removed by EXIT.
       - name: Transfer encrypted private test package only
-        if: github.repository == 'aurelien8485838/Pepouze' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event_name == 'push' && github.event.head_commit.message == 'J3 pin reviewed corpus and private recipe [private-apk-20261215-dd4b7cfe]'
+        if: github.repository == 'aurelien8485838/Pepouze' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event_name == 'push' && github.event.head_commit.message == 'J3 qualify ANR recovery and encrypted private APK [private-apk-20261215-dd4b7cfe]'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: Pepouze-private-test-encrypted
