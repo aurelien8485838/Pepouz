@@ -9,7 +9,21 @@ if [ "${PEPOUZ_REPLAY_CI294:-0}" = 1 ]; then
   git diff --exit-code "$artifact_commit" HEAD -- . ':!.github/workflows/android.yml' ':!.github/workflows/android-replay.yml' ':!scripts/run-android-doh-recipe.sh' ':!docs/codex/ETAT.md'
 fi
 printf 'artifact=%s\nrecipe=%s\n' "$artifact_commit" "$(git rev-parse HEAD)" > evidence/recipe-provenance.txt
-sdkmanager 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+# SDK downloads can fail transiently (including a truncated archive).
+# Retry only environment preparation; never retry or suppress recipe assertions.
+sdk_ready=0
+for sdk_attempt in 1 2 3; do
+  if sdkmanager 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'; then
+    sdk_ready=1
+    break
+  fi
+  echo "SDK preparation failed (attempt $sdk_attempt/3)" >&2
+  if [ "$sdk_attempt" -lt 3 ]; then sleep "$((sdk_attempt * 10))"; fi
+done
+if [ "$sdk_ready" != 1 ]; then
+  echo "::error::SDK preparation failed; Android recipe not executed"
+  exit 1
+fi
 test -e /dev/kvm
 sudo chmod 666 /dev/kvm
 # Force both SDK tools to use the same explicit AVD directory.
