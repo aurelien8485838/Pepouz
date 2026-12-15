@@ -19,6 +19,7 @@ public final class Resolver {
     private final Supplier<Object> rulesGeneration;
     private Object cachedGeneration;
     private int failures;
+    private static long retryDelay(int failures){return 5000L << Math.min(3,Math.max(0,failures-3));}
     private Object probe; // identity of the current recovery attempt, under monitor
     public Resolver(Upstream upstream,LongSupplier clock){this(upstream,clock,()->null);}
     Resolver(Upstream upstream,LongSupplier clock,Supplier<Object> rulesGeneration){this.upstream=upstream;this.clock=clock;this.rulesGeneration=java.util.Objects.requireNonNull(rulesGeneration);cache=new DnsCache(256,512*1024,clock);}
@@ -54,7 +55,7 @@ public final class Resolver {
             // Explicit I/O cancellation can arrive without a surviving interrupt flag.
             // A socket timeout, by contrast, is evidence of transport failure.
             boolean cancelled=Thread.currentThread().isInterrupted()||e instanceof InterruptedIOException&&!(e instanceof SocketTimeoutException);
-            synchronized(this){if(current==epoch){if(attempt!=null&&probe==attempt)probe=null;if(!cancelled){long now=clock.getAsLong();if(failures==0)firstFailure=now;failures=Math.min(100,failures+1);if(failures>=3)retryAt=now+5000;}}}
+            synchronized(this){if(current==epoch){if(attempt!=null&&probe==attempt)probe=null;if(!cancelled){long now=clock.getAsLong();if(failures==0)firstFailure=now;failures=Math.min(100,failures+1);if(failures>=3)retryAt=now+retryDelay(failures);}}}
             if(cancelled){if(e instanceof InterruptedIOException)throw (InterruptedIOException)e;throw new InterruptedIOException("Résolution annulée");}
             throw new IOException("Échec de résolution",e);
         }

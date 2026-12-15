@@ -46,6 +46,23 @@ public final class RecoveryTest {
      fails(superseded,q);ok(attempts.get()==9); // no extra upstream call while the newer probe is pending
      newRelease.countDown();ok(newer.get(2,TimeUnit.SECONDS)!=null);ok(superseded.isHealthy());
  }finally{normalRelease.countDown();oldRelease.countDown();newRelease.countDown();parallel.shutdownNow();}
+ // Repeated failed recovery probes use bounded backoff. No periodic network
+ // activity is introduced; network change immediately removes the old cooldown.
+ AtomicLong backoffTime=new AtomicLong();AtomicInteger backoffCalls=new AtomicInteger();
+ AtomicBoolean reachable=new AtomicBoolean(false);
+ Resolver backoff=new Resolver(x->{backoffCalls.incrementAndGet();if(!reachable.get())throw new IOException();return NetworkTest.answer(x,5);},backoffTime::get);
+ for(int i=0;i<3;i++)fails(backoff,q);
+ for(long delay:new long[]{5000,10000,20000,40000,40000}){
+     int oldCalls=backoffCalls.get();
+     backoffTime.addAndGet(delay-1);
+     for(int i=0;i<20;i++)fails(backoff,q);
+     ok(backoffCalls.get()==oldCalls);
+     backoffTime.incrementAndGet();fails(backoff,q);ok(backoffCalls.get()==oldCalls+1);
+ }
+ reachable.set(true);
+ int beforeChange=backoffCalls.get();fails(backoff,q);ok(backoffCalls.get()==beforeChange);
+ backoff.networkChanged();ok(backoff.resolve(q)!=null);ok(backoff.isHealthy());
+ ok(backoffCalls.get()==beforeChange+1);
  System.out.println(checks+" assertions de reprise OK");
  }
 }
