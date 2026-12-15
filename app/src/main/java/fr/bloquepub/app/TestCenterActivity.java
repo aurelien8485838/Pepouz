@@ -140,6 +140,27 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
                 "; UID Pépouz’ exclu du tunnel; absence non concluante; trafic tiers non vérifié";
         }catch(RuntimeException e){return "indisponible; trafic tiers non vérifié";}
     }
+    // Inspect only the fixed bundled control domains, never user DNS traffic.
+    private static String filterObservation(RuleParser.Parsed controls,SecurityRulePublication.State live){
+        java.util.List<String> unmatched=new java.util.ArrayList<>();
+        int ads=0,security=0;
+        for(String domain:controls.deny){
+            FilterIndex.Decision decision=live.decision(domain);
+            if(decision==FilterIndex.Decision.ADVERTISING)ads++;
+            else if(decision==FilterIndex.Decision.ALLOW)unmatched.add(domain);
+            else security++;
+        }
+        java.util.Collections.sort(unmatched);
+        SecurityFeedManifest manifest=live.advertisingManifest;
+        return "État Ads="+live.advertisingProtection.name()+
+            "; génération signée="+(manifest==null?"non attestée":Long.toString(manifest.sequence()))+
+            "; expiration UTC ms="+(manifest==null?"non attestée":Long.toString(manifest.expires()))+
+            "; contrôles historiques Ads="+ads+"; autres blocages="+security+
+            "; non bloqués="+unmatched.size()+"; domaines de contrôle non bloqués="+
+            String.join(", ",unmatched.subList(0,Math.min(32,unmatched.size())))+
+            "; octets index compact="+live.index.payloadBytes()+
+            "; corpus signé distinct des contrôles historiques; aucune mesure de couverture globale";
+    }
     private static String privateDns(ConnectivityManager c,Network n){if(Build.VERSION.SDK_INT<28)return "non applicable";LinkProperties p=c.getLinkProperties(n);return p==null?"inconnu":Boolean.toString(p.isPrivateDnsActive());}
     private void setRunning(boolean b){running=b;campaignProgress.setVisibility(b?View.VISIBLE:View.GONE);run.setEnabled(!b);updateReportButtons();}
     // Called on the main looper: tunnel lifecycle transitions cannot interleave.
@@ -171,7 +192,8 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
             try{
             long t=SystemClock.elapsedRealtime(),cpu=Debug.threadCpuTimeNanos();long pss=Debug.getPss();
             phase(1,"Contrôles internes");
-            try{RuleParser.Parsed p=RuleParser.parseBoth(getAssets().open("domains.txt"));SecurityRulePublication.State live=Rules.current();SelfTest.offline(r,p,live::blocked);}catch(Exception|LinkageError|AssertionError e){r.add("LOCAL-SUITE",SelfTest.Status.FAIL,e.getClass().getSimpleName());}
+            String filterEvidence="indisponible";
+            try{RuleParser.Parsed p=RuleParser.parseBoth(getAssets().open("domains.txt"));SecurityRulePublication.State live=Rules.current();SelfTest.offline(r,p,live::blocked);filterEvidence=filterObservation(p,live);}catch(Exception|LinkageError|AssertionError e){r.add("LOCAL-SUITE",SelfTest.Status.FAIL,e.getClass().getSimpleName());}
             phase(2,"Moteur natif");
             for(int family:new int[]{4,6})for(boolean pipeline:new boolean[]{false,true})r.check("JNI-IP"+family+(pipeline?"-PIPELINE":"-MULTI"),()->{NativeSelfTest.family(family,pipeline);return (pipeline?16:8)+" échanges natifs synthétiques sur cet appareil";});
             phase(3,"Performances");SelfTest.benchmarks(r);
@@ -206,7 +228,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
             for(String key:UnifiedAudit.MEMORY_KEYS)UnifiedAudit.memory(r,key,mem.getMemoryStat(key));
             UnifiedAudit.limits(r);
             boolean cancelled=Thread.currentThread().isInterrupted();
-            output=r.text()+"Observation réseau Android : "+vpnEvidence+"\nDurée campagne ms : "+(SystemClock.elapsedRealtime()-t)+"\nCPU thread ms : "+(Debug.threadCpuTimeNanos()-cpu)/1000000+"\nPSS avant/après Kio : "+pss+" / "+Debug.getPss()+"\nCampagne annulée : "+cancelled+"\n";
+            output=r.text()+"Observation filtres : "+filterEvidence+"\nObservation réseau Android : "+vpnEvidence+"\nDurée campagne ms : "+(SystemClock.elapsedRealtime()-t)+"\nCPU thread ms : "+(Debug.threadCpuTimeNanos()-cpu)/1000000+"\nPSS avant/après Kio : "+pss+" / "+Debug.getPss()+"\nCampagne annulée : "+cancelled+"\n";
             status=UnifiedAudit.summary(r,cancelled,baseComplete);completed=cancelled?null:r;
             }catch(RuntimeException|LinkageError|AssertionError e){output=r.text()+"Campagne interrompue par une erreur interne.\n";status=AuditCampaign.summary(r,Thread.currentThread().isInterrupted(),true);completed=null;}
             finally{CAMPAIGN.release();}
