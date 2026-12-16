@@ -9,12 +9,12 @@ public final class PepouzeApp extends Application implements Application.Activit
     private MemoryProbe memoryProbe;
     private EnduranceProbe enduranceProbe;
     private AdvertisingCounter advertisingCounter;
-    @Override public void onCreate(){super.onCreate();advertisingCounter=LocalAdvertisingCounter.open(this);memoryProbe=new MemoryProbe();enduranceProbe=new EnduranceProbe(this);registerActivityLifecycleCallbacks(this);}
+    @Override public void onCreate(){super.onCreate();advertisingCounter=LocalAdvertisingCounter.open(this);if(BuildConfig.DEBUG){memoryProbe=new MemoryProbe();enduranceProbe=new EnduranceProbe(this);registerActivityLifecycleCallbacks(this);}}
     AdvertisingCounter advertisingCounter(){return advertisingCounter;}
     EnduranceProbe enduranceProbe(){return enduranceProbe;}
     MemoryProbe memoryProbe(){return memoryProbe;}
-    @Override public void onActivityStarted(Activity a){memoryProbe.started();}
-    @Override public void onActivityStopped(Activity a){memoryProbe.stopped();}
+    @Override public void onActivityStarted(Activity a){if(BuildConfig.DEBUG&&memoryProbe!=null)memoryProbe.started();}
+    @Override public void onActivityStopped(Activity a){if(BuildConfig.DEBUG&&memoryProbe!=null)memoryProbe.stopped();}
     @Override public void onActivityCreated(Activity a,Bundle b){}
     @Override public void onActivityResumed(Activity a){}
     @Override public void onActivityPaused(Activity a){}
