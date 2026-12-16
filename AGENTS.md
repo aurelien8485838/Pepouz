@@ -1,3 +1,7 @@
+## Identité officielle — décision du propriétaire du 16 décembre 2026
+
+Pépouz’ est développée par Le Dépanneur Numérique (https://www.ledepanneurnumerique.fr). L’unique adresse de contact de l’application est pepouz.app@gmail.com, notamment pour l’assistance et le signalement de bugs. © 2026 Le Dépanneur Numérique — Tous droits réservés. Utilisation commerciale de l’application interdite pour les droits propres à Pépouz’. Préserver intégralement les droits accordés par les licences des composants et corpus tiers ; aucune restriction additionnelle sur leur réutilisation autorisée. Ces mentions doivent être cohérentes dans l’interface et les futurs supports de distribution. Elles ne constituent pas une autorisation de publication.
+
 > **Priorité V1.3 (9 décembre 2026)** : lire `docs/codex/AVENANT-PO-V1.3.md`. J2 technique clos sur CI193 ; J3 porte les obligations opérationnelles restantes. Deux résolveurs Security indépendants obligatoires ; liste Security locale facultative. Aucune admission publique implicite.
 
 > **Priorité V1.2 (8 décembre 2026)** : lire `docs/codex/AVENANT-PO-V1.2.md` avant toute tâche. Les dispositions incompatibles ci-dessous sont historiques.
