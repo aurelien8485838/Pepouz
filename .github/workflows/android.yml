@@ -1,4 +1,4 @@
-name: Android CI — Pépouze
+name: "Android CI — Pépouz'"
 on:
   workflow_dispatch:
   push:
