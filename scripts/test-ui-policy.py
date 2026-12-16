@@ -22,6 +22,15 @@ def contrast(a, b):
     return (high+.05)/(low+.05)
 
 class UiPolicy(unittest.TestCase):
+    def test_j3_diagnostic_summary_does_not_render_full_report(self):
+        s=source('TestCenterActivity')
+        self.assertIn('result=text(l,"",14)',s)
+        self.assertNotIn('result.setText(automatic)',s)
+        self.assertNotIn('result.setTextIsSelectable(true)',s)
+        self.assertIn('private void renderCampaignSummary()',s)
+        self.assertIn('content.setText(output.preview)',s)
+        self.assertIn('AuditExport.prepare(action,text,structured)',s)
+
     def test_official_application_identity(self):
         strings=ET.parse(RES/'values/strings.xml').getroot()
         about=strings.find("string[@name='about_developer']").text
