@@ -69,6 +69,25 @@ final class Net {
         c.setReadTimeout(budget.timeout(c.getReadTimeout()>0?c.getReadTimeout():7000));
         return checkedBody(c.getInputStream(),length,budget);
     }
+    /** Read a declared bounded entity directly into its final array.
+     * Retain the checked stream's EOF and budget checks; unknown lengths use
+     * the existing bounded streaming path. */
+    static byte[] readKnownBody(InputStream in,int length,int max)throws IOException{
+        if(length<0||length>max)throw new IOException("Longueur HTTPS invalide");
+        try(InputStream stream=in){
+            byte[] result=new byte[length];
+            int offset=0;
+            while(offset<length){
+                if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+                int n=stream.read(result,offset,length-offset);
+                if(n<=0||n>length-offset)throw new IOException("Corps HTTPS tronqué ou invalide");
+                offset+=n;
+            }
+            if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+            if(stream.read()!=-1)throw new IOException("Longueur HTTPS dépassée");
+            return result;
+        }
+    }
     static byte[] read(InputStream in,int max)throws IOException{
         return read(in,max,8192);
     }
@@ -216,7 +235,9 @@ final class Net {
             String mime=c.getContentType();if(mime==null||!mime.split(";",2)[0].trim().equalsIgnoreCase("application/dns-message"))throw new IOException("Type DNS invalide");
             // Most DNS answers are small. Preserve the full 65535-byte bound,
             // but avoid an 8 KiB scratch allocation for every exchange.
-            byte[] r=read(body(c,budget,65535),65535,1024);
+            InputStream entity=body(c,budget,65535);
+            long declared=c.getContentLengthLong();
+            byte[] r=declared>=0&&declared<=65535?readKnownBody(entity,(int)declared,65535):read(entity,65535,1024);
             if(!freshAge(c.getHeaderField("Age")))throw new IOException("Réponse HTTP vieillie non acceptée");
             return r;
         }finally{if(c!=null)c.disconnect();}
