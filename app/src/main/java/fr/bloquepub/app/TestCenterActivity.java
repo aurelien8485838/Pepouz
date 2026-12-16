@@ -62,6 +62,13 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
         final int battery;
         Draft(String automatic,byte[] pending,SelfTest.Report completed,String notes,String summary,NetworkDiagnostics stats,NetworkDiagnostics.Snapshot snapshot,long at,int battery){this.automatic=automatic;this.pending=pending;this.completed=completed;this.notes=notes;this.summary=summary;this.stats=stats;this.snapshot=snapshot;this.at=at;this.battery=battery;}
     }
+    // Keep the full diagnostic in the existing export model, not in a giant
+    // selectable TextView. The main screen displays only the campaign summary.
+    private void renderCampaignSummary(){
+        result.setText(completedReport!=null
+                ?"Rapport complet disponible avec le bouton Exporter le rapport."
+                :summary);
+    }
     private String completedOrInterrupted(){return running?getString(R.string.ui_audit_interrupted)+"\n":automatic;}
     @Override public Object onRetainNonConfigurationInstance(){Draft draft=new Draft(completedOrInterrupted(),pendingExport,running?null:completedReport,"",running?getString(R.string.ui_audit_interrupted):summary,startStats,startSnapshot,startAt,startBattery);draft.pendingImport=pendingImport;draft.reference=reference;draft.current=running?null:current;draft.comparisonText=running?"":comparisonText;return draft;}
     private int dp(int n){return BrandUi.dp(this,n);}
@@ -75,7 +82,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
         run=primary(l,"Lancer tous les tests",this::start);
         summary=getString(R.string.ui_audit_no_tests);automatic=summary+"\n";campaignStatus=text(l,summary,16);campaignStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         campaignProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);campaignProgress.setMax(8);campaignProgress.setVisibility(View.GONE);campaignProgress.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);l.addView(campaignProgress,new LinearLayout.LayoutParams(-1,-2));
-        result=text(l,automatic,14);result.setTextIsSelectable(true);result.setSaveEnabled(false);
+        result=text(l,"",14);result.setSaveEnabled(false);
         reportAvailability=text(l,"",14);reportAvailability.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         save=button(l,"Exporter le rapport",this::chooseSimpleExport);
         // No additional visible controls. Historical comparison/long-duration data remains exportable.
@@ -83,9 +90,9 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
         
         endurance().load();
         Object retained=getLastNonConfigurationInstance();
-        if(retained instanceof Draft){Draft draft=(Draft)retained;automatic=draft.automatic;pendingExport=draft.pending;pendingImport=draft.pendingImport;completedReport=draft.completed;reference=draft.reference;current=draft.current;comparisonText=draft.comparisonText;result.setText(automatic);summary=draft.summary;campaignStatus.setText(summary);startStats=draft.stats;startSnapshot=draft.snapshot;startAt=draft.at;startBattery=draft.battery;}
-        else {captureBaseline();if(state!=null){automatic=getString(R.string.ui_audit_restore_lost)+"\n";summary=automatic.trim();result.setText(automatic);campaignStatus.setText(summary);}}
-        refreshComparison();updateReportButtons();
+        if(retained instanceof Draft){Draft draft=(Draft)retained;automatic=draft.automatic;pendingExport=draft.pending;pendingImport=draft.pendingImport;completedReport=draft.completed;reference=draft.reference;current=draft.current;comparisonText=draft.comparisonText;summary=draft.summary;campaignStatus.setText(summary);startStats=draft.stats;startSnapshot=draft.snapshot;startAt=draft.at;startBattery=draft.battery;}
+        else {captureBaseline();if(state!=null){automatic=getString(R.string.ui_audit_restore_lost)+"\n";summary=automatic.trim();renderCampaignSummary();campaignStatus.setText(summary);}}
+        renderCampaignSummary();refreshComparison();updateReportButtons();
     }
     private ArrayAdapter<String> choiceAdapter(){
         return new ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,CHOICES){
@@ -184,7 +191,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
     }
     private void phase(int number,String label){runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()&&running&&!cancelling){campaignProgress.setProgress(number-1);campaignStatus.setText(getString(R.string.ui_audit_phase,number,8,label));}});}
     private void start(){if(running||preparingReport)return;if(operationBlocked())return;if(endurance().isBusy()){Toast.makeText(this,"Attendez la fin du test de durée.",Toast.LENGTH_LONG).show();return;}if(!CAMPAIGN.acquire()){Toast.makeText(this,getString(R.string.ui_audit_stop_previous),Toast.LENGTH_LONG).show();return;}
-        try{completedReport=null;current=null;comparisonText="";refreshComparison();cancelling=false;campaignProgress.setProgress(0);probe().cancelUnfinished();probeStatus.setVisibility(View.GONE);captureBaseline();setRunning(true);campaignStatus.setText(R.string.ui_audit_starting);automatic=getString(R.string.ui_audit_starting)+"\n";result.setText(automatic);run.setText(R.string.ui_tests_running);boolean consent=true;campaignContext=comparisonContext(consent);
+        try{completedReport=null;current=null;comparisonText="";refreshComparison();cancelling=false;campaignProgress.setProgress(0);probe().cancelUnfinished();probeStatus.setVisibility(View.GONE);captureBaseline();setRunning(true);campaignStatus.setText(R.string.ui_audit_starting);automatic=getString(R.string.ui_audit_starting)+"\n";result.setText("");run.setText(R.string.ui_tests_running);boolean consent=true;campaignContext=comparisonContext(consent);
         final StabilityAudit.Sample stabilityStart=stabilitySample();
         worker=new Thread(()->{
             SelfTest.Report r=new SelfTest.Report();
@@ -236,7 +243,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
         },"pepouze-self-test");worker.start();
         }catch(RuntimeException e){CAMPAIGN.release();finishCampaign("Démarrage impossible.\n","Démarrage impossible — aucun résultat.",null);}
     }
-    private void finishCampaign(String output,String status,SelfTest.Report completed){runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()){automatic=output+(cancelling&&completed!=null?"Annulation demandée avant publication — résultat non comparable.\n":"");completedReport=!cancelling&&UnifiedAudit.complete(completed)?completed:null;current=null;refreshComparison();summary=cancelling&&completed!=null?"Annulation demandée avant publication — résultat non comparable.":status;result.setText(automatic);campaignStatus.setText(summary);setRunning(false);run.setText("Lancer tous les tests");worker=null;if(completedReport!=null){probe().arm();refreshMemoryInstruction();}}});
+    private void finishCampaign(String output,String status,SelfTest.Report completed){runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()){automatic=output+(cancelling&&completed!=null?"Annulation demandée avant publication — résultat non comparable.\n":"");completedReport=!cancelling&&UnifiedAudit.complete(completed)?completed:null;current=null;refreshComparison();summary=cancelling&&completed!=null?"Annulation demandée avant publication — résultat non comparable.":status;renderCampaignSummary();campaignStatus.setText(summary);setRunning(false);run.setText("Lancer tous les tests");worker=null;if(completedReport!=null){probe().arm();refreshMemoryInstruction();}}});
     }
     private String comparisonContext(boolean consent){String link=connectivity(this);if("indisponible".equals(link)||DnsVpn.recovering)return "";return BuildConfig.VERSION_CODE+":"+Build.VERSION.SDK_INT+":"+DnsVpn.active+":"+consent+":"+link;}
     private void refreshComparison(){comparisonStatus.setText(!comparisonText.isEmpty()?comparisonText:reference==null?getString(R.string.ui_audit_comparison_empty):current==reference?"Référence sélectionnée. Lancez un nouveau test.":current==null?"Référence conservée. Terminez un test complet.":getString(R.string.ui_audit_comparison_ready));}
