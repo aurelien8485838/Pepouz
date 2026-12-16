@@ -353,6 +353,25 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
         Rules.ChoiceView choiceView=Rules.choiceView(app);
         SecurityRulePublication.State rules=choiceView.actual;
         b.append(choiceView.reportText(tunnelState.full()));
+        // Historical check evidence is distinct from the currently installed generation.
+        // Old installations may have a timestamp but no recorded trigger or sequence.
+        android.content.SharedPreferences signedChecks=app.getSharedPreferences("bp",0);
+        for(String family:new String[]{"advertising","security"}){
+            String key="signed_"+family+"_checked";
+            b.append("Dernière vérification signée (").append(family.equals("advertising")?"publicité":"sécurité").append(") : ");
+            try{
+                long at=signedChecks.getLong(key,0),sequence=signedChecks.getLong(key+"_sequence",0);
+                String trigger=signedChecks.getString(key+"_trigger","");
+                if(at<=0||at>System.currentTimeMillis())b.append("non attestée");
+                else{
+                    b.append("UTC ms=").append(at).append(" ; génération vérifiée=");
+                    if(sequence>0)b.append(sequence);else b.append("non enregistrée");
+                    b.append(" ; déclenchement=").append("manual".equals(trigger)?"manuel":"scheduled".equals(trigger)?"automatique":"non enregistré");
+                }
+            }catch(ClassCastException invalid){b.append("données indisponibles");}
+            b.append('\n');
+        }
+
         b.append("Index courant entrées compactées de blocage/exception (par couche): ").append(rules.index.denyCount()).append(" / ").append(rules.index.allowCount()).append("\nIndex tableaux utiles octets: ").append(rules.index.payloadBytes()).append("\nDernière actualisation filtres (epoch ms): ").append(app.getSharedPreferences("bp",0).getLong("filters",0)).append("\n");
         b.append("\n").append(automatic).append("\nCOMPTEURS RÉELS (passifs, cumulés depuis le dernier tunnel)\n");NetworkDiagnostics d=DnsVpn.diagnostics;NetworkDiagnostics.Snapshot end=d.snapshot();boolean same=d==startStats;
         Debug.MemoryInfo memory=memorySnapshot();
