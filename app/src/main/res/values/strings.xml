@@ -307,6 +307,7 @@
     <string name="about_test">Version expérimentale : certaines protections et les mises à jour des filtres restent à qualifier.</string>
     <string name="about_sources">Sources et licences</string>
     <string name="about_sources_intro">Pépouz’ utilise des composants libres et des listes de filtrage. Leur présence et leur activation dépendent de la version installée.</string>
+    <string name="about_dns_providers">Services DNS : Cloudflare (https://www.cloudflare.com/) et CleanBrowsing (https://cleanbrowsing.org/). CleanBrowsing Security est un service de secours gratuit susceptible de limiter les requêtes. Le mode de protection disponible dépend de la version installée. Aucun partenariat commercial revendiqué.</string>
     <string name="about_adaway_source">Corpus publicitaire de recette : AdAway, Kicelo, Dominik Schuermann et contributeurs. CC BY 3.0. Adaptation : normalisation et suppression des doublons, sans extension aux sous-domaines.\nhttps://github.com/AdAway/adaway.github.io\nhttps://creativecommons.org/licenses/by/3.0/</string>
     <string name="about_no_adaway_notice">Aucune notice AdAway embarquée dans cette version.</string>
     <string name="about_notice_unavailable">La notice embarquée ne peut pas être lue.</string>
