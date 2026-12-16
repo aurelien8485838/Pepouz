@@ -30,7 +30,6 @@ public final class NetworkDiagnostics {
     private long rejectedPackets,cacheHits,cacheMisses;
     enum DnsFailure { INVALID_QUERY, RESOLUTION, RULES_CHANGED, INVALID_ALIAS, SERVFAIL, REFUSED, OTHER }
     private final long[] dnsFailures=new long[DnsFailure.values().length];
-    synchronized void dnsFailure(DnsFailure reason){dnsFailures[reason.ordinal()]=plus(dnsFailures[reason.ordinal()],1);}
     enum CacheResult { HIT, ABSENT, EXPIRED, BYPASS }
     private final long[] cacheReasons=new long[CacheResult.values().length];
     private int cacheEntries,cacheBytes;
@@ -67,9 +66,13 @@ public final class NetworkDiagnostics {
     /** Count the final policy decision, not an intermediate generation or an upstream
      * NXDOMAIN. Synthetic/legacy boolean-only completions never enter the lifetime counter. */
     void completeClassified(int channel,FilterIndex.Decision decision,boolean failed,long millis){
+        completeClassified(channel,decision,failed,millis,DnsFailure.OTHER);
+    }
+    void completeClassified(int channel,FilterIndex.Decision decision,boolean failed,long millis,DnsFailure reason){
         boolean ad=decision==FilterIndex.Decision.ADVERTISING&&!failed;
         synchronized(this){
             completeLocked(channel,decision!=FilterIndex.Decision.ALLOW,failed,millis);
+            if(failed)dnsFailures[reason.ordinal()]=plus(dnsFailures[reason.ordinal()],1);
             if(ad)advertisingBlocked=plus(advertisingBlocked,1);
         }
         if(ad&&lifetimeAdvertising!=null)lifetimeAdvertising.record();
