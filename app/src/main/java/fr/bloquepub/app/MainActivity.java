@@ -231,9 +231,11 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         LinearLayout diagnosticCard=BrandUi.card(activity,R.color.pepouze_surface);
         protectionHelp(diagnosticCard,R.string.ui_activity_diagnostic_help);
         diagnosticButton=button(diagnosticCard,getString(R.string.ui_diagnostic),this::diagnostic,R.drawable.ic_pepouze_activity,false);
-        LinearLayout testsCard=BrandUi.card(activity,R.color.pepouze_surface);
-        protectionHelp(testsCard,R.string.ui_activity_tests_help);
-        button(testsCard,getString(R.string.ui_test_center),this::openTests,R.drawable.ic_pepouze_tests,false);
+        if(BuildConfig.DEBUG){
+            LinearLayout testsCard=BrandUi.card(activity,R.color.pepouze_surface);
+            protectionHelp(testsCard,R.string.ui_activity_tests_help);
+            button(testsCard,getString(R.string.ui_test_center),this::openTests,R.drawable.ic_pepouze_tests,false);
+        }
 
     }
     private void buildSettings(LinearLayout preferences,Bundle b){
@@ -381,6 +383,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         }
     }
     private void openTests(){
+        if(!BuildConfig.DEBUG)return;
         if(!resumed||selectedTab!=MainTab.ACTIVITY||isFinishing()||isDestroyed())return;
         startActivity(new Intent(this,TestCenterActivity.class));
     }
