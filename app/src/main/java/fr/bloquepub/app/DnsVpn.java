@@ -40,7 +40,7 @@ public final class DnsVpn extends VpnService {
     static volatile TcpHealth tcpHealth=new TcpHealth();
     static { tcpHealth.stop(); }
     static volatile NetworkDiagnostics diagnostics=new NetworkDiagnostics();
-    private ParcelFileDescriptor tun; private Thread reader; private ThreadPoolExecutor workers, tcpWorkers;
+    private ParcelFileDescriptor tun,readerStop; private Thread reader; private ThreadPoolExecutor workers, tcpWorkers;
     private volatile long generation;
     private ConnectivityManager connectivity; private ConnectivityManager.NetworkCallback callback;
     private volatile Resolver resolver;
@@ -271,14 +271,24 @@ public final class DnsVpn extends VpnService {
             final TcpHealth health=new TcpHealth();tcpHealth=health;
             final ThreadPoolExecutor tcpPool=tcpWorkers;
             ThreadPoolExecutor pool=workers;recovering=false;active=true;getSharedPreferences("bp",0).edit().remove("vpn_error").apply();
-            reader=new Thread(()->loop(fd,pool,tcpPool,token,stats,health),"bp-tun");reader.start();healthySince=SystemClock.elapsedRealtime();MAIN.removeCallbacks(watchdog);MAIN.postDelayed(watchdog,5000);return START_STICKY;
+            // A private pipe wakes the blocking poll on shutdown without periodic
+            // 500 ms polling. On descriptor exhaustion keep the proven timed path.
+            ParcelFileDescriptor[] wake=null;
+            try{wake=ParcelFileDescriptor.createPipe();}catch(IOException unavailable){/* timed fallback */}
+            final ParcelFileDescriptor wakeRead=wake==null?null:wake[0];
+            readerStop=wake==null?null:wake[1]; // only the main-thread lifecycle owns the writer
+            try{
+                reader=new Thread(()->loop(fd,wakeRead,pool,tcpPool,token,stats,health),"bp-tun");reader.start();
+            }catch(RuntimeException|Error failure){closeQuietly(wakeRead);closeQuietly(readerStop);readerStop=null;throw failure;}
+            healthySince=SystemClock.elapsedRealtime();MAIN.removeCallbacks(watchdog);MAIN.postDelayed(watchdog,5000);return START_STICKY;
         }catch(Exception e){
             String reason=e.getClass().getSimpleName();
             if(retry){recoverTunnel(reason);return recovering?START_STICKY:START_NOT_STICKY;}
             closeTunnel();stopping=true;recovering=false;getSharedPreferences("bp",0).edit().putString("vpn_error",reason).apply();stopSelf();return START_NOT_STICKY;
         }
     }
-    private void loop(ParcelFileDescriptor fd,ThreadPoolExecutor pool,ThreadPoolExecutor tcpPool,long token,NetworkDiagnostics stats,TcpHealth health){
+    private static void closeQuietly(ParcelFileDescriptor fd){if(fd!=null)try{fd.close();}catch(IOException ignored){}}
+    private void loop(ParcelFileDescriptor fd,ParcelFileDescriptor wakeRead,ThreadPoolExecutor pool,ThreadPoolExecutor tcpPool,long token,NetworkDiagnostics stats,TcpHealth health){
         TcpVpnWorker tcp4=null,tcp6=null;
         String phase="rules-load";
         try{
@@ -289,17 +299,22 @@ public final class DnsVpn extends VpnService {
                 tcp4=new TcpVpnWorker(4,MultiTcpTransport.nativeEngine(),tcpPool,q->resolveDns(q,token,stats,NetworkDiagnostics.TCP4),output,()->generation==token&&health.running(),failure,SystemClock::elapsedRealtime,stats,()->tcpReady(token,health,4));
                 tcp6=new TcpVpnWorker(6,MultiTcpTransport.nativeEngine(),tcpPool,q->resolveDns(q,token,stats,NetworkDiagnostics.TCP6),output,()->generation==token&&health.running(),failure,SystemClock::elapsedRealtime,stats,()->tcpReady(token,health,6));
             }catch(RuntimeException|LinkageError e){degradeTcp(token,health);}
-            // A bounded poll prevents an idle blocking TUN read from retaining the
-            // kernel file reference indefinitely after another thread closes it.
+            // The read end belongs to this worker until finally. Closing the
+            // sole writer produces persistent POLLHUP even before poll begins.
             phase="tun-poll";
             android.system.StructPollfd ready=new android.system.StructPollfd();
             ready.fd=fd.getFileDescriptor();
             ready.events=(short)android.system.OsConstants.POLLIN;
-            android.system.StructPollfd[] watched={ready};
+            android.system.StructPollfd stop=new android.system.StructPollfd();
+            if(wakeRead!=null){
+                stop.fd=wakeRead.getFileDescriptor();
+                stop.events=(short)android.system.OsConstants.POLLIN;
+            }
+            android.system.StructPollfd[] watched=wakeRead==null?new android.system.StructPollfd[]{ready}:new android.system.StructPollfd[]{ready,stop};
             while(generation==token&&!Thread.currentThread().isInterrupted()){
                 phase="tun-poll";
-                int events=android.system.Os.poll(watched,500);
-                if(generation!=token||Thread.currentThread().isInterrupted())break;
+                int events=android.system.Os.poll(watched,wakeRead==null?500:-1);
+                if(generation!=token||Thread.currentThread().isInterrupted()||(wakeRead!=null&&stop.revents!=0))break;
                 if(events==0)continue;
                 if((ready.revents&android.system.OsConstants.POLLIN)==0)break;
                 phase="tun-read";
@@ -311,7 +326,7 @@ public final class DnsVpn extends VpnService {
                 Runnable task=()->{if(generation!=token||Thread.currentThread().isInterrupted())return;byte[] r;try{if(SystemClock.elapsedRealtime()-queued>2000){stats.rejected(channel);throw new IOException("Requête expirée");}r=resolveDns(p.query,token,stats,channel);}catch(Exception e){r=Dns.error(p.query,q,2);}send(out,p,r,q,token);};
                 try{pool.execute(task);}catch(RejectedExecutionException e){stats.rejected(channel);send(out,p,Dns.error(p.query,q,2),q,token);}
             }
-        }catch(Exception | LinkageError e){if(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE)android.util.Log.e("PepouzVpnLifecycle","Tunnel worker failed phase="+phase+" type="+e.getClass().getSimpleName(),e);/* Recovery and error publication are serialized by tunnelFailed on MAIN. */}finally{if(tcp4!=null)tcp4.close();if(tcp6!=null)tcp6.close();MAIN.post(()->tunnelFailed(token,"Tunnel interrompu"));}
+        }catch(Exception | LinkageError e){if(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE)android.util.Log.e("PepouzVpnLifecycle","Tunnel worker failed phase="+phase+" type="+e.getClass().getSimpleName(),e);/* Recovery and error publication are serialized by tunnelFailed on MAIN. */}finally{closeQuietly(wakeRead);if(tcp4!=null)tcp4.close();if(tcp6!=null)tcp6.close();MAIN.post(()->tunnelFailed(token,"Tunnel interrompu"));}
     }
     private byte[] resolveDns(byte[] query,long token,NetworkDiagnostics stats,int channel)throws IOException{
         // Never allow a worker from a retired TUN to use a replacement tunnel's resolver.
@@ -329,7 +344,7 @@ public final class DnsVpn extends VpnService {
         synchronized(this){if(destroyed)return;stopping=true;AutoStart.remember(this,false);}
         MAIN.post(()->{if(destroyed)return;cancelPauseWakeup();MAIN.removeCallbacks(resumePause);recovering=false;MAIN.removeCallbacks(recover);closeTunnel();stopSelf();});
     }
-    private void closeTunnel(){MAIN.removeCallbacks(watchdog);generation++;tcpHealth.stop();active=false;dnsOutage=false;resolver=null;excludedAppsApplied=false;appliedAppExclusions=java.util.Collections.emptySet();if(workers!=null)workers.shutdownNow();if(tcpWorkers!=null)tcpWorkers.shutdownNow();tcpWorkers=null;if(reader!=null)reader.interrupt();if(tun!=null)try{tun.close();}catch(IOException ignored){}tun=null;workers=null;reader=null;((PepouzeApp)getApplication()).advertisingCounter().checkpointSoon();}
+    private void closeTunnel(){MAIN.removeCallbacks(watchdog);generation++;tcpHealth.stop();active=false;dnsOutage=false;resolver=null;excludedAppsApplied=false;appliedAppExclusions=java.util.Collections.emptySet();if(workers!=null)workers.shutdownNow();if(tcpWorkers!=null)tcpWorkers.shutdownNow();tcpWorkers=null;closeQuietly(readerStop);readerStop=null;if(reader!=null)reader.interrupt();if(tun!=null)try{tun.close();}catch(IOException ignored){}tun=null;workers=null;reader=null;((PepouzeApp)getApplication()).advertisingCounter().checkpointSoon();}
     @Override public void onDestroy(){synchronized(this){destroyed=true;stopping=true;}recovering=false;if(instance.get()==this)instance.clear();
         if(!AutoStart.hasPause(this))cancelPauseWakeup();MAIN.removeCallbacks(resumePause);MAIN.removeCallbacks(recover);unwatchNetwork();closeTunnel();stopForeground(true);super.onDestroy();}
 }
