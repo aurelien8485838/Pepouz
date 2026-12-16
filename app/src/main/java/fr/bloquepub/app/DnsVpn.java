@@ -49,6 +49,21 @@ public final class DnsVpn extends VpnService {
     private synchronized void publishResolver(Resolver replacement,int route){
         resolver=replacement;dnsRouteChoice=route;
     }
+    /** Local observation only; an installed resolver is not proof of a successful
+     * remote exchange or a threat blocked by an upstream provider. */
+    static String routeObservation(){
+        DnsVpn service=instance.get();
+        if(service==null)return "Tunnel absent";
+        synchronized(service){
+            if(!active||service.destroyed||service.stopping||service.resolver==null)return "Tunnel inactif";
+            int observed=service.dnsRouteChoice;
+            if(observed!=service.requestedDnsRoute())return "Transition de profil DNS";
+            if(observed==2)return "Résolution de sécurité indisponible : exceptions incompatibles";
+            if(observed==1)return "Cloudflare Security / CleanBrowsing Security : route configurée"
+                    +(dnsOutage?" ; panne DNS prolongée observée":" ; succès distant et blocages non attestés par ce constat");
+            return "DNS standard : Cloudflare / Google";
+        }
+    }
     private synchronized Resolver currentRouteResolver(long token)throws IOException{
         Resolver r=resolver;
         if(generation!=token||stopping||r==null||dnsRouteChoice!=requestedDnsRoute())throw new IOException("Profil DNS modifié");
