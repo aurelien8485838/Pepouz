@@ -22,6 +22,16 @@ def contrast(a, b):
     return (high+.05)/(low+.05)
 
 class UiPolicy(unittest.TestCase):
+    def test_official_application_identity(self):
+        strings=ET.parse(RES/'values/strings.xml').getroot()
+        about=strings.find("string[@name='about_developer']").text
+        for expected in ('Le Dépanneur Numérique','www.ledepanneurnumerique.fr','pepouz.app@gmail.com','Tous droits réservés','Utilisation commerciale'):
+            self.assertIn(expected,about)
+        self.assertIn('SUPPORT_EMAIL="pepouz.app@gmail.com"',source('MainActivity'))
+        self.assertNotIn('contact@ledepanneurnumerique.fr',about+source('MainActivity'))
+        self.assertIn('R.string.about_rights_scope',source('MainActivity'))
+        self.assertIn('licences respectives',strings.find("string[@name='about_rights_scope']").text)
+
     def test_permission_scan_admission_and_cancel(self):
         s=source('SecurityDiagnosticActivity')
         scan=s.split('private void visiblePermissions()',1)[1].split('private void exportSecurityReport',1)[0]
