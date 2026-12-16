@@ -139,6 +139,28 @@ public final class DnsPolicyTest {
     }
     public static void main(String[] args)throws Exception {
         aliasTests();
+        // A syntactically valid provider refusal is distinct from transport failure.
+        Object token=new Object();
+        DnsPolicy.RuleView allow=new DnsPolicy.RuleView(){
+            public Object generation(){return token;}
+            public FilterIndex.Decision decision(String name){return FilterIndex.Decision.ALLOW;}
+        };
+        byte[] probe=query("example.test",1,17);
+        NetworkDiagnostics causes=new NetworkDiagnostics();
+        for(int rc:new int[]{2,5,0}){
+            Resolver candidate=new Resolver(x->Dns.error(x,Dns.question(x),rc),()->0L,()->token);
+            ok(code(DnsPolicy.resolveCurrent(probe,()->allow,candidate,causes,0,()->0L))==rc);
+        }
+        Resolver broken=new Resolver(x->{throw new IOException("test");},()->0L,()->token);
+        try{DnsPolicy.resolveCurrent(probe,()->allow,broken,causes,0,()->0L);throw new AssertionError("transport accepted");}catch(IOException expected){ok(true);}
+        try{DnsPolicy.resolveCurrent(new byte[0],()->allow,broken,causes,0,()->0L);throw new AssertionError("invalid query accepted");}catch(IOException expected){ok(true);}
+        NetworkDiagnostics.Snapshot failureSnapshot=causes.snapshot();
+        for(NetworkDiagnostics.DnsFailure reason:NetworkDiagnostics.DnsFailure.values()){
+            boolean counted=reason==NetworkDiagnostics.DnsFailure.SERVFAIL||reason==NetworkDiagnostics.DnsFailure.REFUSED||reason==NetworkDiagnostics.DnsFailure.RESOLUTION||reason==NetworkDiagnostics.DnsFailure.INVALID_QUERY;
+            ok(failureSnapshot.dnsFailures[reason.ordinal()]==(counted?1:0));
+        }
+        ok(failureSnapshot.failed()==4);
+        ok(!failureSnapshot.details().contains("example.test"));
         RuleParser.Parsed p=RuleParser.parseBoth(Files.newInputStream(Paths.get("app/src/main/assets/domains.txt")));
         AtomicReference<FilterIndex> rules=new AtomicReference<>(new FilterIndex(p.deny,p.allow));
         AtomicInteger calls=new AtomicInteger();AtomicLong clock=new AtomicLong();
