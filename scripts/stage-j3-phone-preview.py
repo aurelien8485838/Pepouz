@@ -16,9 +16,11 @@ OFFICIAL_PINS = {
     "psl_sha256":"16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3",
     "attribution_sha256":"46d6408668a2af79659a16b55b83b68bf5cd0d8aebfdb532a7d84539eea1e301",
 }
-OFFICIAL_MANIFEST="1b6f38e196295dc7ba4f0150537165790e18103c4d0f2298cc9c8f0cc13ee234"
+OFFICIAL_GENERATIONS={
+    1:("1b6f38e196295dc7ba4f0150537165790e18103c4d0f2298cc9c8f0cc13ee234","1d11216b1d055270eea508658c190a8507d4cfbd11655035d35975c9b95c877a"),
+    2:("555608541e15e1a386f3edb828596c9d06fef73a9d4be0a4d6260b802486ab49","25ab35224b0145900d9143ed923803f727b5b0e42548346d8c50e1a07f6f9318"),
+}
 OFFICIAL_DER="416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10"
-OFFICIAL_CHANGES="1d11216b1d055270eea508658c190a8507d4cfbd11655035d35975c9b95c877a"
 
 def stage(a):
     checkout=Path(__file__).resolve().parents[1]
@@ -34,16 +36,22 @@ def stage(a):
     notice.decode("utf-8")
     official=getattr(a,"official",False)
     source="adaway" if official else "j3-phone-preview"
+    sequence=getattr(a,"official_sequence",1)
+    if not official and sequence!=1:
+        raise ValueError("official sequence requires official mode")
     if official:
+        if sequence not in OFFICIAL_GENERATIONS:
+            raise ValueError("unreviewed official generation")
+        manifest_pin,changes_pin=OFFICIAL_GENERATIONS[sequence]
         if any(getattr(a,k)!=v for k,v in OFFICIAL_PINS.items()):
             raise ValueError("official pins differ")
         with a.manifest.open("rb") as f:
             manifest=f.read(2049)
-        if hashlib.sha256(manifest).hexdigest()!=OFFICIAL_MANIFEST:
+        if hashlib.sha256(manifest).hexdigest()!=manifest_pin:
             raise ValueError("official manifest differs")
         with a.changes.open("rb") as f:
             changes=f.read(65537)
-        if hashlib.sha256(changes).hexdigest()!=OFFICIAL_CHANGES:
+        if hashlib.sha256(changes).hexdigest()!=changes_pin:
             raise ValueError("official transformation notice differs")
         changes.decode("utf-8")
         notice=notice+b"\n"+changes
@@ -56,8 +64,8 @@ def stage(a):
         assets=Path(tmp)/"assets"
         result=seed.prepare((a.manifest,a.body,a.key,source,0,a.key_sha256,a.body_sha256),
                             a.psl,a.psl_sha256,time.time_ns()//1000000,assets)
-        if result["sequence"]!=1:
-            raise ValueError("fresh preview requires sequence 1")
+        if result["sequence"]!=sequence:
+            raise ValueError("unexpected seed sequence")
         if official and result["der_sha256"]!=OFFICIAL_DER:
             raise ValueError("official DER differs")
         (assets/"recipe-ads-pin.txt").write_text(result["der_sha256"],encoding="ascii")
@@ -87,6 +95,7 @@ def main():
     p.add_argument("--rights-reviewed",action="store_true",required=True)
     p.add_argument("--official",action="store_true")
     p.add_argument("--changes",type=Path)
+    p.add_argument("--official-sequence",type=int,choices=(1,2),default=1)
     a=p.parse_args()
     if a.official and a.changes is None: p.error("official transformation notice required")
     try:
