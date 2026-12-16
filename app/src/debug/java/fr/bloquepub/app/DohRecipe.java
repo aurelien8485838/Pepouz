@@ -44,8 +44,38 @@ final class DohRecipe {
         if("failover verification failed".equals(message))return "FAILOVER_POLICY";
         return e.getClass().getSimpleName();
     }
+    // Exercise the same Android/Linux wake mechanism as the production TUN poll,
+    // with an unrelated data descriptor and both pre-poll and concurrent close.
+    private static void testReaderWake()throws Exception{
+        for(boolean closeBeforePoll:new boolean[]{true,false}){
+            android.os.ParcelFileDescriptor[] data=android.os.ParcelFileDescriptor.createPipe();
+            try(android.os.ParcelFileDescriptor dataRead=data[0];android.os.ParcelFileDescriptor dataWrite=data[1]){
+                android.os.ParcelFileDescriptor[] signal=android.os.ParcelFileDescriptor.createPipe();
+                try(android.os.ParcelFileDescriptor signalRead=signal[0];android.os.ParcelFileDescriptor signalWrite=signal[1]){
+                    android.system.StructPollfd ready=new android.system.StructPollfd(),stop=new android.system.StructPollfd();
+                    ready.fd=dataRead.getFileDescriptor();stop.fd=signalRead.getFileDescriptor();
+                    ready.events=stop.events=(short)android.system.OsConstants.POLLIN;
+                    java.util.concurrent.CountDownLatch entering=new java.util.concurrent.CountDownLatch(1);
+                    java.util.concurrent.FutureTask<Boolean> result=new java.util.concurrent.FutureTask<>(()->{
+                        entering.countDown();
+                        int n=android.system.Os.poll(new android.system.StructPollfd[]{ready,stop},-1);
+                        return n==1&&ready.revents==0&&(stop.revents&android.system.OsConstants.POLLHUP)!=0;
+                    });
+                    if(closeBeforePoll)signalWrite.close();
+                    Thread reader=new Thread(result,"bp-recipe-wake");reader.setDaemon(true);reader.start();
+                    try{
+                        if(!entering.await(3,java.util.concurrent.TimeUnit.SECONDS))throw new java.io.IOException("reader start");
+                        if(!closeBeforePoll)signalWrite.close();
+                        if(!result.get(3,java.util.concurrent.TimeUnit.SECONDS))throw new java.io.IOException("reader wake");
+                    }finally{result.cancel(true);}
+                }
+            }
+        }
+    }
     static String run(android.content.Context target){
         StringBuilder report=new StringBuilder();
+        try{testReaderWake();report.append("PASS private TUN wake descriptor (before/during poll)\n");}
+        catch(Exception e){return report.append("FAIL TUN wake descriptor ").append(e.getClass().getSimpleName()).append('\n').toString();}
         // Diagnostics for the fixed test endpoints only. No user identifiers,
         // traffic, exception messages or changes to network security settings.
         report.append("target INTERNET granted=").append(target.checkSelfPermission(android.Manifest.permission.INTERNET)==android.content.pm.PackageManager.PERMISSION_GRANTED).append('\n');
