@@ -283,7 +283,8 @@ jobs:
           "$aapt" dump xmltree "$release" AndroidManifest.xml > app/build/reports/security/release-manifest.txt
           grep -F 'fr.bloquepub.app.DohRecipeActivity' app/build/reports/security/debug-manifest.txt
           grep -F 'fr.bloquepub.app.VpnRecipeActivity' app/build/reports/security/debug-manifest.txt
-          if grep -E 'DohRecipeActivity|VpnRecipeActivity' app/build/reports/security/release-manifest.txt; then
+          grep -F 'fr.bloquepub.app.TestCenterActivity' app/build/reports/security/debug-manifest.txt
+          if grep -E 'DohRecipeActivity|VpnRecipeActivity|TestCenterActivity' app/build/reports/security/release-manifest.txt; then
             echo "::error::Debug-only qualification activity found in release"
             exit 1
           fi
@@ -293,6 +294,20 @@ jobs:
             echo "::error::Recipe-only trust in release"
             exit 1
           fi
+          # Inspect all DEX payloads, not just manifest reachability: R8 must
+          # eliminate development-only campaign and sampling code.
+          python3 - "$apk" "$release" <<'PY'
+          import sys, zipfile, re
+          def dex(path):
+              with zipfile.ZipFile(path) as z:
+                  return b"\x00".join(z.read(n) for n in z.namelist() if re.fullmatch(r"classes\d*\.dex", n))
+          debug, release = map(dex, sys.argv[1:])
+          assert debug and release
+          for marker in (b"PEPOUZE TEST REPORT v2", b"bp-memory-foreground", b"bp-memory-background", b"endurance-report.txt"):
+              assert marker in debug, ("missing development marker", marker)
+              assert marker not in release, ("development code in release", marker)
+          print("PEPOUZ_RELEASE_TEST_CODE_REMOVED_PASS")
+          PY
           python3 scripts/check-tcp-apk.py "$release"
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$release"
           test "$(stat -c %s "$apk")" -lt 5242880
