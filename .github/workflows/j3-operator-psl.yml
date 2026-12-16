@@ -1,0 +1,37 @@
+name: J3 operator PSL transfer
+on:
+  push:
+    branches: [codex/jalon-2-recette]
+    paths: [.github/workflows/j3-operator-psl.yml]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    if: github.repository == 'aurelien8485838/Pepouze' && github.event.head_commit.message == 'J3 prepare pinned PSL for offline operator without corpus publication'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify and stage only public suffix reference and its notice
+        run: |
+          set -euo pipefail
+          psl="$JAVA_HOME/lib/security/public_suffix_list.dat"
+          pin=16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3
+          echo "$pin  $psl" | sha256sum -c -
+          mkdir operator-psl
+          cp "$psl" operator-psl/public_suffix_list.dat
+          echo "$pin  operator-psl/public_suffix_list.dat" | sha256sum -c -
+          notice="$JAVA_HOME/legal/java.base/public_suffix.md"
+          test -s "$notice"
+          cp "$notice" operator-psl/public_suffix.md
+          printf '%s\n' 'Extracted unmodified from Eclipse Temurin JDK 17.' 'For operator-side validation only; not a filter distribution asset.' > operator-psl/README.txt
+          (cd operator-psl && sha256sum public_suffix_list.dat public_suffix.md README.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: J3-operator-PSL
+          path: operator-psl/
+          retention-days: 7
+          if-no-files-found: error
