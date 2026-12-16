@@ -29,6 +29,22 @@ def cloudflare_headers(body_url, manifest_url):
             "  Cache-Control: no-store\n"
             "  X-Content-Type-Options: nosniff\n").encode("ascii")
 
+def transformation_notice(source, sequence, body_sha256):
+    """Deterministic supplement; original upstream attribution remains unchanged."""
+    if source != "adaway":
+        raise ValueError("transformation notice requires reviewed AdAway source")
+    return (
+        f"Pépouz’ — Advertising filter, generation {sequence}\n"
+        "Derived from the AdAway default blocklist by Kicelo, Dominik Schuermann and upstream contributors.\n"
+        "Source: https://adaway.org/hosts.txt\n"
+        "Contributor history: https://github.com/AdAway/adaway.github.io/commits/master\n"
+        "License: CC BY 3.0 Unported, https://creativecommons.org/licenses/by/3.0/\n"
+        "Changes by Pépouz’: hostname extraction, normalization, deduplication, exclusion of local entries and conversion into exact-domain rules without suffix expansion.\n"
+        "Adapted list under CC BY 3.0; no additional restrictions on licensed reuse. Signature authenticates distribution, not endorsement.\n"
+        "Original attribution retained in ATTRIBUTION.txt.\n"
+        f"Adapted list SHA-256: {body_sha256}\n"
+    ).encode("utf-8")
+
 def export(a):
     verifier=load("verify-filter-bundle")
     acquisition=load("acquire-j3-adaway")
@@ -77,6 +93,9 @@ def export(a):
             "operational_approval":False,"body_url":a.body_url,"manifest_url":a.manifest_url,
             "sequence":result["sequence"],"expires_ms":result["expires_ms"],
             "files_sha256":{n:sha(root/n) for n in names}}
+        notice = transformation_notice(a.source,result["sequence"],a.body_sha256) if a.source=="adaway" else None
+        if notice is not None:
+            index["files_sha256"]["PEPOUZE-CHANGES.txt"]=hashlib.sha256(notice).hexdigest()
         if headers is not None:
             index["hosting_profile"]=profile
             index["deployment_config_sha256"]={"_headers":hashlib.sha256(headers).hexdigest()}
@@ -86,6 +105,8 @@ def export(a):
             public.mkdir()
             for n in names:
                 shutil.copyfile(root/n,public/n)
+            if notice is not None:
+                (public/"PEPOUZE-CHANGES.txt").write_bytes(notice)
             if headers is not None:
                 (public/"_headers").write_bytes(headers)
             (output/"export-review.json").write_text(json.dumps(index,indent=2,sort_keys=True)+"\n",encoding="utf-8")
@@ -122,6 +143,8 @@ def verify_export(a):
         raise ValueError("unsupported hosting profile")
     headers=cloudflare_headers(a.body_url,a.manifest_url) if profile=="cloudflare-static" else None
     expected=set(names)
+    if a.source=="adaway":
+        expected.add("PEPOUZE-CHANGES.txt")
     if headers is not None:
         expected.add("_headers")
     if {x.name for x in public.iterdir()}!=expected:
@@ -137,6 +160,14 @@ def verify_export(a):
             if digests[name]!=pin:
                 raise ValueError("deployment differs from independent pin: "+name)
             (stage/name).write_bytes(data)
+        if a.source=="adaway":
+            sequence=report.get("sequence")
+            if type(sequence) is not int or sequence<1:
+                raise ValueError("invalid notice sequence")
+            notice=verifier.v.bounded(public/"PEPOUZE-CHANGES.txt",65536)
+            if notice!=transformation_notice(a.source,sequence,a.body_sha256):
+                raise ValueError("transformation notice differs")
+            digests["PEPOUZE-CHANGES.txt"]=hashlib.sha256(notice).hexdigest()
         if report.get("files_sha256")!=digests:
             raise ValueError("export review digests differ")
         if headers is not None:
