@@ -6,14 +6,14 @@ on:
 permissions: {}
 jobs:
   qualify:
-    if: github.repository == 'aurelien8485838/Pepouze' && github.event.head_commit.message == 'J3 one-shot read-only Cloudflare access qualification'
+    if: github.repository == 'aurelien8485838/Pepouze' && github.event.head_commit.message == 'J3 qualify Cloudflare Pages project and diagnose public HTTP responses'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
       - name: Verify token and public qualification endpoints without changing anything
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: "81b4e8b5cc7a09489833801fdc27619e"
         run: |
           python3 - <<'PY'
           import json, os, re, urllib.request, urllib.error
@@ -47,6 +47,7 @@ jobs:
               print("CLOUDFLARE_PROJECT_READ_PASS")
           else:
               print("ACCOUNT_ID_REQUIRED_FOR_PROJECT_CHECK")
+          failed=False
           for name,size in (("qualification.txt",32),("signed-advertising-domains.txt",39),("signed-advertising-manifest.txt",48)):
               for attempt in range(2):
                   req=urllib.request.Request("https://pepouze-filters.pages.dev/"+name)
@@ -56,9 +57,16 @@ jobs:
                           cache=response.headers.get("Cache-Control","")
                           age=response.headers.get("Age","0")
                           nosniff=response.headers.get("X-Content-Type-Options","")
+                          print(json.dumps({"file":name,"attempt":attempt+1,"status":response.status,"bytes":len(raw),"cache_control":cache,"age":age,"nosniff":nosniff}))
                           if response.status!=200 or len(raw)!=size or "no-store" not in [x.strip().lower() for x in cache.split(",")] or age!="0" or nosniff.lower()!="nosniff":
                               raise ValueError()
-                  except Exception:
-                      raise SystemExit("PUBLIC_QUALIFICATION_FAILED: "+name) from None
-              print("PUBLIC_HEADERS_AND_LENGTH_PASS: "+name)
+                  except urllib.error.HTTPError as error:
+                      print("PUBLIC_HTTP_ERROR: "+name+" "+str(error.code))
+                      failed=True
+                  except Exception as error:
+                      print("PUBLIC_CHECK_FAILED: "+name+" "+type(error).__name__)
+                      failed=True
+          if failed:
+              raise SystemExit("PUBLIC_QUALIFICATION_FAILED")
+          print("PUBLIC_HEADERS_AND_LENGTH_PASS")
           PY
