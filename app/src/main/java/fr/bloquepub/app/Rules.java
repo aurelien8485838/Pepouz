@@ -189,6 +189,11 @@ final class Rules {
         }catch(java.security.GeneralSecurityException e){throw new IOException(e);}
         return hex.toString();
     }
+    private static final String OFFICIAL_ADS_PIN="416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10";
+    private static String previewPin(Context c)throws IOException{
+        return new String(ExperimentalFeedBootstrap.read(name->c.getAssets().open(name),
+                "recipe-ads-pin.txt",64),java.nio.charset.StandardCharsets.US_ASCII);
+    }
     private static boolean phonePreview(Context c)throws IOException{
         java.io.InputStream stream;
         try{stream=c.getAssets().open("recipe-ads-phone-preview.txt");}
@@ -209,15 +214,14 @@ final class Rules {
                 System::currentTimeMillis,securityRequested(c),advertisingRequested(c),SignedFeedBootstrap.APPROVED);
         if(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE){
             if(phonePreview(c)){
-                String pin=new String(ExperimentalFeedBootstrap.read(name->c.getAssets().open(name),
-                        "recipe-ads-pin.txt",64),java.nio.charset.StandardCharsets.US_ASCII);
+                String pin=previewPin(c);
                 // The official qualification marker selects a fixed, independently pinned
                 // route only in debug recipe builds. No production admission is implied.
-                if(pin.equals("416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10")){
+                if(pin.equals(OFFICIAL_ADS_PIN)){
                     SignedFeedBootstrap.Profile official=new SignedFeedBootstrap.Profile("adaway",
                             "https://pepouze-filters.pages.dev/signed-advertising-domains.txt",
                             "https://pepouze-filters.pages.dev/signed-advertising-manifest.txt",
-                            "416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10");
+                            OFFICIAL_ADS_PIN);
                     return SignedFeedBootstrap.create(new File(c.getFilesDir(),"j3-official-ads-recipe").toPath(),
                             name->c.getAssets().open(name),System::currentTimeMillis,securityRequested(c),advertisingRequested(c),
                             new SignedFeedBootstrap.Configuration(null,official));
@@ -327,9 +331,18 @@ final class Rules {
     }
     static boolean needsInitialFilterCheck(Context c){
         android.content.SharedPreferences prefs=c.getSharedPreferences("bp",0);
-        if(!SignedFeedBootstrap.configured())return lastCheck(prefs,"filters")<=0;
-        return RefreshPlan.initialSignedDue(securityRequested(c),lastCheck(prefs,"signed_security_checked"),
-                advertisingRequested(c),lastCheck(prefs,"signed_advertising_checked"),System.currentTimeMillis());
+        // Select the same fixed official recipe as runtimeForPublication, without
+        // constructing an index, verifying signatures or touching the network here.
+        boolean approved=SignedFeedBootstrap.configured();
+        boolean officialRecipe=false;
+        if(!approved&&BuildConfig.DEBUG&&BuildConfig.VPN_RECIPE_ROUTE){
+            try{officialRecipe=phonePreview(c)&&OFFICIAL_ADS_PIN.equals(previewPin(c));}
+            catch(IOException invalid){return true;} // worker validates assets; no unsigned fallback
+        }
+        if(!approved&&!officialRecipe)return lastCheck(prefs,"filters")<=0;
+        return RefreshPlan.startupSignedDue(approved&&SignedFeedBootstrap.APPROVED.security!=null&&securityRequested(c),
+                lastCheck(prefs,"signed_security_checked"),advertisingRequested(c),
+                lastCheck(prefs,"signed_advertising_checked"),System.currentTimeMillis());
     }
     private static long lastCheck(android.content.SharedPreferences prefs,String key){
         try{return prefs.getLong(key,0);}catch(ClassCastException invalid){return 0;}
