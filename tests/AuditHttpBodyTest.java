@@ -39,6 +39,31 @@ public final class AuditHttpBodyTest {
         fails(IOException.class,()->Net.read(Net.checkedBody(new ByteArrayInputStream(bytes),2,fresh),4));
         fails(IOException.class,()->Net.read(Net.checkedBody(new ByteArrayInputStream(bytes),-1,fresh),2));
         ok(Net.read(Net.checkedBody(new ByteArrayInputStream(new byte[0]),0,fresh),0).length==0);
+        // The direct reader must preserve strict framing even when the stream
+        // has no wrapper, and must close on success or failure.
+        for(int size:new int[]{0,1,3,1024,65535}){
+            byte[] expected=new byte[size];Arrays.fill(expected,(byte)42);
+            ok(Arrays.equals(expected,Net.readKnownBody(Net.checkedBody(new ByteArrayInputStream(expected),size,fresh),size,65535)));
+        }
+        fails(IOException.class,()->Net.readKnownBody(new ByteArrayInputStream(bytes),4,4));
+        fails(IOException.class,()->Net.readKnownBody(new ByteArrayInputStream(bytes),2,4));
+        fails(IOException.class,()->Net.readKnownBody(new ByteArrayInputStream(bytes),-1,4));
+        fails(IOException.class,()->Net.readKnownBody(new ByteArrayInputStream(bytes),5,4));
+        fails(IOException.class,()->Net.readKnownBody(new InputStream(){
+            public int read(){return -1;}
+            public int read(byte[] b,int off,int len){return 0;}
+        },3,3));
+        fails(IOException.class,()->Net.readKnownBody(new InputStream(){
+            public int read(){return -1;}
+            public int read(byte[] b,int off,int len){return len+1;}
+        },3,3));
+        boolean[] closed={false};
+        fails(IOException.class,()->Net.readKnownBody(new ByteArrayInputStream(bytes){
+            public void close(){closed[0]=true;}
+        },4,4));ok(closed[0]);
+        Thread.currentThread().interrupt();
+        try{fails(InterruptedIOException.class,()->Net.readKnownBody(new ByteArrayInputStream(bytes),3,3));}
+        finally{Thread.interrupted();}
         FakeHttps good=new FakeHttps("3","identity",bytes);good.setReadTimeout(7000);
         ok(Arrays.equals(bytes,Net.read(Net.body(good,fresh,3),3)));ok(good.opened==1&&good.getReadTimeout()==100);
         for(String invalid:new String[]{"-1","3, 3","9223372036854775808","","4"}){
