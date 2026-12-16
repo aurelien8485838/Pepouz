@@ -22,6 +22,13 @@ public final class RefreshPlanTest {
         for(boolean s:new boolean[]{false,true})for(boolean a:new boolean[]{false,true})
             for(long sl:new long[]{-1,0,now,now+1})for(long al:new long[]{-1,0,now,now+1})
                 ok(initialSignedDue(s,sl,a,al,now)==((s&&(sl<=0||sl>now))||(a&&(al<=0||al>now))));
+        ok(startupSignedDue(false,0,true,0,now));
+        ok(!startupSignedDue(false,0,true,now,now));
+        ok(!startupSignedDue(false,0,true,now-FILTER_PERIOD_MS+1,now));
+        ok(startupSignedDue(false,0,true,now-FILTER_PERIOD_MS,now));
+        ok(startupSignedDue(false,0,true,now+1,now));
+        ok(startupSignedDue(true,now-FILTER_PERIOD_MS,true,now,now));
+        ok(!startupSignedDue(false,0,false,0,now));
         ok(signedDue(true,now,now,far));
         ok(signedDue(false,0,now,far));
         ok(signedDue(false,-1,now,far));
