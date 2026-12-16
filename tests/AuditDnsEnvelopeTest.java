@@ -68,7 +68,34 @@ public final class AuditDnsEnvelopeTest {
             if(i%5!=0&&candidate.length>0)candidate[random.nextInt(candidate.length)]=(byte)random.nextInt();
             ok(Dns.udpSize(candidate)==referenceUdpSize(candidate),"UDP limit differential "+i);
         }
+        // Differential against the original semantic response check, including
+        // exact questions, provider case changes, malformed records and headers.
+        byte[] normal=NetworkTest.answer(q,10), upper=normal.clone();
+        for(int p=12;p<Dns.question(q).end-4;p++)if(upper[p]>='a'&&upper[p]<='z')upper[p]-=32;
+        ok(Dns.validResponse(q,upper),"case-insensitive question echo");
+        Random replies=new Random(518);
+        for(int i=0;i<50000;i++){
+            byte[] seed=i%3==0?normal:i%3==1?upper:response(options);
+            byte[] candidate=Arrays.copyOf(seed,i%7==0?replies.nextInt(seed.length+10):seed.length);
+            if(i%5!=0&&candidate.length>0)candidate[replies.nextInt(candidate.length)]=(byte)replies.nextInt(256);
+            ok(Dns.validResponse(q,candidate)==referenceResponse(q,candidate),"response differential "+i);
+        }
+        for(int size:new int[]{17,511,512,513,1232,1233})
+            for(int mtu:new int[]{500,512,1452}){
+                byte[] candidate=Arrays.copyOf(normal,size);
+                for(byte[] request:new byte[][]{q,edns,invalid}){
+                    boolean fits=size<=Math.min(mtu,referenceUdpSize(request));
+                    ok((Dns.fitUdp(request,Dns.question(q),candidate,mtu)==candidate)==fits,"UDP fit differential");
+                }
+            }
         System.out.println("Audit DNS envelope: "+checks+" assertions OK");
+    }
+    private static boolean referenceResponse(byte[] q,byte[] r){
+        Dns.Question a=Dns.question(q);
+        if(a==null||r==null||r.length<17||r.length>65535||Dns.u16(q,0)!=Dns.u16(r,0)||(r[2]&0x80)==0||(r[2]&0x78)!=0)return false;
+        byte[] question=r.clone();question[2]&=1;
+        Dns.Question b=Dns.question(question);
+        return b!=null&&a.name.equals(b.name)&&Dns.u16(q,a.end-4)==Dns.u16(r,b.end-4)&&Dns.u16(q,a.end-2)==Dns.u16(r,b.end-2);
     }
     private static byte[] opt(byte[] q,byte[] data){
         byte[] r=Arrays.copyOf(q,q.length+11+data.length);Dns.put(r,10,1);
