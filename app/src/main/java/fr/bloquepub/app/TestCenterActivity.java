@@ -353,6 +353,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
         Rules.ChoiceView choiceView=Rules.choiceView(app);
         SecurityRulePublication.State rules=choiceView.actual;
         b.append(choiceView.reportText(tunnelState.full()));
+        b.append("Profil DNS du tunnel (observation locale) : ").append(DnsVpn.routeObservation()).append("\n");
         // Historical check evidence is distinct from the currently installed generation.
         // Old installations may have a timestamp but no recorded trigger or sequence.
         android.content.SharedPreferences signedChecks=app.getSharedPreferences("bp",0);
