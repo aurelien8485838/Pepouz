@@ -645,7 +645,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         NetworkDiagnostics.Snapshot snap=hasTunnel?stats.snapshot():null;
         TcpHealth.State tcp=DnsVpn.tcpHealth.state();diagnosticButton.setEnabled(false);
         setIfChanged(diagnosticButton,R.string.ui_diagnostic_loading);
-        try{new Thread(()->{long measured;try{measured=android.os.Debug.getPss();}catch(RuntimeException e){measured=-1;}
+        try{new Thread(()->{long measured;try{android.os.Debug.MemoryInfo memory=new android.os.Debug.MemoryInfo();android.os.Debug.getMemoryInfo(memory);measured=Long.parseLong(memory.getMemoryStat("summary.total-pss"));}catch(RuntimeException e){measured=-1;}
             final long pss=measured;runOnUiThread(()->{
                 if(isFinishing()||isDestroyed())return;
                 diagnosticButton.setEnabled(true);setIfChanged(diagnosticButton,R.string.ui_diagnostic);
@@ -674,7 +674,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             technical.append("\nSessions DNS TCP actives IPv4 / IPv6 : ").append(snap.sessions[0]).append(" / ").append(snap.sessions[1]);
             technical.append("\nPaquets non pris en charge / invalides : ").append(snap.invalidPackets).append("\n").append(snap.details()).append("\n");
         }
-        technical.append("PSS processus (Kio) : ").append(pss<0?"indisponible":Long.toString(pss));
+        technical.append("PSS processus (Kio, summary.total-pss) : ").append(pss<0?"indisponible":Long.toString(pss));
         String notice=getString(R.string.ui_diagnostic_privacy);
         String report=b.append("\n").append(technical).append("\n\n").append(notice).toString();
         LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(20),dp(8),dp(20),dp(8));
