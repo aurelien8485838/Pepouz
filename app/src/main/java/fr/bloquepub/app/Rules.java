@@ -361,7 +361,13 @@ final class Rules {
                 RuleRuntime.SignedCheck result=target.maintainSigned(family,requested,manual,last,download);
                 RuleParser.checkInterrupted();
                 if(result==RuleRuntime.SignedCheck.VERIFIED){
-                    if(!prefs.edit().putLong(key,checkedAt.getAsLong()).commit())success=false;
+                    // Record the actual authenticated generation, not merely a job completion.
+                    SecurityRulePublication.State observed=target.current();
+                    SecurityFeedManifest manifest=security?observed.manifest:observed.advertisingManifest;
+                    if(manifest==null){success=false;continue;}
+                    if(!prefs.edit().putLong(key,checkedAt.getAsLong())
+                            .putLong(key+"_sequence",manifest.sequence())
+                            .putString(key+"_trigger",manual?"manual":"scheduled").commit())success=false;
                 }
             }catch(InterruptedIOException interrupted){
                 // A socket timeout is a family failure; explicit cancellation stops the batch.
