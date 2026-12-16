@@ -83,7 +83,7 @@ final class DnsPolicy {
             failed=response==null||response.length<12||(response[3]&15)==2||(response[3]&15)==5;
             if(response!=null&&response.length>=12){int code=response[3]&15;if(code==2)cause=NetworkDiagnostics.DnsFailure.SERVFAIL;else if(code==5)cause=NetworkDiagnostics.DnsFailure.REFUSED;}
             return response;
-        } finally {if(failed)stats.dnsFailure(cause);stats.completeClassified(channel,decision,failed,clock.getAsLong()-start);}
+        } finally {stats.completeClassified(channel,decision,failed,clock.getAsLong()-start,cause);}
     }
 
     static byte[] resolve(byte[] query, Predicate<String> blocked, Resolver resolver,
