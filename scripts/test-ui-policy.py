@@ -1198,7 +1198,7 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('Android vous demandera votre accord séparément',strings['welcome_message'])
         self.assertIn('ne remplace pas un antivirus',strings['welcome_message'])
         mail=main.split('private void supportMail(boolean bug)',1)[1].split('private void openTests()',1)[0]
-        self.assertIn('SUPPORT_EMAIL="contact@ledepanneurnumerique.fr"',main)
+        self.assertIn('SUPPORT_EMAIL="pepouz.app@gmail.com"',main)
         self.assertIn('Intent.ACTION_SENDTO',mail)
         self.assertIn('Uri.encode(subject)',mail)
         self.assertIn('Uri.encode(body)',mail)
