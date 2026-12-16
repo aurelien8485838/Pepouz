@@ -116,14 +116,11 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         root.setBackgroundColor(getColor(R.color.pepouze_background));
         FrameLayout host=new FrameLayout(this);root.addView(host,new LinearLayout.LayoutParams(-1,0,1f));
         LinearLayout l=page(host,MainTab.HOME,R.id.ui_scroll);
-        LinearLayout protection=page(host,MainTab.PROTECTION,R.id.ui_scroll_protection);
-        LinearLayout activity=page(host,MainTab.ACTIVITY,R.id.ui_scroll_activity);
-        LinearLayout preferences=page(host,MainTab.SETTINGS,R.id.ui_scroll_settings);
+        page(host,MainTab.PROTECTION,R.id.ui_scroll_protection);
+        page(host,MainTab.ACTIVITY,R.id.ui_scroll_activity);
+        page(host,MainTab.SETTINGS,R.id.ui_scroll_settings);
         setContentView(root);
         addPageNavigation(l,R.string.ui_tab_settings,R.drawable.ic_pepouze_settings,MainTab.SETTINGS,Gravity.END);
-        addPageNavigation(preferences,R.string.ui_back,0,MainTab.HOME,Gravity.START);
-        addPageNavigation(protection,R.string.ui_back,0,MainTab.SETTINGS,Gravity.START);
-        addPageNavigation(activity,R.string.ui_back,0,MainTab.SETTINGS,Gravity.START);
         logo=new ImageView(this);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         logo.setContentDescription(getString(R.string.app_name));
         LinearLayout.LayoutParams logoParams=new LinearLayout.LayoutParams(-1,dp(44));logoParams.bottomMargin=dp(4);l.addView(logo,logoParams);
@@ -144,6 +141,30 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         // A pending update must stay discoverable without opening the optional settings.
         install=button(l,getString(R.string.ui_install),this::installUpdate,0,false);
         install.setVisibility(View.GONE);
+        // Restore previously visited pages before Android restores their view hierarchy.
+        if(b!=null){
+            if(b.getBoolean("built_protection"))ensurePage(MainTab.PROTECTION,b);
+            if(b.getBoolean("built_activity"))ensurePage(MainTab.ACTIVITY,b);
+            if(b.getBoolean("built_settings"))ensurePage(MainTab.SETTINGS,b);
+            ensurePage(MainTab.restore(b.getString("main_tab")),b);
+        }
+        selectTab(MainTab.restore(b==null?null:b.getString("main_tab")));
+        Object retained=getLastNonConfigurationInstance();
+        if(retained instanceof ExceptionInput.EditorTransfer)retainedException=((ExceptionInput.EditorTransfer)retained).take();
+    }
+    // Build secondary view trees only on first access, not during a normal Home launch.
+    // Once built they remain owned by this Activity; no application/static view references.
+    private void ensurePage(MainTab tab,Bundle b){
+        LinearLayout content=(LinearLayout)pages[tab.ordinal()].getChildAt(0);
+        switch(tab){
+            case PROTECTION: if(protectionCard==null)buildProtection(content,b);break;
+            case ACTIVITY: if(activityCount==null)buildActivity(content);break;
+            case SETTINGS: if(settings==null)buildSettings(content,b);break;
+            default: break;
+        }
+    }
+    private void buildProtection(LinearLayout protection,Bundle b){
+        addPageNavigation(protection,R.string.ui_back,0,MainTab.SETTINGS,Gravity.START);
         BrandUi.heading(protection,R.string.ui_tab_protection);
         protectionCard=BrandUi.card(protection,R.color.pepouze_surface);
         protectionMascot=new ImageView(this);protectionMascot.setScaleType(ImageView.ScaleType.FIT_CENTER);protectionMascot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -189,6 +210,12 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         protectionHelp(vpnDetails.body,R.string.brand_limits);
         button(vpnDetails.body,getString(R.string.ui_android_vpn),this::openVpnSettings,R.drawable.ic_pepouze_settings,false);
 
+        if(b!=null)vpnDetails.setExpanded(b.getBoolean("vpn_details_open"));
+        // Force initial colours for the newly built card.
+        heroBackground=-1;heroText=-1;
+    }
+    private void buildActivity(LinearLayout activity){
+        addPageNavigation(activity,R.string.ui_back,0,MainTab.SETTINGS,Gravity.START);
         BrandUi.heading(activity,R.string.ui_tab_activity);
         LinearLayout activityStats=BrandUi.card(activity,R.color.pepouze_surface);
         activityStats.addView(text(getString(R.string.ui_blocked_label),16));
@@ -208,6 +235,9 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         protectionHelp(testsCard,R.string.ui_activity_tests_help);
         button(testsCard,getString(R.string.ui_test_center),this::openTests,R.drawable.ic_pepouze_tests,false);
 
+    }
+    private void buildSettings(LinearLayout preferences,Bundle b){
+        addPageNavigation(preferences,R.string.ui_back,0,MainTab.HOME,Gravity.START);
         BrandUi.heading(preferences,R.string.ui_tab_settings);
         button(preferences,getString(R.string.ui_domains),this::exceptions,R.drawable.ic_pepouze_filter,false);
         settings=new BrandUi.Section(preferences,R.string.ui_settings_about_title,R.drawable.ic_pepouze_settings);
@@ -248,11 +278,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(b!=null){
             settings.setExpanded(b.getBoolean("settings_open"));
             advancedSettings.setExpanded(b.getBoolean("advanced_open"));
-            vpnDetails.setExpanded(b.getBoolean("vpn_details_open"));
         }
-        selectTab(MainTab.restore(b==null?null:b.getString("main_tab")));
-        Object retained=getLastNonConfigurationInstance();
-        if(retained instanceof ExceptionInput.EditorTransfer)retainedException=((ExceptionInput.EditorTransfer)retained).take();
     }
     private void showSources(){
         if(!resumed||isFinishing()||isDestroyed())return;
@@ -378,6 +404,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     }
     private void selectTab(MainTab next){
         if(next==selectedTab)return;
+        ensurePage(next,null);
         // Tab departure invalidates pending UI delivery even if the user later returns.
         if(selectedTab!=null){
             if(selectedTab==MainTab.PROTECTION){appsRequest++;invalidateSecurityDelivery();}
@@ -396,7 +423,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         MainTab target=selectedTab==null?null:selectedTab.backTarget();
         if(target!=null)selectTab(target);else super.onBackPressed();
     }
-    @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putBoolean("settings_open",settings.isExpanded());out.putBoolean("advanced_open",advancedSettings.isExpanded());out.putBoolean("vpn_details_open",vpnDetails.isExpanded());out.putString("main_tab",selectedTab.name());}
+    @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putBoolean("built_settings",settings!=null);out.putBoolean("built_protection",protectionCard!=null);out.putBoolean("built_activity",activityCount!=null);if(settings!=null){out.putBoolean("settings_open",settings.isExpanded());out.putBoolean("advanced_open",advancedSettings.isExpanded());}if(vpnDetails!=null)out.putBoolean("vpn_details_open",vpnDetails.isExpanded());out.putString("main_tab",selectedTab.name());}
     private void protectionHelp(LinearLayout parent,int resource){
         TextView help=text(getString(resource),14);help.setGravity(Gravity.START);
         help.setTextColor(getColor(R.color.pepouze_onsurfacevariant));parent.addView(help);
@@ -492,7 +519,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     @Override protected void onPause(){resumed=false;if(securityExceptionDialog!=null)securityExceptionDialog.dismiss();appsRequest++;installRequest++;diagnosticRequest++;h.removeCallbacks(tick);
         for(ScrollView page:pages)UiMotion.reset(page);
         UiMotion.reset(mascot);UiMotion.reset(protectionMascot);super.onPause();}
-    @Override protected void onStop(){logo.setImageDrawable(null);mascot.setImageDrawable(null);mascot.setTag(null);protectionMascot.setImageDrawable(null);artworkStarted=false;protectionMascot.setTag(null);super.onStop();}
+    @Override protected void onStop(){logo.setImageDrawable(null);mascot.setImageDrawable(null);mascot.setTag(null);if(protectionMascot!=null){protectionMascot.setImageDrawable(null);protectionMascot.setTag(null);}artworkStarted=false;super.onStop();}
     private void render(){
         boolean active=DnsVpn.active,recovering=DnsVpn.recovering;
         android.content.SharedPreferences prefs=getSharedPreferences("bp",0);
@@ -520,8 +547,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             case PAUSED: fg=R.color.pepouze_onsurface;mascotId=R.drawable.pepouz_disabled;break;
             default: throw new AssertionError(state);
         }
-        if(heroBackground!=bg){hero.setSurfaceColor(bg);protectionCard.setSurfaceColor(bg);heroBackground=bg;}
-        if(heroText!=fg){status.setTextColor(getColor(fg));protectionTitle.setTextColor(getColor(fg));int detailColor=getColor(both?R.color.pepouze_onprimarycontainer:R.color.pepouze_onsurface);statusDetail.setTextColor(detailColor);protectionDetail.setTextColor(detailColor);securityStatus.setTextColor(detailColor);homeAdvertisingStatus.setTextColor(detailColor);homeAdvertisingCount.setTextColor(detailColor);heroText=fg;}
+        if(heroBackground!=bg){hero.setSurfaceColor(bg);if(protectionCard!=null)protectionCard.setSurfaceColor(bg);heroBackground=bg;}
+        if(heroText!=fg){status.setTextColor(getColor(fg));if(protectionTitle!=null)protectionTitle.setTextColor(getColor(fg));int detailColor=getColor(both?R.color.pepouze_onprimarycontainer:R.color.pepouze_onsurface);statusDetail.setTextColor(detailColor);if(protectionDetail!=null)protectionDetail.setTextColor(detailColor);securityStatus.setTextColor(detailColor);homeAdvertisingStatus.setTextColor(detailColor);homeAdvertisingCount.setTextColor(detailColor);heroText=fg;}
         int title,description;
         switch(state){
             case ACTIVE: title=R.string.protection_active;description=R.string.brand_active_detail;break;
@@ -553,12 +580,12 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         setIfChanged(status,title);setIfChanged(statusDetail,description);
         int detailVisibility=(both&&!excludedApps&&!securityExceptionsApplied||coverage==HomeUiState.Coverage.PARTIAL)?View.GONE:View.VISIBLE;
         if(statusDetail.getVisibility()!=detailVisibility)statusDetail.setVisibility(detailVisibility);
-        setIfChanged(protectionTitle,title);setIfChanged(protectionDetail,description);
+        if(protectionTitle!=null){setIfChanged(protectionTitle,title);setIfChanged(protectionDetail,description);}
         int advertisingMessage=!actualSecurity.loaded?R.string.experimental_advertising_wait:
                 !actualSecurity.advertisingEnabled?R.string.experimental_advertising_off:
                 !actualSecurity.advertisingActive()?R.string.ui_advertising_unavailable:
                 full&&choiceView.stable?R.string.experimental_advertising_on:R.string.experimental_advertising_unconfirmed;
-        if(actualSecurity.loaded&&actualSecurity.protection!=SecurityRulePublication.Protection.NOT_CONFIGURED)setIfChanged(advertisingStatus,advertisingMessage);
+        if(advertisingStatus!=null&&actualSecurity.loaded&&actualSecurity.protection!=SecurityRulePublication.Protection.NOT_CONFIGURED)setIfChanged(advertisingStatus,advertisingMessage);
         setIfChanged(homeAdvertisingStatus,advertisingMessage);
         int securityMessage=!actualSecurity.loaded?R.string.experimental_security_not_loaded:
                 actualSecurity.protection==SecurityRulePublication.Protection.DISABLED?R.string.ui_cyber_off:
@@ -570,6 +597,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         int layerVisibility=both||temporaryPause?View.GONE:View.VISIBLE;
         if(securityStatus.getVisibility()!=layerVisibility)securityStatus.setVisibility(layerVisibility);
         if(homeAdvertisingStatus.getVisibility()!=layerVisibility)homeAdvertisingStatus.setVisibility(layerVisibility);
+        if(protectionCard!=null){
         if(actualSecurity.loaded&&actualSecurity.protection!=SecurityRulePublication.Protection.NOT_CONFIGURED)
             setIfChanged(protectionSecurity,actualSecurity.homeProtectionText(full&&choiceView.stable&&!securityPending&&!securityWriteFailed&&!securityBusy));
         renderSecurityChoice(choiceView);
@@ -581,8 +609,10 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         int appExclusionVisibility=appExclusionsPending?View.VISIBLE:View.GONE;
         if(appExclusionStatus.getVisibility()!=appExclusionVisibility)appExclusionStatus.setVisibility(appExclusionVisibility);
         if(appExclusionsPending)setIfChanged(appExclusionStatus,R.string.ui_apps_pending);
+        }
         int exceptionVisibility=Rules.exceptionsPending()?View.VISIBLE:View.GONE;
-        if(exceptionStatus.getVisibility()!=exceptionVisibility){exceptionStatus.setVisibility(exceptionVisibility);protectionException.setVisibility(exceptionVisibility);}
+        if(exceptionStatus.getVisibility()!=exceptionVisibility)exceptionStatus.setVisibility(exceptionVisibility);
+        if(protectionException!=null&&protectionException.getVisibility()!=exceptionVisibility)protectionException.setVisibility(exceptionVisibility);
         // Keep only the visible page's artwork attached. Refresh before showing a tab.
         boolean homeArt=artworkStarted&&selectedTab==MainTab.HOME;
         boolean protectionArt=artworkStarted&&selectedTab==MainTab.PROTECTION;
@@ -597,17 +627,17 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             if(logo.getDrawable()!=null)logo.setImageDrawable(null);
             if(mascot.getDrawable()!=null){UiMotion.reset(mascot);mascot.setImageDrawable(null);mascot.setTag(null);}
         }
-        if(protectionArt){
+        if(protectionArt&&protectionMascot!=null){
             if(!Integer.valueOf(mascotId).equals(protectionMascot.getTag())){
                 boolean changed=protectionMascot.getTag()!=null;
                 UiMotion.reset(protectionMascot);protectionMascot.setImageResource(mascotId);protectionMascot.setTag(mascotId);
                 if(resumed&&changed)UiMotion.statusChanged(protectionMascot);
             }
-        }else if(protectionMascot.getDrawable()!=null){
+        }else if(protectionMascot!=null&&protectionMascot.getDrawable()!=null){
             UiMotion.reset(protectionMascot);protectionMascot.setImageDrawable(null);protectionMascot.setTag(null);
         }
         setIfChanged(toggle,active||recovering?R.string.pause_protection:temporaryPause?R.string.ui_resume_now:state==HomeUiState.INCIDENT?R.string.retry:R.string.enable_protection);
-        setIfChanged(protectionToggle,toggle.getText());
+        if(protectionToggle!=null)setIfChanged(protectionToggle,toggle.getText());
         // Lifetime advertising decisions are separate from the technical session counter.
         AdvertisingCounter counter=((PepouzeApp)getApplication()).advertisingCounter();
         long lifetimeAdvertising=counter.total();
@@ -616,6 +646,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             if(lifetimeAdvertising>=0)setIfChanged(homeAdvertisingCount,getString(R.string.ui_lifetime_advertising_count,lifetimeAdvertising));
             lastAdvertisingCount=lifetimeAdvertising;
         }
+        if(activityCount!=null&&selectedTab==MainTab.ACTIVITY){
         int warningVisibility=counter.storageHealthy()?View.GONE:View.VISIBLE;
         if(lifetimeAdvertisingWarning.getVisibility()!=warningVisibility)lifetimeAdvertisingWarning.setVisibility(warningVisibility);
         if(warningVisibility==View.VISIBLE)setIfChanged(lifetimeAdvertisingWarning,lifetimeAdvertising<0?R.string.ui_lifetime_advertising_unavailable:R.string.ui_lifetime_advertising_save_failed);
@@ -624,6 +655,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         long blocked=activityStats.blockedForUi();
         if(blocked!=lastBlocked){setIfChanged(activityCount,blocked<0?getString(R.string.ui_count_missing):getString(R.string.ui_count_value,blocked));lastBlocked=blocked;}
         setIfChanged(activityScope,blocked<0?R.string.ui_no_tunnel:active?R.string.ui_current_tunnel:R.string.ui_last_tunnel);
+        }
+        if(details!=null&&selectedTab==MainTab.SETTINGS){
         String refresh=prefs.getString("refresh_status",""),filter=prefs.getString("filter_status",""),apkStatus=prefs.getString("apk_status","");
         boolean dateChanged=t!=lastFilterTime;
         if(dateChanged){lastFilterTime=t;filterLabel=t==0?getString(R.string.filters_initial):getString(R.string.filters_date,DateFormat.getDateTimeInstance().format(new Date(t)));}
@@ -635,7 +668,9 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             setIfChanged(details,android.text.TextUtils.join("\n",lines));
             lastRefreshStatus=refresh;lastFilterStatus=filter;lastApkStatus=apkStatus;lastError=error;
         }
-        int visibility=Updates.apk(this).exists()?View.VISIBLE:View.GONE;if(install.getVisibility()!=visibility){install.setVisibility(visibility);settingsInstall.setVisibility(visibility);}
+        }
+        int visibility=Updates.apk(this).exists()?View.VISIBLE:View.GONE;if(install.getVisibility()!=visibility)install.setVisibility(visibility);
+        if(settingsInstall!=null&&settingsInstall.getVisibility()!=visibility)settingsInstall.setVisibility(visibility);
         updateInstallControls();
     }
     private void diagnostic(){
@@ -941,6 +976,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         updateInstallControl(install);updateInstallControl(settingsInstall);
     }
     private void updateInstallControl(Button b){
+        if(b==null)return;
         if(b.isEnabled()==checkingInstall)b.setEnabled(!checkingInstall);
         setIfChanged(b,checkingInstall?R.string.ui_install_checking:R.string.ui_install);
     }
