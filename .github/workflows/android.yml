@@ -441,91 +441,10 @@ jobs:
           printf "commit=%s\napk_sha256=%s\nPEPOUZ_REAL_CORPUS_LOCAL_ANDROID_PASS\n" "$(git rev-parse HEAD)" "$(cat "$work/apk-sha256")" > real-corpus-qualification.txt
           # Private encrypted delivery CI455 completed; no further APK export.
           # All plaintext remains in the temporary directory and is removed by EXIT.
-      - name: Compile official generation two qualification APK without publication
-        if: github.repository == 'aurelien8485838/Pepouze' && github.event_name == 'push' && github.run_attempt == 1 && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'J3 deliver consolidated CI535 physical qualification APK'
-        run: |
-          set -euo pipefail
-          work="$(mktemp -d)"
-          trap 'rm -rf "$work" app/build/intermediates' EXIT
-          psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
-          python3 - "$work" <<'PY'
-          import hashlib, importlib.util, pathlib, sys
-          spec=importlib.util.spec_from_file_location("host","scripts/probe-security-host.py")
-          host=importlib.util.module_from_spec(spec)
-          spec.loader.exec_module(host)
-          root=pathlib.Path(sys.argv[1])
-          for name,limit,pin in (
-            ("signed-advertising-manifest.txt",2048,"555608541e15e1a386f3edb828596c9d06fef73a9d4be0a4d6260b802486ab49"),
-            ("signed-advertising-domains.txt",4194304,"89884d23414c56418ebc2701b2503fa3875d808ccd68aa72831a456c57c7fb3c"),
-            ("ATTRIBUTION.txt",65536,"46d6408668a2af79659a16b55b83b68bf5cd0d8aebfdb532a7d84539eea1e301"),
-            ("PEPOUZE-CHANGES.txt",65536,"25ab35224b0145900d9143ed923803f727b5b0e42548346d8c50e1a07f6f9318")):
-              raw=host.fetch("https://pepouze-filters.pages.dev/"+name,limit)
-              if hashlib.sha256(raw).hexdigest()!=pin: raise ValueError("official remote pin mismatch: "+name)
-              (root/name).write_bytes(raw)
-          PY
-          python3 scripts/stage-j3-phone-preview.py --official --official-sequence 2 --rights-reviewed \
-            --manifest "$work/signed-advertising-manifest.txt" --body "$work/signed-advertising-domains.txt" \
-            --key docs/codex/anchors/ads-public.pem --psl "$psl" --attribution "$work/ATTRIBUTION.txt" \
-            --changes "$work/PEPOUZE-CHANGES.txt" --output "$work/staged" \
-            --key-sha256 e4fe85b88fa2e4d75b579e9e3d87801cf03af79aec1ca9491f36b3c0e305dd36 \
-            --body-sha256 89884d23414c56418ebc2701b2503fa3875d808ccd68aa72831a456c57c7fb3c \
-            --psl-sha256 16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3 \
-            --attribution-sha256 46d6408668a2af79659a16b55b83b68bf5cd0d8aebfdb532a7d84539eea1e301
-          env -u CI python3 scripts/build-j3-local-phone-preview.py --staged "$work/staged" --sdk "$ANDROID_HOME" --output "$work/build"
-          apk="$work/build/Pepouze-local-preview.apk"
-          python3 scripts/check-tcp-apk.py "$apk"
-          test "$(stat -c %s "$apk")" -lt 5242880
-          cp "$work/build/verification.json" optimized-generation-two-build.json
-          cat optimized-generation-two-build.json
-          echo PEPOUZ_OPTIMIZED_GENERATION_TWO_APK_BUILD_PASS
-          cat > "$work/recipient.crt" <<'PEPOUZ_CERT'
-          -----BEGIN CERTIFICATE-----
-          MIIEYTCCAsmgAwIBAgIUTo5b2tlkQl+HTczpWcqxbsLonUcwDQYJKoZIhvcNAQEL
-          BQAwQDE+MDwGA1UEAww1UGVwb3V6IHByaXZhdGUgcXVhbGlmaWNhdGlvbiB0cmFu
-          c2ZlciBDSTUzNSBzdWNjZXNzb3IwHhcNMjYxMjE2MjMyNzUwWhcNMjYxMjIzMjMy
-          NzUwWjBAMT4wPAYDVQQDDDVQZXBvdXogcHJpdmF0ZSBxdWFsaWZpY2F0aW9uIHRy
-          YW5zZmVyIENJNTM1IHN1Y2Nlc3NvcjCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCC
-          AYoCggGBAKTiz4aX3y9vPV652rPyubiah2DjXMPXH6Fh3KbXOWZBM096GQiX8k10
-          YZ4YD9UiMqbIiwNFefHK8LUl6yqOp6fQbvRkhnFr8Ey1+/FviJ/NiC7GaaNYBz8V
-          NpIcNSeqiX8i1rSR9vAbxWVdBA8ThFigyY3Whcd2MCyE7FqPAFfLjcODX6iifXMH
-          E0iewaGXGgT9gqROXuGvDQN5PAShtaJuI9Zs8AQhENPGUtuWR6O9OXo8qr7CnzVo
-          OEvusD1XqHjpObgE/KtMwIc/5q8UtWC8OXSmod1ay3HokqIu8RMJPejxfeOcDamd
-          p2wfCO0Z22RRvIXgIXJJO/Q/uSkVYTET3uUdSOr4EVzQLbLw1qEcrdyZ9Tdeb01r
-          43NeZCkVnYaOXfmFqHiMYnGCO+PefcqiHYvM0E3CMb7znr0dRbyrWo6OsaL7VSWB
-          AUah82lKShesFlDGOm+WqEUkkv+xSa5EE8ghs9pcWkZOMi6y+6+CQK53sqI3XGpE
-          55gYPWd9nwIDAQABo1MwUTAdBgNVHQ4EFgQUNnxS7VfkulM4yCJi+DSrEWswwB8w
-          HwYDVR0jBBgwFoAUNnxS7VfkulM4yCJi+DSrEWswwB8wDwYDVR0TAQH/BAUwAwEB
-          /zANBgkqhkiG9w0BAQsFAAOCAYEAY6JMTqOz3T5FYjaE7VMJMypEuxQtiG2pwRiz
-          /gr6po01nUdb0w+ylarVgzaN/Y2BfHun9Dfbcq0wDKRlLbFrB7gH+PjHB4OoapoK
-          IN+nIx83SGY5O7eivP1I6esgLlWqaLXPK4M9IrcyozN6TFLURz7jAmBUt3dTNMzM
-          Xlsxs9U/eSZW9Y8SIIAeQTXWAP8E7BLONhNGh4Q2AL6IMjlBlaZvj4gkBS8M35P7
-          JYBSel7SvwL+CfK9vwWXryR+L1nA5bIF3qy3u5vW5j16W5w49RQ7Gvm3nyXkjCtL
-          PSORiZKhkXXCf8Bmf/rBep2JgRRerCZBGYmP/TrEJF+9GBvqo45xuaSXsIzojNFL
-          4QFoAj2JDTWTPuZPqpKKR9CLGHZI6CB9/fM/0uzgh5+rd7GQJIks8lrBu7oe3XuN
-          r44rgVmUi0ZH3QOccMNMsVZmx1Dssz0fwycVRLJL+qoZGaDuU3mCJgLK75rTdCBT
-          Qg00e351ExWl9hSBCHpUvgMCgLhK
-          -----END CERTIFICATE-----
-          PEPOUZ_CERT
-          test "$(openssl x509 -in "$work/recipient.crt" -outform DER | sha256sum | cut -d ' ' -f1)" = 39eebcc1f5fbad576e453ba84eb4c8a99937b1b71330a27c852610db9ab5a267
-          (cd "$work/build" && zip -q "$work/delivery.zip" Pepouze-local-preview.apk verification.json SHA256SUMS)
-          openssl cms -encrypt -binary -aes-256-gcm -in "$work/delivery.zip" -outform DER -out optimized-generation-two-delivery.cms -recip "$work/recipient.crt" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -keyopt rsa_mgf1_md:sha256
-          test -s optimized-generation-two-delivery.cms
-          sha256sum optimized-generation-two-delivery.cms
-      - name: Transfer encrypted private qualification APK
-        if: github.repository == 'aurelien8485838/Pepouze' && github.event_name == 'push' && github.run_attempt == 1 && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'J3 deliver consolidated CI535 physical qualification APK'
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        with:
-          name: Pepouze-optimized-generation-two-encrypted
-          path: optimized-generation-two-delivery.cms
-          retention-days: 7
-          if-no-files-found: error
-      - name: Export official build verification only
-        if: github.repository == 'aurelien8485838/Pepouze' && github.event_name == 'push' && github.run_attempt == 1 && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'J3 deliver consolidated CI535 physical qualification APK'
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        with:
-          name: Pepouze-optimized-generation-two-build-evidence
-          path: optimized-generation-two-build.json
-          if-no-files-found: error
+      # One-shot private G2 transfer completed on CI536 / 49931841154.
+      # Receipt verified locally: APK SHA256 e7591fb8146e147141cf7cef32b6dedb5f75014833ca498ec1b7181a81be957e.
+      # The private APK is never published in plaintext. Debug certificates differ
+      # between CI515 and CI536; this is not an in-place update or production release.
       - name: Export real corpus qualification identity only
         if: github.ref == 'refs/heads/codex/jalon-2-recette'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
