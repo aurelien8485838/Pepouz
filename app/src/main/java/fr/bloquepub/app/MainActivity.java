@@ -258,6 +258,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(!resumed||isFinishing()||isDestroyed())return;
         StringBuilder text=new StringBuilder(getString(R.string.about_sources_intro));
         text.append("\n\n").append(getString(R.string.about_components));
+        text.append("\n\n").append(getString(R.string.about_dns_providers));
         text.append("\n\n").append(getString(R.string.about_source_code));
         try(java.io.InputStream in=getAssets().open("ADS-ATTRIBUTION.txt")){
             java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
