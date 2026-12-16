@@ -442,7 +442,7 @@ jobs:
           # Private encrypted delivery CI455 completed; no further APK export.
           # All plaintext remains in the temporary directory and is removed by EXIT.
       - name: Compile official generation one qualification APK without publication
-        if: github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'J3 compile pinned official generation one Android qualification'
+        if: github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'J3 deliver encrypted official generation one qualification APK'
         run: |
           set -euo pipefail
           work="$(mktemp -d)"
@@ -478,8 +478,48 @@ jobs:
           cp "$work/build/verification.json" official-generation-one-build.json
           cat official-generation-one-build.json
           echo PEPOUZ_OFFICIAL_GENERATION_ONE_APK_BUILD_PASS
+          cat > "$work/recipient.crt" <<'PEPOUZ_CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIEQTCCAqmgAwIBAgIUMbTpR0CvLA3JDVA47jcGa1h6SBYwDQYJKoZIhvcNAQEL
+          BQAwMDEuMCwGA1UEAwwlUGVwb3V6IHByaXZhdGUgcXVhbGlmaWNhdGlvbiB0cmFu
+          c2ZlcjAeFw0yNjEyMTYxNTIxMDhaFw0yNjEyMjMxNTIxMDhaMDAxLjAsBgNVBAMM
+          JVBlcG91eiBwcml2YXRlIHF1YWxpZmljYXRpb24gdHJhbnNmZXIwggGiMA0GCSqG
+          SIb3DQEBAQUAA4IBjwAwggGKAoIBgQDa7AxjDbMjdWYtXWwI8eRat2+B9wsWIu9F
+          x4Dwd8Yu1tLVFaQvcvUW9sxfLpXfqehC5Nhs9YOrgNR0qaIoGL5ljPJqqAz8KUs8
+          2BpFIhuUrFvYjw+SBpKzG+fcY821omCwPfRxcZYQDbhqzeqvD/idqwYsnDH0gVgF
+          aq5xcbdimh+zLUNa5k6BrDT3CpIL22rjRoJN9IfSXE1tpTgGgASRlWnzYN0oskqb
+          rI5r6P6XGEK+Blt4MzjT7XsbkaGxhky+1b1gUaY3jL/3dIYY+iEcY3jj3GSyrp5j
+          y7xVINLn392s2sPTnDdgcAPe+UgEWbQ4uEl9a9e/j9pePbDbebEKWe79t2ETWx98
+          daXE43b4qrOyQDhgobQ/XZtIk+0PfCycfbKPoe/ySpyHFILMAeTLBkbrxLncP+wI
+          IQhnEDBlkG5pNzSesxVwILUIiY5bwFRjkrJEKKEQYk3qkHT8wa0i4NWFEN43qvmY
+          AXPKoCcwRIEN4RZpfFa4g+VzoZkReacCAwEAAaNTMFEwHQYDVR0OBBYEFEkXK6r+
+          Dzep76Q/5FyiL/Ws2gv9MB8GA1UdIwQYMBaAFEkXK6r+Dzep76Q/5FyiL/Ws2gv9
+          MA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggGBAAgXFr7+qyu8dJDO
+          BAJtkCgpgUBvzGsuF8lde5joHzFaQ8Zp6yU2pCoCzq7ThurzmbgbhSKmpxhfPs9E
+          fyuNKaLBmu+IS9pLlJg+yaMNxYbWXr3KOra1Y1/LsdyBxRj7R+FIhy+TDA6P9xxF
+          tjwOhbea+16MYP0t9vur+nfeaxnOtVT+eufSv7ht1SZciP69ZVScbwxVIWXoj4j+
+          eDSgYGDVzLc+bQSK68oTGiOE6In8noDEhpjeT1OFlZMtk96pRSKATPxVvpK6MAhx
+          hQ1/E7Zz169E0n/Ez9hqjsrasm/ASMLqehVjewVa90qMdZe+pLK+yOFqBj2cv4uJ
+          wRLWitNiesw/fHbyl24FZCAHAtlES9Ikald4JdMmdeHk3ITqN+TqzWE0TYKabxfy
+          ey6Dt1RKtrs3dSSdNx8AulKDwT02PSeK9BW0Y8iPao1JWr3HK9VfBQOXxNvP8uJF
+          qkmrA7qWPbsgX0lZGEngzDNn6hESoq8L0El5XGILQgkTfZGqDg==
+          -----END CERTIFICATE-----
+          PEPOUZ_CERT
+          test "$(openssl x509 -in "$work/recipient.crt" -outform DER | sha256sum | cut -d ' ' -f1)" = cf0a9ea7d6874032b727ae79a174158eb5ab39f8a0ba0b65c09d0a5d354a9bb6
+          (cd "$work/build" && zip -q "$work/delivery.zip" Pepouze-local-preview.apk verification.json SHA256SUMS)
+          openssl cms -encrypt -binary -aes-256-gcm -in "$work/delivery.zip" -outform DER -out official-generation-one-delivery.cms "$work/recipient.crt"
+          test -s official-generation-one-delivery.cms
+          sha256sum official-generation-one-delivery.cms
+      - name: Transfer encrypted private qualification APK
+        if: github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'J3 deliver encrypted official generation one qualification APK'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Pepouze-official-generation-one-encrypted
+          path: official-generation-one-delivery.cms
+          retention-days: 7
+          if-no-files-found: error
       - name: Export official build verification only
-        if: github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'J3 compile pinned official generation one Android qualification'
+        if: github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'J3 deliver encrypted official generation one qualification APK'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: Pepouze-official-generation-one-build-evidence
