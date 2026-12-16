@@ -73,8 +73,8 @@ final class Net {
      * Retain the checked stream's EOF and budget checks; unknown lengths use
      * the existing bounded streaming path. */
     static byte[] readKnownBody(InputStream in,int length,int max)throws IOException{
-        if(length<0||length>max)throw new IOException("Longueur HTTPS invalide");
         try(InputStream stream=in){
+            if(length<0||length>max)throw new IOException("Longueur HTTPS invalide");
             byte[] result=new byte[length];
             int offset=0;
             while(offset<length){
@@ -84,7 +84,9 @@ final class Net {
                 offset+=n;
             }
             if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
-            if(stream.read()!=-1)throw new IOException("Longueur HTTPS dépassée");
+            int end=stream.read();
+            if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+            if(end!=-1)throw new IOException("Longueur HTTPS dépassée");
             return result;
         }
     }
