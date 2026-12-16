@@ -51,7 +51,12 @@ class OfficialTest(unittest.TestCase):
         self.cli("sign","--rights-reviewed")
         public = self.root/"Hosting-1"/"public"
         self.assertEqual({p.name for p in public.iterdir()},
-            {"signed-advertising-domains.txt","signed-advertising-manifest.txt","ATTRIBUTION.txt","_headers"})
+            {"signed-advertising-domains.txt","signed-advertising-manifest.txt","ATTRIBUTION.txt","PEPOUZE-CHANGES.txt","_headers"})
+        notice = public/"PEPOUZE-CHANGES.txt"
+        self.assertIn(b"CC BY 3.0",notice.read_bytes())
+        self.assertIn(self.pins["candidate_sha256"].encode(),notice.read_bytes())
+        self.assertIn(b"generation 1",notice.read_bytes())
+        self.assertEqual(sha(notice),json.loads((self.root/"Hosting-1"/"export-review.json").read_text())["files_sha256"][notice.name])
         manifest = (public/"signed-advertising-manifest.txt").read_text().splitlines()
         self.assertEqual(manifest[1:3],["adaway","1"])
         self.assertEqual(sha(public/"signed-advertising-domains.txt"),self.pins["candidate_sha256"])
