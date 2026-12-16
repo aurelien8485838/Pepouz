@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Exercise the initial operator CLI using synthetic inputs and real RSA signing."""
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+spec = importlib.util.spec_from_file_location("official", Path(__file__).with_name("prepare-j3-official-generation.py"))
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+class OfficialTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.psl = self.root/"psl"
+        self.psl.write_text("// ===BEGIN ICANN DOMAINS===\ncom\n*.ck\n// ===END ICANN DOMAINS===\n// ===BEGIN PRIVATE DOMAINS===\nexample.net\n// ===END PRIVATE DOMAINS===\n")
+        (self.root/"Prive").mkdir()
+        (self.root/"Public").mkdir()
+        private = self.root/"Prive"/"ads-private.pem"
+        self.public = self.root/"Public"/"ads-public.pem"
+        subprocess.run(["openssl","genpkey","-algorithm","RSA","-pkeyopt","rsa_keygen_bits:2048","-out",str(private)],check=True,capture_output=True)
+        subprocess.run(["openssl","pkey","-in",str(private),"-pubout","-out",str(self.public)],check=True)
+        der = subprocess.check_output(["openssl","pkey","-pubin","-in",str(self.public),"-outform","DER"])
+        acquisition = m.load("acquire-j3-adaway")
+        # Use 6538 invented domains to exercise the exact production count gate.
+        raw = b"# AdAway\n# https://creativecommons.org/licenses/by/3.0/\n" + b"".join(
+            ("127.0.0.1 ads%d.example.com\n" % i).encode() for i in range(6538))
+        report = acquisition.acquire(self.psl,sha(self.psl),self.root/"Candidate-1",fetch=lambda url:raw)
+        self.pins = {k:report[k] for k in m.PINS}
+        for name,value in (("PINS",self.pins),("PSL",sha(self.psl)),("KEY",sha(self.public)),("DER",hashlib.sha256(der).hexdigest())):
+            patcher=patch.object(m,name,value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def cli(self, phase, *flags):
+        with patch.object(sys,"argv",["prepare",phase,"--root",str(self.root),"--psl",str(self.psl),*flags]):
+            m.main()
+
+    def test_signed_and_exported(self):
+        self.cli("check")
+        self.cli("sign","--rights-reviewed")
+        public = self.root/"Hosting-1"/"public"
+        self.assertEqual({p.name for p in public.iterdir()},
+            {"signed-advertising-domains.txt","signed-advertising-manifest.txt","ATTRIBUTION.txt","_headers"})
+        manifest = (public/"signed-advertising-manifest.txt").read_text().splitlines()
+        self.assertEqual(manifest[1:3],["adaway","1"])
+        self.assertEqual(sha(public/"signed-advertising-domains.txt"),self.pins["candidate_sha256"])
+        report=json.loads((self.root/"Hosting-1"/"export-review.json").read_text())
+        self.assertFalse(report["publication_authorized"])
+        self.assertFalse(report["operational_approval"])
+        self.assertFalse(any("private" in p.name for p in (self.root/"Delivery-1").rglob("*")))
+
+    def test_refusals(self):
+        for flags in ((),("--rights-reviewed","--allow-network")):
+            with self.assertRaises(SystemExit):
+                self.cli("sign",*flags)
+        with self.assertRaises(SystemExit):
+            self.cli("acquire")
+        original=self.public.read_bytes()
+        self.public.write_bytes(original+b"changed")
+        with self.assertRaises(ValueError):
+            self.cli("sign","--rights-reviewed")
+        self.public.write_bytes(original)
+        body=self.root/"Candidate-1"/"candidate.txt"
+        body.write_bytes(body.read_bytes()+b"changed")
+        with self.assertRaises(ValueError):
+            self.cli("sign","--rights-reviewed")
+        self.assertFalse((self.root/"Delivery-1").exists())
+        self.assertFalse((self.root/"Hosting-1").exists())
+
+if __name__=="__main__":
+    unittest.main(verbosity=2)
