@@ -303,9 +303,10 @@
     <string name="support_copy">Copier le message</string>
     <string name="support_copied">Message copié.</string>
     <string name="support_close">Fermer</string>
-    <string name="about_developer">Développé par Le Dépanneur Numérique\nwww.ledepanneurnumerique.fr\ncontact@ledepanneurnumerique.fr</string>
+    <string name="about_developer">Développé par Le Dépanneur Numérique\nwww.ledepanneurnumerique.fr\npepouz.app@gmail.com\n© 2026 Le Dépanneur Numérique — Tous droits réservés.\nUtilisation commerciale de l’application interdite.</string>
     <string name="about_test">Version expérimentale : certaines protections et les mises à jour des filtres restent à qualifier.</string>
     <string name="about_sources">Sources et licences</string>
+    <string name="about_rights_scope">Les restrictions propres à Pépouz’ ne modifient pas les droits accordés par les licences des composants et listes de tiers, qui restent soumis à leurs licences respectives.</string>
     <string name="about_sources_intro">Pépouz’ utilise des composants libres et des listes de filtrage. Leur présence et leur activation dépendent de la version installée.</string>
     <string name="about_dns_providers">Services DNS : Cloudflare (https://www.cloudflare.com/) et CleanBrowsing (https://cleanbrowsing.org/). CleanBrowsing Security est un service de secours gratuit susceptible de limiter les requêtes. Le mode de protection disponible dépend de la version installée. Aucun partenariat commercial revendiqué.</string>
     <string name="about_adaway_source">Corpus publicitaire de recette : AdAway, Kicelo, Dominik Schuermann et contributeurs. CC BY 3.0. Adaptation : normalisation et suppression des doublons, sans extension aux sous-domaines.\nhttps://github.com/AdAway/adaway.github.io\nhttps://creativecommons.org/licenses/by/3.0/</string>
