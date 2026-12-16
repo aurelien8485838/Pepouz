@@ -268,6 +268,15 @@ adb uninstall "$pkg.test"
 adb uninstall "$pkg"
 adb install "$app"
 adb install -t "$testapk"
+# Real lifecycle check on the disposable technical APK, before any VPN consent.
+# Historical replay uses an older instrumented binary without the UI-only mode.
+if [ "${PEPOUZ_REPLAY_CI294:-0}" != 1 ]; then
+  timeout 45s adb shell am instrument -w -e ui-only true "$pkg.test/fr.bloquepub.app.DohDeviceRecipe" | tee evidence/lazy-ui.txt
+  grep -F 'PEPOUZ_LAZY_UI_ANDROID_PASS' evidence/lazy-ui.txt
+  if grep -Fq 'PEPOUZ_LAZY_UI_ANDROID_FAIL' evidence/lazy-ui.txt; then exit 1; fi
+  adb shell am force-stop "$pkg"
+  adb shell am force-stop "$pkg.test"
+fi
 # A freshly booted guest can resolve from shell before ConnectivityService
 # assigns a default network to ordinary application UIDs.
 adb shell svc wifi enable
