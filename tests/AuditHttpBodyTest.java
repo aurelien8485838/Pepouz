@@ -61,6 +61,19 @@ public final class AuditHttpBodyTest {
         fails(IOException.class,()->Net.readKnownBody(new ByteArrayInputStream(bytes){
             public void close(){closed[0]=true;}
         },4,4));ok(closed[0]);
+        for(int invalidLength:new int[]{-1,5}){
+            closed[0]=false;
+            fails(IOException.class,()->Net.readKnownBody(new ByteArrayInputStream(bytes){
+                public void close(){closed[0]=true;}
+            },invalidLength,4));ok(closed[0]);
+        }
+        closed[0]=false;
+        try{
+            fails(InterruptedIOException.class,()->Net.readKnownBody(new ByteArrayInputStream(bytes){
+                public int read(){Thread.currentThread().interrupt();return -1;}
+                public void close(){closed[0]=true;}
+            },3,3));ok(closed[0]);
+        }finally{Thread.interrupted();}
         Thread.currentThread().interrupt();
         try{fails(InterruptedIOException.class,()->Net.readKnownBody(new ByteArrayInputStream(bytes),3,3));}
         finally{Thread.interrupted();}
