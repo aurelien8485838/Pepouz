@@ -65,7 +65,17 @@ def prepare(a):
         try:
             shutil.copytree(distribution,output/"distribution")
             shutil.copytree(overlay,output/"android-review")
+            # Verify the actual delivered bytes, not just the temporary originals.
+            for name,digest in index["assets_sha256"].items():
+                if sha(output/"distribution"/name)!=digest or sha(output/"android-review"/"assets"/name)!=digest:
+                    raise ValueError("copied signed asset mismatch")
+            if sha(output/"android-review"/"bootstrap-review.txt")!=index["bootstrap_review_sha256"]:
+                raise ValueError("copied bootstrap review mismatch")
             shutil.copyfile(root/"delivery-review.json",output/"delivery-review.json")
+            if (output/"delivery-review.json").read_bytes()!=(root/"delivery-review.json").read_bytes():
+                raise ValueError("copied delivery review mismatch")
+            if (output/"android-review"/"overlay-review.json").read_bytes()!=(overlay/"overlay-review.json").read_bytes():
+                raise ValueError("copied overlay review mismatch")
         except BaseException:
             shutil.rmtree(output)
             raise
