@@ -48,6 +48,23 @@ class DeliveryTest(unittest.TestCase):
         self.assertFalse(any("private" in p.name for p in self.a.output.rglob("*")))
         self.assertEqual(json.loads((self.a.output/"delivery-review.json").read_text()),r)
         with self.assertRaises(ValueError): m.prepare(self.a)
+    def test_initial_delivery_rejects_corrupted_copy(self):
+        original=m.shutil.copytree
+        for relative in ("distribution/signed-advertising-domains.txt",
+                         "android-review/assets/signed-advertising-manifest.txt",
+                         "android-review/bootstrap-review.txt",
+                         "android-review/overlay-review.json"):
+            def copy(src,dst,*pos,**kw):
+                result=original(src,dst,*pos,**kw)
+                target=self.a.output/relative
+                if Path(dst).parent==self.a.output and target.is_file():
+                    target.write_bytes(b"corrupted copy")
+                return result
+            with self.subTest(relative=relative), patch.object(m.shutil,"copytree",side_effect=copy):
+                with self.assertRaises(ValueError):
+                    m.prepare(self.a)
+            self.assertFalse(self.a.output.exists())
+
     def test_encrypted_key_end_to_end(self):
         keygen=m.load("create-ads-signing-key")
         password="ephemeral-test-passphrase-only"
