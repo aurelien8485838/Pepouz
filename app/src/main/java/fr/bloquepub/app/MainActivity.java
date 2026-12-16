@@ -258,6 +258,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(!resumed||isFinishing()||isDestroyed())return;
         StringBuilder text=new StringBuilder(getString(R.string.about_sources_intro));
         text.append("\n\n").append(getString(R.string.about_components));
+        text.append("\n\n").append(getString(R.string.about_rights_scope));
         text.append("\n\n").append(getString(R.string.about_dns_providers));
         text.append("\n\n").append(getString(R.string.about_source_code));
         try(java.io.InputStream in=getAssets().open("ADS-ATTRIBUTION.txt")){
@@ -321,7 +322,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         builder.show();
     }
     private AlertDialog welcomeDialog;
-    private static final String SUPPORT_EMAIL="contact@ledepanneurnumerique.fr";
+    private static final String SUPPORT_EMAIL="pepouz.app@gmail.com";
     private void showWelcome(boolean first){
         if(isFinishing()||isDestroyed()||(welcomeDialog!=null&&welcomeDialog.isShowing()))return;
         if(first&&getSharedPreferences("bp",0).getBoolean("welcome_v3_seen",false))return;
