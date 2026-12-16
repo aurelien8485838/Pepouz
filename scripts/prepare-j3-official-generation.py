@@ -17,7 +17,7 @@ PSL = "16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3"
 KEY = "e4fe85b88fa2e4d75b579e9e3d87801cf03af79aec1ca9491f36b3c0e305dd36"
 DER = "416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10"
 HOST = "https://pepouze-filters.pages.dev/"
-SOURCE = "https://adaway.org/hosts.txt"
+SOURCE = "adaway"  # Stable signed identifier; provenance URL is in acquisition report.
 
 def load(name):
     spec = importlib.util.spec_from_file_location(name, ROOT / (name + ".py"))
@@ -29,7 +29,7 @@ def verify_inputs(candidate, psl, public):
     result = load("acquire-j3-adaway").verify_acquired(candidate, psl, PSL, require_recent=True)
     if any(result.get(k) != v for k, v in PINS.items()) or result.get("candidate_domains") != 6538:
         raise ValueError("candidate differs from independently reviewed snapshot")
-    if hashlib.sha256(public.read_bytes()).hexdigest() != KEY:
+    if public.is_symlink() or hashlib.sha256(public.read_bytes()).hexdigest() != KEY:
         raise ValueError("public key differs from operator pin")
     return result
 
@@ -61,7 +61,23 @@ def main():
         psl_sha256=PSL, sequence=1, floor=0, valid_days=14,
         body_url=HOST+"signed-advertising-domains.txt",
         manifest_url=HOST+"signed-advertising-manifest.txt"))
-    print("Signed generation 1 prepared for independent review. No publication.")
+    report = json.loads((root/"Delivery-1"/"delivery-review.json").read_text(encoding="utf-8"))
+    if report["assets_sha256"]["signed-advertising-public.der"] != DER:
+        raise ValueError("signed delivery public DER differs from operator pin")
+    manifest = root/"Delivery-1"/"distribution"/"signed-advertising-manifest.txt"
+    manifest_pin = hashlib.sha256(manifest.read_bytes()).hexdigest()
+    export = SimpleNamespace(delivery=root/"Delivery-1", candidate=candidate,
+        public_key=public, psl=a.psl, output=root/"Hosting-1", source=SOURCE,
+        key_sha256=KEY, body_sha256=PINS["candidate_sha256"], psl_sha256=PSL,
+        attribution_sha256=PINS["attribution_sha256"], manifest_sha256=manifest_pin,
+        body_url=HOST+"signed-advertising-domains.txt",
+        manifest_url=HOST+"signed-advertising-manifest.txt", floor=0,
+        hosting_profile="cloudflare-static", rights_reviewed=True)
+    exporter = load("export-j3-static-hosting")
+    exporter.export(export)
+    export.export = export.output
+    print(json.dumps(exporter.verify_export(export), sort_keys=True))
+    print("Signed generation 1 and static hosting package prepared. No publication.")
 
 if __name__ == "__main__":
     main()
