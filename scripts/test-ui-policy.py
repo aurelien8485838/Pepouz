@@ -435,6 +435,23 @@ class UiPolicy(unittest.TestCase):
             p={x.get('name').removeprefix('pepouze_'):x.text for x in ET.parse(RES/folder/'pepouze_colors.xml').getroot()}
             for fg,bg in (('onprimary','primary'),('onsurface','surface'),('onsurfacevariant','background'),('onprimarycontainer','primarycontainer')):
                 self.assertGreaterEqual(contrast(p[fg],p[bg]),4.5,(folder,fg,bg))
+    def test_secondary_pages_are_lazy_and_restore_visited_state(self):
+        s=source('MainActivity')
+        create=s.split('public void onCreate(Bundle b)',1)[1].split('private void ensurePage(',1)[0]
+        self.assertNotIn('BrandUi.heading(protection,',create)
+        self.assertNotIn('BrandUi.heading(activity,',create)
+        self.assertNotIn('BrandUi.heading(preferences,',create)
+        for key,tab,field in (('built_protection','PROTECTION','protectionCard'),('built_activity','ACTIVITY','activityCount'),('built_settings','SETTINGS','settings')):
+            self.assertIn(f'if(b.getBoolean("{key}"))ensurePage(MainTab.{tab},b);',create)
+            self.assertIn(f'out.putBoolean("{key}",{field}!=null)',s)
+        select=s.split('private void selectTab(',1)[1].split('void onBackPressed()',1)[0]
+        self.assertLess(select.index('ensurePage(next,null)'),select.index('render()'))
+        self.assertIn('if(protectionCard!=null){',s)
+        self.assertIn('if(activityCount!=null&&selectedTab==MainTab.ACTIVITY)',s)
+        self.assertIn('if(details!=null&&selectedTab==MainTab.SETTINGS)',s)
+        self.assertIn('if(b==null)return;',s.split('private void updateInstallControl(Button b)',1)[1])
+        self.assertIn('if(protectionException!=null&&protectionException.getVisibility()!=exceptionVisibility)',s)
+
     def test_home_sections_ordered(self):
         s=source('MainActivity')
         positions=[s.index(marker) for marker in ('hero=BrandUi.card(l,','BrandUi.heading(protection,R.string.ui_tab_protection)','BrandUi.heading(protection,R.string.ui_filter_settings)','BrandUi.heading(activity,R.string.ui_tab_activity)','BrandUi.heading(activity,R.string.ui_diagnostics)','BrandUi.heading(preferences,R.string.ui_tab_settings)','settings=new BrandUi.Section(preferences,R.string.ui_settings_about_title','BrandUi.heading(advanced,R.string.ui_updates)')]
@@ -1070,7 +1087,7 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('if(logo.getDrawable()!=null)logo.setImageDrawable(null)',render)
         self.assertIn('selectedTab=next;\n        if(artworkStarted)render();\n        pages[next.ordinal()].setVisibility(View.VISIBLE);',s)
         self.assertIn('super.onStart();artworkStarted=true;render();',s)
-        self.assertIn('artworkStarted=false;protectionMascot.setTag(null);super.onStop();',s)
+        self.assertIn('if(protectionMascot!=null){protectionMascot.setImageDrawable(null);protectionMascot.setTag(null);}artworkStarted=false;super.onStop();',s)
         select=s.split('private void selectTab(',1)[1].split('void onBackPressed()',1)[0]
         self.assertLess(select.index('UiMotion.reset(pages[selectedTab.ordinal()])'),select.index('setVisibility(View.GONE)'))
         self.assertIn('if(resumed)UiMotion.enterPage(pages[next.ordinal()])',select)
