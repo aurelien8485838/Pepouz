@@ -442,7 +442,7 @@ jobs:
           # Private encrypted delivery CI455 completed; no further APK export.
           # All plaintext remains in the temporary directory and is removed by EXIT.
       - name: Compile official generation two qualification APK without publication
-        if: github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'J3 deliver optimized generation two qualification APK'
+        if: github.repository == 'aurelien8485838/Pepouze' && github.event_name == 'push' && github.run_attempt == 1 && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'J3 deliver consolidated CI535 physical qualification APK'
         run: |
           set -euo pipefail
           work="$(mktemp -d)"
@@ -480,38 +480,39 @@ jobs:
           echo PEPOUZ_OPTIMIZED_GENERATION_TWO_APK_BUILD_PASS
           cat > "$work/recipient.crt" <<'PEPOUZ_CERT'
           -----BEGIN CERTIFICATE-----
-          MIIEQTCCAqmgAwIBAgIUO0rpAqro2W/Sg/jyJiBunDzSCvQwDQYJKoZIhvcNAQEL
-          BQAwMDEuMCwGA1UEAwwlUGVwb3V6IHByaXZhdGUgcXVhbGlmaWNhdGlvbiB0cmFu
-          c2ZlcjAeFw0yNjEyMTYyMDQzNDFaFw0yNjEyMjMyMDQzNDFaMDAxLjAsBgNVBAMM
-          JVBlcG91eiBwcml2YXRlIHF1YWxpZmljYXRpb24gdHJhbnNmZXIwggGiMA0GCSqG
-          SIb3DQEBAQUAA4IBjwAwggGKAoIBgQDSYY0+4Cw9zSGwq14lddIfHwgXiKpmQT7Z
-          M2H75uAYXCj/7r6AEd5g7ZmoOPmWtA6ifEIc9wEZySX4x/SM6dgtmg9XqoRTlcX/
-          SFcR2GiAkeGTiPnCQS4qmEwlMvjcEEdSgN8VZpy2/M2e8sxpzpuO6js7pxY27sJB
-          sRB9gn/cQt3TBTd9lJK19FLJPby1AAsrjMDHVZxmP+EqqKSMI0DWSiMwBK98tv3I
-          +0r0UBUaBxRJG5mmt5m37bmaYtTvnwJexEUpoN1DA9xH5DV3cPtTsVAiXk6a5kwI
-          DXJd0bHmSzg6esfuqVCAx/Puf5wf8pW2giOPIcGy+a+6Hk2seT5qicLt5MTPVmCI
-          mZtyyVgTcjP+EEvK18BeddXDPHnASp2iuavC7gLhtLWcv3E2EFFaVemfNwl6mnLz
-          AsmVfk9DV1doNwQ2fUbfgQCV/+awavyNLTdYT6AURFPSdw/gH32wRiq8dzFNlRDw
-          qv8X7r6ivF7amZIk83cJ/H5p8tZ7tTsCAwEAAaNTMFEwHQYDVR0OBBYEFJB3Uj7d
-          MK7w1u24KV21ncxWWO1WMB8GA1UdIwQYMBaAFJB3Uj7dMK7w1u24KV21ncxWWO1W
-          MA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggGBALu/8nEZiqfMwmsM
-          ivYPAUAXFAy3PVVTfByF567Fn1OZggu1JhDAB9rAKFnH/oxcA4mRoSuXUzYyvWUf
-          9C9jp4pmucOXgwY+CFDNFZgHSWtO1+Fh7AZS+nMHKOE5VszN9nwT/shV0qu4SBis
-          vWVgcE9zZn1F9MvZWvCIrjdkGnVogEE86ILpO6jeFCRGH6LiscxCjzJWLmH+RiTS
-          mLFj5diFXf9/rAMMum2KrynH1bWAOGnIi94oTwn00/usveT+KqbgXFZ9NtE2/Dof
-          4nSmwQKFMw6JTP2uyG3BIntn4bJbClDnL8inry/emUsCHFwPpSpcEtnhZ2dSjUCI
-          QKIUUQnIh6ydE+/896yDJgAynYE+R1U/vDCsr/c7Nh9Yw/KXNyxKppeoTc2rovQ+
-          AEALcLIH6CUEaopgd1Eosm63Tu9xZohsSy0IFPsMUeGPdhSqEklFh2kRomaptG0N
-          mnLHrFp/B0gqY37s60A8F/oT0J4CcVHcihAg+H+K9pGH3P20Tw==
+          MIIEYTCCAsmgAwIBAgIUTo5b2tlkQl+HTczpWcqxbsLonUcwDQYJKoZIhvcNAQEL
+          BQAwQDE+MDwGA1UEAww1UGVwb3V6IHByaXZhdGUgcXVhbGlmaWNhdGlvbiB0cmFu
+          c2ZlciBDSTUzNSBzdWNjZXNzb3IwHhcNMjYxMjE2MjMyNzUwWhcNMjYxMjIzMjMy
+          NzUwWjBAMT4wPAYDVQQDDDVQZXBvdXogcHJpdmF0ZSBxdWFsaWZpY2F0aW9uIHRy
+          YW5zZmVyIENJNTM1IHN1Y2Nlc3NvcjCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCC
+          AYoCggGBAKTiz4aX3y9vPV652rPyubiah2DjXMPXH6Fh3KbXOWZBM096GQiX8k10
+          YZ4YD9UiMqbIiwNFefHK8LUl6yqOp6fQbvRkhnFr8Ey1+/FviJ/NiC7GaaNYBz8V
+          NpIcNSeqiX8i1rSR9vAbxWVdBA8ThFigyY3Whcd2MCyE7FqPAFfLjcODX6iifXMH
+          E0iewaGXGgT9gqROXuGvDQN5PAShtaJuI9Zs8AQhENPGUtuWR6O9OXo8qr7CnzVo
+          OEvusD1XqHjpObgE/KtMwIc/5q8UtWC8OXSmod1ay3HokqIu8RMJPejxfeOcDamd
+          p2wfCO0Z22RRvIXgIXJJO/Q/uSkVYTET3uUdSOr4EVzQLbLw1qEcrdyZ9Tdeb01r
+          43NeZCkVnYaOXfmFqHiMYnGCO+PefcqiHYvM0E3CMb7znr0dRbyrWo6OsaL7VSWB
+          AUah82lKShesFlDGOm+WqEUkkv+xSa5EE8ghs9pcWkZOMi6y+6+CQK53sqI3XGpE
+          55gYPWd9nwIDAQABo1MwUTAdBgNVHQ4EFgQUNnxS7VfkulM4yCJi+DSrEWswwB8w
+          HwYDVR0jBBgwFoAUNnxS7VfkulM4yCJi+DSrEWswwB8wDwYDVR0TAQH/BAUwAwEB
+          /zANBgkqhkiG9w0BAQsFAAOCAYEAY6JMTqOz3T5FYjaE7VMJMypEuxQtiG2pwRiz
+          /gr6po01nUdb0w+ylarVgzaN/Y2BfHun9Dfbcq0wDKRlLbFrB7gH+PjHB4OoapoK
+          IN+nIx83SGY5O7eivP1I6esgLlWqaLXPK4M9IrcyozN6TFLURz7jAmBUt3dTNMzM
+          Xlsxs9U/eSZW9Y8SIIAeQTXWAP8E7BLONhNGh4Q2AL6IMjlBlaZvj4gkBS8M35P7
+          JYBSel7SvwL+CfK9vwWXryR+L1nA5bIF3qy3u5vW5j16W5w49RQ7Gvm3nyXkjCtL
+          PSORiZKhkXXCf8Bmf/rBep2JgRRerCZBGYmP/TrEJF+9GBvqo45xuaSXsIzojNFL
+          4QFoAj2JDTWTPuZPqpKKR9CLGHZI6CB9/fM/0uzgh5+rd7GQJIks8lrBu7oe3XuN
+          r44rgVmUi0ZH3QOccMNMsVZmx1Dssz0fwycVRLJL+qoZGaDuU3mCJgLK75rTdCBT
+          Qg00e351ExWl9hSBCHpUvgMCgLhK
           -----END CERTIFICATE-----
           PEPOUZ_CERT
-          test "$(openssl x509 -in "$work/recipient.crt" -outform DER | sha256sum | cut -d ' ' -f1)" = 0fe04d295019df2bc896b5727bd8ef0185ad0acd58f7d6701649abf90189a8e8
+          test "$(openssl x509 -in "$work/recipient.crt" -outform DER | sha256sum | cut -d ' ' -f1)" = 39eebcc1f5fbad576e453ba84eb4c8a99937b1b71330a27c852610db9ab5a267
           (cd "$work/build" && zip -q "$work/delivery.zip" Pepouze-local-preview.apk verification.json SHA256SUMS)
-          openssl cms -encrypt -binary -aes-256-gcm -in "$work/delivery.zip" -outform DER -out optimized-generation-two-delivery.cms "$work/recipient.crt"
+          openssl cms -encrypt -binary -aes-256-gcm -in "$work/delivery.zip" -outform DER -out optimized-generation-two-delivery.cms -recip "$work/recipient.crt" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -keyopt rsa_mgf1_md:sha256
           test -s optimized-generation-two-delivery.cms
           sha256sum optimized-generation-two-delivery.cms
       - name: Transfer encrypted private qualification APK
-        if: github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'J3 deliver optimized generation two qualification APK'
+        if: github.repository == 'aurelien8485838/Pepouze' && github.event_name == 'push' && github.run_attempt == 1 && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'J3 deliver consolidated CI535 physical qualification APK'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: Pepouze-optimized-generation-two-encrypted
@@ -519,7 +520,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
       - name: Export official build verification only
-        if: github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'J3 deliver optimized generation two qualification APK'
+        if: github.repository == 'aurelien8485838/Pepouze' && github.event_name == 'push' && github.run_attempt == 1 && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'J3 deliver consolidated CI535 physical qualification APK'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: Pepouze-optimized-generation-two-build-evidence
