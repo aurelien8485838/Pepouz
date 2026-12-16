@@ -352,7 +352,18 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
             else{pendingExport=output.bytes;updateReportButtons();Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(output.mime).putExtra(Intent.EXTRA_TITLE,"Pepouze-rapport-"+BuildConfig.VERSION_NAME+output.extension);startActivityForResult(i,EXPORT);}
         }catch(RuntimeException e){pendingExport=null;updateReportButtons();Toast.makeText(this,"Impossible d’exporter le rapport.",Toast.LENGTH_LONG).show();}
     }
-    private static String report(Context app,String automatic,String memoryReport,String manualReport,String observations,NetworkDiagnostics startStats,NetworkDiagnostics.Snapshot startSnapshot,long startAt,int startBattery){StringBuilder b=new StringBuilder("PEPOUZE TEST REPORT v2\n");SimpleDateFormat fmt=new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'",Locale.ROOT);fmt.setTimeZone(TimeZone.getTimeZone("UTC"));b.append("UTC: ").append(fmt.format(new Date())).append("\nVersion: ").append(BuildConfig.VERSION_NAME).append(" / ").append(BuildConfig.VERSION_CODE).append("\nAndroid API: ").append(Build.VERSION.SDK_INT).append("\nModèle: ").append(Build.MODEL).append("\nABI: ").append(Arrays.toString(Build.SUPPORTED_ABIS)).append('\n');
+    // Called on the existing report-preparation worker, never on the UI thread.
+    private static String installedApkSha256(Context app){
+        try(InputStream in=new FileInputStream(app.getApplicationInfo().sourceDir)){
+            java.security.MessageDigest digest=java.security.MessageDigest.getInstance("SHA-256");
+            byte[] buffer=new byte[8192];int n;
+            while((n=in.read(buffer))!=-1){RuleParser.checkInterrupted();if(n==0)throw new IOException("No progress");digest.update(buffer,0,n);}
+            StringBuilder hex=new StringBuilder(64);
+            for(byte b:digest.digest()){hex.append(Character.forDigit((b>>>4)&15,16));hex.append(Character.forDigit(b&15,16));}
+            return hex.toString();
+        }catch(IOException|java.security.GeneralSecurityException|RuntimeException e){return "indisponible";}
+    }
+    private static String report(Context app,String automatic,String memoryReport,String manualReport,String observations,NetworkDiagnostics startStats,NetworkDiagnostics.Snapshot startSnapshot,long startAt,int startBattery){StringBuilder b=new StringBuilder("PEPOUZE TEST REPORT v2\n");SimpleDateFormat fmt=new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'",Locale.ROOT);fmt.setTimeZone(TimeZone.getTimeZone("UTC"));b.append("APK SHA-256: ").append(installedApkSha256(app)).append('\n');b.append("UTC: ").append(fmt.format(new Date())).append("\nVersion: ").append(BuildConfig.VERSION_NAME).append(" / ").append(BuildConfig.VERSION_CODE).append("\nAndroid API: ").append(Build.VERSION.SDK_INT).append("\nModèle: ").append(Build.MODEL).append("\nABI: ").append(Arrays.toString(Build.SUPPORTED_ABIS)).append('\n');
         boolean vpnActive=DnsVpn.active,vpnRecovering=DnsVpn.recovering,dnsOutage=DnsVpn.dnsOutage;
         TcpHealth.State tcp=DnsVpn.tcpHealth.state();
         HomeUiState tunnelState=HomeUiState.resolve(vpnActive,vpnRecovering,tcp,false,dnsOutage);
