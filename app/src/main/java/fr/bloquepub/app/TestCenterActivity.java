@@ -190,7 +190,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
             SelfTest.Report r=new SelfTest.Report();
             String output,status; SelfTest.Report completed=null;
             try{
-            long t=SystemClock.elapsedRealtime(),cpu=Debug.threadCpuTimeNanos();long pss=Debug.getPss();
+            long t=SystemClock.elapsedRealtime(),cpu=Debug.threadCpuTimeNanos();String pss=memorySnapshot().getMemoryStat("summary.total-pss");
             phase(1,"Contrôles internes");
             String filterEvidence="indisponible";
             try{RuleParser.Parsed p=RuleParser.parseBoth(getAssets().open("domains.txt"));SecurityRulePublication.State live=Rules.current();SelfTest.offline(r,p,live::blocked);filterEvidence=filterObservation(p,live);}catch(Exception|LinkageError|AssertionError e){r.add("LOCAL-SUITE",SelfTest.Status.FAIL,e.getClass().getSimpleName());}
@@ -228,7 +228,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
             for(String key:UnifiedAudit.MEMORY_KEYS)UnifiedAudit.memory(r,key,mem.getMemoryStat(key));
             UnifiedAudit.limits(r);
             boolean cancelled=Thread.currentThread().isInterrupted();
-            output=r.text()+"Observation filtres : "+filterEvidence+"\nObservation réseau Android : "+vpnEvidence+"\nDurée campagne ms : "+(SystemClock.elapsedRealtime()-t)+"\nCPU thread ms : "+(Debug.threadCpuTimeNanos()-cpu)/1000000+"\nPSS avant/après Kio : "+pss+" / "+Debug.getPss()+"\nCampagne annulée : "+cancelled+"\n";
+            output=r.text()+"Observation filtres : "+filterEvidence+"\nObservation réseau Android : "+vpnEvidence+"\nDurée campagne ms : "+(SystemClock.elapsedRealtime()-t)+"\nCPU thread ms : "+(Debug.threadCpuTimeNanos()-cpu)/1000000+"\nPSS avant/après Kio (summary.total-pss) : "+pss+" / "+memorySnapshot().getMemoryStat("summary.total-pss")+"\nCampagne annulée : "+cancelled+"\n";
             status=UnifiedAudit.summary(r,cancelled,baseComplete);completed=cancelled?null:r;
             }catch(RuntimeException|LinkageError|AssertionError e){output=r.text()+"Campagne interrompue par une erreur interne.\n";status=AuditCampaign.summary(r,Thread.currentThread().isInterrupted(),true);completed=null;}
             finally{CAMPAIGN.release();}
@@ -249,7 +249,8 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
             .setNegativeButton("Annuler",null).setPositiveButton("Confirmer et comparer",(d,w)->{if(!resumed||operationBlocked()||reference!=a||current!=b)return;comparisonText=AuditComparisonText.render(a,b);refreshComparison();}).create();
         previewDialog=dialog;dialog.setOnDismissListener(d->{if(previewDialog==dialog)previewDialog=null;});dialog.show();
     }
-    private static String memoryDetails(){Debug.MemoryInfo m=new Debug.MemoryInfo();Debug.getMemoryInfo(m);StringBuilder b=new StringBuilder("Mémoire Android (Kio, catégories non nécessairement additives):");for(String key:new String[]{"summary.java-heap","summary.native-heap","summary.code","summary.stack","summary.graphics","summary.private-other","summary.system","summary.total-pss","summary.total-swap"})b.append("\n").append(key).append(": ").append(m.getMemoryStat(key));return b.toString();}
+    private static Debug.MemoryInfo memorySnapshot(){Debug.MemoryInfo m=new Debug.MemoryInfo();Debug.getMemoryInfo(m);return m;}
+    private static String memoryDetails(Debug.MemoryInfo m){StringBuilder b=new StringBuilder("Mémoire Android (Kio, catégories non nécessairement additives):");for(String key:new String[]{"summary.java-heap","summary.native-heap","summary.code","summary.stack","summary.graphics","summary.private-other","summary.system","summary.total-pss","summary.total-swap"})b.append("\n").append(key).append(": ").append(m.getMemoryStat(key));return b.toString();}
     private void updateReportButtons(){boolean enabled=!running&&!preparingReport&&pendingExport==null&&completedReport!=null;save.setEnabled(enabled);reportAvailability.setVisibility(enabled?View.GONE:View.VISIBLE);if(!enabled)reportAvailability.setText(running?R.string.ui_audit_wait_tests:preparingReport?R.string.ui_audit_wait_preparation:pendingExport!=null?R.string.ui_audit_wait_destination:R.string.ui_audit_no_tests);}
     private void chooseImport(){
         if(!resumed||operationBlocked())return;
@@ -354,7 +355,8 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
         b.append(choiceView.reportText(tunnelState.full()));
         b.append("Index courant entrées compactées de blocage/exception (par couche): ").append(rules.index.denyCount()).append(" / ").append(rules.index.allowCount()).append("\nIndex tableaux utiles octets: ").append(rules.index.payloadBytes()).append("\nDernière actualisation filtres (epoch ms): ").append(app.getSharedPreferences("bp",0).getLong("filters",0)).append("\n");
         b.append("\n").append(automatic).append("\nCOMPTEURS RÉELS (passifs, cumulés depuis le dernier tunnel)\n");NetworkDiagnostics d=DnsVpn.diagnostics;NetworkDiagnostics.Snapshot end=d.snapshot();boolean same=d==startStats;
-        b.append("Même instance de tunnel depuis le début de l’observation: ").append(same).append("\nDurée observation ms: ").append(SystemClock.elapsedRealtime()-startAt).append("\nBatterie début/fin (%): ").append(startBattery).append(" / ").append(battery(app)).append(" (non attribuable à Pépouz' seul)\nPSS actuel Kio: ").append(Debug.getPss()).append("\n").append(memoryDetails()).append("\n").append(end.details()).append("\n");
+        Debug.MemoryInfo memory=memorySnapshot();
+        b.append("Même instance de tunnel depuis le début de l’observation: ").append(same).append("\nDurée observation ms: ").append(SystemClock.elapsedRealtime()-startAt).append("\nBatterie début/fin (%): ").append(startBattery).append(" / ").append(battery(app)).append(" (non attribuable à Pépouz' seul)\nPSS actuel Kio (summary.total-pss): ").append(memory.getMemoryStat("summary.total-pss")).append("\n").append(memoryDetails(memory)).append("\n").append(end.details()).append("\n");
         String[] channels={"UDP4","UDP6","TCP4","TCP6"};for(int i=0;i<4;i++){long[] x=end.rows[i];b.append(channels[i]).append(" total=").append(x[0]).append(" bloquées=").append(x[1]).append(" échecs=").append(x[2]).append(" moyenne_ms=").append(x[0]==0?"N/A":end.mean(i)).append(" max_ms=").append(x[4]).append(" rejets=").append(x[5]).append(" pertes=").append(x[6]);if(same)b.append(" delta_total=").append(AuditCampaign.delta(startSnapshot.rows[i][0],x[0])).append(" delta_blocages=").append(AuditCampaign.delta(startSnapshot.rows[i][1],x[1]));b.append('\n');}
         b.append("\n").append(memoryReport).append("\n").append(((PepouzeApp)app).enduranceProbe().report()).append("\n");
         b.append("Sessions TCP v4/v6: ").append(Arrays.toString(end.sessions)).append("\nPaquets invalides/non pris en charge: ").append(end.invalidPackets).append("\n\nRECETTE MANUELLE (déclarations utilisateur, non vérifiées automatiquement)\n");b.append(manualReport);b.append("Observations : ").append(observations).append("\n\nLIMITES : les tests internes ne traversent pas le TUN; les compteurs passifs ne prouvent pas à eux seuls un échange précis. Aucun taux de blocage réel ni garantie 100 %. Pas de journal de navigation.\n");return b.toString();}
