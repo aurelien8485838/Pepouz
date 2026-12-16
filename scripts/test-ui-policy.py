@@ -893,7 +893,7 @@ class UiPolicy(unittest.TestCase):
         self.assertLess(worker.index('String text=report(app,'),worker.index('runOnUiThread('))
         self.assertLess(worker.index('AuditExport.prepare(action,text,structured)'),worker.index('runOnUiThread('))
         report=s.split('private static String report(',1)[1].split('void onActivityResult',1)[0]
-        for marker in ('Debug.getPss()', 'memoryDetails()', 'enduranceProbe().report()', 'connectivity(app)', 'battery(app)'):
+        for marker in ('memorySnapshot()', 'memoryDetails(memory)', 'memory.getMemoryStat("summary.total-pss")', 'enduranceProbe().report()', 'connectivity(app)', 'battery(app)'):
             self.assertIn(marker,report)
         for marker in ('notes.getText()', 'manual[i]', 'probe().report()'):
             self.assertNotIn(marker,report)
@@ -1023,6 +1023,17 @@ class UiPolicy(unittest.TestCase):
             self.assertIn(marker,s)
         for marker in ('Handler','postDelayed','setRepeatCount','withEndAction','setListener'):
             self.assertNotIn(marker,s)
+
+    def test_memory_measurement_contract(self):
+        for name in ('MainActivity','TestCenterActivity','MemoryProbe','EnduranceProbe'):
+            code=source(name)
+            self.assertNotIn('Debug.getPss()',code,name)
+            self.assertIn('summary.total-pss',code,name)
+            self.assertIn('Debug.getMemoryInfo(',code,name)
+        center=source('TestCenterActivity')
+        self.assertIn('Debug.MemoryInfo memory=memorySnapshot();',center)
+        self.assertIn('append(memory.getMemoryStat("summary.total-pss")).append("\\n").append(memoryDetails(memory))',center)
+        self.assertIn('private static String memoryDetails(Debug.MemoryInfo m)',center)
 
     def test_motion_only_on_changed_visible_state_and_cancels(self):
         s=source('MainActivity')
