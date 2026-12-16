@@ -435,6 +435,15 @@ class UiPolicy(unittest.TestCase):
             p={x.get('name').removeprefix('pepouze_'):x.text for x in ET.parse(RES/folder/'pepouze_colors.xml').getroot()}
             for fg,bg in (('onprimary','primary'),('onsurface','surface'),('onsurfacevariant','background'),('onprimarycontainer','primarycontainer')):
                 self.assertGreaterEqual(contrast(p[fg],p[bg]),4.5,(folder,fg,bg))
+    def test_development_center_is_not_a_release_entry_point(self):
+        s=source('MainActivity')
+        self.assertIn('if(BuildConfig.DEBUG){\n            LinearLayout testsCard=',s)
+        self.assertIn('private void openTests(){\n        if(!BuildConfig.DEBUG)return;',s)
+        app=source('PepouzeApp')
+        self.assertIn('if(BuildConfig.DEBUG){memoryProbe=new MemoryProbe();enduranceProbe=new EnduranceProbe(this);registerActivityLifecycleCallbacks(this);}',app)
+        self.assertIn('if(BuildConfig.DEBUG&&memoryProbe!=null)memoryProbe.started();',app)
+        self.assertIn('if(BuildConfig.DEBUG&&memoryProbe!=null)memoryProbe.stopped();',app)
+
     def test_secondary_pages_are_lazy_and_restore_visited_state(self):
         s=source('MainActivity')
         create=s.split('public void onCreate(Bundle b)',1)[1].split('private void ensurePage(',1)[0]
