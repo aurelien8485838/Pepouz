@@ -30,12 +30,16 @@ public final class RulesSignedMaintenanceTest {
         public boolean getBoolean(String k,boolean d){reads++;return (Boolean)map.getOrDefault(k,d);}
         public boolean contains(String k){return map.containsKey(k);}
         public Editor edit(){return new Editor(){
-            String key;long value;
-            public Editor putString(String k,String v){throw new AssertionError("unexpected string write");}
+            final Map<String,Object> pending=new HashMap<>();
+            public Editor putString(String k,String v){
+                if(!Set.of(SC+"_trigger",AC+"_trigger").contains(k)||!Set.of("manual","scheduled").contains(v))
+                    throw new AssertionError("unexpected string write");
+                pending.put(k,v);return this;
+            }
             public Editor putBoolean(String k,boolean v){throw new AssertionError("unexpected boolean write");}
-            public Editor putLong(String k,long v){key=k;value=v;return this;}
+            public Editor putLong(String k,long v){if(!Set.of(SC,AC,SC+"_sequence",AC+"_sequence").contains(k))throw new AssertionError("unexpected long write");pending.put(k,v);return this;}
             public Editor remove(String k){throw new AssertionError("unexpected remove");}
-            public boolean commit(){commits++;if(key.equals(failKey))return false;map.put(key,value);return true;}
+            public boolean commit(){commits++;if(failKey!=null&&pending.containsKey(failKey))return false;map.putAll(pending);return true;}
             public void apply(){throw new AssertionError("unconfirmed stamp write");}
         };}
     }
@@ -102,12 +106,15 @@ public final class RulesSignedMaintenanceTest {
             ok(sManifest.get()==1&&aManifest.get()==1&&sBody.get()==1&&aBody.get()==1);
             ok(target.current().blocked("malware.example")&&target.current().blocked("ads.example"));
             ok(c.prefs.commits==2&&c.prefs.map.get(SC).equals(initial)&&c.prefs.map.get(AC).equals(initial));
+            ok(c.prefs.map.get(SC+"_sequence").equals(1L)&&c.prefs.map.get(AC+"_sequence").equals(1L));
+            ok(c.prefs.map.get(SC+"_trigger").equals("scheduled")&&c.prefs.map.get(AC+"_trigger").equals("scheduled"));
             SecurityRulePublication.State both=target.current();
             clock.incrementAndGet();ok(Rules.maintainSigned(c,target,false,forbidden,clock::get));
             ok(c.prefs.commits==2&&target.current()==both);
             // Manual verification bypasses overlap coalescing but preserves the effective generation and bodies.
             ok(Rules.maintainSigned(c,target,true,fetch,clock::get));
             ok(sManifest.get()==2&&aManifest.get()==2&&sBody.get()==1&&aBody.get()==1&&target.current()==both);
+            ok(c.prefs.map.get(SC+"_trigger").equals("manual")&&c.prefs.map.get(AC+"_trigger").equals("manual"));
             long oldSecurity=(Long)c.prefs.map.get(SC);
             clock.set(initial+period);
             ok(!Rules.maintainSigned(c,target,false,(family,u)->{if(u.equals(SM))throw new SocketTimeoutException("synthetic timeout");return fetch.fetch(family,u);},clock::get));
@@ -127,6 +134,7 @@ public final class RulesSignedMaintenanceTest {
             ae.set(envelope(ak,A,2,clock.get()+2*period,ADS));
             ok(Rules.maintainSigned(c,target,false,fetch,clock::get));
             ok(aManifest.get()==6&&aBody.get()==2&&target.current().blocked("ads.example"));
+            ok(c.prefs.map.get(AC+"_sequence").equals(2L)&&c.prefs.map.get(AC+"_trigger").equals("scheduled"));
             // A disabled requested layer has no automatic network traffic, even in manual maintenance.
             Rules.setSecurityRequested(c,false);
             ok(Rules.maintainSigned(c,target,true,(family,u)->{ok(u.equals(AM));return fetch.fetch(family,u);},clock::get));
@@ -154,7 +162,9 @@ public final class RulesSignedMaintenanceTest {
             SecurityRulePublication.State finalState=target.current();
             ok(!Rules.maintainSigned(c,target,true,fetch,clock::get));
             ok(target.current()==finalState&&sManifest.get()==6&&aManifest.get()==9);
-            ok(c.prefs.map.keySet().equals(Set.of(SC,AC)));
+            ok(c.prefs.map.keySet().equals(Set.of(SC,AC,SC+"_sequence",AC+"_sequence",SC+"_trigger",AC+"_trigger")));
+            ok(c.prefs.map.get(SC+"_sequence").equals(1L)&&c.prefs.map.get(AC+"_sequence").equals(2L));
+            ok(c.prefs.map.get(AC+"_trigger").equals("manual")&&c.prefs.map.get(SC+"_trigger").equals("scheduled"));
             System.out.println("RulesSignedMaintenance: "+checks+" assertions OK");
         }finally{try(var files=Files.walk(dir)){for(Path p:(Iterable<Path>)files.sorted(Comparator.reverseOrder())::iterator)Files.deleteIfExists(p);}}
     }
