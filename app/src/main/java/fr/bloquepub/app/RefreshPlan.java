@@ -21,6 +21,12 @@ final class RefreshPlan {
         return (security&&(securityLast<=0||securityLast>now))||
                 (advertising&&(advertisingLast<=0||advertisingLast>now));
     }
+    /** Catch up after a long shutdown without creating a job on every app launch. */
+    static boolean startupSignedDue(boolean security,long securityLast,boolean advertising,long advertisingLast,long now){
+        return initialSignedDue(security,securityLast,advertising,advertisingLast,now)||
+                (security&&securityLast>0&&now>=securityLast&&now-securityLast>=FILTER_PERIOD_MS)||
+                (advertising&&advertisingLast>0&&now>=advertisingLast&&now-advertisingLast>=FILTER_PERIOD_MS);
+    }
     static boolean signedDue(boolean manual,long lastSuccess,long now,long expires){
         if(manual||lastSuccess<=0||now<lastSuccess||expires<=now||now<0)return true;
         return now-lastSuccess>=COALESCE_MS||expires-now<=EXPIRY_MARGIN_MS;
