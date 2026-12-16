@@ -402,7 +402,16 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertIn('resolveDns(p.query,token,stats,channel)',vpn)
         self.assertNotIn('resolveDns(q,localResolver',vpn)
         self.assertNotIn('resolveDns(p.query,localResolver',vpn)
-        self.assertIn('loop(fd,pool,tcpPool,token,stats,health)',vpn)
+        self.assertIn('loop(fd,wakeRead,pool,tcpPool,token,stats,health)',vpn)
+        # Preserve the exact tunnel token and its owner-specific wake descriptor.
+        self.assertIn('final ParcelFileDescriptor wakeRead=wake==null?null:wake[0];',vpn)
+        self.assertIn('readerStop=wake==null?null:wake[1];',vpn)
+        self.assertIn('Os.poll(watched,wakeRead==null?500:-1)',vpn)
+        self.assertIn('if(generation!=token||Thread.currentThread().isInterrupted()||(wakeRead!=null&&stop.revents!=0))break;',vpn)
+        self.assertIn('finally{closeQuietly(wakeRead);',vpn)
+        teardown=vpn.split('private void closeTunnel()',1)[1].split('public void onDestroy()',1)[0]
+        self.assertLess(teardown.index('generation++'),teardown.index('closeQuietly(readerStop)'))
+        self.assertLess(teardown.index('closeQuietly(readerStop)'),teardown.index('tun.close()'))
         for p in policy.JAVA.rglob('*.java'):
             if p.name not in ('Net.java','H4Admission.java'):
                 self.assertNotIn('protectiveUpstream(',p.read_text(),p.name)
