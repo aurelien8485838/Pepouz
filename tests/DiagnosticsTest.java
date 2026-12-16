@@ -43,6 +43,18 @@ public final class DiagnosticsTest {
   finally{cycles.shutdownNow();}
   ok(concurrent.snapshot().tcpPolls[0]==20000&&concurrent.snapshot().tcpPolls[1]==20000);
   try{combined.tcpCycle(5,1);throw new AssertionError();}catch(IllegalArgumentException expected){ok(true);}
+  // A concurrent report must never see a classified failure before or after
+  // its corresponding completion; the production path publishes both together.
+  NetworkDiagnostics failures=new NetworkDiagnostics();
+  ExecutorService writers=Executors.newFixedThreadPool(2);
+  Future<?> w1=writers.submit(()->{for(int j=0;j<20000;j++)failures.completeClassified(0,FilterIndex.Decision.ALLOW,true,1,NetworkDiagnostics.DnsFailure.SERVFAIL);});
+  Future<?> w2=writers.submit(()->{for(int j=0;j<20000;j++)failures.completeClassified(3,FilterIndex.Decision.ALLOW,true,1,NetworkDiagnostics.DnsFailure.REFUSED);});
+  try{for(int j=0;j<10000;j++){
+   NetworkDiagnostics.Snapshot snap=failures.snapshot();
+   ok(snap.failed()==snap.dnsFailures[NetworkDiagnostics.DnsFailure.SERVFAIL.ordinal()]+snap.dnsFailures[NetworkDiagnostics.DnsFailure.REFUSED.ordinal()]);
+  }w1.get(10,TimeUnit.SECONDS);w2.get(10,TimeUnit.SECONDS);}
+  finally{writers.shutdownNow();}
+  ok(failures.snapshot().failed()==40000);
   System.out.println("Network diagnostics: "+checks+" assertions OK");
  }
 }
