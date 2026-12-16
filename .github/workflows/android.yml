@@ -441,6 +441,50 @@ jobs:
           printf "commit=%s\napk_sha256=%s\nPEPOUZ_REAL_CORPUS_LOCAL_ANDROID_PASS\n" "$(git rev-parse HEAD)" "$(cat "$work/apk-sha256")" > real-corpus-qualification.txt
           # Private encrypted delivery CI455 completed; no further APK export.
           # All plaintext remains in the temporary directory and is removed by EXIT.
+      - name: Compile official generation one qualification APK without publication
+        if: github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'J3 compile pinned official generation one Android qualification'
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work" app/build/intermediates' EXIT
+          psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
+          python3 - "$work" <<'PY'
+          import hashlib, importlib.util, pathlib, sys
+          spec=importlib.util.spec_from_file_location("host","scripts/probe-security-host.py")
+          host=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(host)
+          root=pathlib.Path(sys.argv[1])
+          for name,limit,pin in (
+            ("signed-advertising-manifest.txt",2048,"1b6f38e196295dc7ba4f0150537165790e18103c4d0f2298cc9c8f0cc13ee234"),
+            ("signed-advertising-domains.txt",4194304,"89884d23414c56418ebc2701b2503fa3875d808ccd68aa72831a456c57c7fb3c"),
+            ("ATTRIBUTION.txt",65536,"46d6408668a2af79659a16b55b83b68bf5cd0d8aebfdb532a7d84539eea1e301"),
+            ("PEPOUZE-CHANGES.txt",65536,"1d11216b1d055270eea508658c190a8507d4cfbd11655035d35975c9b95c877a")):
+              raw=host.fetch("https://pepouze-filters.pages.dev/"+name,limit)
+              if hashlib.sha256(raw).hexdigest()!=pin: raise ValueError("official remote pin mismatch: "+name)
+              (root/name).write_bytes(raw)
+          PY
+          python3 scripts/stage-j3-phone-preview.py --official --rights-reviewed \
+            --manifest "$work/signed-advertising-manifest.txt" --body "$work/signed-advertising-domains.txt" \
+            --key docs/codex/anchors/ads-public.pem --psl "$psl" --attribution "$work/ATTRIBUTION.txt" \
+            --changes "$work/PEPOUZE-CHANGES.txt" --output "$work/staged" \
+            --key-sha256 e4fe85b88fa2e4d75b579e9e3d87801cf03af79aec1ca9491f36b3c0e305dd36 \
+            --body-sha256 89884d23414c56418ebc2701b2503fa3875d808ccd68aa72831a456c57c7fb3c \
+            --psl-sha256 16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3 \
+            --attribution-sha256 46d6408668a2af79659a16b55b83b68bf5cd0d8aebfdb532a7d84539eea1e301
+          env -u CI python3 scripts/build-j3-local-phone-preview.py --staged "$work/staged" --sdk "$ANDROID_HOME" --output "$work/build"
+          apk="$work/build/Pepouze-local-preview.apk"
+          python3 scripts/check-tcp-apk.py "$apk"
+          test "$(stat -c %s "$apk")" -lt 5242880
+          cp "$work/build/verification.json" official-generation-one-build.json
+          cat official-generation-one-build.json
+          echo PEPOUZ_OFFICIAL_GENERATION_ONE_APK_BUILD_PASS
+      - name: Export official build verification only
+        if: github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'J3 compile pinned official generation one Android qualification'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Pepouze-official-generation-one-build-evidence
+          path: official-generation-one-build.json
+          if-no-files-found: error
       - name: Export real corpus qualification identity only
         if: github.ref == 'refs/heads/codex/jalon-2-recette'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
