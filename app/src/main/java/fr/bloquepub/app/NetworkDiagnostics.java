@@ -28,6 +28,9 @@ public final class NetworkDiagnostics {
         tcpPolls[i]=plus(tcpPolls[i],1);
     }
     private long rejectedPackets,cacheHits,cacheMisses;
+    enum DnsFailure { INVALID_QUERY, RESOLUTION, RULES_CHANGED, INVALID_ALIAS, SERVFAIL, REFUSED, OTHER }
+    private final long[] dnsFailures=new long[DnsFailure.values().length];
+    synchronized void dnsFailure(DnsFailure reason){dnsFailures[reason.ordinal()]=plus(dnsFailures[reason.ordinal()],1);}
     enum CacheResult { HIT, ABSENT, EXPIRED, BYPASS }
     private final long[] cacheReasons=new long[CacheResult.values().length];
     private int cacheEntries,cacheBytes;
@@ -95,13 +98,13 @@ public final class NetworkDiagnostics {
     }
     public synchronized Snapshot snapshot(){
         long[][] copy=new long[4][];for(int i=0;i<4;i++)copy[i]=rows[i].clone();
-        long[][] h=new long[4][];for(int i=0;i<4;i++)h[i]=hist[i].clone();return new Snapshot(copy,sessions.clone(),rejectedPackets,h,reasons.clone(),cacheHits,cacheMisses,tcpPolls.clone(),cacheReasons.clone(),cacheEntries,cacheBytes,new long[]{upstreamCount,upstreamInvalid,upstreamSum,upstreamMax},upstreamHist.clone());
+        long[][] h=new long[4][];for(int i=0;i<4;i++)h[i]=hist[i].clone();return new Snapshot(copy,sessions.clone(),rejectedPackets,h,reasons.clone(),cacheHits,cacheMisses,tcpPolls.clone(),cacheReasons.clone(),cacheEntries,cacheBytes,new long[]{upstreamCount,upstreamInvalid,upstreamSum,upstreamMax},upstreamHist.clone(),dnsFailures.clone());
     }
     public static final class Snapshot {
         public final long[][] rows;public final int[] sessions;public final long invalidPackets;
         public final long[][] histogram;public final long[] packetReasons;public final long cacheHits,cacheMisses;public final long[] tcpPolls;
-        public final long[] cacheReasons,upstream,upstreamHistogram;public final int cacheEntries,cacheBytes;
-        private Snapshot(long[][] r,int[] s,long p,long[][] h,long[] reasons,long hits,long misses,long[] polls,long[] cr,int ce,int cb,long[] up,long[] uh){rows=r;sessions=s;invalidPackets=p;histogram=h;packetReasons=reasons;cacheHits=hits;cacheMisses=misses;tcpPolls=polls;cacheReasons=cr;cacheEntries=ce;cacheBytes=cb;upstream=up;upstreamHistogram=uh;}
+        public final long[] cacheReasons,upstream,upstreamHistogram,dnsFailures;public final int cacheEntries,cacheBytes;
+        private Snapshot(long[][] r,int[] s,long p,long[][] h,long[] reasons,long hits,long misses,long[] polls,long[] cr,int ce,int cb,long[] up,long[] uh,long[] df){rows=r;sessions=s;invalidPackets=p;histogram=h;packetReasons=reasons;cacheHits=hits;cacheMisses=misses;tcpPolls=polls;cacheReasons=cr;cacheEntries=ce;cacheBytes=cb;upstream=up;upstreamHistogram=uh;dnsFailures=df;}
         /** Upper bound of nearest-rank histogram percentile; -1 if no data. */
         public int percentile(int c,int percent){if(percent<1||percent>100)throw new IllegalArgumentException();long n=rows[c][0];if(n==0)return -1;long rank=(n/100)*percent+((n%100)*percent+99)/100,sum=0;for(int i=0;i<BOUNDS.length;i++){sum=plus(sum,histogram[c][i]);if(sum>=rank)return BOUNDS[i];}return BOUNDS[BOUNDS.length-1];}
         public int upstreamPercentile(int percent){if(percent<1||percent>100)throw new IllegalArgumentException();long n=upstream[0];if(n==0)return -1;long rank=(n/100)*percent+((n%100)*percent+99)/100,sum=0;for(int i=0;i<BOUNDS.length;i++){sum=plus(sum,upstreamHistogram[i]);if(sum>=rank)return BOUNDS[i];}return BOUNDS[BOUNDS.length-1];}
@@ -110,6 +113,7 @@ public final class NetworkDiagnostics {
         b.append("\nRésolveur distant appels/réponses non valides ou exceptions: ").append(upstream[0]).append(" / ").append(upstream[1]);
         b.append("\nRésolveur distant moyenne/max ms: ").append(upstream[0]==0?-1:upstream[2]/upstream[0]).append(" / ").append(upstream[0]==0?-1:upstream[3]);
         b.append("\nRésolveur distant P50/P95/P99 bornes supérieures ms: ").append(upstreamPercentile(50)).append('/').append(upstreamPercentile(95)).append('/').append(upstreamPercentile(99));
+        for(DnsFailure r:DnsFailure.values())b.append("\nÉchecs DNS classés ").append(r.name()).append(": ").append(dnsFailures[r.ordinal()]);
         for(PacketReason r:PacketReason.values())b.append("\nPaquets ").append(r.name()).append(": ").append(packetReasons[r.ordinal()]);for(int i=0;i<4;i++)b.append("\n").append(new String[]{"UDP4","UDP6","TCP4","TCP6"}[i]).append(" P50/P95/P99 bornes supérieures ms (-1=N/A): ").append(percentile(i,50)).append('/').append(percentile(i,95)).append('/').append(percentile(i,99));return b.toString();}
         public long blocked(){long n=0;for(long[] r:rows)n=plus(n,r[1]);return n;}
         public long completed(){long n=0;for(long[] r:rows)n=plus(n,r[0]);return n;}
