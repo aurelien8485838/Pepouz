@@ -79,6 +79,8 @@ jobs:
         run: python3 scripts/test-stage-j3-android-overlay.py
       - name: Validate unified offline delivery preparation
         run: python3 scripts/test-prepare-j3-offline-delivery.py
+      - name: Validate consolidated initial signed generation and public export
+        run: python3 scripts/test-prepare-j3-official-generation.py
       - name: Validate encrypted offline Ads key creation
         run: python3 scripts/test-create-ads-signing-key.py
       - name: Resolve dependencies and test host
