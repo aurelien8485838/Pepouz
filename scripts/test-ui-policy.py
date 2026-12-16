@@ -388,7 +388,7 @@ class UiPolicy(unittest.TestCase):
         self.assertNotIn('setOnClickListener',card)
         self.assertEqual(home.count('BrandUi.card(l,R.color.pepouze_surface)'),1)
         self.assertIn('body = card(parent, R.color.pepouze_surface)',s)
-        self.assertIn('if(heroBackground!=bg){hero.setSurfaceColor(bg);protectionCard.setSurfaceColor(bg);heroBackground=bg;}',home)
+        self.assertIn('if(heroBackground!=bg){hero.setSurfaceColor(bg);if(protectionCard!=null)protectionCard.setSurfaceColor(bg);heroBackground=bg;}',home)
         self.assertNotIn('hero.setBackground(',home)
     def test_shared_body_text_and_density(self):
         s=source('BrandUi')
@@ -1080,7 +1080,7 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('boolean protectionArt=artworkStarted&&selectedTab==MainTab.PROTECTION;',render)
         self.assertLess(render.index('if(homeArt){'),render.index('mascot.setImageResource(mascotId)'))
         self.assertLess(render.index('mascot.setImageResource(mascotId)'),render.index('UiMotion.statusChanged(mascot)'))
-        self.assertLess(render.index('if(protectionArt){'),render.index('protectionMascot.setImageResource(mascotId)'))
+        self.assertLess(render.index('if(protectionArt&&protectionMascot!=null){'),render.index('protectionMascot.setImageResource(mascotId)'))
         self.assertLess(render.index('protectionMascot.setImageResource(mascotId)'),render.index('UiMotion.statusChanged(protectionMascot)'))
         self.assertIn('mascot.setImageDrawable(null);mascot.setTag(null)',render)
         self.assertIn('protectionMascot.setImageDrawable(null);protectionMascot.setTag(null)',render)
