@@ -211,6 +211,17 @@ final class Rules {
             if(phonePreview(c)){
                 String pin=new String(ExperimentalFeedBootstrap.read(name->c.getAssets().open(name),
                         "recipe-ads-pin.txt",64),java.nio.charset.StandardCharsets.US_ASCII);
+                // The official qualification marker selects a fixed, independently pinned
+                // route only in debug recipe builds. No production admission is implied.
+                if(pin.equals("416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10")){
+                    SignedFeedBootstrap.Profile official=new SignedFeedBootstrap.Profile("adaway",
+                            "https://pepouze-filters.pages.dev/signed-advertising-domains.txt",
+                            "https://pepouze-filters.pages.dev/signed-advertising-manifest.txt",
+                            "416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10");
+                    return SignedFeedBootstrap.create(new File(c.getFilesDir(),"j3-official-ads-recipe").toPath(),
+                            name->c.getAssets().open(name),System::currentTimeMillis,securityRequested(c),advertisingRequested(c),
+                            new SignedFeedBootstrap.Configuration(null,official));
+                }
                 SignedFeedBootstrap.Profile preview=new SignedFeedBootstrap.Profile("j3-phone-preview",
                         "https://example.invalid/body","https://example.invalid/manifest",pin);
                 return SignedFeedBootstrap.create(new File(c.getFilesDir(),"j3-phone-preview").toPath(),
