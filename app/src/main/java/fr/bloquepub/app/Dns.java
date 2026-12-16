@@ -45,9 +45,19 @@ public final class Dns {
         return validResponse(q,r,question(q));
     }
     static boolean validResponse(byte[] q,byte[] r,Question a){
-        if(r==null||r.length>65535)return false;
+        if(a==null||r==null||r.length<17||r.length>65535||u16(r,4)!=1
+                ||u16(q,0)!=u16(r,0)||(r[2]&0x80)==0||(r[2]&0x78)!=0)return false;
+        // A byte-identical copy of a validated question needs no second name,
+        // StringBuilder or Question allocation. Still validate all RR/OPT framing.
+        if(a.end<=r.length){
+            int p=12;
+            while(p<a.end&&q[p]==r[p])p++;
+            if(p==a.end)return validRecordEnvelope(r,a.end);
+        }
+        // Some providers alter question case. Keep the original strict parser
+        // and semantic comparisons for every non-identical wire question.
         Question b=parseName(r);
-        return a!=null&&b!=null&&u16(q,0)==u16(r,0)&&(r[2]&0x80)!=0&&(r[2]&0x78)==0&&a.name.equals(b.name)&&u16(q,a.end-4)==u16(r,b.end-4)&&u16(q,a.end-2)==u16(r,b.end-2)&&validRecordEnvelope(r,b.end);
+        return b!=null&&a.name.equals(b.name)&&u16(q,a.end-4)==u16(r,b.end-4)&&u16(q,a.end-2)==u16(r,b.end-2)&&validRecordEnvelope(r,b.end);
     }
     /** Validate RR envelopes and OPT option framing, not other RDATA semantics or DNSSEC.
      * Bound name expansion and require complete section lengths, even with TC set. */
@@ -150,7 +160,9 @@ public final class Dns {
         return Math.max(512,u16(q,p+3));
     }
     public static byte[] fitUdp(byte[] q,Question a,byte[] response,int mtuLimit){
-        if(response.length<=Math.min(mtuLimit,udpSize(q)))return response;
+        // Every accepted EDNS size is at least 512. The common small response
+        // fits without re-parsing the query/OPT, while MTU remains mandatory.
+        if(response.length<=mtuLimit&&(response.length<=512||response.length<=udpSize(q)))return response;
         byte[] r=error(q,a,response[3]&15);r[2]|=2;return r;
     }
     public static boolean blocked(String name,Set<String> deny,Set<String> allow){
