@@ -5,6 +5,7 @@ import hashlib
 from pathlib import Path
 import subprocess
 import time
+import secrets
 
 PACKAGE = "fr.bloquepub.app.experimental"
 FILES = {
@@ -34,18 +35,21 @@ def main():
     def run(*args, **kw):
         return subprocess.run(adb+list(args), check=True, timeout=30, **kw)
     # No installation, uninstall, force-stop, clearing app data or VPN action.
-    run("shell", "run-as", PACKAGE, "mkdir", "-p", "files/official-g1-input")
+    nonce = secrets.token_hex(16)
+    directory = "files/official-g1-input"
+    # Exclusive ownership: refuse rather than overwrite any existing campaign.
+    run("shell", "run-as", PACKAGE, "mkdir", directory)
     try:
         for name, data in snapshots.items():
             run("shell", "-T", "run-as "+PACKAGE+" sh -c 'cat > files/official-g1-input/"+name+"'", input=data)
-        run("shell", "run-as", PACKAGE, "rm", "-f", "files/official-ads-renewal.txt", "files/official-ads-renewal.tmp")
+        run("shell", "-T", "run-as "+PACKAGE+" sh -c 'cat > "+directory+"/nonce'", input=nonce.encode("ascii"))
         run("shell", "am", "start", "-W", "-n", PACKAGE+"/fr.bloquepub.app.DohRecipeActivity",
-            "--ez", "official_ads_renewal", "true")
+            "--ez", "official_ads_renewal", "true", "--es", "official_recipe_nonce", nonce)
         deadline = time.monotonic()+120
         while time.monotonic()<deadline:
             result = subprocess.run(adb+["exec-out","run-as",PACKAGE,"cat","files/official-ads-renewal.txt"],
                                     capture_output=True, timeout=10)
-            if result.returncode==0 and result.stdout:
+            if result.returncode==0 and result.stdout.startswith(("nonce="+nonce+"\n").encode("ascii")):
                 report=result.stdout
                 with a.report.open("xb") as f:
                     f.write(report)
@@ -56,7 +60,8 @@ def main():
             time.sleep(2)
         raise SystemExit("Official renewal report unavailable; no pass.")
     finally:
-        run("shell","run-as",PACKAGE,"rm","-f",*["files/official-g1-input/"+name for name in FILES])
+        run("shell","run-as",PACKAGE,"rm","-f",*[directory+"/"+name for name in (*FILES, "nonce")])
+        run("shell","run-as",PACKAGE,"rmdir",directory)
 
 if __name__=="__main__":
     main()
