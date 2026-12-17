@@ -411,8 +411,8 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         admission=(policy.JAVA/'H4Admission.java').read_text()
         for flag in ('PRIMARY_ANDROID_QUALIFIED','BACKUP_ANDROID_QUALIFIED','QUAD9_ANDROID_QUALIFIED','ROUTING_QUALIFIED'):
             self.assertIn('private static final boolean '+flag+' = true;',admission)
-        for flag in ('POLICY_QUALIFIED','RELEASE_REVIEWED'):
-            self.assertIn('private static final boolean '+flag+' = false;',admission)
+        self.assertIn('private static final boolean POLICY_QUALIFIED = true;',admission)
+        self.assertIn('private static final boolean RELEASE_REVIEWED = false;',admission)
         self.assertIn('POLICY_QUALIFIED && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED && ROUTING_QUALIFIED;',admission)
         self.assertIn('static final boolean APPROVED_ROUTE = RELEASE_REVIEWED &&',admission)
         self.assertIn('evaluateV12(true,false,POLICY_QUALIFIED,PRIMARY_ANDROID_QUALIFIED,BACKUP_ANDROID_QUALIFIED,ROUTING_QUALIFIED)',admission)
@@ -426,7 +426,7 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertIn('if (exceptionsPresent) return q->{throw new java.io.IOException',admission)
         self.assertIn('if(admission!=H4Admission.Outcome.ELIGIBLE_FOR_REVIEW ||',net)
         self.assertIn('if (APPROVED_ROUTE) return tunnelUpstream(securityRequested,exceptionsPresent);',admission)
-        self.assertIn('evaluateV12(true,false,true,PRIMARY_ANDROID_QUALIFIED,BACKUP_ANDROID_QUALIFIED,true)',admission)
+        self.assertNotIn('evaluateV12(true,false,true,PRIMARY_ANDROID_QUALIFIED,BACKUP_ANDROID_QUALIFIED,true)',admission)
         self.assertIn('Net.DnsProfile.PROTECTIVE_CANDIDATE,Net::exchangeDns);',admission)
         self.assertNotIn('Net.DnsProfile.PROTECTIVE_QUAD9_CANDIDATE',admission)
         self.assertNotIn('Net.DnsProfile.PROTECTIVE_CONTROLD_CANDIDATE',admission)
