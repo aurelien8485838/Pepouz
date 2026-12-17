@@ -371,6 +371,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
         Rules.ChoiceView choiceView=Rules.choiceView(app);
         SecurityRulePublication.State rules=choiceView.actual;
         b.append(choiceView.reportText(tunnelState.full()));
+        b.append("Les états de cyberprotection de l’index décrivent uniquement la liste locale ; le profil DNS distant ci-dessous est une couche distincte.\n");
         b.append("Profil DNS du tunnel (observation locale) : ").append(DnsVpn.routeObservation()).append("\n");
         // Historical check evidence is distinct from the currently installed generation.
         // Old installations may have a timestamp but no recorded trigger or sequence.
@@ -391,7 +392,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
             b.append('\n');
         }
 
-        b.append("Index courant entrées compactées de blocage/exception (par couche): ").append(rules.index.denyCount()).append(" / ").append(rules.index.allowCount()).append("\nIndex tableaux utiles octets: ").append(rules.index.payloadBytes()).append("\nDernière actualisation filtres (epoch ms): ").append(app.getSharedPreferences("bp",0).getLong("filters",0)).append("\n");
+        b.append("Index courant entrées compactées de blocage/exception (par couche): ").append(rules.index.denyCount()).append(" / ").append(rules.index.allowCount()).append("\nIndex tableaux utiles octets: ").append(rules.index.payloadBytes()).append("\nDernière actualisation filtres (epoch ms): ").append(app.getSharedPreferences("bp",0).getLong("filters",0)).append(" (ancien mécanisme ; 0 = aucune date enregistrée, sans incidence sur les vérifications signées ci-dessus)\n");
         b.append("\n").append(automatic).append("\nCOMPTEURS RÉELS (passifs, cumulés depuis le dernier tunnel)\n");NetworkDiagnostics d=DnsVpn.diagnostics;NetworkDiagnostics.Snapshot end=d.snapshot();boolean same=d==startStats;
         Debug.MemoryInfo memory=memorySnapshot();
         b.append("Même instance de tunnel depuis le début de l’observation: ").append(same).append("\nDurée observation ms: ").append(SystemClock.elapsedRealtime()-startAt).append("\nBatterie début/fin (%): ").append(startBattery).append(" / ").append(battery(app)).append(" (non attribuable à Pépouz' seul)\nPSS actuel Kio (summary.total-pss): ").append(memory.getMemoryStat("summary.total-pss")).append("\n").append(memoryDetails(memory)).append("\n").append(end.details()).append("\n");
