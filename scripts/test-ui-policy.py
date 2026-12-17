@@ -455,7 +455,11 @@ class UiPolicy(unittest.TestCase):
             self.assertIn(f'out.putBoolean("{key}",{field}!=null)',s)
         select=s.split('private void selectTab(',1)[1].split('void onBackPressed()',1)[0]
         self.assertLess(select.index('ensurePage(next,null)'),select.index('render()'))
-        self.assertIn('if(protectionCard!=null){',s)
+        self.assertIn('if(protectionCard!=null&&selectedTab==MainTab.PROTECTION){',s)
+        render=s.split('private void render()',1)[1].split('private void diagnostic()',1)[0]
+        visible=render.index('if(protectionCard!=null&&selectedTab==MainTab.PROTECTION){')
+        self.assertGreater(render.index('renderSecurityChoice(choiceView)',visible),visible)
+        self.assertGreater(render.index('AppExclusions.current(this)',visible),visible)
         self.assertIn('if(activityCount!=null&&selectedTab==MainTab.ACTIVITY)',s)
         self.assertIn('if(details!=null&&selectedTab==MainTab.SETTINGS)',s)
         self.assertIn('if(b==null)return;',s.split('private void updateInstallControl(Button b)',1)[1])
