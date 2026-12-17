@@ -12,17 +12,29 @@ DNS = "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt"
 MOBILE = "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_11_Mobile/filter.txt"
 HEADER = b"pepouz:ads:scope:v1\n"
 RAW_LIMIT = 16 * 1024 * 1024
+# Public historical controls from the CI592 physical report, not browsing history.
+MISSED_CONTROLS = tuple(x.encode("ascii") for x in (
+    "adnxs.com", "inmobi.com", "openx.net", "outbrain.com", "pubmatic.com",
+    "rubiconproject.com", "smartadserver.com", "taboola.com"))
 
 def covered(domain, roots):
     return any(b".".join(domain.split(b".")[i:]) in roots for i in range(len(domain.split(b"."))))
 
-def parse(raw):
+def parse_rules(raw):
     if not 0 < len(raw) <= RAW_LIMIT:
         raise ValueError("source size")
     deny, allow, disabled = set(), set(), set()
-    unsupported, unresolved = 0, 0
+    unsupported, unresolved, depth = 0, 0, 0
     for line in raw.decode("utf-8-sig").splitlines():
         line = line.strip()
+        if line.startswith("!#"):
+            # Never interpret conditional or included deny rules as unconditional.
+            directive = line[2:].split(None, 1)[0] if line[2:].strip() else ""
+            if directive == "if": depth += 1
+            elif directive == "endif" and depth: depth -= 1
+            elif directive in ("else", "elif", "elseif") and depth: pass
+            else: unresolved += 1
+            continue
         if not line or line.startswith(("!", "[Adblock Plus")):
             continue
         off = re.fullmatch(r"\|\|([A-Za-z0-9.-]+)\^\$badfilter", line)
@@ -40,7 +52,9 @@ def parse(raw):
                 unsupported += 1
                 unresolved += int(bool(m[1]))
                 continue
-            (allow if m[1] else deny).add(domain)
+            if m[1]: allow.add(domain)
+            elif depth: unsupported += 1
+            else: deny.add(domain)
         else:
             unsupported += 1
             if line.startswith("@@"):
@@ -54,7 +68,11 @@ def parse(raw):
                         unresolved += 1
                 else:
                     unresolved += 1
-    return deny - disabled, allow, unsupported, unresolved
+    return deny - disabled, allow, disabled, unsupported, unresolved + int(depth != 0)
+
+def parse(raw):
+    deny, allow, _, unsupported, unresolved = parse_rules(raw)
+    return deny, allow, unsupported, unresolved
 
 def compare(base, dns, mobile, psl, pin):
     if not base.startswith(HEADER):
@@ -65,9 +83,14 @@ def compare(base, dns, mobile, psl, pin):
             raise ValueError("expected exact AdAway baseline")
         exact.add(converter.qualify.normalized_domain(line[2:]))
     suffixes = converter.suffixes.load(psl, pin)
-    d, a, u, x = parse(dns)
-    m, b, v, y = parse(mobile)
-    exceptions = a | b
+    d, a, off_dns, u, x = parse_rules(dns)
+    m, b, off_mobile, v, y = parse_rules(mobile)
+    disabled = off_dns | off_mobile
+    d -= disabled
+    m -= disabled
+    # Conservatively keep disabled roots and their descendants out of any
+    # projected suffix rule from either source. Existing baseline is untouched.
+    exceptions = a | b | disabled
     ancestors = {b".".join(e.split(b".")[i:]) for e in exceptions for i in range(len(e.split(b".")))}
     def safe(domain):
         return not covered(domain, exceptions) and domain not in ancestors and not converter.suffixes.blocked(domain.decode("ascii"), suffixes)
@@ -92,7 +115,11 @@ def compare(base, dns, mobile, psl, pin):
         "baseline_exact":len(exact),"dns_simple":len(d),"mobile_simple":len(m),
         "dns_retained":len(dns_safe),"mobile_incremental":len(mobile_safe),
         "mobile_already_covered_by_dns":sum(covered(q,dns_safe) for q in m),
-        "exceptions":len(exceptions),"baseline_exception_conflicts":len(conflicts),
+        "exceptions":len(a|b),"disabled_protected_roots":len(disabled),"baseline_exception_conflicts":len(conflicts),
+        "historical_controls":{q.decode("ascii"): {
+            "baseline_exact":q in exact, "dns_projected":covered(q,dns_safe),
+            "mobile_projected":covered(q,mobile_safe), "protected_by_exception_or_disabled":not safe(q)
+        } for q in MISSED_CONTROLS},
         "unsupported_dns":u,"unsupported_mobile":v,"unresolved_exceptions":x+y,
         "new_suffix_roots":len(roots),"baseline_exact_subsumed":len(exact)-len(remaining),
         "projected_rules":len(roots)+len(remaining),"projected_bytes":len(body),
