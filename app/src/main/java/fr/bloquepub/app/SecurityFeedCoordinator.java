@@ -141,7 +141,7 @@ final class SecurityFeedCoordinator {
             SecurityDomainFeed.validateCapacity(parsed.suffix,exceptions,Collections.emptySet(),Collections.emptySet(),parsed.exact.size());
         } else SecurityDomainFeed.validateCapacity(inputs == null ? base : inputs.originalDeny, inputs == null ? exceptions : inputs.allow,
                 SecurityDomainFeed.read(new ByteArrayInputStream(body)),inputs == null ? Collections.emptySet() : inputs.securityAllow,
-                inputs==null?0:inputs.originalExact.size());
+                inputs==null?0:inputs.originalExactCount());
         RuleParser.checkInterrupted();
         store.commit(clock.getAsLong(), sequence, expires, hash, sig, body);
     }
