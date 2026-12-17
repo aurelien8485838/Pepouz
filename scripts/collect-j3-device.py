@@ -162,6 +162,8 @@ def main():
     parser.add_argument("--output", type=pathlib.Path, required=True)
     parser.add_argument("--apk-sha256", required=True)
     parser.add_argument("--consent", action="store_true", required=True)
+    parser.add_argument("--phase", choices=("foreground", "background-vpn", "background-stopped"),
+                        help="Operator-declared measurement condition; not independently verified")
     parser.add_argument("--extended", action="store_true", help="Collect optional CPU and device-wide battery context")
     args = parser.parse_args()
     if not 1 <= args.samples <= 60 or not 1 <= args.interval <= 60:
@@ -169,6 +171,12 @@ def main():
     if not re.fullmatch(r"[0-9a-f]{64}", args.apk_sha256):
         parser.error("Expected lowercase SHA256 of the exact candidate APK")
     report = collect(args.package, args.samples, args.interval, args.apk_sha256, args.extended)
+    if args.phase is not None:
+        report["operator_declared_phase"] = args.phase
+        report["phase_independently_verified"] = False
+        threshold = 80 * 1024 if args.phase == "foreground" else 50 * 1024
+        report["pss_target_kib"] = threshold
+        report["all_samples_below_target"] = report["pss_max_kib"] < threshold
     data = (json.dumps(report, indent=2, sort_keys=True) + "\n").encode()
     with args.output.open("xb") as target:
         target.write(data)
