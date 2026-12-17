@@ -149,6 +149,8 @@
     <string name="ui_filters_partial_detail">Un seul des deux filtres est actif.</string>
     <string name="ui_filters_checking">Protection à vérifier</string>
     <string name="ui_filters_checking_detail">L’état des filtres n’est pas encore confirmé.</string>
+    <string name="ui_cyber_remote_configured">DNS protecteur configuré.</string>
+    <string name="ui_cyber_remote_recipe">DNS protecteur configuré (qualification en cours).</string>
     <string name="ui_cyber_on">Protection contre les menaces active.</string>
     <string name="ui_cyber_off">Protection contre les menaces désactivée.</string>
     <string name="ui_cyber_unavailable">Protection contre les menaces indisponible.</string>
