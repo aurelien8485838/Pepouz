@@ -15,7 +15,7 @@ DOMAINS = {'root', 'file', 'database', 'sharedpref', 'external', 'device_root',
            'device_file', 'device_database', 'device_sharedpref'}
 
 
-def check_manifest(manifest, allow_boot=False):
+def check_manifest(manifest, allow_boot=False, center_in_main=True):
     assert {p.get(A+'name') for p in manifest.findall('uses-permission')} == {'android.permission.'+p for p in PERMISSIONS}
     assert all(p.tag == 'uses-permission' for p in manifest if p.tag.startswith('uses-permission'))
     assert len(manifest.findall('uses-permission')) == len(PERMISSIONS)
@@ -27,10 +27,11 @@ def check_manifest(manifest, allow_boot=False):
                        'usesCleartextTraffic':'false'}.items():
         assert app.get(A+key) == value, key
     expected = {'.MainActivity': ('activity','true',None),
-                '.TestCenterActivity': ('activity','false',None),
                 '.DnsVpn': ('service','true','android.permission.BIND_VPN_SERVICE'),
                 '.RefreshJob': ('service','true','android.permission.BIND_JOB_SERVICE'),
                 '.ApkProvider': ('provider','false',None)}
+    if center_in_main:
+        expected['.TestCenterActivity'] = ('activity','false',None)
     if allow_boot:
         expected['.BootReceiver'] = ('receiver','false',None)
     actual = {c.get(A+'name'):(c.tag,c.get(A+'exported'),c.get(A+'permission'))
@@ -65,8 +66,9 @@ def check_backup(rules):
 
 class PrivacyPolicy(unittest.TestCase):
     allow_boot = False
+    center_in_main = True
     def assert_manifest(self, manifest):
-        check_manifest(manifest, self.allow_boot)
+        check_manifest(manifest, self.allow_boot, self.center_in_main)
     def manifest(self):
         return ET.parse(MAIN/'AndroidManifest.xml').getroot()
     def rules(self):
@@ -79,7 +81,13 @@ class PrivacyPolicy(unittest.TestCase):
         m = self.manifest(); ET.SubElement(m,'uses-permission',{A+'name':'android.permission.READ_CONTACTS'})
         with self.assertRaises(AssertionError): self.assert_manifest(m)
     def test_exported_test_center_rejected(self):
-        m = self.manifest(); m.find("application/activity[@"+A+"name='.TestCenterActivity']").set(A+'exported','true')
+        m = self.manifest()
+        center = m.find("application/activity[@"+A+"name='.TestCenterActivity']")
+        if self.center_in_main:
+            center.set(A+'exported','true')
+        else:
+            assert center is None
+            ET.SubElement(m.find('application'), 'activity', {A+'name':'.TestCenterActivity', A+'exported':'true'})
         with self.assertRaises(AssertionError): self.assert_manifest(m)
     def test_vpn_permission_removed_rejected(self):
         m = self.manifest(); del m.find('application/service').attrib[A+'permission']
