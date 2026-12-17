@@ -39,6 +39,45 @@ final class OfficialAdsRecipe {
                 state.advertisingManifest.sequence()==sequence,"active generation");
         return state.advertisingManifest;
     }
+    /** Authenticate a first installation from the real HTTPS endpoint, without a
+     * historical seed. Distinct from the G1 -> G2 renewal qualification. */
+    static String fresh(Context context)throws Exception{
+        require(BuildConfig.DEBUG&&BuildConfig.VPN_RECIPE_ROUTE&&!SignedFeedBootstrap.configured(),"recipe gate");
+        byte[] der=ExperimentalFeedBootstrap.read(name->context.getAssets().open(name),
+                "signed-advertising-public.der",1024);
+        require(PIN.equals(hash(der)),"reviewed public anchor");
+        ExperimentalFeedBootstrap.Assets seed=name->{
+            if(name.equals("signed-advertising-public.der"))return new ByteArrayInputStream(der);
+            throw new FileNotFoundException("No seed in fresh HTTPS recipe");
+        };
+        Path dir=Files.createTempDirectory(context.getCacheDir().toPath(),"official-ads-fresh-");
+        try{
+            RuleRuntime runtime=open(dir,seed);
+            require(!runtime.current().advertisingActive()&&runtime.current().advertisingManifest==null,"empty baseline");
+            byte[] g2=runtime.downloadConfiguredManifest(FAMILY,MANIFEST);
+            require(G2.equals(hash(g2)),"reviewed live G2 identity");
+            require(runtime.maintainSigned(FAMILY,true,true,0,(family,url)->{
+                require(family==FAMILY&&MANIFEST.equals(url),"fixed manifest route");
+                return g2;
+            })==RuleRuntime.SignedCheck.VERIFIED,"first authenticated maintenance");
+            active(runtime,2);
+            PublicKey key=KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(der));
+            SecurityFeedStore store=new SecurityFeedStore(dir,"adaway",key,FAMILY);
+            require(store.floor()==2,"persisted floor");
+            RuleRuntime restarted=open(dir,seed);
+            active(restarted,2);
+            require(restarted.renewAdvertising(true,(family,url)->g2)==SecurityFeedCoordinator.RenewalResult.UNCHANGED,
+                    "same generation idempotence");
+            require(store.floor()==2,"unchanged floor");
+            return "PASS official G2 fresh HTTPS acquisition; persisted floor 2; reopened runtime; unchanged replay\n"
+                +"PEPOUZ_OFFICIAL_ADS_FRESH_PASS\n";
+        }finally{
+            try(java.util.stream.Stream<Path> paths=Files.walk(dir)){
+                for(Path p:(Iterable<Path>)paths.sorted(Comparator.reverseOrder())::iterator)Files.deleteIfExists(p);
+            }
+        }
+    }
+
     static String run(Context context)throws Exception{
         require(BuildConfig.DEBUG&&BuildConfig.VPN_RECIPE_ROUTE&&!SignedFeedBootstrap.configured(),"recipe gate");
         // Files are supplied by the operator to a fixed private debug input folder.
