@@ -200,19 +200,37 @@ class DeliveryTest(unittest.TestCase):
         argv=["build","--staged",str(staged),"--output",str(out),"--sdk",str(sdk)]
         calls=[]
         fail=[None]
+        pin="ab"*32
+        def verify_output(args,**kw):
+            calls.append(args)
+            if args[0]=="git":
+                return "a"*40+"\n"
+            self.assertIn("--print-certs",args)
+            self.assertFalse(any(k in kw["env"] for k in builder.QUALIFICATION_PASSWORDS))
+            if fail[0]=="signature":
+                raise subprocess.CalledProcessError(1,args)
+            if fail[0]=="missing-certificate":
+                return "Verifies\n"
+            return "Verifies\nSigner #1 certificate SHA-256 digest: "+pin+"\n"
         def run(args,**kw):
             calls.append(args)
             if args[0]=="fake-gradle":
+                self.assertFalse(any(k in kw["env"] for k in builder.QUALIFICATION_PASSWORDS))
                 self.assertFalse(apk.exists())
                 if fail[0]=="gradle":
                     raise subprocess.CalledProcessError(1,args)
                 with zipfile.ZipFile(apk,"w") as z:
                     for n in names:
                         z.write(assets/n,"assets/"+n)
-            elif "apksigner" in Path(args[0]).name and fail[0]=="signature":
-                raise subprocess.CalledProcessError(1,args)
+            elif "apksigner" in Path(args[0]).name:
+                self.assertIn("sign",args)
+                self.assertIn("pepouz-qualification",args)
+                for k in builder.QUALIFICATION_PASSWORDS:
+                    self.assertIn("env:"+k,args)
+                    self.assertEqual(kw["env"][k],"fixture-secret")
+                self.assertNotIn("fixture-secret",args)
             return subprocess.CompletedProcess(args,0)
-        with patch.object(builder,"ROOT",checkout),patch.object(sys,"argv",argv),patch.dict(os.environ,{},clear=True),patch.object(shutil,"which",return_value="fake-gradle"),patch.object(subprocess,"run",side_effect=run),patch.object(subprocess,"check_output",return_value="a"*40+"\n"):
+        with patch.object(builder,"ROOT",checkout),patch.object(sys,"argv",argv),patch.dict(os.environ,{},clear=True),patch.object(shutil,"which",return_value="fake-gradle"),patch.object(subprocess,"run",side_effect=run),patch.object(subprocess,"check_output",side_effect=verify_output):
             for mode in ("gradle","signature"):
                 fail[0]=mode
                 apk.write_bytes(b"old")
@@ -220,6 +238,11 @@ class DeliveryTest(unittest.TestCase):
                     builder.main()
                 self.assertFalse(out.exists())
                 self.assertFalse(apk.exists())
+            fail[0]="missing-certificate"
+            with self.assertRaises(ValueError):
+                builder.main()
+            self.assertFalse(out.exists())
+            self.assertFalse(apk.exists())
             fail[0]=None
             builder.main()
             result=json.loads((out/"verification.json").read_text())
@@ -230,9 +253,28 @@ class DeliveryTest(unittest.TestCase):
             self.assertFalse(result["publication_authorized"])
             self.assertEqual(result["apk_sha256"],m.sha(out/"Pepouze-local-preview.apk"))
             self.assertFalse(apk.exists())
-            self.assertIn("-PpepouzLocalPreviewAssets="+str(assets),calls[-3])
+            self.assertTrue(any("-PpepouzLocalPreviewAssets="+str(assets) in args for args in calls))
+            self.assertEqual(result["apk_signer_certificate_sha256"],pin)
+            self.assertEqual(result["apk_signer_mode"],"debug-unpinned")
             with self.assertRaises(SystemExit):
                 builder.main()
+            # Dedicated test signer: no fallback on missing credentials or wrong pin.
+            key=root/"qualification.p12";key.write_bytes(b"fixture")
+            signed=root/"signed-build"
+            signed_args=["build","--staged",str(staged),"--output",str(signed),"--sdk",str(sdk),
+                         "--qualification-keystore",str(key),"--qualification-cert-sha256","00"*32]
+            with patch.object(sys,"argv",signed_args):
+                with self.assertRaises(SystemExit): builder.main()
+                with patch.dict(os.environ,{k:"fixture-secret" for k in builder.QUALIFICATION_PASSWORDS}):
+                    with self.assertRaises(ValueError): builder.main()
+                    self.assertFalse(signed.exists())
+                    self.assertFalse(apk.exists())
+                    signed_args[-1]=pin
+                    builder.main()
+                    result=json.loads((signed/"verification.json").read_text())
+                    self.assertEqual(result["apk_signer_certificate_sha256"],pin)
+                    self.assertEqual(result["apk_signer_mode"],"operator-pinned-qualification")
+                    self.assertEqual(result["apk_sha256"],m.sha(signed/"Pepouze-local-preview.apk"))
 
     def test_renewal_continuity(self):
         acquisition=m.load("acquire-j3-adaway")
