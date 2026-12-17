@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location("official", Path(__file__).with_name("prepare-j3-official-generation.py"))
@@ -141,6 +142,28 @@ class OfficialPhoneTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.phone.prepare(args)
             self.assertFalse(args.output.exists())
+
+class ResignPayloadTest(unittest.TestCase):
+    def test_only_signatures_may_change(self):
+        signer = m.load("resign-j3-official-phone-apk")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def apk(name, code=b"code", signature=b"sig"):
+                path = root/name
+                with zipfile.ZipFile(path,"w") as z:
+                    z.writestr("classes.dex",code)
+                    z.writestr("assets/signed-advertising-domains.txt",b"rules")
+                    z.writestr("META-INF/NOTICE",b"rights")
+                    z.writestr("META-INF/CERT.RSA",signature)
+                    z.writestr("META-INF/CERT.SF",signature)
+                    z.writestr("META-INF/MANIFEST.MF",signature)
+                return path
+            one=apk("one.apk")
+            two=apk("two.apk",signature=b"new signature")
+            three=apk("three.apk",code=b"modified code")
+            self.assertEqual(signer.payload(one),signer.payload(two))
+            self.assertNotEqual(signer.payload(one),signer.payload(three))
+            self.assertIn("META-INF/NOTICE",signer.payload(one))
 
 if __name__=="__main__":
     unittest.main(verbosity=2)
