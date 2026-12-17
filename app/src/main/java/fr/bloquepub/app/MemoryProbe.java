@@ -56,7 +56,7 @@ final class MemoryProbe {
         default:return "Aucune mesure comparative demandée.";
     }}
     String report(){return "MESURE COMPARATIVE VOLONTAIRE (processus, non persistée)\nÉtat: "+gate.phase()+"\n"+status()
-        +(before.isEmpty()?"":"\nPremier plan (Kio): "+before)+(after.isEmpty()?"":"\nÉcrans Pépouz' masqués (Kio): "+after)
+        +(before.isEmpty()?"":"\nContexte : centre de tests expérimental après campagne ; PSS du processus entier, pas une mesure de l’accueil ni du moteur isolé.\nPremier plan (Kio): "+before)+(after.isEmpty()?"":"\nÉcrans Pépouz' masqués (Kio): "+after)
         +(comparison.isEmpty()?"":"\n"+comparison)+"\nLa mesure ne force pas le GC et ne distingue pas la consommation énergétique de Pépouz'.\n";}
     private static String measure(){try{Debug.MemoryInfo m=new Debug.MemoryInfo();Debug.getMemoryInfo(m);
         StringBuilder s=new StringBuilder();for(String key:new String[]{"summary.total-pss","summary.java-heap","summary.native-heap","summary.graphics","summary.system","summary.total-swap"}){
