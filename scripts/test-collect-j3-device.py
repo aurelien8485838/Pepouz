@@ -25,6 +25,24 @@ class CollectorTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(RuntimeError):
                 m.pss(value)
 
+    SUMMARY = ("App Summary\n Pss(KB) Rss(KB)\n"
+               " Java Heap: 100 200\n Native Heap: 300 400\n Code: 500 600\n"
+               " Stack: 10 20\n Graphics: 50 60\n Private Other: 70 80\n"
+               " System: 900\n TOTAL PSS: 1930 TOTAL RSS: 2500")
+
+    def test_pss_categories_select_pss_not_rss(self):
+        self.assertEqual(m.pss_categories(self.SUMMARY),
+                         {"java_heap":100,"native_heap":300,"code":500,"stack":10,
+                          "graphics":50,"private_other":70,"system":900})
+
+    def test_pss_categories_missing_or_ambiguous_is_none(self):
+        for dump in ("TOTAL PSS: 12345", self.SUMMARY.replace("Pss(KB)", "Rss(KB)"),
+                     self.SUMMARY.replace(" Graphics: 50 60", " Unknown: 50 60"),
+                     self.SUMMARY.replace(" System: 900", " System: 900\n System: 901"),
+                     self.SUMMARY + "\nApp Summary"):
+            with self.subTest(dump=dump):
+                self.assertIsNone(m.pss_categories(dump))
+
     def test_invalid_collection_parameters(self):
         for package, samples, interval, digest in (
             ("other.package", 1, 1, HASH), (PKG, 0, 1, HASH),
@@ -91,8 +109,15 @@ class CollectorTests(unittest.TestCase):
             result=m.collect(PKG,1,1,HASH,True)
         self.assertEqual(result["schema"],"pepouz-j3-device-v3")
         self.assertEqual(result["extended"]["cpu_percent_samples"],[4.5])
+        self.assertEqual(result["extended"]["pss_category_kib_samples"],[None])
         self.assertEqual(result["extended"]["battery_device_start"]["level"],90)
         self.assertIn("battery impact",result["unverified"])
+
+    def test_extended_categories_same_dump(self):
+        with patch.object(m,"require_physical"),patch.object(m,"installed_apk_hash",return_value=HASH),patch.object(m,"adb",side_effect=["35","arm64-v8a","versionCode=42","unknown","123",self.SUMMARY,"unknown","unknown","123"]):
+            result=m.collect(PKG,1,1,HASH,True)
+        self.assertEqual(result["pss_kib"],[1930])
+        self.assertEqual(result["extended"]["pss_category_kib_samples"][0]["native_heap"],300)
 
     def test_extended_restart(self):
         with patch.object(m,"require_physical"),patch.object(m,"installed_apk_hash",return_value=HASH),patch.object(m,"adb",side_effect=["35","arm64-v8a","versionCode=42","unknown","123","TOTAL PSS: 20000","unknown","unknown","456"]):

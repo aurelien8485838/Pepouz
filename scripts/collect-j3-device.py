@@ -37,6 +37,33 @@ def pss(text):
     return int(matches[0])
 
 
+def pss_categories(text):
+    """Optional App Summary PSS columns, never raw dump text or RSS.
+    Refuse absent/ambiguous headings and partial results. The platform owns
+    the category definitions: these observations are not component attribution.
+    """
+    starts = list(re.finditer(r"(?m)^\s*App Summary\s*$", text))
+    if len(starts) != 1:
+        return None
+    tail = text[starts[0].end():]
+    total = re.search(r"(?m)^\s*(?:TOTAL PSS:|TOTAL:)\s*\d+", tail)
+    if not total:
+        return None
+    summary = tail[:total.start()]
+    # Only use a summary explicitly labelled Pss(KB), optionally alongside RSS.
+    if not re.search(r"(?m)^\s*Pss\(KB\)(?:\s+Rss\(KB\))?\s*$", summary):
+        return None
+    fields = {}
+    for label, key in (("Java Heap", "java_heap"), ("Native Heap", "native_heap"),
+                       ("Code", "code"), ("Stack", "stack"), ("Graphics", "graphics"),
+                       ("Private Other", "private_other"), ("System", "system")):
+        values = re.findall(r"(?m)^\s*" + label + r":\s*(\d+)(?:[ \t]+\d+)?[ \t]*$", summary)
+        if len(values) != 1:
+            return None
+        fields[key] = int(values[0])
+    return fields
+
+
 def installed_apk_hash(package):
     paths = adb("shell", "pm", "path", package).splitlines()
     if len(paths) != 1 or not re.fullmatch(r"package:/[A-Za-z0-9_./=+~-]+/base\.apk", paths[0]):
@@ -99,6 +126,7 @@ def collect(package, samples, interval, expected_sha256, extended=False):
         raise RuntimeError("Installed APK does not match expected SHA256")
     observations = []
     cpu = []
+    categories = []
     first_pid = None
     battery_start = optional_observation(battery_state, "shell", "dumpsys", "battery") if extended else None
     started = time.monotonic()
@@ -113,8 +141,10 @@ def collect(package, samples, interval, expected_sha256, extended=False):
                 first_pid = pid
             elif first_pid != pid:
                 raise RuntimeError("Application restarted during observations")
-        observations.append(pss(adb("shell", "dumpsys", "meminfo", package)))
+        memory = adb("shell", "dumpsys", "meminfo", package)
+        observations.append(pss(memory))
         if extended:
+            categories.append(pss_categories(memory))
             cpu.append(optional_observation(lambda text: process_cpu(text, package),
                                             "shell", "dumpsys", "cpuinfo"))
         if index + 1 < samples:
@@ -143,6 +173,8 @@ def collect(package, samples, interval, expected_sha256, extended=False):
         values = [v for v in cpu if v is not None]
         result["extended"] = {
             "duration_seconds": round(time.monotonic()-started, 3),
+            "pss_category_kib_samples": categories,
+            "pss_category_method": "Android App Summary Pss(KB) columns; missing or ambiguous summary is null; not component attribution",
             "cpu_percent_samples": cpu,
             "cpu_percent_max": max(values) if values else None,
             "cpu_method": "Android dumpsys cpuinfo; platform-defined observation windows; main process only",

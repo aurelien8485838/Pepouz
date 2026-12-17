@@ -18,3 +18,16 @@ Même appareil, version Android, réseau, luminosité, réglages d'économie d'�
 Le rapport recalcule PSS P50 (médiane conventionnelle, peut différer du percentile nearest-rank historique pour un effectif pair), P95 nearest-rank, maximum échantillonné, CPU/temps écoulé et baisse batterie en points. Code 0 : aucun signal sur les indicateurs enregistrés ; 1 : réserves ; 2 : entrée invalide ou erreur I/O. Jamais un verdict automatique de conformité. Les conditions manuelles restent nécessaires. Comparer des campagnes de même scénario séparément. Aucun transfert réseau. Les résultats synthétiques des tests ne sont pas des mesures Android.
 
 Lot 14 : les métadonnées dupliquées et valeurs impossibles sont refusées. Les points simultanés, décroissances de compteurs au sein d'un tunnel, hausse de batterie sans charge observée et versions identiques entraînent une réserve. Une tolérance de 2 ms tient compte des lectures séparées des horloges ; les fractions éveillées sont bornées à 1. Les réserves ne sont pas des preuves de panne applicative.
+
+## CI616 — observations physiques du 17 décembre 2026
+
+APK fda066163f1112937f846a8adf3c7c8e100d1a5e658ddb49452d9f209410bda0, Android API36 arm64-v8a, versionCode 35, paquet expérimental. Rapport consolidé SHA256 b2ec4a1531695aabf7ac1b7af32efc1a1ed596cbd65e2e40bea4ce85a3c3008b ; fichiers individuels accueil 5b3ec72bbe0da95eab330792317953203e702efe7cfd0b6b0024e008ab5bd5be et masqué 31cf9acdea8df109dcd25cc8ba80bb0d7ca8174154267330adc4b5077129c61b ; égalité JSON intégrale de chaque observation confirmée. Rapports privés.
+
+| Phase déclarée | PSS Kio (5 points) | Médiane Mio | Maximum Mio | Sous objectif |
+|---|---|---:|---:|---:|
+| Accueil | 98045, 104489, 74488, 74133, 74057 | 72,74 | 102,04 | 3/5 (<80) |
+| Masqué, VPN actif | 78638, 77441, 77437, 75067, 75219 | 75,62 | 76,79 | 0/5 (<50) |
+
+CPU affiché 0,0 % aux 10 prélèvements Android, continuité aux instants observés. Niveau batterie 90 % et statut de charge 2 : USB, pas de preuve énergétique. Phases déclarées, pas indépendamment vérifiées. Candidat debug, 10 mesures seulement, pas d'inférence causale ni de comparaison release. La baisse de PSS par rapport aux anciennes mesures de l'écran diagnostic n'établit pas à elle seule un gain du moteur. Les plafonds A18 restent inchangés.
+
+Audit du code : art vectoriel déjà libéré à l'arrêt d'activité, workers DNS expirent au repos, tampons TCP natifs de taille totale 64 Kio, index Ads compact. Aucune réduction arbitraire de ces ressources ni GC forcé ; la répartition des dizaines de Mio non identifiée. Améliorer le collecteur existant sans nouvelle manipulation : extraire uniquement les sept catégories PSS App Summary du même échantillon quand l'en-tête et toutes les valeurs sont non ambigus. Valeur null sinon, pas de confusion RSS/PSS ni attribution au moteur Android/Rust. Tests hors ligne sur sorties simulées ; formats réels supplémentaires à confirmer. Prochaine mesure sur candidat allégé quand disponible, sans répétition systématique du CI616.
