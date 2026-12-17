@@ -38,7 +38,7 @@ class Review(unittest.TestCase):
     def test_cross_source_disabled_and_controls(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp)/"psl"
-            p.write_bytes(b"// ===BEGIN ICANN DOMAINS===\ncom\nnet\n// ===END ICANN DOMAINS===\n// ===BEGIN PRIVATE DOMAINS===\nexample.net\n// ===END PRIVATE DOMAINS===\n")
+            p.write_bytes(b"// ===BEGIN ICANN DOMAINS===\ncom\nnet\n*.ck\n// ===END ICANN DOMAINS===\n// ===BEGIN PRIVATE DOMAINS===\nexample.net\n// ===END PRIVATE DOMAINS===\n")
             base=m.HEADER+b"e:old.example.com\n"
             dns=b"||ads.example.com^\n||example.com^\n||adnxs.com^\n"
             mobile=b"||ads.example.com^$badfilter\n||taboola.com^\n"
