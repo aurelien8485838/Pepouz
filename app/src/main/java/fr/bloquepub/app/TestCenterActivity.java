@@ -78,7 +78,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
     @Override public void onCreate(Bundle state){super.onCreate(state);if(Build.VERSION.SDK_INT>=33)setRecentsScreenshotEnabled(false);setTitle(R.string.ui_test_center_title);
         ScrollView scroll=new ScrollView(this);LinearLayout l=BrandUi.content(scroll);setContentView(scroll);
         BrandUi.heading(l,R.string.ui_test_center).setTextSize(24);
-        text(l,"Diagnostic : contrôles locaux, observation du VPN et requêtes DNS de test vers des domaines publics de démonstration hors tunnel (Cloudflare et CleanBrowsing). Le trafic des autres applications n’est pas testé. Aucun historique de navigation ni envoi automatique de rapport.",16);
+        text(l,"Diagnostic : contrôles locaux, observation du VPN et requêtes DNS de test vers example.com et des domaines publics de démonstration hors tunnel (Cloudflare et CleanBrowsing). Le trafic des autres applications n’est pas testé. Aucun historique de navigation ni envoi automatique de rapport.",16);
         run=primary(l,"Lancer tous les tests",this::start);
         summary=getString(R.string.ui_audit_no_tests);automatic=summary+"\n";campaignStatus=text(l,summary,16);campaignStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         campaignProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);campaignProgress.setMax(8);campaignProgress.setVisibility(View.GONE);campaignProgress.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);l.addView(campaignProgress,new LinearLayout.LayoutParams(-1,-2));
