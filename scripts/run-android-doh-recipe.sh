@@ -312,6 +312,34 @@ fi
 sleep 5
 # Run in a normal foreground application UID, not instrumentation.
 pkg=fr.bloquepub.app.experimental
+# Opt-in official campaign: mutable external generation must not become a
+# permanent dependency of ordinary Android CI or historical replay.
+if [ "${PEPOUZ_OFFICIAL_ADS_FRESH:-0}" = 1 ]; then
+  test "${PEPOUZ_REPLAY_CI294:-0}" != 1
+  official_key=docs/codex/anchors/ads-public.pem
+  printf '%s  %s\n' e4fe85b88fa2e4d75b579e9e3d87801cf03af79aec1ca9491f36b3c0e305dd36 "$official_key" | sha256sum -c -
+  official_der=$(mktemp "$RUNNER_TEMP/pepouz-official-public.XXXXXX")
+  openssl pkey -pubin -in "$official_key" -outform DER -out "$official_der"
+  printf '%s  %s\n' 416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10 "$official_der" | sha256sum -c -
+  adb shell run-as "$pkg" rm -f files/official-ads-fresh.txt files/official-ads-fresh.tmp
+  adb shell -T "run-as $pkg sh -c 'cat > files/official-fresh-public.der'" < "$official_der"
+  rm -f "$official_der"
+  adb shell am start -W -n "$pkg/fr.bloquepub.app.DohRecipeActivity" --ez official_ads_fresh true
+  for attempt in $(seq 1 60); do
+    if adb shell run-as "$pkg" test -s files/official-ads-fresh.txt; then
+      adb exec-out run-as "$pkg" cat files/official-ads-fresh.txt > evidence/official-ads-fresh.txt
+      break
+    fi
+    sleep 2
+  done
+  adb shell run-as "$pkg" rm -f files/official-fresh-public.der
+  test -s evidence/official-ads-fresh.txt
+  cat evidence/official-ads-fresh.txt
+  grep -Fx PEPOUZ_OFFICIAL_ADS_FRESH_PASS evidence/official-ads-fresh.txt
+  if grep -Fq RECIPE_ERROR evidence/official-ads-fresh.txt; then exit 1; fi
+  adb shell am force-stop "$pkg"
+fi
+
 # The signed next manifest was built with the same ephemeral signing key as the APK seed.
 # It is not in the APK. Serve it over real TLS on the disposable runner only.
 tls_dir=$(mktemp -d "$RUNNER_TEMP/pepouz-recipe-tls.XXXXXX")
