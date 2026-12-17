@@ -305,7 +305,7 @@ jobs:
                   return b"\x00".join(z.read(n) for n in z.namelist() if re.fullmatch(r"classes\d*\.dex", n))
           debug, release = map(dex, sys.argv[1:])
           assert debug and release
-          for marker in (b"PEPOUZE TEST REPORT v2", b"bp-memory-foreground", b"bp-memory-background", b"endurance-report.txt"):
+          for marker in (b"PEPOUZE TEST REPORT v2", b"bp-memory-foreground", b"bp-memory-background", b"endurance-report.txt", b"PEPOUZ_OFFICIAL_ADS_FRESH_PASS", b"PEPOUZ_OFFICIAL_ADS_RENEWAL_PASS"):
               assert marker in debug, ("missing development marker", marker)
               assert marker not in release, ("development code in release", marker)
           print("PEPOUZ_RELEASE_TEST_CODE_REMOVED_PASS")
@@ -547,7 +547,12 @@ jobs:
           name: Pepouze-phone-preview
           path: phone-preview
       - name: Run real Android TLS and binary POST recipe
+        env:
+          # Temporary qualification campaign; remove after the official G2 verdict.
+          PEPOUZ_OFFICIAL_ADS_FRESH: '1'
         run: bash scripts/run-android-doh-recipe.sh
+      - name: Require official G2 Android acquisition verdict
+        run: grep -Fx PEPOUZ_OFFICIAL_ADS_FRESH_PASS evidence/official-ads-fresh.txt
       - name: Require complete VPN qualification
         run: |
           grep -Fx 'PEPOUZ_VPN_FACTORY_PASS' evidence/doh.txt
