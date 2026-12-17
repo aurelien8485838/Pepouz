@@ -18,3 +18,14 @@ Net.protectiveAudit et TestCenterActivity : six requêtes fixes au maximum, seul
 
 ## Dernière porte H4
 Avant RELEASE_REVIEWED=true : preuve physique sur appareil et réseaux Wi-Fi/mobile, blocage différentiel du trafic traversant effectivement le VPN, contrôle de non-blocage légitime, comportement en panne et exceptions, concordance UI avec route distante. Exploiter les sondes indépendantes déjà disponibles si nécessaire. État de protection local ne doit pas être confondu avec la route distante. Si le test direct téléphone échoue, investiguer plutôt que forcer une admission. Aucune prétention antivirus général ; pas de détection de logiciels installés par inspection DNS seule, ni protection universelle contre DoH tiers, IP directes ou menaces de même domaine. H5 reste non bloquant. Aucun ajout de permission, dépendance, dépense ou mise en production.
+
+## Recette physique indépendante sans réinstallation de l'APK principal
+`scripts/run-j3-h4-physical.py` utilise le paquet de sondes Android compilé avec le mode h4-standard / h4-protected et son empreinte SHA-256 exacte. Le candidat expérimental G2 déjà installé (par exemple CI616 si son empreinte correspond) est conservé : aucune injection de corpus, aucun changement de préférence automatique, aucune désinstallation. Prérequis : un téléphone physique autorisé via ADB, aapt dans le PATH, Python 3.11+, VPN actif et aucune exclusion du paquet de sondes. Si une ancienne sonde est installée et diffère de l'empreinte attendue, l'opérateur doit décider explicitement de remplacer uniquement cette sonde.
+
+Commande (substituer les chemins et empreintes vérifiées) :
+
+    python scripts/run-j3-h4-physical.py --probe-apk <sonde.apk> --apk-sha256 <empreinte-APK-installé> --probe-sha256 <empreinte-sonde> --output <rapport-nouveau.json> --consent-probes
+
+L'opérateur sélectionne Wi-Fi seul puis réseau mobile seul et confirme chaque état protecteur → standard → protecteur. Chaque état exige exactement huit réponses (deux noms fixes × UDP/TCP × IPv4/IPv6), contrôlées par une application d'UID distinct. 48 réponses au total, avec nonce unique par exécution, latence, identité de l'APK et absence de doublons. Les réseaux sont déclarés par l'opérateur, pas indépendamment certifiés ; aucune prétention de mesure du secours physique, d'efficacité générale ou de validation automatique de production. Rapport partiel conservé en cas de refus, échec ou interruption après début de recette. Restaurer la cyberprotection à la fin. CI : ajout des deux modes à la recette Android déjà existante afin de valider la sonde et l'analyseur sur émulateur.
+
+Régression CI631 : deux constantes Java masquées dans des commentaires par des séquences littérales de saut de ligne. Correction 71a64b0 et assertions ancrées sur les lignes réelles (9ecb4dd), aucun changement de valeur des portes. La recette physique reste à exécuter. Ne pas considérer une CI intermédiaire comme preuve de la version consolidée.
