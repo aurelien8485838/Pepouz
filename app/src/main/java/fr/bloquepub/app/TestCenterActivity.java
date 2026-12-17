@@ -78,7 +78,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
     @Override public void onCreate(Bundle state){super.onCreate(state);if(Build.VERSION.SDK_INT>=33)setRecentsScreenshotEnabled(false);setTitle(R.string.ui_test_center_title);
         ScrollView scroll=new ScrollView(this);LinearLayout l=BrandUi.content(scroll);setContentView(scroll);
         BrandUi.heading(l,R.string.ui_test_center).setTextSize(24);
-        text(l,"Diagnostic : contrôles locaux, observation du VPN et requêtes DNS de test vers example.com hors tunnel. Le trafic des autres applications n’est pas testé. Aucun historique de navigation ni envoi automatique de rapport.",16);
+        text(l,"Diagnostic : contrôles locaux, observation du VPN et requêtes DNS de test vers des domaines publics de démonstration hors tunnel (Cloudflare et CleanBrowsing). Le trafic des autres applications n’est pas testé. Aucun historique de navigation ni envoi automatique de rapport.",16);
         run=primary(l,"Lancer tous les tests",this::start);
         summary=getString(R.string.ui_audit_no_tests);automatic=summary+"\n";campaignStatus=text(l,summary,16);campaignStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         campaignProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);campaignProgress.setMax(8);campaignProgress.setVisibility(View.GONE);campaignProgress.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);l.addView(campaignProgress,new LinearLayout.LayoutParams(-1,-2));
@@ -220,6 +220,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
                 ()->(getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_ALLOW_BACKUP)!=0,
                 ()->(getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC)!=0);
             phase(6,"Contrôles réseau");SelfTest.network(r,Net::resolve,SystemClock::elapsedRealtime,consent);
+            String providerEvidence=consent&&!Thread.currentThread().isInterrupted()?Net.protectiveAudit(Net::exchangeDns):"Cyberprotection distante : non testée.\n";
             phase(7,"Stabilité");StabilityAudit.run(r,stabilityStart,this::endStabilitySample);
             String vpnEvidence=vpnObservation(this);
             phase(8,"Cyberprotection et sécurité Android");
@@ -235,7 +236,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
             for(String key:UnifiedAudit.MEMORY_KEYS)UnifiedAudit.memory(r,key,mem.getMemoryStat(key));
             UnifiedAudit.limits(r);
             boolean cancelled=Thread.currentThread().isInterrupted();
-            output=r.text()+"Observation filtres : "+filterEvidence+"\nObservation réseau Android : "+vpnEvidence+"\nDurée campagne ms : "+(SystemClock.elapsedRealtime()-t)+"\nCPU thread ms : "+(Debug.threadCpuTimeNanos()-cpu)/1000000+"\nPSS avant/après Kio (summary.total-pss) : "+pss+" / "+memorySnapshot().getMemoryStat("summary.total-pss")+"\nCampagne annulée : "+cancelled+"\n";
+            output=r.text()+providerEvidence+"Observation filtres : "+filterEvidence+"\nObservation réseau Android : "+vpnEvidence+"\nDurée campagne ms : "+(SystemClock.elapsedRealtime()-t)+"\nCPU thread ms : "+(Debug.threadCpuTimeNanos()-cpu)/1000000+"\nPSS avant/après Kio (summary.total-pss) : "+pss+" / "+memorySnapshot().getMemoryStat("summary.total-pss")+"\nCampagne annulée : "+cancelled+"\n";
             status=UnifiedAudit.summary(r,cancelled,baseComplete);completed=cancelled?null:r;
             }catch(RuntimeException|LinkageError|AssertionError e){output=r.text()+"Campagne interrompue par une erreur interne.\n";status=AuditCampaign.summary(r,Thread.currentThread().isInterrupted(),true);completed=null;}
             finally{CAMPAIGN.release();}
