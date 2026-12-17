@@ -43,7 +43,7 @@ getent ahostsv4 doh.cleanbrowsing.org >> evidence/host-bootstrap.txt
 "$ANDROID_HOME/emulator/emulator" -avd pepouz-recipe -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -dns-server 1.1.1.1,8.8.8.8 -gpu swiftshader_indirect > evidence/emulator.log 2>&1 &
 emu_pid=$!
 tls_pid=
-trap 'status=$?; if [ -n "$tls_pid" ]; then kill "$tls_pid" 2>/dev/null || true; fi; tail -100 evidence/emulator.log || true; adb devices -l || true; adb -s emulator-5554 emu kill || true; kill "$emu_pid" 2>/dev/null || true; exit "$status"' EXIT
+trap 'status=$?; if [ -n "${official_seed:-}" ]; then rm -rf -- "$official_seed"; fi; if [ -n "$tls_pid" ]; then kill "$tls_pid" 2>/dev/null || true; fi; tail -100 evidence/emulator.log || true; adb devices -l || true; adb -s emulator-5554 emu kill || true; kill "$emu_pid" 2>/dev/null || true; exit "$status"' EXIT
 export ANDROID_SERIAL=emulator-5554
 for attempt in $(seq 1 120); do
   if ! kill -0 "$emu_pid" 2>/dev/null; then
@@ -316,7 +316,8 @@ pkg=fr.bloquepub.app.experimental
 # Never transfer the corpus as a GitHub artifact or change installed Rules.
 if [ "${PEPOUZ_OFFICIAL_ADS_RENEWAL:-0}" = 1 ]; then
   test "${PEPOUZ_REPLAY_CI294:-0}" != 1
-  seed=$(mktemp -d "$RUNNER_TEMP/pepouz-official-g1.XXXXXX")
+  official_seed=$(mktemp -d "$RUNNER_TEMP/pepouz-official-g1.XXXXXX")
+  seed="$official_seed"
   python3 - "$seed" <<'PY'
 import hashlib, importlib.util, pathlib, shutil, subprocess, sys, time
 root=pathlib.Path(sys.argv[1])
@@ -342,8 +343,10 @@ if seq!=1 or size!=151444:
     raise ValueError("unexpected historical generation")
 print("PEPOUZ_OFFICIAL_G1_SEED_VERIFIED")
 PY
+  adb shell run-as "$pkg" mkdir -p files
   python3 scripts/run-official-ads-renewal.py --seed "$seed" --serial "$ANDROID_SERIAL" --report evidence/official-ads-renewal.txt --consent-network
-  rm -rf "$seed"
+  rm -rf -- "$seed"
+  official_seed=
   cat evidence/official-ads-renewal.txt
   grep -Fx PEPOUZ_OFFICIAL_ADS_RENEWAL_PASS evidence/official-ads-renewal.txt
   adb shell am force-stop "$pkg"
