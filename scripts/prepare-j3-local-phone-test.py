@@ -30,7 +30,21 @@ def main():
         p.add_argument("--"+name,required=True)
     p.add_argument("--rights-reviewed",action="store_true",required=True)
     p.add_argument("--gradle",default="gradle")
+    p.add_argument("--qualification-keystore",type=Path)
+    p.add_argument("--qualification-cert-sha256")
     a=p.parse_args()
+    if (a.qualification_keystore is None)!=(a.qualification_cert_sha256 is None):
+        p.error("qualification keystore and certificate pin must be provided together")
+    password_names=("PEPOUZ_QUALIFICATION_STORE_PASSWORD","PEPOUZ_QUALIFICATION_KEY_PASSWORD")
+    if a.qualification_keystore is not None and any(not os.environ.get(k) for k in password_names):
+        p.error("qualification passwords required in environment")
+    if a.qualification_keystore is None and any(k in os.environ for k in password_names):
+        p.error("refusing silent fallback to temporary debug signer")
+    # Keep APK-signing passwords out of all acquisition and corpus-signing
+    # subprocesses. Only the local APK constructor receives them.
+    signing_env=os.environ.copy()
+    for name in password_names:
+        os.environ.pop(name,None)
     output=a.output.resolve()
     candidate=a.candidate.resolve()
     if os.environ.get("CI") or os.environ.get("BP_KEYSTORE"):
@@ -65,8 +79,8 @@ def main():
         subprocess.run(["openssl","pkey","-in",str(private),"-pubout","-out",str(public)],check=True,capture_output=True,timeout=15)
         pin=sha(public)
         dist=work/"signed"
-        def run(script, values, flags=()):
-            subprocess.run([sys.executable,str(ROOT/"scripts"/script)]+[v for k,x in values.items() for v in ("--"+k,str(x))]+list(flags),check=True,cwd=ROOT)
+        def run(script, values, flags=(), env=None):
+            subprocess.run([sys.executable,str(ROOT/"scripts"/script)]+[v for k,x in values.items() for v in ("--"+k,str(x))]+list(flags),check=True,cwd=ROOT,env=env)
         try:
             run("prepare-ads-distribution.py",{"feed":body,"private-key":private,"public-key":public,
                 "psl":a.psl,"output":dist,"source":"j3-phone-preview","body-sha256":a.body_sha256,
@@ -79,7 +93,11 @@ def main():
             "body":dist/"signed-advertising-domains.txt","key":public,"psl":a.psl,"attribution":notice,
             "output":staged,"key-sha256":pin,"body-sha256":a.body_sha256,
             "psl-sha256":a.psl_sha256,"attribution-sha256":a.attribution_sha256},("--rights-reviewed",))
-        run("build-j3-local-phone-preview.py",{"staged":staged,"output":output,"sdk":a.sdk,"gradle":a.gradle})
+        build={"staged":staged,"output":output,"sdk":a.sdk,"gradle":a.gradle}
+        if a.qualification_keystore is not None:
+            build.update({"qualification-keystore":a.qualification_keystore.resolve(),
+                          "qualification-cert-sha256":a.qualification_cert_sha256})
+        run("build-j3-local-phone-preview.py",build,env=signing_env)
     print("Local test package only; no official trust, distribution or renewal.")
 
 if __name__=="__main__":
