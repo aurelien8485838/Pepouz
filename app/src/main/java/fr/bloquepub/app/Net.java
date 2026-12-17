@@ -170,7 +170,10 @@ final class Net {
                 // A slow primary must not consume the entire failover window.
                 Budget attempt=budget.attempt(DNS_ATTEMPT_MS);
                 byte[] r=exchange.exchange(i==0?profile.primary:profile.secondary,q,attempt);
-                attempt.check();budget.check();
+                // An already received valid DNS answer within the overall budget
+                // must not be discarded solely for a late endpoint slice: in a
+                // protective profile it may be a deliberate policy refusal.
+                budget.check();
                 if(!Dns.validResponse(q,r,question))throw new IOException("Réponse DNS invalide");
                 if(profile==DnsProfile.STANDARD&&((r[3]&15)==2||(r[3]&15)==5)){dnsFailure=r;continue;}
                 return r;
