@@ -101,8 +101,9 @@ final class SecurityRulePublication {
             this.originalExact=exact;
             this.baseline=FilterIndex.withExactAdvertising(this.deny,allow,advertisingEnabled?exact:Collections.emptySet());
         }
+        int originalExactCount(){return originalExact.size();}
         FilterIndex protectedIndex(Set<String> security)throws IOException {
-            SecurityDomainFeed.validateCapacity(originalDeny,allow,security,securityAllow,originalExact.size());
+            SecurityDomainFeed.validateCapacity(originalDeny,allow,security,securityAllow,originalExactCount());
             return FilterIndex.withSecurity(baseline,security,securityAllow);
         }
     }
