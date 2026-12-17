@@ -17,7 +17,7 @@ public final class DnsProfileTest {
         for(Net.DnsProfile profile:Net.DnsProfile.values()){
             List<String> calls=new ArrayList<>();Net.Budget budget=new Net.Budget(12000,time::get);
             byte[] good=NetworkTest.answer(q,10);
-            byte[] result=Net.resolveProfile(q,profile,budget,(url,query,b)->{calls.add(url);ok(b==budget);ok(query==q);return good;});
+            byte[] result=Net.resolveProfile(q,profile,budget,(url,query,b)->{calls.add(url);ok(b!=budget);ok(b.timeout(12000)<=4000);ok(query==q);return good;});
             ok(result==good);ok(calls.size()==1);String primary=calls.get(0);calls.clear();
             result=Net.resolveProfile(q,profile,budget,(url,query,b)->{calls.add(url);if(calls.size()==1)throw new SocketTimeoutException();return good;});
             ok(result==good);ok(calls.size()==2);ok(calls.get(0).equals(primary));String secondary=calls.get(1);ok(!primary.equals(secondary));
@@ -50,6 +50,25 @@ public final class DnsProfileTest {
             calls.clear();deadline.set(0);Net.Budget errorBudget=new Net.Budget(1,deadline::get);
             fail(SocketTimeoutException.class,()->Net.resolveProfile(q,profile,errorBudget,(url,query,b)->{calls.add(url);deadline.set(2_000_000L);throw new IOException();}));ok(calls.size()==1);
         }
+        // A primary that consumes its slice cannot exhaust the whole route budget.
+        AtomicLong slices=new AtomicLong();
+        Net.Budget routeBudget=new Net.Budget(8000,slices::get);
+        List<String> sliceCalls=new ArrayList<>();
+        byte[] sliceAnswer=NetworkTest.answer(q,10);
+        ok(Net.resolveProfile(q,Net.DnsProfile.PROTECTIVE_CANDIDATE,routeBudget,(url,query,attempt)->{
+            sliceCalls.add(url);ok(attempt.timeout(12000)==4000);
+            if(sliceCalls.size()==1){slices.set(4_000_000_000L);return sliceAnswer;}
+            slices.addAndGet(100_000_000L);return sliceAnswer;
+        })==sliceAnswer);
+        ok(sliceCalls.size()==2);
+        slices.set(0);Net.Budget limited=new Net.Budget(5000,slices::get);
+        sliceCalls.clear();
+        ok(Net.resolveProfile(q,Net.DnsProfile.STANDARD,limited,(url,query,attempt)->{
+            sliceCalls.add(url);
+            if(sliceCalls.size()==1){ok(attempt.timeout(12000)==4000);slices.set(4_000_000_000L);throw new SocketTimeoutException();}
+            ok(attempt.timeout(12000)==1000);return sliceAnswer;
+        })==sliceAnswer);
+        ok(sliceCalls.size()==2);
         // Exercise the new factory, not only the underlying transport.
         List<String> protectedCalls=new ArrayList<>();
         Net.DnsExchange protectedExchange=(url,query,b)->{
