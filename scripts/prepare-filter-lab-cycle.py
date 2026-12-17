@@ -50,7 +50,7 @@ def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False):
             spec = importlib.util.spec_from_file_location("adguard", Path(__file__).with_name("review-adguard-ads.py"))
             extension = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(extension)
-            get = m.download if fetch is None else fetch
+            get = (lambda url: m.download(url, max_bytes=extension.RAW_LIMIT, seconds=60)) if fetch is None else fetch
             report["adguard"] = extension.compare((candidate / "candidate.txt").read_bytes(),
                 get(extension.DNS), get(extension.MOBILE), psl, pin)
             report["review_required"] = True
