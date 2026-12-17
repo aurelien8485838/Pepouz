@@ -37,6 +37,8 @@ def pinned_inputs(work, pins, generations, fetch):
             out.write(raw)
 
 def prepare(a):
+    if not a.rights_reviewed or not a.allow_network:
+        raise ValueError("explicit review and network consent required")
     if os.environ.get("CI") or os.environ.get("BP_KEYSTORE"):
         raise ValueError("local qualification only")
     output, key = a.output.resolve(), a.qualification_keystore.resolve()
