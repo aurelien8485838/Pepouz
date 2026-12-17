@@ -588,7 +588,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
                 !actualSecurity.advertisingEnabled?R.string.experimental_advertising_off:
                 !actualSecurity.advertisingActive()?R.string.ui_advertising_unavailable:
                 full&&choiceView.stable?R.string.experimental_advertising_on:R.string.experimental_advertising_unconfirmed;
-        if(advertisingStatus!=null&&actualSecurity.loaded&&actualSecurity.protection!=SecurityRulePublication.Protection.NOT_CONFIGURED)setIfChanged(advertisingStatus,advertisingMessage);
+        if(selectedTab==MainTab.PROTECTION&&advertisingStatus!=null&&actualSecurity.loaded&&actualSecurity.protection!=SecurityRulePublication.Protection.NOT_CONFIGURED)setIfChanged(advertisingStatus,advertisingMessage);
         setIfChanged(homeAdvertisingStatus,advertisingMessage);
         int securityMessage=!actualSecurity.loaded?R.string.experimental_security_not_loaded:
                 actualSecurity.protection==SecurityRulePublication.Protection.DISABLED?R.string.ui_cyber_off:
@@ -600,7 +600,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         int layerVisibility=both||temporaryPause?View.GONE:View.VISIBLE;
         if(securityStatus.getVisibility()!=layerVisibility)securityStatus.setVisibility(layerVisibility);
         if(homeAdvertisingStatus.getVisibility()!=layerVisibility)homeAdvertisingStatus.setVisibility(layerVisibility);
-        if(protectionCard!=null){
+        // Hidden advanced controls are refreshed synchronously by selectTab before display.
+        if(protectionCard!=null&&selectedTab==MainTab.PROTECTION){
         if(actualSecurity.loaded&&actualSecurity.protection!=SecurityRulePublication.Protection.NOT_CONFIGURED)
             setIfChanged(protectionSecurity,actualSecurity.homeProtectionText(full&&choiceView.stable&&!securityPending&&!securityWriteFailed&&!securityBusy));
         renderSecurityChoice(choiceView);
