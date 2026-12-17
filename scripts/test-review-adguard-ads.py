@@ -25,6 +25,14 @@ class Review(unittest.TestCase):
             self.assertEqual(r["unresolved_exceptions"],1)
             self.assertFalse(r["operational_approval"])
             self.assertFalse(r["redistribution_authorized"])
+    def test_disabled_rule(self):
+        d,a,u,x=m.parse(b"||ads.example.com^\n||ads.example.com^$badfilter\n")
+        self.assertFalse(d)
+    def test_raw_limit(self):
+        raw=b"!"+b"x"*(4194304)+b"\n||ads.example.com^\n"
+        self.assertEqual(m.parse(raw)[0],{b"ads.example.com"})
+        with self.assertRaises(ValueError):
+            m.parse(b"x"*(m.RAW_LIMIT+1))
     def test_conditional_exception(self):
         d,a,u,x=m.parse(b"||ads.example.com^\n@@||ads.example.com^$domain=example.org\n")
         self.assertEqual(d,a)
