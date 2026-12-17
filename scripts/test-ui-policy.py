@@ -326,6 +326,18 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('setIfChanged(protectionSecurity,actualSecurity.homeProtectionText(full&&choiceView.stable&&!securityPending&&!securityWriteFailed&&!securityBusy))',s)
         self.assertIn('R.string.ui_security_status',s)
         self.assertIn('protection==Protection.ACTIVE&&!tunnelReady',source('SecurityRulePublication'))
+    def test_remote_security_summary_requires_admission(self):
+        main=source('MainActivity')
+        vpn=source('DnsVpn')
+        state=source('HomeUiState')
+        self.assertIn('return local||(approvedRoute&&observedProtectiveRoute);',state)
+        self.assertIn('HomeUiState.securityCoverage(localSecurity,H4Admission.APPROVED_ROUTE,remoteSecurity)',main)
+        self.assertIn('H4Admission.APPROVED_ROUTE,protectiveRouteConfigured()',vpn)
+        self.assertIn('service.dnsRouteChoice==1&&service.requestedDnsRoute()==1',vpn)
+        self.assertIn('active&&!recovering&&!dnsOutage',vpn)
+        self.assertIn('H4Admission.APPROVED_ROUTE?R.string.ui_cyber_remote_configured:R.string.ui_cyber_remote_recipe',main)
+        self.assertIn('if(remoteSecurity&&!localSecurity&&full&&settled)setIfChanged(protectionSecurity,securityMessage);',main)
+
     def test_shared_security_diagnostics_entry_points(self):
         main=source('MainActivity'); center=source('TestCenterActivity'); shared=source('SecurityDiagnosticActivity')
         for host in (main,center):
