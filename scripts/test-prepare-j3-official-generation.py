@@ -3,6 +3,8 @@
 import hashlib
 import importlib.util
 import json
+import os
+from types import SimpleNamespace
 from pathlib import Path
 import subprocess
 import sys
@@ -82,6 +84,63 @@ class OfficialTest(unittest.TestCase):
             self.cli("sign","--rights-reviewed")
         self.assertFalse((self.root/"Delivery-1").exists())
         self.assertFalse((self.root/"Hosting-1").exists())
+
+class OfficialPhoneTest(unittest.TestCase):
+    def setUp(self):
+        self.phone = m.load("prepare-j3-official-phone-test")
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.work = Path(temp.name)
+        self.raw = {
+            "signed-advertising-manifest.txt": b"manifest",
+            "signed-advertising-domains.txt": b"body",
+            "ATTRIBUTION.txt": b"notice",
+            "PEPOUZE-CHANGES.txt": b"changes",
+        }
+        def digest(name):
+            return hashlib.sha256(self.raw[name]).hexdigest()
+        self.pins = {"body_sha256":digest("signed-advertising-domains.txt"),
+                     "attribution_sha256":digest("ATTRIBUTION.txt")}
+        self.generations = {2:(digest("signed-advertising-manifest.txt"),digest("PEPOUZE-CHANGES.txt"))}
+
+    def test_pinned_download(self):
+        calls = []
+        def fetch(url, limit):
+            self.assertTrue(url.startswith(self.phone.HOST))
+            name = url.removeprefix(self.phone.HOST)
+            calls.append(name)
+            self.assertGreaterEqual(limit,len(self.raw[name]))
+            return self.raw[name]
+        self.phone.pinned_inputs(self.work,self.pins,self.generations,fetch)
+        self.assertEqual(calls,list(self.raw))
+        for name,value in self.raw.items():
+            self.assertEqual((self.work/name).read_bytes(),value)
+
+    def test_modified_input_refused(self):
+        calls = []
+        def fetch(url, limit):
+            calls.append(url)
+            return b"tampered"
+        with self.assertRaises(ValueError):
+            self.phone.pinned_inputs(self.work,self.pins,self.generations,fetch)
+        self.assertEqual(len(calls),1)
+        self.assertFalse(any(self.work.iterdir()))
+
+    def test_requires_local_consent_and_key(self):
+        key = self.work/"key.p12"
+        args = SimpleNamespace(rights_reviewed=False,allow_network=True,
+            qualification_keystore=key,qualification_cert_sha256="a"*64,
+            output=self.work/"out",psl=self.work/"psl",sdk=self.work,gradle="gradle")
+        with patch.dict(os.environ,{},clear=True):
+            with self.assertRaises(ValueError):
+                self.phone.prepare(args)
+            args.rights_reviewed=True
+            with self.assertRaises(ValueError):
+                self.phone.prepare(args)
+            key.write_bytes(b"test placeholder")
+            with self.assertRaises(ValueError):
+                self.phone.prepare(args)
+            self.assertFalse(args.output.exists())
 
 if __name__=="__main__":
     unittest.main(verbosity=2)
