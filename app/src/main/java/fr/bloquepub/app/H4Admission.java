@@ -22,7 +22,7 @@ final class H4Admission {
         POLICY_QUALIFIED && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED && ROUTING_QUALIFIED;
     private H4Admission() {}
     static boolean routeEnabled(boolean debugRecipe) {
-        return APPROVED_ROUTE || (debugRecipe && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED);
+        return APPROVED_ROUTE || (debugRecipe && POLICY_QUALIFIED && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED && ROUTING_QUALIFIED);
     }
     static Resolver.Upstream tunnelUpstream(boolean securityRequested, boolean exceptionsPresent, boolean debugRecipe)
             throws java.io.IOException {
