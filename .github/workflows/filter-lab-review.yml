@@ -1,0 +1,49 @@
+name: "Filter Lab — qualification Ads"
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/jalon-2-recette]
+    paths:
+      - '.github/workflows/filter-lab-review.yml'
+      - 'scripts/prepare-filter-lab-cycle.py'
+      - 'scripts/test-prepare-filter-lab-cycle.py'
+      - 'scripts/acquire-j3-adaway.py'
+      - 'scripts/prepare-advertising-candidate.py'
+      - 'filter-lab/**'
+  schedule:
+    - cron: '23 */6 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: filter-lab-review
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Offline regression tests
+        run: |
+          python3 scripts/test-acquire-j3-adaway.py
+          python3 scripts/test-prepare-filter-lab-cycle.py
+      - name: Acquire and independently reconstruct candidate
+        run: |
+          set -euo pipefail
+          psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
+          test -f "$psl"
+          mkdir -p review
+          python3 scripts/prepare-filter-lab-cycle.py --psl "$psl" --report review/cycle.json --allow-network
+          python3 -m json.tool review/cycle.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Filter-Lab-review
+          path: review/cycle.json
+          if-no-files-found: error
+          retention-days: 7
