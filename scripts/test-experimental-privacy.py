@@ -418,7 +418,7 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertIn('evaluateV12(true,false,POLICY_QUALIFIED,PRIMARY_ANDROID_QUALIFIED,BACKUP_ANDROID_QUALIFIED,ROUTING_QUALIFIED)',admission)
         self.assertNotIn('evaluateV12(true,false,true,true,true,true)',admission)
         self.assertIn('if (!APPROVED_ROUTE || !securityRequested) return Net::resolve;',admission)
-        self.assertIn('return APPROVED_ROUTE || (debugRecipe && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED);',admission)
+        self.assertIn('return APPROVED_ROUTE || (debugRecipe && POLICY_QUALIFIED && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED && ROUTING_QUALIFIED);',admission)
         self.assertIn('if (!routeEnabled(debugRecipe) || !securityRequested) return Net::resolve;',admission)
         gradle=(policy.ROOT/'app/build.gradle').read_text()
         self.assertIn("providers.gradleProperty('pepouzVpnRecipe').orNull == 'true'",gradle)
