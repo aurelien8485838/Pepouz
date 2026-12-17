@@ -49,6 +49,7 @@ def recipe(a,confirm=input):
     setup=output/"installation.json"
     probes=output/"probes.json"
     resources=output/"resources.json"
+    phase_reports=[]
     index={"schema":"pepouz-physical-recipe-v1","operational_approval":False,
            "publication_authorized":False,"status":"INCOMPLETE","apk_sha256":a.apk_sha256,
            "probe_sha256":a.probe_sha256}
@@ -78,11 +79,28 @@ def recipe(a,confirm=input):
             raise ValueError("inconsistent setup and probe identity")
         if local is not None and sr["candidate_sha256"]!=body_pin:
             raise ValueError("physical recipe did not use reviewed corpus")
+        if getattr(a,"resource_phases",False):
+            for phase,instruction in (
+                ("foreground","Open Pépouz\u0027 with VPN active."),
+                ("background-vpn","Return to Android home; keep VPN active."),
+                ("background-stopped","Stop the experimental VPN manually and return to Android home; keep the process alive.")):
+                print(instruction)
+                if confirm("Type READY once this condition is established: ").strip()!="READY":
+                    return index
+                path=output/("resources-"+phase+".json")
+                phase_reports.append(path)
+                run("collect-j3-device.py","--apk-sha256",a.apk_sha256,"--samples",a.samples,
+                    "--interval",a.interval,"--output",path,"--consent","--extended","--phase",phase)
+                data=json.loads(path.read_text(encoding="utf-8"))
+                if (data.get("status")!="OBSERVATIONS_ONLY" or data.get("apk_sha256")!=a.apk_sha256
+                    or data.get("operator_declared_phase")!=phase or data.get("phase_independently_verified") is not False):
+                    raise ValueError("inconsistent resource phase evidence")
+            index["resource_phases_collected"]=True
         index["candidate_sha256"]=sr["candidate_sha256"]
         index["status"]="FIXED_PROBES_AND_OBSERVATIONS_COMPLETE"
         return index
     finally:
-        index["reports_sha256"]={f.name:sha(f) for f in (setup,probes,resources) if f.is_file()}
+        index["reports_sha256"]={f.name:sha(f) for f in (setup,probes,resources,*phase_reports) if f.is_file()}
         with (output/"recipe-index.json").open("x",encoding="utf-8") as out:
             json.dump(index,out,sort_keys=True,indent=2)
         print("Stop the experimental VPN when finished: adb shell am start -a stop -n "+PKG+"/fr.bloquepub.app.VpnRecipeActivity")
@@ -95,6 +113,7 @@ def main():
     p.add_argument("--body-sha256")
     p.add_argument("--attribution-sha256")
     p.add_argument("--rights-reviewed",action="store_true")
+    p.add_argument("--resource-phases",action="store_true",help="Collect three explicitly confirmed PSS measurement conditions")
     p.add_argument("--samples",type=int,default=5)
     p.add_argument("--interval",type=int,default=10)
     p.add_argument("--consent-physical-recipe",action="store_true",required=True)
