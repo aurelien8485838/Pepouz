@@ -4,7 +4,10 @@ package fr.bloquepub.app;
 final class H4Admission {
     // Build-reviewed evidence only. Keep the candidate off until BOTH providers,
     // policy and Android routing are qualified; no remote or preference override.
-    // 2026-12-17: public operator terms reviewed; CleanBrowsing written permission\n    // dated 2026-12-16, attribution in About/Sources, throttling acknowledged.\n    // See docs/codex/H4-ADMISSION-20261217.md. This is policy only.\n    private static final boolean POLICY_QUALIFIED = true;
+    // 2026-12-17: public operator terms reviewed; CleanBrowsing written permission
+    // dated 2026-12-16, attribution in About/Sources, throttling acknowledged.
+    // See docs/codex/H4-ADMISSION-20261217.md. This is policy only.
+    private static final boolean POLICY_QUALIFIED = true;
     // CI162, 48255205202, b0a20b9c: real binary POST on Android,
     // Cloudflare 5/5, CleanBrowsing 8/8. Transport and fixed demonstrations
     // only; policy, integrated VPN routing and release review remain separate.
@@ -17,7 +20,8 @@ final class H4Admission {
     // protected/standard/protected transitions and lifecycle; injected failover
     // tested separately at resolver level. Physical qualification remains J3.
     private static final boolean ROUTING_QUALIFIED = true;
-    // Physical protected/standard differential on the exact candidate remains outstanding.\n    private static final boolean RELEASE_REVIEWED = false;
+    // Physical protected/standard differential on the exact candidate remains outstanding.
+    private static final boolean RELEASE_REVIEWED = false;
     static final boolean APPROVED_ROUTE = RELEASE_REVIEWED &&
         POLICY_QUALIFIED && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED && ROUTING_QUALIFIED;
     private H4Admission() {}
