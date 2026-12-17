@@ -97,9 +97,15 @@ public final class RuleRuntimeTest {
         ok(r.renewAdvertising(true,(family,url)->three)==SecurityFeedCoordinator.RenewalResult.UPDATED);
         ok(r.current().advertisingActive()&&r.current().blocked("thirdads.example")&&r.current().blocked("malware.example"));
         ok(!r.current().blocked("sub.thirdads.example")&&!r.current().blocked("ad-exception.example")&&r.current().blocked("sub.overlap.example"));
+        // The raw count includes the exception-excluded exact domain; do not
+        // replace it by the smaller packed count when releasing the raw set.
+        java.lang.reflect.Field installed=RuleRuntime.class.getDeclaredField("installed");
+        installed.setAccessible(true);
+        ok(((SecurityRulePublication.Inputs)installed.get(r)).originalExactCount()==2);
         r.setAdvertisingEnabled(false);ok(!r.current().advertisingEnabled&&!r.current().advertisingActive()&&r.current().blocked("malware.example"));
         reject(()->r.renewAdvertising(true,(family,url)->{throw new AssertionError("disabled network");}));
         r.setAdvertisingEnabled(true);ok(r.current().advertisingManifest.sequence()==3&&r.current().blocked("thirdads.example")&&bodies.get()==3);
+        ok(((SecurityRulePublication.Inputs)installed.get(r)).originalExactCount()==2);
         r.setSecurityEnabled(false);ok(r.current().protection==SecurityRulePublication.Protection.DISABLED&&r.current().advertisingActive()&&!r.current().blocked("malware.example"));
         r.setSecurityEnabled(true);ok(r.current().blocked("malware.example")&&r.current().blocked("thirdads.example"));
         now.set(500);ok(r.current().protection==SecurityRulePublication.Protection.EXPIRED&&r.current().manifest==null);
