@@ -546,13 +546,10 @@ jobs:
         with:
           name: Pepouze-phone-preview
           path: phone-preview
+      # Official G2 fresh acquisition passed CI569 (50025227652).
+      # Keep the time-limited campaign opt-in, not a permanent build dependency.
       - name: Run real Android TLS and binary POST recipe
-        env:
-          # Temporary qualification campaign; remove after the official G2 verdict.
-          PEPOUZ_OFFICIAL_ADS_FRESH: '1'
         run: bash scripts/run-android-doh-recipe.sh
-      - name: Require official G2 Android acquisition verdict
-        run: grep -Fx PEPOUZ_OFFICIAL_ADS_FRESH_PASS evidence/official-ads-fresh.txt
       - name: Require complete VPN qualification
         run: |
           grep -Fx 'PEPOUZ_VPN_FACTORY_PASS' evidence/doh.txt
