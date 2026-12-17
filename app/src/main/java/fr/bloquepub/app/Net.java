@@ -16,6 +16,7 @@ final class Net {
     // Do not accept malformed Age as an implicit zero.
     static boolean freshAge(String value){return value==null||value.matches("0+");}
     // A monotonic cooperative budget, not a hard cancellation of platform I/O.
+    private static final int DNS_TOTAL_MS=8000, DNS_ATTEMPT_MS=4000;
     static final class Budget {
         private final LongSupplier clock;
         private final long start, limit;
@@ -24,10 +25,20 @@ final class Net {
             if(millis<=0)throw new IllegalArgumentException("Budget invalide");
             this.clock=clock;start=clock.getAsLong();limit=millis*1_000_000L;
         }
-        int timeout(int cap)throws IOException{
+        private Budget(LongSupplier clock,long start,long limit){this.clock=clock;this.start=start;this.limit=limit;}
+        private long remaining(long now)throws IOException{
             if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
-            long left=limit-(clock.getAsLong()-start);
+            long left=limit-(now-start);
             if(left<=0)throw new SocketTimeoutException("Budget HTTPS épuisé");
+            return left;
+        }
+        Budget attempt(int millis)throws IOException{
+            if(millis<=0)throw new IllegalArgumentException("Budget invalide");
+            long now=clock.getAsLong();
+            return new Budget(clock,now,Math.min(remaining(now),millis*1_000_000L));
+        }
+        int timeout(int cap)throws IOException{
+            long left=remaining(clock.getAsLong());
             return (int)Math.min(cap,(left+999_999L)/1_000_000L);
         }
         void check()throws IOException{timeout(Integer.MAX_VALUE);}
@@ -127,7 +138,7 @@ final class Net {
     }
     interface DnsExchange {byte[] exchange(String url,byte[] query,Budget budget)throws IOException;}
     static byte[] resolve(byte[] q)throws IOException{
-        return resolveProfile(q,DnsProfile.STANDARD,new Budget(12000),Net::exchangeDns);
+        return resolveProfile(q,DnsProfile.STANDARD,new Budget(DNS_TOTAL_MS),Net::exchangeDns);
     }
     /** Fixed resolver construction for an admitted protective route. No automatic
      * downgrade to STANDARD if qualification or exception semantics are missing.
@@ -143,7 +154,7 @@ final class Net {
            (profile!=DnsProfile.PROTECTIVE_CANDIDATE && profile!=DnsProfile.PROTECTIVE_QUAD9_CANDIDATE))
             throw new IOException("Profil de sécurité non qualifié");
         java.util.Objects.requireNonNull(exchange);
-        return q->resolveProfile(q,profile,new Budget(12000),exchange);
+        return q->resolveProfile(q,profile,new Budget(DNS_TOTAL_MS),exchange);
     }
     /** Testable failover; no per-query parallel transmission, no plaintext fallback.
      * A valid DNS refusal/negative from a protective provider may be a policy decision.
@@ -155,8 +166,11 @@ final class Net {
         for(int i=0;i<2;i++){
             budget.check();
             try{
-                byte[] r=exchange.exchange(i==0?profile.primary:profile.secondary,q,budget);
-                budget.check();
+                // Each endpoint gets a capped slice of the same monotonic deadline.
+                // A slow primary must not consume the entire failover window.
+                Budget attempt=budget.attempt(DNS_ATTEMPT_MS);
+                byte[] r=exchange.exchange(i==0?profile.primary:profile.secondary,q,attempt);
+                attempt.check();budget.check();
                 if(!Dns.validResponse(q,r,question))throw new IOException("Réponse DNS invalide");
                 if(profile==DnsProfile.STANDARD&&((r[3]&15)==2||(r[3]&15)==5)){dnsFailure=r;continue;}
                 return r;
@@ -233,7 +247,7 @@ final class Net {
             c.setRequestProperty("Cache-Control","no-cache, no-store");c.setRequestMethod("POST");c.setDoOutput(true);
             c.setRequestProperty("Content-Type","application/dns-message");c.setRequestProperty("Accept","application/dns-message");c.setFixedLengthStreamingMode(q.length);
             try(OutputStream o=c.getOutputStream()){o.write(q);}
-            budget.check();int status=c.getResponseCode();if(status!=200)throw new HttpStatusException(status);budget.check();
+            budget.check();c.setReadTimeout(budget.timeout(4000));int status=c.getResponseCode();if(status!=200)throw new HttpStatusException(status);budget.check();
             String mime=c.getContentType();if(mime==null||!mime.split(";",2)[0].trim().equalsIgnoreCase("application/dns-message"))throw new IOException("Type DNS invalide");
             // Most DNS answers are small. Preserve the full 65535-byte bound,
             // but avoid an 8 KiB scratch allocation for every exchange.
