@@ -1,3 +1,8 @@
+## 17 décembre 2026 — preuve physique du secours H4 reçue
+
+- Deuxième rapport CI616 `PROVIDER_ROUTING_PHYSICAL_INJECTED_PASS` : 20/20 marqueurs, Wi-Fi et mobile déclarés, deux empreintes distinctes, APK épinglé, aucune approbation automatique. Premier essai incomplet sans résultat exclu. Revue de structure et empreinte dans H4-ADMISSION-20261217.md. Secours HTTPS réel après panne primaire injectée hors TUN ; le différentiel TUN physique antérieur reste 48/48. Pas de preuve de vraie panne réseau ou d'indépendance des réseaux.
+- Reste prioritaire : métriques PSS accueil/masqué et endurance/batterie, deuxième renouvellement officiel (G3 soumis à autorisation et clé opérateur), revue de livraison et signature pérenne. Pas de répétition automatique H4 ni de changement des verrous.
+
 ## 17 décembre 2026 — différentiel H4 physique reçu et correction CI649
 
 - Rapport CI616/sonde CI639 : 48/48 contrôles TUN déclarés sur Wi-Fi et mobile; revue stricte de l'identité, nonces et combinaisons, empreinte et limites dans H4-ADMISSION-20261217.md. Pas de nouvelle installation requise.
