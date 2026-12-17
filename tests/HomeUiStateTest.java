@@ -45,6 +45,14 @@ public final class HomeUiStateTest {
                             check(state.displayTone(coverage)==wantTone);
                             check((state.displayTone(coverage)==HomeUiState.Tone.ACTIVE)==(state.full()&&settled&&loaded&&ads&&cyber));
                         }
+        // A debug route alone cannot turn the product's coverage indicator green.
+        for(boolean local:new boolean[]{false,true})
+            for(boolean approved:new boolean[]{false,true})
+                for(boolean observed:new boolean[]{false,true})
+                    check(HomeUiState.securityCoverage(local,approved,observed)==(local||(approved&&observed)));
+        check(!HomeUiState.securityCoverage(false,false,true));
+        check(!HomeUiState.securityCoverage(false,true,false));
+        check(HomeUiState.securityCoverage(false,true,true));
         System.out.println("Home UI state: "+checks+" assertions OK; tunnel and layer combinations");
     }
 }
