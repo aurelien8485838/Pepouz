@@ -1,0 +1,30 @@
+name: "Pépouz' — qualification officielle G2"
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/jalon-2-recette]
+    paths:
+      - '.github/workflows/official-ads-qualification.yml'
+      - 'scripts/qualify-official-ads-host.py'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Verify the reviewed generation over real HTTPS
+        run: |
+          set -euo pipefail
+          mkdir -p review
+          python3 scripts/qualify-official-ads-host.py --report review/official-g2.json --allow-network
+          python3 -m json.tool review/official-g2.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Official-Ads-G2-qualification
+          path: review/official-g2.json
+          if-no-files-found: error
+          retention-days: 7
