@@ -509,6 +509,26 @@ except (ValueError,E.ParseError): pass' evidence/vpn-consent.xml)
     grep -F 'PEPOUZ_VPN_PACKETS_PASS' "evidence/mode-$mode-packets.txt"
     if grep -Fq 'PEPOUZ_VPN_PACKETS_FAIL' "evidence/mode-$mode-packets.txt"; then exit 1; fi
     test "$(vpn_id)" = "$original_vpn"
+    # The physical H4 runner must work against the existing target without
+    # depending on synthetic advertising fixtures. Reuse this mode transition.
+    nonce=$(openssl rand -hex 16)
+    adb shell am force-stop "$pkg.test"
+    adb shell am start -W -a "h4-$mode" --es h4_nonce "$nonce" -n "$pkg.test/fr.bloquepub.app.VpnProbeActivity"
+    for attempt in $(seq 1 90); do
+      adb logcat -d -v brief -s PepouzVpnProbe:I > "evidence/h4-$mode.txt"
+      if grep -Eq "H4 $nonce h4-$mode (COMPLETE|FAIL)" "evidence/h4-$mode.txt"; then break; fi
+      sleep 2
+    done
+    python3 - "evidence/h4-$mode.txt" "$nonce" "h4-$mode" <<'PY'
+import importlib.util, pathlib, sys
+spec=importlib.util.spec_from_file_location("h4","scripts/run-j3-h4-physical.py")
+mod=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+rows=mod.verdict(pathlib.Path(sys.argv[1]).read_text(),sys.argv[2],sys.argv[3])
+if rows is None or len(rows)!=8: raise SystemExit("H4 independent probe incomplete")
+print("PEPOUZ_H4_INDEPENDENT_PROBE_PASS",sys.argv[3],len(rows))
+PY
+    test "$(vpn_id)" = "$original_vpn"
   done
   echo PEPOUZ_VPN_TRANSITIONS_PASS | tee evidence/vpn-transitions.txt
   for phase in before-renew renewed rejected; do
