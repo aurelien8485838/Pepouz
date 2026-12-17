@@ -36,6 +36,25 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         ET.SubElement(m.find('application'),'activity',{policy.A+'name':'.TestCenterActivity',policy.A+'exported':'false'})
         with self.assertRaises(AssertionError): self.assert_manifest(m)
 
+    def test_local_qualification_signer_fingerprint(self):
+        from unittest.mock import patch
+        spec=importlib.util.spec_from_file_location('phone_builder',policy.ROOT/'scripts/build-j3-local-phone-preview.py')
+        builder=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(builder)
+        pin='AB'*32
+        good='Verifies\nSigner #1 certificate SHA-256 digest: '+pin+'\n'
+        with patch.object(builder.subprocess,'check_output',return_value=good):
+            self.assertEqual(builder.signer_fingerprint('apksigner','test.apk',{}),pin.lower())
+        for bad in ('Verifies\n',good+'Signer #2 certificate SHA-256 digest: '+pin+'\n','Signer #1 certificate SHA-256 digest: aa\n'):
+            with patch.object(builder.subprocess,'check_output',return_value=bad):
+                with self.assertRaises(ValueError): builder.signer_fingerprint('apksigner','test.apk',{})
+        s=(policy.ROOT/'scripts/build-j3-local-phone-preview.py').read_text()
+        self.assertIn('if qualification_key is not None and pin!=a.qualification_cert_sha256.lower():',s)
+        self.assertLess(s.index('raise ValueError("Qualification signer certificate mismatch'),s.index('output.mkdir()'))
+        self.assertIn('env.pop(key, None)',s)
+        self.assertIn('"--ks-pass","env:"+QUALIFICATION_PASSWORDS[0]',s)
+        self.assertIn('refusing silent fallback to temporary debug signer',s)
+
     def test_boot_receiver_is_private_and_narrow(self):
         self.assert_manifest(self.manifest())
         for attribute,value in (('exported','true'),('directBootAware','true')):
