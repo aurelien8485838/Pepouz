@@ -43,6 +43,11 @@ enum HomeUiState {
         if(advertising||security)return Coverage.PARTIAL;
         return Coverage.NONE;
     }
+    /** A configured experimental route is not admitted security coverage.
+     * A production-approved route can supply the security layer without a local list. */
+    static boolean securityCoverage(boolean local,boolean approvedRoute,boolean observedProtectiveRoute) {
+        return local||(approvedRoute&&observedProtectiveRoute);
+    }
     Tone displayTone(Coverage coverage) {
         if(!full())return tone();
         switch(coverage){
