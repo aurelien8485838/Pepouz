@@ -85,6 +85,16 @@ public final class ResourceLifecycleTest {
             refresh.cancel(null);ok(!legitimate.isCancelled());
             unblock.countDown();legitimate.get(3,TimeUnit.SECONDS);ok(executed.get()==1);
         }finally{unblock.countDown();refresh.shutdownNow();ok(refresh.awaitTermination(3,TimeUnit.SECONDS));}
+        // The maintenance executor releases idle threads without losing later work.
+        RefreshQueue idleRefresh=new RefreshQueue(25);
+        try{
+            ok(idleRefresh.allowsCoreThreadTimeOut());
+            ok(idleRefresh.submit(()->42).get(3,TimeUnit.SECONDS)==42);
+            long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(3);
+            while(idleRefresh.getPoolSize()!=0&&System.nanoTime()<deadline)Thread.sleep(10);
+            ok(idleRefresh.getPoolSize()==0);
+            ok(idleRefresh.submit(()->43).get(3,TimeUnit.SECONDS)==43);
+        }finally{idleRefresh.shutdownNow();ok(idleRefresh.awaitTermination(3,TimeUnit.SECONDS));}
         System.out.println("Resource lifecycle and wake gate: "+checks+" assertions OK");
     }
 }
