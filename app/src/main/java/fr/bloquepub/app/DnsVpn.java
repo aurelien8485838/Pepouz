@@ -51,6 +51,15 @@ public final class DnsVpn extends VpnService {
     }
     /** Local observation only; an installed resolver is not proof of a successful
      * remote exchange or a threat blocked by an upstream provider. */
+    // Configuration snapshot only, not a per-query success or protection guarantee.
+    static boolean protectiveRouteConfigured(){
+        DnsVpn service=instance.get();
+        if(service==null)return false;
+        synchronized(service){
+            return active&&!recovering&&!dnsOutage&&!service.destroyed&&!service.stopping
+                    &&service.resolver!=null&&service.dnsRouteChoice==1&&service.requestedDnsRoute()==1;
+        }
+    }
     static String routeObservation(){
         DnsVpn service=instance.get();
         if(service==null)return "Tunnel absent";
@@ -222,7 +231,8 @@ public final class DnsVpn extends VpnService {
                 boolean settled=view.stable&&!view.securityMismatch()&&!view.advertisingMismatch()
                         &&!Rules.securityExceptionsPending()&&!Rules.securityExceptionsWriteFailed();
                 switch(HomeUiState.ACTIVE.coverage(settled,view.actual.loaded,view.actual.advertisingActive(),
-                        view.actual.protection==SecurityRulePublication.Protection.ACTIVE)){
+                        HomeUiState.securityCoverage(view.actual.protection==SecurityRulePublication.Protection.ACTIVE,
+                            H4Admission.APPROVED_ROUTE,protectiveRouteConfigured()))){
                     case BOTH: message=R.string.ui_filters_active;break;
                     case PARTIAL: message=R.string.ui_filters_partial;break;
                     case NONE: message=R.string.experimental_no_filter_title;break;
