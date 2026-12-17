@@ -28,6 +28,26 @@ class Review(unittest.TestCase):
     def test_disabled_rule(self):
         d,a,u,x=m.parse(b"||ads.example.com^\n||ads.example.com^$badfilter\n")
         self.assertFalse(d)
+    def test_directives(self):
+        d,a,u,x=m.parse(b"!#if ext_android\n||ads.example.com^\n@@||login.example.com^\n!#else\n||other.example.com^\n!#endif\n!#include rules.txt\n||outside.example.com^\n")
+        self.assertEqual(d,{b"outside.example.com"})
+        self.assertEqual(a,{b"login.example.com"})
+        self.assertEqual(u,2)
+        self.assertEqual(x,1)
+        self.assertEqual(m.parse(b"!#if ext_android\n||ads.example.com^\n")[3],1)
+    def test_cross_source_disabled_and_controls(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"psl"
+            p.write_bytes(b"// ===BEGIN ICANN DOMAINS===\ncom\nnet\n// ===END ICANN DOMAINS===\n// ===BEGIN PRIVATE DOMAINS===\nexample.net\n// ===END PRIVATE DOMAINS===\n")
+            base=m.HEADER+b"e:old.example.com\n"
+            dns=b"||ads.example.com^\n||example.com^\n||adnxs.com^\n"
+            mobile=b"||ads.example.com^$badfilter\n||taboola.com^\n"
+            r=m.compare(base,dns,mobile,p,hashlib.sha256(p.read_bytes()).hexdigest())
+            self.assertEqual(r["disabled_protected_roots"],1)
+            self.assertEqual(r["dns_retained"],1)
+            self.assertTrue(r["historical_controls"]["adnxs.com"]["dns_projected"])
+            self.assertTrue(r["historical_controls"]["taboola.com"]["mobile_projected"])
+            self.assertFalse(r["operational_approval"])
     def test_raw_limit(self):
         raw=b"!"+b"x"*(4194304)+b"\n||ads.example.com^\n"
         self.assertEqual(m.parse(raw)[0],{b"ads.example.com"})
