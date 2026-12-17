@@ -27,7 +27,7 @@
     <string name="brand_diagnostic_title">Diagnostic réseau</string>
     <string name="brand_diagnostic_clip">Pépouz\' diagnostic</string>
     <string name="brand_version">Pépouz\' %1$s</string>
-    <string name="brand_limits">Le DNS sert à trouver les adresses des sites. Pépouz\' filtre les requêtes DNS prises en charge, sans masquer votre identité. Certaines publicités et les DNS propres aux applications échappent au filtre. Les requêtes DNS autorisées sont transmises à Cloudflare ou Google via HTTPS. Un seul VPN peut être actif. Pour un VPN permanent, utilisez les réglages Android sans activer le blocage hors VPN.</string>
+    <string name="brand_limits">Le DNS sert à trouver les adresses des sites. Pépouz\' filtre les requêtes DNS prises en charge, sans masquer votre identité. Certaines publicités et les DNS propres aux applications échappent au filtre. Les requêtes DNS autorisées sont transmises via HTTPS à Cloudflare Security ou CleanBrowsing Security en mode protecteur, à Cloudflare ou Google en mode standard. Un seul VPN peut être actif. Pour un VPN permanent, utilisez les réglages Android sans activer le blocage hors VPN.</string>
     <string name="tcp_starting">Activation en cours…</string>
     <string name="tcp_degraded">Protection limitée</string>
     <string name="tcp_degraded_detail">Une partie du filtrage réseau ne fonctionne plus (DNS TCP indisponible). Mettez la protection en pause, puis réactivez-la pour réessayer.</string>
