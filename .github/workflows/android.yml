@@ -75,6 +75,8 @@ jobs:
         run: python3 scripts/test-check-j3-operational-candidate.py
       - name: Validate local AdAway acquisition package offline
         run: python3 scripts/test-acquire-j3-adaway.py
+      - name: Validate Filter Lab automatic review cycle offline
+        run: python3 scripts/test-prepare-filter-lab-cycle.py
       - name: Validate review-only Android delivery overlay
         run: python3 scripts/test-stage-j3-android-overlay.py
       - name: Validate unified offline delivery preparation
