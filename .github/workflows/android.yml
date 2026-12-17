@@ -389,16 +389,39 @@ jobs:
           (root/"pins").write_text(report["candidate_sha256"]+"\n"+report["attribution_sha256"]+"\n")
           PY
           mapfile -t pins < "$work/pins"
+          # A throwaway CI-only key exercises the same signing path as the
+          # operator's persistent local qualification key. Never export it.
+          export PEPOUZ_QUALIFICATION_STORE_PASSWORD="$(openssl rand -hex 24)"
+          export PEPOUZ_QUALIFICATION_KEY_PASSWORD="$PEPOUZ_QUALIFICATION_STORE_PASSWORD"
+          keytool -genkeypair -alias pepouz-qualification -keyalg RSA -keysize 3072 -validity 30 \
+            -dname 'CN=Pepouz disposable CI qualification' -storetype PKCS12 \
+            -keystore "$work/qualification.p12" -storepass:env PEPOUZ_QUALIFICATION_STORE_PASSWORD
+          cert_pin="$(keytool -exportcert -alias pepouz-qualification -keystore "$work/qualification.p12" \
+            -storepass:env PEPOUZ_QUALIFICATION_STORE_PASSWORD | sha256sum | cut -d ' ' -f1)"
           # The local-only guard is exercised inside a disposable, non-publishing
           # subprocess with synthetic inputs; no real corpus or release credentials.
-          env -u CI python3 scripts/prepare-j3-local-phone-test.py --candidate "$work/candidate" --psl "$psl" --psl-sha256 "$pin" --body-sha256 "${pins[0]}" --attribution-sha256 "${pins[1]}" --rights-reviewed --sdk "$ANDROID_HOME" --output "$work/preview"
-          python3 - "$work/preview/verification.json" <<'PY'
+          env -u CI python3 scripts/prepare-j3-local-phone-test.py --candidate "$work/candidate" --psl "$psl" --psl-sha256 "$pin" --body-sha256 "${pins[0]}" --attribution-sha256 "${pins[1]}" --rights-reviewed --sdk "$ANDROID_HOME" --output "$work/preview" --qualification-keystore "$work/qualification.p12" --qualification-cert-sha256 "$cert_pin"
+          python3 - "$work/preview/verification.json" "$cert_pin" <<'PY'
           import json, sys
           r=json.load(open(sys.argv[1]))
           assert r["asset_identity_verified"] and r["apk_signature_verified"] and r["apk_alignment_verified"]
           assert not r["publication_authorized"] and not r["android_execution_verified"]
+          assert r["apk_signer_mode"]=="operator-pinned-qualification"
+          assert r["apk_signer_certificate_sha256"]==sys.argv[2]
           print("PEPOUZ_INTEGRATED_LOCAL_BUILD_PASS")
           PY
+          # Sign a second, distinct synthetic APK with the same fixture key.
+          # Cert continuity is not an Android installation/upgrade test.
+          cp Pepouze-phone-preview.apk "$work/second.apk"
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$signer" sign --ks "$work/qualification.p12" --ks-key-alias pepouz-qualification \
+            --ks-pass env:PEPOUZ_QUALIFICATION_STORE_PASSWORD --key-pass env:PEPOUZ_QUALIFICATION_KEY_PASSWORD "$work/second.apk"
+          "$signer" verify --verbose --print-certs "$work/second.apk" > "$work/second-cert.txt"
+          grep -Fx "Signer #1 certificate SHA-256 digest: $cert_pin" "$work/second-cert.txt"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$work/second.apk"
+          test "$(sha256sum "$work/second.apk" | cut -d ' ' -f1)" != "$(sha256sum "$work/preview/Pepouze-local-preview.apk" | cut -d ' ' -f1)"
+          unset PEPOUZ_QUALIFICATION_STORE_PASSWORD PEPOUZ_QUALIFICATION_KEY_PASSWORD
+          echo PEPOUZ_QUALIFICATION_SIGNER_CONTINUITY_PASS
       - name: Compile and qualify real signed corpus locally
         if: github.ref == 'refs/heads/codex/jalon-2-recette'
         run: |
