@@ -1,3 +1,9 @@
+## 17 décembre 2026 — différentiel H4 physique reçu et correction CI649
+
+- Rapport CI616/sonde CI639 : 48/48 contrôles TUN déclarés sur Wi-Fi et mobile; revue stricte de l'identité, nonces et combinaisons, empreinte et limites dans H4-ADMISSION-20261217.md. Pas de nouvelle installation requise.
+- CI649 a échoué sur assertion UI obsolète, corrigée sans changement runtime ni assouplissement de l'état de protection. CI exacte à relancer. Collecteur passif de preuve du secours existant sur CI616, avec panne primaire injectée et véritable HTTPS CleanBrowsing ; test physique non exécuté dans le cloud. Les deux réseaux restent déclarés par l'opérateur. Aucun verrou levé.
+- Chemin critique : recueillir la preuve de secours et mesures quotidiennes PSS/endurance/batterie (hors centre diagnostic), autorisation et signature G3 pour deuxième renouvellement réel, revue J4 et signature durable. Pas de publication ni fusion main.
+
 ## 17 décembre 2026 — audit physique CI592, corrections et portes restantes
 
 - Rapport physique 1.9.6-experimental / 35, API36 ARM64, APK SHA256 631d256b455297ae910324a193349aef9f87bf3458e434ed263b5f8e14aa86d2, 45 PASS / 0 FAIL / 4 SKIP / 0 WARN / 34 INFO. Ne pas assimiler les contrôles synthétiques à une preuve TUN indépendante. G2 authentifiée (6538 entrées, 157974 octets utiles), vérification automatique enregistrée, aucun renouvellement entre générations observé sur ce téléphone. G2 expire le 30 décembre 2026 15:17 Paris.

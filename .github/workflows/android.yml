@@ -68,7 +68,10 @@ jobs:
       - name: Physical recipe installer safety tests (offline)
         run: python3 scripts/test-install-j3-device-recipe.py
       - name: Physical probe evidence parser (offline)
-        run: python3 scripts/test-run-j3-physical-probes.py
+        run: |
+          python3 scripts/test-run-j3-physical-probes.py
+          python3 scripts/test-review-j3-h4-physical.py
+          python3 scripts/test-run-j3-h4-provider-physical.py
       - name: Unified physical recipe operator workflow (offline)
         run: python3 scripts/test-run-j3-physical-recipe.py
       - name: Validate operational candidate gate offline
