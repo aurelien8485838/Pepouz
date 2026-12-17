@@ -402,7 +402,9 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
 
     def test_hybrid_qualification_and_activation_guard(self):
         net=(policy.JAVA/'Net.java').read_text()
-        self.assertIn('resolveProfile(q,DnsProfile.STANDARD,new Budget(12000),Net::exchangeDns)',net)
+        self.assertIn('resolveProfile(q,DnsProfile.STANDARD,new Budget(DNS_TOTAL_MS),Net::exchangeDns)',net)
+        self.assertIn('DNS_TOTAL_MS=8000, DNS_ATTEMPT_MS=4000',net)
+        self.assertIn('Budget attempt=budget.attempt(DNS_ATTEMPT_MS);',net)
         self.assertIn('profile!=DnsProfile.PROTECTIVE_CANDIDATE && profile!=DnsProfile.PROTECTIVE_QUAD9_CANDIDATE',net)
         self.assertIn('PROTECTIVE_QUAD9_CANDIDATE("https://security.cloudflare-dns.com/dns-query","tls://dns.quad9.net:853")',net)
         self.assertIn('return protectiveUpstream(admission,DnsProfile.PROTECTIVE_CANDIDATE,exchange);',net)
