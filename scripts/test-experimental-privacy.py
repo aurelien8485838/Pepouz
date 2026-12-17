@@ -410,7 +410,948 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertIn('return protectiveUpstream(admission,DnsProfile.PROTECTIVE_CANDIDATE,exchange);',net)
         admission=(policy.JAVA/'H4Admission.java').read_text()
         for flag in ('PRIMARY_ANDROID_QUALIFIED','BACKUP_ANDROID_QUALIFIED','QUAD9_ANDROID_QUALIFIED','ROUTING_QUALIFIED'):
-            self.assertIn('private static final boolean '+flag+' = true;',admission)
+            self.assertRegex(admission,r'(?m)^\s*private static final boolean '+flag+r' = true;\s*
+        self.assertRegex(admission,r'(?m)^\s*private static final boolean POLICY_QUALIFIED = true;\s*
+        self.assertRegex(admission,r'(?m)^\s*private static final boolean RELEASE_REVIEWED = false;\s*
+        self.assertIn('POLICY_QUALIFIED && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED && ROUTING_QUALIFIED;',admission)
+        self.assertIn('static final boolean APPROVED_ROUTE = RELEASE_REVIEWED &&',admission)
+        self.assertIn('evaluateV12(true,false,POLICY_QUALIFIED,PRIMARY_ANDROID_QUALIFIED,BACKUP_ANDROID_QUALIFIED,ROUTING_QUALIFIED)',admission)
+        self.assertNotIn('evaluateV12(true,false,true,true,true,true)',admission)
+        self.assertIn('if (!APPROVED_ROUTE || !securityRequested) return Net::resolve;',admission)
+        self.assertIn('return APPROVED_ROUTE || (debugRecipe && POLICY_QUALIFIED && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED && ROUTING_QUALIFIED);',admission)
+        self.assertIn('if (!routeEnabled(debugRecipe) || !securityRequested) return Net::resolve;',admission)
+        gradle=(policy.ROOT/'app/build.gradle').read_text()
+        self.assertIn("providers.gradleProperty('pepouzVpnRecipe').orNull == 'true'",gradle)
+        self.assertIn("buildConfigField 'boolean', 'VPN_RECIPE_ROUTE', 'false'",gradle)
+        self.assertIn('if (exceptionsPresent) return q->{throw new java.io.IOException',admission)
+        self.assertIn('if(admission!=H4Admission.Outcome.ELIGIBLE_FOR_REVIEW ||',net)
+        self.assertIn('if (APPROVED_ROUTE) return tunnelUpstream(securityRequested,exceptionsPresent);',admission)
+        self.assertNotIn('evaluateV12(true,false,true,PRIMARY_ANDROID_QUALIFIED,BACKUP_ANDROID_QUALIFIED,true)',admission)
+        self.assertIn('Net.DnsProfile.PROTECTIVE_CANDIDATE,Net::exchangeDns);',admission)
+        self.assertNotIn('Net.DnsProfile.PROTECTIVE_QUAD9_CANDIDATE',admission)
+        self.assertNotIn('Net.DnsProfile.PROTECTIVE_CONTROLD_CANDIDATE',admission)
+        vpn=(policy.JAVA/'DnsVpn.java').read_text()
+        self.assertIn('if(!H4Admission.routeEnabled(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE))return 0;',vpn)
+        self.assertIn('if(H4Admission.routeEnabled(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE) && dnsRouteChoice!=requestedDnsRoute())',vpn)
+        self.assertIn('private synchronized void publishResolver(Resolver replacement,int route)',vpn)
+        self.assertIn('resolver=replacement;dnsRouteChoice=route;',vpn)
+        self.assertIn('publishResolver(replacement,route);',vpn)
+        self.assertIn('publishResolver(localResolver,route);',vpn)
+        self.assertIn('private synchronized Resolver currentRouteResolver(long token)',vpn)
+        self.assertIn('private synchronized void requireCurrentRoute(Resolver r,long token)',vpn)
+        resolution=vpn.split('private byte[] resolveDns(',1)[1].split('private void send(',1)[0]
+        self.assertLess(resolution.index('r=currentRouteResolver(token);'),resolution.index('DnsPolicy.resolveCurrent('))
+        self.assertLess(resolution.index('DnsPolicy.resolveCurrent('),resolution.index('requireCurrentRoute(r,token);'))
+        self.assertIn('if(generation!=token||stopping||r==null||dnsRouteChoice!=requestedDnsRoute())throw new IOException',vpn)
+        self.assertIn('if(generation!=token||stopping||r!=resolver||dnsRouteChoice!=requestedDnsRoute())throw new IOException',vpn)
+        self.assertIn('resolveDns(q,token,stats,NetworkDiagnostics.TCP4)',vpn)
+        self.assertIn('resolveDns(q,token,stats,NetworkDiagnostics.TCP6)',vpn)
+        self.assertIn('resolveDns(p.query,token,stats,channel)',vpn)
+        self.assertNotIn('resolveDns(q,localResolver',vpn)
+        self.assertNotIn('resolveDns(p.query,localResolver',vpn)
+        self.assertIn('loop(fd,wakeRead,pool,tcpPool,token,stats,health)',vpn)
+        # Preserve the exact tunnel token and its owner-specific wake descriptor.
+        self.assertIn('final ParcelFileDescriptor wakeRead=wake==null?null:wake[0];',vpn)
+        self.assertIn('readerStop=wake==null?null:wake[1];',vpn)
+        self.assertIn('Os.poll(watched,wakeRead==null?500:-1)',vpn)
+        self.assertIn('if(generation!=token||Thread.currentThread().isInterrupted()||(wakeRead!=null&&stop.revents!=0))break;',vpn)
+        self.assertIn('finally{closeQuietly(wakeRead);',vpn)
+        teardown=vpn.split('private void closeTunnel()',1)[1].split('public void onDestroy()',1)[0]
+        self.assertIn('unwatchNetwork();',teardown)
+        self.assertIn('publishResolver(localResolver,route);watchNetwork();',vpn)
+        self.assertLess(teardown.index('generation++'),teardown.index('closeQuietly(readerStop)'))
+        self.assertLess(teardown.index('closeQuietly(readerStop)'),teardown.index('tun.close()'))
+        for p in policy.JAVA.rglob('*.java'):
+            if p.name not in ('Net.java','H4Admission.java'):
+                self.assertNotIn('protectiveUpstream(',p.read_text(),p.name)
+        for p in policy.JAVA.rglob('*.java'):
+            body=p.read_text()
+            self.assertNotIn('DnsProviderQualification',body,p.name)
+            if p.name!='Net.java':
+                self.assertNotIn('probeEndpoint(',body,p.name)
+                self.assertNotIn('PROTECTIVE_CONTROLD_CANDIDATE',body,p.name)
+                if p.name!='H4Admission.java':
+                    self.assertNotIn('PROTECTIVE_CANDIDATE',body,p.name)
+                    self.assertNotIn('PROTECTIVE_QUAD9_CANDIDATE',body,p.name)
+            if p.name!='DomainHeuristics.java':
+                self.assertNotIn('DomainHeuristics',body,p.name)
+        probe=(policy.ROOT/'tests/DnsProviderQualification.java').read_text()
+        self.assertIn('"--consent-public-tests".equals(args[0])',probe)
+        self.assertIn('"example.com","malware.testcategory.com","test.joindns4.eu"',probe)
+        self.assertNotIn('getMessage()',probe)
+
+    def test_update_metadata_and_cache_contract(self):
+        s=(policy.JAVA/'Updates.java').read_text()
+        for marker in ('if (asset != null) throw new IOException', 'string(asset, "digest")',
+                       'string(asset, "browser_download_url")', 'integer(asset, "size")',
+                       'boolean pendingValid = valid(c, apk(c), pending);',
+                       'UpdatePolicy.checkPending(pendingValid ? pending : null, r);',
+                       'if (pendingValid && r.same(pending))', 'Net.copy(in, out, r.size)'):
+            self.assertIn(marker,s)
+        self.assertNotIn('BloquePub.apk.sha256',s)
+
+    def test_update_channel_and_notification_guard(self):
+        s=(policy.JAVA/'Updates.java').read_text()
+        self.assertLess(s.index('if (!UpdatePolicy.eligible(c.getPackageName(), installed))'),s.index('Net.get(API,'))
+        cache=s.split('if (pendingValid && r.same(pending))',1)[1].split('File tmp =',1)[0]
+        self.assertNotIn('Notifications.update(',cache)
+        self.assertIn('if (!pendingValid) invalidate(c);',cache)
+        invalid=s.split('private static void invalidate',1)[1].split('static void cleanup',1)[0]
+        self.assertIn('revoke(c, ApkProvider.uri(old))',invalid)
+        self.assertLess(invalid.index('remove(receipt(c))'),invalid.index('revoke(c, ApkProvider.uri(old))'))
+        self.assertIn('c.revokeUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION)',invalid)
+        self.assertIn('Notifications.clearUpdate(c);',invalid)
+        self.assertEqual(s.count('Notifications.update(c);'),1)
+        self.assertLess(s.index('if (!valid(c, tmp, r))'),s.index('UpdatePolicy.checkPending(valid(c, apk(c), pending) ? pending : null, r);'))
+        self.assertLess(s.index('UpdatePolicy.checkPending(valid(c, apk(c), pending) ? pending : null, r);'),s.index('tmp.renameTo(apk(c))'))
+
+    def test_crash_report_candidate_is_not_activated(self):
+        # PO 2026-12-07: retired code is host-only, never packaged or wired.
+        retired = Path(__file__).resolve().parents[1] / 'tests' / 'retired-crash'
+        for p in policy.JAVA.rglob('*.java'):
+            for symbol in ('CrashReports','LocalCrashReportStore','CrashReportTransport','CrashExitWindow','CrashRecovery','AndroidCrashHistory','CrashMaintenance','CRASH_MAINTENANCE','getHistoricalProcessExitReasons'):
+                self.assertNotIn(symbol,p.read_text(),p.name)
+        self.assertNotIn('retired-crash', (Path(__file__).resolve().parents[1] / 'app' / 'build.gradle').read_text())
+        maintenance=(retired/'CrashMaintenance.java').read_text()
+        self.assertLess(maintenance.index('owner == null || !owner.sessionEnabled()'),maintenance.index('owner.maintain(wallNow)'))
+        adapter=(retired/'AndroidCrashHistory.java').read_text()
+        for forbidden in ('getTraceInputStream(', 'getDescription(', 'openConnection(', 'https://'):
+            self.assertNotIn(forbidden,adapter)
+        recovery_file=(retired/'CrashRecoveryFile.java').read_text()
+        for forbidden in ('import android.', 'getTraceInputStream(', 'getDescription(', 'openConnection(', 'https://', 'Log.', 'getStackTrace(', 'getMessage(', 'CrashReports', 'LocalCrashReportStore', 'CrashReportTransport', 'CrashExitWindow'):
+            self.assertNotIn(forbidden,recovery_file)
+        for marker in ('implements CrashRecovery.Store', 'StandardCopyOption.ATOMIC_MOVE', 'stream.getFD().sync()', 'dir.force(true)', 'MessageDigest.isEqual', 'LinkOption.NOFOLLOW_LINKS'):
+            self.assertIn(marker,recovery_file)
+        recovery=(retired/'CrashRecovery.java').read_text()
+        for forbidden in ('import android.', 'getTraceInputStream(', 'getDescription(', 'openConnection(', 'https://'):
+            self.assertNotIn(forbidden,recovery)
+        window=(retired/'CrashExitWindow.java').read_text()
+        for forbidden in ('import android.', 'getTraceInputStream(', 'getDescription(', 'getHistoricalProcessExitReasons(', 'openConnection(', 'https://'):
+            self.assertNotIn(forbidden,window)
+        controller=(retired/'CrashReports.java').read_text()
+        storage=(retired/'LocalCrashReportStore.java').read_text()
+        for forbidden in ('getStackTrace(', 'getMessage(', 'printStackTrace(', 'getDefaultUncaughtExceptionHandler(', 'setDefaultUncaughtExceptionHandler(', 'openConnection(', 'https://', 'Log.', 'android.provider.Settings', 'getDeviceId('):
+            self.assertNotIn(forbidden,controller+storage)
+        self.assertIn('if (enabled && (transport == null || fault)) return false;',controller)
+        self.assertIn('store.commit(State.on());\n            if (!s.fresh(now, versionCode))',controller)
+        self.assertIn('.putString(KEY, encode(state)).commit()',storage)
+        self.assertNotIn('.apply()',storage)
+        transport=(retired/'CrashReportTransport.java').read_text()
+        self.assertNotIn('https://',transport)
+        self.assertNotIn('getInputStream(',transport)
+        self.assertNotIn('getErrorStream(',transport)
+        self.assertIn('setInstanceFollowRedirects(false)',transport)
+        self.assertIn('getResponseCode()!=204',transport)
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)
+)
+        self.assertIn('private static final boolean POLICY_QUALIFIED = true;',admission)
+        self.assertIn('private static final boolean RELEASE_REVIEWED = false;',admission)
+        self.assertIn('POLICY_QUALIFIED && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED && ROUTING_QUALIFIED;',admission)
+        self.assertIn('static final boolean APPROVED_ROUTE = RELEASE_REVIEWED &&',admission)
+        self.assertIn('evaluateV12(true,false,POLICY_QUALIFIED,PRIMARY_ANDROID_QUALIFIED,BACKUP_ANDROID_QUALIFIED,ROUTING_QUALIFIED)',admission)
+        self.assertNotIn('evaluateV12(true,false,true,true,true,true)',admission)
+        self.assertIn('if (!APPROVED_ROUTE || !securityRequested) return Net::resolve;',admission)
+        self.assertIn('return APPROVED_ROUTE || (debugRecipe && POLICY_QUALIFIED && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED && ROUTING_QUALIFIED);',admission)
+        self.assertIn('if (!routeEnabled(debugRecipe) || !securityRequested) return Net::resolve;',admission)
+        gradle=(policy.ROOT/'app/build.gradle').read_text()
+        self.assertIn("providers.gradleProperty('pepouzVpnRecipe').orNull == 'true'",gradle)
+        self.assertIn("buildConfigField 'boolean', 'VPN_RECIPE_ROUTE', 'false'",gradle)
+        self.assertIn('if (exceptionsPresent) return q->{throw new java.io.IOException',admission)
+        self.assertIn('if(admission!=H4Admission.Outcome.ELIGIBLE_FOR_REVIEW ||',net)
+        self.assertIn('if (APPROVED_ROUTE) return tunnelUpstream(securityRequested,exceptionsPresent);',admission)
+        self.assertNotIn('evaluateV12(true,false,true,PRIMARY_ANDROID_QUALIFIED,BACKUP_ANDROID_QUALIFIED,true)',admission)
+        self.assertIn('Net.DnsProfile.PROTECTIVE_CANDIDATE,Net::exchangeDns);',admission)
+        self.assertNotIn('Net.DnsProfile.PROTECTIVE_QUAD9_CANDIDATE',admission)
+        self.assertNotIn('Net.DnsProfile.PROTECTIVE_CONTROLD_CANDIDATE',admission)
+        vpn=(policy.JAVA/'DnsVpn.java').read_text()
+        self.assertIn('if(!H4Admission.routeEnabled(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE))return 0;',vpn)
+        self.assertIn('if(H4Admission.routeEnabled(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE) && dnsRouteChoice!=requestedDnsRoute())',vpn)
+        self.assertIn('private synchronized void publishResolver(Resolver replacement,int route)',vpn)
+        self.assertIn('resolver=replacement;dnsRouteChoice=route;',vpn)
+        self.assertIn('publishResolver(replacement,route);',vpn)
+        self.assertIn('publishResolver(localResolver,route);',vpn)
+        self.assertIn('private synchronized Resolver currentRouteResolver(long token)',vpn)
+        self.assertIn('private synchronized void requireCurrentRoute(Resolver r,long token)',vpn)
+        resolution=vpn.split('private byte[] resolveDns(',1)[1].split('private void send(',1)[0]
+        self.assertLess(resolution.index('r=currentRouteResolver(token);'),resolution.index('DnsPolicy.resolveCurrent('))
+        self.assertLess(resolution.index('DnsPolicy.resolveCurrent('),resolution.index('requireCurrentRoute(r,token);'))
+        self.assertIn('if(generation!=token||stopping||r==null||dnsRouteChoice!=requestedDnsRoute())throw new IOException',vpn)
+        self.assertIn('if(generation!=token||stopping||r!=resolver||dnsRouteChoice!=requestedDnsRoute())throw new IOException',vpn)
+        self.assertIn('resolveDns(q,token,stats,NetworkDiagnostics.TCP4)',vpn)
+        self.assertIn('resolveDns(q,token,stats,NetworkDiagnostics.TCP6)',vpn)
+        self.assertIn('resolveDns(p.query,token,stats,channel)',vpn)
+        self.assertNotIn('resolveDns(q,localResolver',vpn)
+        self.assertNotIn('resolveDns(p.query,localResolver',vpn)
+        self.assertIn('loop(fd,wakeRead,pool,tcpPool,token,stats,health)',vpn)
+        # Preserve the exact tunnel token and its owner-specific wake descriptor.
+        self.assertIn('final ParcelFileDescriptor wakeRead=wake==null?null:wake[0];',vpn)
+        self.assertIn('readerStop=wake==null?null:wake[1];',vpn)
+        self.assertIn('Os.poll(watched,wakeRead==null?500:-1)',vpn)
+        self.assertIn('if(generation!=token||Thread.currentThread().isInterrupted()||(wakeRead!=null&&stop.revents!=0))break;',vpn)
+        self.assertIn('finally{closeQuietly(wakeRead);',vpn)
+        teardown=vpn.split('private void closeTunnel()',1)[1].split('public void onDestroy()',1)[0]
+        self.assertIn('unwatchNetwork();',teardown)
+        self.assertIn('publishResolver(localResolver,route);watchNetwork();',vpn)
+        self.assertLess(teardown.index('generation++'),teardown.index('closeQuietly(readerStop)'))
+        self.assertLess(teardown.index('closeQuietly(readerStop)'),teardown.index('tun.close()'))
+        for p in policy.JAVA.rglob('*.java'):
+            if p.name not in ('Net.java','H4Admission.java'):
+                self.assertNotIn('protectiveUpstream(',p.read_text(),p.name)
+        for p in policy.JAVA.rglob('*.java'):
+            body=p.read_text()
+            self.assertNotIn('DnsProviderQualification',body,p.name)
+            if p.name!='Net.java':
+                self.assertNotIn('probeEndpoint(',body,p.name)
+                self.assertNotIn('PROTECTIVE_CONTROLD_CANDIDATE',body,p.name)
+                if p.name!='H4Admission.java':
+                    self.assertNotIn('PROTECTIVE_CANDIDATE',body,p.name)
+                    self.assertNotIn('PROTECTIVE_QUAD9_CANDIDATE',body,p.name)
+            if p.name!='DomainHeuristics.java':
+                self.assertNotIn('DomainHeuristics',body,p.name)
+        probe=(policy.ROOT/'tests/DnsProviderQualification.java').read_text()
+        self.assertIn('"--consent-public-tests".equals(args[0])',probe)
+        self.assertIn('"example.com","malware.testcategory.com","test.joindns4.eu"',probe)
+        self.assertNotIn('getMessage()',probe)
+
+    def test_update_metadata_and_cache_contract(self):
+        s=(policy.JAVA/'Updates.java').read_text()
+        for marker in ('if (asset != null) throw new IOException', 'string(asset, "digest")',
+                       'string(asset, "browser_download_url")', 'integer(asset, "size")',
+                       'boolean pendingValid = valid(c, apk(c), pending);',
+                       'UpdatePolicy.checkPending(pendingValid ? pending : null, r);',
+                       'if (pendingValid && r.same(pending))', 'Net.copy(in, out, r.size)'):
+            self.assertIn(marker,s)
+        self.assertNotIn('BloquePub.apk.sha256',s)
+
+    def test_update_channel_and_notification_guard(self):
+        s=(policy.JAVA/'Updates.java').read_text()
+        self.assertLess(s.index('if (!UpdatePolicy.eligible(c.getPackageName(), installed))'),s.index('Net.get(API,'))
+        cache=s.split('if (pendingValid && r.same(pending))',1)[1].split('File tmp =',1)[0]
+        self.assertNotIn('Notifications.update(',cache)
+        self.assertIn('if (!pendingValid) invalidate(c);',cache)
+        invalid=s.split('private static void invalidate',1)[1].split('static void cleanup',1)[0]
+        self.assertIn('revoke(c, ApkProvider.uri(old))',invalid)
+        self.assertLess(invalid.index('remove(receipt(c))'),invalid.index('revoke(c, ApkProvider.uri(old))'))
+        self.assertIn('c.revokeUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION)',invalid)
+        self.assertIn('Notifications.clearUpdate(c);',invalid)
+        self.assertEqual(s.count('Notifications.update(c);'),1)
+        self.assertLess(s.index('if (!valid(c, tmp, r))'),s.index('UpdatePolicy.checkPending(valid(c, apk(c), pending) ? pending : null, r);'))
+        self.assertLess(s.index('UpdatePolicy.checkPending(valid(c, apk(c), pending) ? pending : null, r);'),s.index('tmp.renameTo(apk(c))'))
+
+    def test_crash_report_candidate_is_not_activated(self):
+        # PO 2026-12-07: retired code is host-only, never packaged or wired.
+        retired = Path(__file__).resolve().parents[1] / 'tests' / 'retired-crash'
+        for p in policy.JAVA.rglob('*.java'):
+            for symbol in ('CrashReports','LocalCrashReportStore','CrashReportTransport','CrashExitWindow','CrashRecovery','AndroidCrashHistory','CrashMaintenance','CRASH_MAINTENANCE','getHistoricalProcessExitReasons'):
+                self.assertNotIn(symbol,p.read_text(),p.name)
+        self.assertNotIn('retired-crash', (Path(__file__).resolve().parents[1] / 'app' / 'build.gradle').read_text())
+        maintenance=(retired/'CrashMaintenance.java').read_text()
+        self.assertLess(maintenance.index('owner == null || !owner.sessionEnabled()'),maintenance.index('owner.maintain(wallNow)'))
+        adapter=(retired/'AndroidCrashHistory.java').read_text()
+        for forbidden in ('getTraceInputStream(', 'getDescription(', 'openConnection(', 'https://'):
+            self.assertNotIn(forbidden,adapter)
+        recovery_file=(retired/'CrashRecoveryFile.java').read_text()
+        for forbidden in ('import android.', 'getTraceInputStream(', 'getDescription(', 'openConnection(', 'https://', 'Log.', 'getStackTrace(', 'getMessage(', 'CrashReports', 'LocalCrashReportStore', 'CrashReportTransport', 'CrashExitWindow'):
+            self.assertNotIn(forbidden,recovery_file)
+        for marker in ('implements CrashRecovery.Store', 'StandardCopyOption.ATOMIC_MOVE', 'stream.getFD().sync()', 'dir.force(true)', 'MessageDigest.isEqual', 'LinkOption.NOFOLLOW_LINKS'):
+            self.assertIn(marker,recovery_file)
+        recovery=(retired/'CrashRecovery.java').read_text()
+        for forbidden in ('import android.', 'getTraceInputStream(', 'getDescription(', 'openConnection(', 'https://'):
+            self.assertNotIn(forbidden,recovery)
+        window=(retired/'CrashExitWindow.java').read_text()
+        for forbidden in ('import android.', 'getTraceInputStream(', 'getDescription(', 'getHistoricalProcessExitReasons(', 'openConnection(', 'https://'):
+            self.assertNotIn(forbidden,window)
+        controller=(retired/'CrashReports.java').read_text()
+        storage=(retired/'LocalCrashReportStore.java').read_text()
+        for forbidden in ('getStackTrace(', 'getMessage(', 'printStackTrace(', 'getDefaultUncaughtExceptionHandler(', 'setDefaultUncaughtExceptionHandler(', 'openConnection(', 'https://', 'Log.', 'android.provider.Settings', 'getDeviceId('):
+            self.assertNotIn(forbidden,controller+storage)
+        self.assertIn('if (enabled && (transport == null || fault)) return false;',controller)
+        self.assertIn('store.commit(State.on());\n            if (!s.fresh(now, versionCode))',controller)
+        self.assertIn('.putString(KEY, encode(state)).commit()',storage)
+        self.assertNotIn('.apply()',storage)
+        transport=(retired/'CrashReportTransport.java').read_text()
+        self.assertNotIn('https://',transport)
+        self.assertNotIn('getInputStream(',transport)
+        self.assertNotIn('getErrorStream(',transport)
+        self.assertIn('setInstanceFollowRedirects(false)',transport)
+        self.assertIn('getResponseCode()!=204',transport)
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)
+)
+        self.assertIn('private static final boolean RELEASE_REVIEWED = false;',admission)
+        self.assertIn('POLICY_QUALIFIED && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED && ROUTING_QUALIFIED;',admission)
+        self.assertIn('static final boolean APPROVED_ROUTE = RELEASE_REVIEWED &&',admission)
+        self.assertIn('evaluateV12(true,false,POLICY_QUALIFIED,PRIMARY_ANDROID_QUALIFIED,BACKUP_ANDROID_QUALIFIED,ROUTING_QUALIFIED)',admission)
+        self.assertNotIn('evaluateV12(true,false,true,true,true,true)',admission)
+        self.assertIn('if (!APPROVED_ROUTE || !securityRequested) return Net::resolve;',admission)
+        self.assertIn('return APPROVED_ROUTE || (debugRecipe && POLICY_QUALIFIED && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED && ROUTING_QUALIFIED);',admission)
+        self.assertIn('if (!routeEnabled(debugRecipe) || !securityRequested) return Net::resolve;',admission)
+        gradle=(policy.ROOT/'app/build.gradle').read_text()
+        self.assertIn("providers.gradleProperty('pepouzVpnRecipe').orNull == 'true'",gradle)
+        self.assertIn("buildConfigField 'boolean', 'VPN_RECIPE_ROUTE', 'false'",gradle)
+        self.assertIn('if (exceptionsPresent) return q->{throw new java.io.IOException',admission)
+        self.assertIn('if(admission!=H4Admission.Outcome.ELIGIBLE_FOR_REVIEW ||',net)
+        self.assertIn('if (APPROVED_ROUTE) return tunnelUpstream(securityRequested,exceptionsPresent);',admission)
+        self.assertNotIn('evaluateV12(true,false,true,PRIMARY_ANDROID_QUALIFIED,BACKUP_ANDROID_QUALIFIED,true)',admission)
+        self.assertIn('Net.DnsProfile.PROTECTIVE_CANDIDATE,Net::exchangeDns);',admission)
+        self.assertNotIn('Net.DnsProfile.PROTECTIVE_QUAD9_CANDIDATE',admission)
+        self.assertNotIn('Net.DnsProfile.PROTECTIVE_CONTROLD_CANDIDATE',admission)
+        vpn=(policy.JAVA/'DnsVpn.java').read_text()
+        self.assertIn('if(!H4Admission.routeEnabled(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE))return 0;',vpn)
+        self.assertIn('if(H4Admission.routeEnabled(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE) && dnsRouteChoice!=requestedDnsRoute())',vpn)
+        self.assertIn('private synchronized void publishResolver(Resolver replacement,int route)',vpn)
+        self.assertIn('resolver=replacement;dnsRouteChoice=route;',vpn)
+        self.assertIn('publishResolver(replacement,route);',vpn)
+        self.assertIn('publishResolver(localResolver,route);',vpn)
+        self.assertIn('private synchronized Resolver currentRouteResolver(long token)',vpn)
+        self.assertIn('private synchronized void requireCurrentRoute(Resolver r,long token)',vpn)
+        resolution=vpn.split('private byte[] resolveDns(',1)[1].split('private void send(',1)[0]
+        self.assertLess(resolution.index('r=currentRouteResolver(token);'),resolution.index('DnsPolicy.resolveCurrent('))
+        self.assertLess(resolution.index('DnsPolicy.resolveCurrent('),resolution.index('requireCurrentRoute(r,token);'))
+        self.assertIn('if(generation!=token||stopping||r==null||dnsRouteChoice!=requestedDnsRoute())throw new IOException',vpn)
+        self.assertIn('if(generation!=token||stopping||r!=resolver||dnsRouteChoice!=requestedDnsRoute())throw new IOException',vpn)
+        self.assertIn('resolveDns(q,token,stats,NetworkDiagnostics.TCP4)',vpn)
+        self.assertIn('resolveDns(q,token,stats,NetworkDiagnostics.TCP6)',vpn)
+        self.assertIn('resolveDns(p.query,token,stats,channel)',vpn)
+        self.assertNotIn('resolveDns(q,localResolver',vpn)
+        self.assertNotIn('resolveDns(p.query,localResolver',vpn)
+        self.assertIn('loop(fd,wakeRead,pool,tcpPool,token,stats,health)',vpn)
+        # Preserve the exact tunnel token and its owner-specific wake descriptor.
+        self.assertIn('final ParcelFileDescriptor wakeRead=wake==null?null:wake[0];',vpn)
+        self.assertIn('readerStop=wake==null?null:wake[1];',vpn)
+        self.assertIn('Os.poll(watched,wakeRead==null?500:-1)',vpn)
+        self.assertIn('if(generation!=token||Thread.currentThread().isInterrupted()||(wakeRead!=null&&stop.revents!=0))break;',vpn)
+        self.assertIn('finally{closeQuietly(wakeRead);',vpn)
+        teardown=vpn.split('private void closeTunnel()',1)[1].split('public void onDestroy()',1)[0]
+        self.assertIn('unwatchNetwork();',teardown)
+        self.assertIn('publishResolver(localResolver,route);watchNetwork();',vpn)
+        self.assertLess(teardown.index('generation++'),teardown.index('closeQuietly(readerStop)'))
+        self.assertLess(teardown.index('closeQuietly(readerStop)'),teardown.index('tun.close()'))
+        for p in policy.JAVA.rglob('*.java'):
+            if p.name not in ('Net.java','H4Admission.java'):
+                self.assertNotIn('protectiveUpstream(',p.read_text(),p.name)
+        for p in policy.JAVA.rglob('*.java'):
+            body=p.read_text()
+            self.assertNotIn('DnsProviderQualification',body,p.name)
+            if p.name!='Net.java':
+                self.assertNotIn('probeEndpoint(',body,p.name)
+                self.assertNotIn('PROTECTIVE_CONTROLD_CANDIDATE',body,p.name)
+                if p.name!='H4Admission.java':
+                    self.assertNotIn('PROTECTIVE_CANDIDATE',body,p.name)
+                    self.assertNotIn('PROTECTIVE_QUAD9_CANDIDATE',body,p.name)
+            if p.name!='DomainHeuristics.java':
+                self.assertNotIn('DomainHeuristics',body,p.name)
+        probe=(policy.ROOT/'tests/DnsProviderQualification.java').read_text()
+        self.assertIn('"--consent-public-tests".equals(args[0])',probe)
+        self.assertIn('"example.com","malware.testcategory.com","test.joindns4.eu"',probe)
+        self.assertNotIn('getMessage()',probe)
+
+    def test_update_metadata_and_cache_contract(self):
+        s=(policy.JAVA/'Updates.java').read_text()
+        for marker in ('if (asset != null) throw new IOException', 'string(asset, "digest")',
+                       'string(asset, "browser_download_url")', 'integer(asset, "size")',
+                       'boolean pendingValid = valid(c, apk(c), pending);',
+                       'UpdatePolicy.checkPending(pendingValid ? pending : null, r);',
+                       'if (pendingValid && r.same(pending))', 'Net.copy(in, out, r.size)'):
+            self.assertIn(marker,s)
+        self.assertNotIn('BloquePub.apk.sha256',s)
+
+    def test_update_channel_and_notification_guard(self):
+        s=(policy.JAVA/'Updates.java').read_text()
+        self.assertLess(s.index('if (!UpdatePolicy.eligible(c.getPackageName(), installed))'),s.index('Net.get(API,'))
+        cache=s.split('if (pendingValid && r.same(pending))',1)[1].split('File tmp =',1)[0]
+        self.assertNotIn('Notifications.update(',cache)
+        self.assertIn('if (!pendingValid) invalidate(c);',cache)
+        invalid=s.split('private static void invalidate',1)[1].split('static void cleanup',1)[0]
+        self.assertIn('revoke(c, ApkProvider.uri(old))',invalid)
+        self.assertLess(invalid.index('remove(receipt(c))'),invalid.index('revoke(c, ApkProvider.uri(old))'))
+        self.assertIn('c.revokeUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION)',invalid)
+        self.assertIn('Notifications.clearUpdate(c);',invalid)
+        self.assertEqual(s.count('Notifications.update(c);'),1)
+        self.assertLess(s.index('if (!valid(c, tmp, r))'),s.index('UpdatePolicy.checkPending(valid(c, apk(c), pending) ? pending : null, r);'))
+        self.assertLess(s.index('UpdatePolicy.checkPending(valid(c, apk(c), pending) ? pending : null, r);'),s.index('tmp.renameTo(apk(c))'))
+
+    def test_crash_report_candidate_is_not_activated(self):
+        # PO 2026-12-07: retired code is host-only, never packaged or wired.
+        retired = Path(__file__).resolve().parents[1] / 'tests' / 'retired-crash'
+        for p in policy.JAVA.rglob('*.java'):
+            for symbol in ('CrashReports','LocalCrashReportStore','CrashReportTransport','CrashExitWindow','CrashRecovery','AndroidCrashHistory','CrashMaintenance','CRASH_MAINTENANCE','getHistoricalProcessExitReasons'):
+                self.assertNotIn(symbol,p.read_text(),p.name)
+        self.assertNotIn('retired-crash', (Path(__file__).resolve().parents[1] / 'app' / 'build.gradle').read_text())
+        maintenance=(retired/'CrashMaintenance.java').read_text()
+        self.assertLess(maintenance.index('owner == null || !owner.sessionEnabled()'),maintenance.index('owner.maintain(wallNow)'))
+        adapter=(retired/'AndroidCrashHistory.java').read_text()
+        for forbidden in ('getTraceInputStream(', 'getDescription(', 'openConnection(', 'https://'):
+            self.assertNotIn(forbidden,adapter)
+        recovery_file=(retired/'CrashRecoveryFile.java').read_text()
+        for forbidden in ('import android.', 'getTraceInputStream(', 'getDescription(', 'openConnection(', 'https://', 'Log.', 'getStackTrace(', 'getMessage(', 'CrashReports', 'LocalCrashReportStore', 'CrashReportTransport', 'CrashExitWindow'):
+            self.assertNotIn(forbidden,recovery_file)
+        for marker in ('implements CrashRecovery.Store', 'StandardCopyOption.ATOMIC_MOVE', 'stream.getFD().sync()', 'dir.force(true)', 'MessageDigest.isEqual', 'LinkOption.NOFOLLOW_LINKS'):
+            self.assertIn(marker,recovery_file)
+        recovery=(retired/'CrashRecovery.java').read_text()
+        for forbidden in ('import android.', 'getTraceInputStream(', 'getDescription(', 'openConnection(', 'https://'):
+            self.assertNotIn(forbidden,recovery)
+        window=(retired/'CrashExitWindow.java').read_text()
+        for forbidden in ('import android.', 'getTraceInputStream(', 'getDescription(', 'getHistoricalProcessExitReasons(', 'openConnection(', 'https://'):
+            self.assertNotIn(forbidden,window)
+        controller=(retired/'CrashReports.java').read_text()
+        storage=(retired/'LocalCrashReportStore.java').read_text()
+        for forbidden in ('getStackTrace(', 'getMessage(', 'printStackTrace(', 'getDefaultUncaughtExceptionHandler(', 'setDefaultUncaughtExceptionHandler(', 'openConnection(', 'https://', 'Log.', 'android.provider.Settings', 'getDeviceId('):
+            self.assertNotIn(forbidden,controller+storage)
+        self.assertIn('if (enabled && (transport == null || fault)) return false;',controller)
+        self.assertIn('store.commit(State.on());\n            if (!s.fresh(now, versionCode))',controller)
+        self.assertIn('.putString(KEY, encode(state)).commit()',storage)
+        self.assertNotIn('.apply()',storage)
+        transport=(retired/'CrashReportTransport.java').read_text()
+        self.assertNotIn('https://',transport)
+        self.assertNotIn('getInputStream(',transport)
+        self.assertNotIn('getErrorStream(',transport)
+        self.assertIn('setInstanceFollowRedirects(false)',transport)
+        self.assertIn('getResponseCode()!=204',transport)
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)
+)
+        self.assertIn('private static final boolean POLICY_QUALIFIED = true;',admission)
+        self.assertIn('private static final boolean RELEASE_REVIEWED = false;',admission)
+        self.assertIn('POLICY_QUALIFIED && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED && ROUTING_QUALIFIED;',admission)
+        self.assertIn('static final boolean APPROVED_ROUTE = RELEASE_REVIEWED &&',admission)
+        self.assertIn('evaluateV12(true,false,POLICY_QUALIFIED,PRIMARY_ANDROID_QUALIFIED,BACKUP_ANDROID_QUALIFIED,ROUTING_QUALIFIED)',admission)
+        self.assertNotIn('evaluateV12(true,false,true,true,true,true)',admission)
+        self.assertIn('if (!APPROVED_ROUTE || !securityRequested) return Net::resolve;',admission)
+        self.assertIn('return APPROVED_ROUTE || (debugRecipe && POLICY_QUALIFIED && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED && ROUTING_QUALIFIED);',admission)
+        self.assertIn('if (!routeEnabled(debugRecipe) || !securityRequested) return Net::resolve;',admission)
+        gradle=(policy.ROOT/'app/build.gradle').read_text()
+        self.assertIn("providers.gradleProperty('pepouzVpnRecipe').orNull == 'true'",gradle)
+        self.assertIn("buildConfigField 'boolean', 'VPN_RECIPE_ROUTE', 'false'",gradle)
+        self.assertIn('if (exceptionsPresent) return q->{throw new java.io.IOException',admission)
+        self.assertIn('if(admission!=H4Admission.Outcome.ELIGIBLE_FOR_REVIEW ||',net)
+        self.assertIn('if (APPROVED_ROUTE) return tunnelUpstream(securityRequested,exceptionsPresent);',admission)
+        self.assertNotIn('evaluateV12(true,false,true,PRIMARY_ANDROID_QUALIFIED,BACKUP_ANDROID_QUALIFIED,true)',admission)
+        self.assertIn('Net.DnsProfile.PROTECTIVE_CANDIDATE,Net::exchangeDns);',admission)
+        self.assertNotIn('Net.DnsProfile.PROTECTIVE_QUAD9_CANDIDATE',admission)
+        self.assertNotIn('Net.DnsProfile.PROTECTIVE_CONTROLD_CANDIDATE',admission)
+        vpn=(policy.JAVA/'DnsVpn.java').read_text()
+        self.assertIn('if(!H4Admission.routeEnabled(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE))return 0;',vpn)
+        self.assertIn('if(H4Admission.routeEnabled(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE) && dnsRouteChoice!=requestedDnsRoute())',vpn)
+        self.assertIn('private synchronized void publishResolver(Resolver replacement,int route)',vpn)
+        self.assertIn('resolver=replacement;dnsRouteChoice=route;',vpn)
+        self.assertIn('publishResolver(replacement,route);',vpn)
+        self.assertIn('publishResolver(localResolver,route);',vpn)
+        self.assertIn('private synchronized Resolver currentRouteResolver(long token)',vpn)
+        self.assertIn('private synchronized void requireCurrentRoute(Resolver r,long token)',vpn)
+        resolution=vpn.split('private byte[] resolveDns(',1)[1].split('private void send(',1)[0]
+        self.assertLess(resolution.index('r=currentRouteResolver(token);'),resolution.index('DnsPolicy.resolveCurrent('))
+        self.assertLess(resolution.index('DnsPolicy.resolveCurrent('),resolution.index('requireCurrentRoute(r,token);'))
+        self.assertIn('if(generation!=token||stopping||r==null||dnsRouteChoice!=requestedDnsRoute())throw new IOException',vpn)
+        self.assertIn('if(generation!=token||stopping||r!=resolver||dnsRouteChoice!=requestedDnsRoute())throw new IOException',vpn)
+        self.assertIn('resolveDns(q,token,stats,NetworkDiagnostics.TCP4)',vpn)
+        self.assertIn('resolveDns(q,token,stats,NetworkDiagnostics.TCP6)',vpn)
+        self.assertIn('resolveDns(p.query,token,stats,channel)',vpn)
+        self.assertNotIn('resolveDns(q,localResolver',vpn)
+        self.assertNotIn('resolveDns(p.query,localResolver',vpn)
+        self.assertIn('loop(fd,wakeRead,pool,tcpPool,token,stats,health)',vpn)
+        # Preserve the exact tunnel token and its owner-specific wake descriptor.
+        self.assertIn('final ParcelFileDescriptor wakeRead=wake==null?null:wake[0];',vpn)
+        self.assertIn('readerStop=wake==null?null:wake[1];',vpn)
+        self.assertIn('Os.poll(watched,wakeRead==null?500:-1)',vpn)
+        self.assertIn('if(generation!=token||Thread.currentThread().isInterrupted()||(wakeRead!=null&&stop.revents!=0))break;',vpn)
+        self.assertIn('finally{closeQuietly(wakeRead);',vpn)
+        teardown=vpn.split('private void closeTunnel()',1)[1].split('public void onDestroy()',1)[0]
+        self.assertIn('unwatchNetwork();',teardown)
+        self.assertIn('publishResolver(localResolver,route);watchNetwork();',vpn)
+        self.assertLess(teardown.index('generation++'),teardown.index('closeQuietly(readerStop)'))
+        self.assertLess(teardown.index('closeQuietly(readerStop)'),teardown.index('tun.close()'))
+        for p in policy.JAVA.rglob('*.java'):
+            if p.name not in ('Net.java','H4Admission.java'):
+                self.assertNotIn('protectiveUpstream(',p.read_text(),p.name)
+        for p in policy.JAVA.rglob('*.java'):
+            body=p.read_text()
+            self.assertNotIn('DnsProviderQualification',body,p.name)
+            if p.name!='Net.java':
+                self.assertNotIn('probeEndpoint(',body,p.name)
+                self.assertNotIn('PROTECTIVE_CONTROLD_CANDIDATE',body,p.name)
+                if p.name!='H4Admission.java':
+                    self.assertNotIn('PROTECTIVE_CANDIDATE',body,p.name)
+                    self.assertNotIn('PROTECTIVE_QUAD9_CANDIDATE',body,p.name)
+            if p.name!='DomainHeuristics.java':
+                self.assertNotIn('DomainHeuristics',body,p.name)
+        probe=(policy.ROOT/'tests/DnsProviderQualification.java').read_text()
+        self.assertIn('"--consent-public-tests".equals(args[0])',probe)
+        self.assertIn('"example.com","malware.testcategory.com","test.joindns4.eu"',probe)
+        self.assertNotIn('getMessage()',probe)
+
+    def test_update_metadata_and_cache_contract(self):
+        s=(policy.JAVA/'Updates.java').read_text()
+        for marker in ('if (asset != null) throw new IOException', 'string(asset, "digest")',
+                       'string(asset, "browser_download_url")', 'integer(asset, "size")',
+                       'boolean pendingValid = valid(c, apk(c), pending);',
+                       'UpdatePolicy.checkPending(pendingValid ? pending : null, r);',
+                       'if (pendingValid && r.same(pending))', 'Net.copy(in, out, r.size)'):
+            self.assertIn(marker,s)
+        self.assertNotIn('BloquePub.apk.sha256',s)
+
+    def test_update_channel_and_notification_guard(self):
+        s=(policy.JAVA/'Updates.java').read_text()
+        self.assertLess(s.index('if (!UpdatePolicy.eligible(c.getPackageName(), installed))'),s.index('Net.get(API,'))
+        cache=s.split('if (pendingValid && r.same(pending))',1)[1].split('File tmp =',1)[0]
+        self.assertNotIn('Notifications.update(',cache)
+        self.assertIn('if (!pendingValid) invalidate(c);',cache)
+        invalid=s.split('private static void invalidate',1)[1].split('static void cleanup',1)[0]
+        self.assertIn('revoke(c, ApkProvider.uri(old))',invalid)
+        self.assertLess(invalid.index('remove(receipt(c))'),invalid.index('revoke(c, ApkProvider.uri(old))'))
+        self.assertIn('c.revokeUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION)',invalid)
+        self.assertIn('Notifications.clearUpdate(c);',invalid)
+        self.assertEqual(s.count('Notifications.update(c);'),1)
+        self.assertLess(s.index('if (!valid(c, tmp, r))'),s.index('UpdatePolicy.checkPending(valid(c, apk(c), pending) ? pending : null, r);'))
+        self.assertLess(s.index('UpdatePolicy.checkPending(valid(c, apk(c), pending) ? pending : null, r);'),s.index('tmp.renameTo(apk(c))'))
+
+    def test_crash_report_candidate_is_not_activated(self):
+        # PO 2026-12-07: retired code is host-only, never packaged or wired.
+        retired = Path(__file__).resolve().parents[1] / 'tests' / 'retired-crash'
+        for p in policy.JAVA.rglob('*.java'):
+            for symbol in ('CrashReports','LocalCrashReportStore','CrashReportTransport','CrashExitWindow','CrashRecovery','AndroidCrashHistory','CrashMaintenance','CRASH_MAINTENANCE','getHistoricalProcessExitReasons'):
+                self.assertNotIn(symbol,p.read_text(),p.name)
+        self.assertNotIn('retired-crash', (Path(__file__).resolve().parents[1] / 'app' / 'build.gradle').read_text())
+        maintenance=(retired/'CrashMaintenance.java').read_text()
+        self.assertLess(maintenance.index('owner == null || !owner.sessionEnabled()'),maintenance.index('owner.maintain(wallNow)'))
+        adapter=(retired/'AndroidCrashHistory.java').read_text()
+        for forbidden in ('getTraceInputStream(', 'getDescription(', 'openConnection(', 'https://'):
+            self.assertNotIn(forbidden,adapter)
+        recovery_file=(retired/'CrashRecoveryFile.java').read_text()
+        for forbidden in ('import android.', 'getTraceInputStream(', 'getDescription(', 'openConnection(', 'https://', 'Log.', 'getStackTrace(', 'getMessage(', 'CrashReports', 'LocalCrashReportStore', 'CrashReportTransport', 'CrashExitWindow'):
+            self.assertNotIn(forbidden,recovery_file)
+        for marker in ('implements CrashRecovery.Store', 'StandardCopyOption.ATOMIC_MOVE', 'stream.getFD().sync()', 'dir.force(true)', 'MessageDigest.isEqual', 'LinkOption.NOFOLLOW_LINKS'):
+            self.assertIn(marker,recovery_file)
+        recovery=(retired/'CrashRecovery.java').read_text()
+        for forbidden in ('import android.', 'getTraceInputStream(', 'getDescription(', 'openConnection(', 'https://'):
+            self.assertNotIn(forbidden,recovery)
+        window=(retired/'CrashExitWindow.java').read_text()
+        for forbidden in ('import android.', 'getTraceInputStream(', 'getDescription(', 'getHistoricalProcessExitReasons(', 'openConnection(', 'https://'):
+            self.assertNotIn(forbidden,window)
+        controller=(retired/'CrashReports.java').read_text()
+        storage=(retired/'LocalCrashReportStore.java').read_text()
+        for forbidden in ('getStackTrace(', 'getMessage(', 'printStackTrace(', 'getDefaultUncaughtExceptionHandler(', 'setDefaultUncaughtExceptionHandler(', 'openConnection(', 'https://', 'Log.', 'android.provider.Settings', 'getDeviceId('):
+            self.assertNotIn(forbidden,controller+storage)
+        self.assertIn('if (enabled && (transport == null || fault)) return false;',controller)
+        self.assertIn('store.commit(State.on());\n            if (!s.fresh(now, versionCode))',controller)
+        self.assertIn('.putString(KEY, encode(state)).commit()',storage)
+        self.assertNotIn('.apply()',storage)
+        transport=(retired/'CrashReportTransport.java').read_text()
+        self.assertNotIn('https://',transport)
+        self.assertNotIn('getInputStream(',transport)
+        self.assertNotIn('getErrorStream(',transport)
+        self.assertIn('setInstanceFollowRedirects(false)',transport)
+        self.assertIn('getResponseCode()!=204',transport)
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)
+)
+        self.assertIn('POLICY_QUALIFIED && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED && ROUTING_QUALIFIED;',admission)
+        self.assertIn('static final boolean APPROVED_ROUTE = RELEASE_REVIEWED &&',admission)
+        self.assertIn('evaluateV12(true,false,POLICY_QUALIFIED,PRIMARY_ANDROID_QUALIFIED,BACKUP_ANDROID_QUALIFIED,ROUTING_QUALIFIED)',admission)
+        self.assertNotIn('evaluateV12(true,false,true,true,true,true)',admission)
+        self.assertIn('if (!APPROVED_ROUTE || !securityRequested) return Net::resolve;',admission)
+        self.assertIn('return APPROVED_ROUTE || (debugRecipe && POLICY_QUALIFIED && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED && ROUTING_QUALIFIED);',admission)
+        self.assertIn('if (!routeEnabled(debugRecipe) || !securityRequested) return Net::resolve;',admission)
+        gradle=(policy.ROOT/'app/build.gradle').read_text()
+        self.assertIn("providers.gradleProperty('pepouzVpnRecipe').orNull == 'true'",gradle)
+        self.assertIn("buildConfigField 'boolean', 'VPN_RECIPE_ROUTE', 'false'",gradle)
+        self.assertIn('if (exceptionsPresent) return q->{throw new java.io.IOException',admission)
+        self.assertIn('if(admission!=H4Admission.Outcome.ELIGIBLE_FOR_REVIEW ||',net)
+        self.assertIn('if (APPROVED_ROUTE) return tunnelUpstream(securityRequested,exceptionsPresent);',admission)
+        self.assertNotIn('evaluateV12(true,false,true,PRIMARY_ANDROID_QUALIFIED,BACKUP_ANDROID_QUALIFIED,true)',admission)
+        self.assertIn('Net.DnsProfile.PROTECTIVE_CANDIDATE,Net::exchangeDns);',admission)
+        self.assertNotIn('Net.DnsProfile.PROTECTIVE_QUAD9_CANDIDATE',admission)
+        self.assertNotIn('Net.DnsProfile.PROTECTIVE_CONTROLD_CANDIDATE',admission)
+        vpn=(policy.JAVA/'DnsVpn.java').read_text()
+        self.assertIn('if(!H4Admission.routeEnabled(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE))return 0;',vpn)
+        self.assertIn('if(H4Admission.routeEnabled(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE) && dnsRouteChoice!=requestedDnsRoute())',vpn)
+        self.assertIn('private synchronized void publishResolver(Resolver replacement,int route)',vpn)
+        self.assertIn('resolver=replacement;dnsRouteChoice=route;',vpn)
+        self.assertIn('publishResolver(replacement,route);',vpn)
+        self.assertIn('publishResolver(localResolver,route);',vpn)
+        self.assertIn('private synchronized Resolver currentRouteResolver(long token)',vpn)
+        self.assertIn('private synchronized void requireCurrentRoute(Resolver r,long token)',vpn)
+        resolution=vpn.split('private byte[] resolveDns(',1)[1].split('private void send(',1)[0]
+        self.assertLess(resolution.index('r=currentRouteResolver(token);'),resolution.index('DnsPolicy.resolveCurrent('))
+        self.assertLess(resolution.index('DnsPolicy.resolveCurrent('),resolution.index('requireCurrentRoute(r,token);'))
+        self.assertIn('if(generation!=token||stopping||r==null||dnsRouteChoice!=requestedDnsRoute())throw new IOException',vpn)
+        self.assertIn('if(generation!=token||stopping||r!=resolver||dnsRouteChoice!=requestedDnsRoute())throw new IOException',vpn)
+        self.assertIn('resolveDns(q,token,stats,NetworkDiagnostics.TCP4)',vpn)
+        self.assertIn('resolveDns(q,token,stats,NetworkDiagnostics.TCP6)',vpn)
+        self.assertIn('resolveDns(p.query,token,stats,channel)',vpn)
+        self.assertNotIn('resolveDns(q,localResolver',vpn)
+        self.assertNotIn('resolveDns(p.query,localResolver',vpn)
+        self.assertIn('loop(fd,wakeRead,pool,tcpPool,token,stats,health)',vpn)
+        # Preserve the exact tunnel token and its owner-specific wake descriptor.
+        self.assertIn('final ParcelFileDescriptor wakeRead=wake==null?null:wake[0];',vpn)
+        self.assertIn('readerStop=wake==null?null:wake[1];',vpn)
+        self.assertIn('Os.poll(watched,wakeRead==null?500:-1)',vpn)
+        self.assertIn('if(generation!=token||Thread.currentThread().isInterrupted()||(wakeRead!=null&&stop.revents!=0))break;',vpn)
+        self.assertIn('finally{closeQuietly(wakeRead);',vpn)
+        teardown=vpn.split('private void closeTunnel()',1)[1].split('public void onDestroy()',1)[0]
+        self.assertIn('unwatchNetwork();',teardown)
+        self.assertIn('publishResolver(localResolver,route);watchNetwork();',vpn)
+        self.assertLess(teardown.index('generation++'),teardown.index('closeQuietly(readerStop)'))
+        self.assertLess(teardown.index('closeQuietly(readerStop)'),teardown.index('tun.close()'))
+        for p in policy.JAVA.rglob('*.java'):
+            if p.name not in ('Net.java','H4Admission.java'):
+                self.assertNotIn('protectiveUpstream(',p.read_text(),p.name)
+        for p in policy.JAVA.rglob('*.java'):
+            body=p.read_text()
+            self.assertNotIn('DnsProviderQualification',body,p.name)
+            if p.name!='Net.java':
+                self.assertNotIn('probeEndpoint(',body,p.name)
+                self.assertNotIn('PROTECTIVE_CONTROLD_CANDIDATE',body,p.name)
+                if p.name!='H4Admission.java':
+                    self.assertNotIn('PROTECTIVE_CANDIDATE',body,p.name)
+                    self.assertNotIn('PROTECTIVE_QUAD9_CANDIDATE',body,p.name)
+            if p.name!='DomainHeuristics.java':
+                self.assertNotIn('DomainHeuristics',body,p.name)
+        probe=(policy.ROOT/'tests/DnsProviderQualification.java').read_text()
+        self.assertIn('"--consent-public-tests".equals(args[0])',probe)
+        self.assertIn('"example.com","malware.testcategory.com","test.joindns4.eu"',probe)
+        self.assertNotIn('getMessage()',probe)
+
+    def test_update_metadata_and_cache_contract(self):
+        s=(policy.JAVA/'Updates.java').read_text()
+        for marker in ('if (asset != null) throw new IOException', 'string(asset, "digest")',
+                       'string(asset, "browser_download_url")', 'integer(asset, "size")',
+                       'boolean pendingValid = valid(c, apk(c), pending);',
+                       'UpdatePolicy.checkPending(pendingValid ? pending : null, r);',
+                       'if (pendingValid && r.same(pending))', 'Net.copy(in, out, r.size)'):
+            self.assertIn(marker,s)
+        self.assertNotIn('BloquePub.apk.sha256',s)
+
+    def test_update_channel_and_notification_guard(self):
+        s=(policy.JAVA/'Updates.java').read_text()
+        self.assertLess(s.index('if (!UpdatePolicy.eligible(c.getPackageName(), installed))'),s.index('Net.get(API,'))
+        cache=s.split('if (pendingValid && r.same(pending))',1)[1].split('File tmp =',1)[0]
+        self.assertNotIn('Notifications.update(',cache)
+        self.assertIn('if (!pendingValid) invalidate(c);',cache)
+        invalid=s.split('private static void invalidate',1)[1].split('static void cleanup',1)[0]
+        self.assertIn('revoke(c, ApkProvider.uri(old))',invalid)
+        self.assertLess(invalid.index('remove(receipt(c))'),invalid.index('revoke(c, ApkProvider.uri(old))'))
+        self.assertIn('c.revokeUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION)',invalid)
+        self.assertIn('Notifications.clearUpdate(c);',invalid)
+        self.assertEqual(s.count('Notifications.update(c);'),1)
+        self.assertLess(s.index('if (!valid(c, tmp, r))'),s.index('UpdatePolicy.checkPending(valid(c, apk(c), pending) ? pending : null, r);'))
+        self.assertLess(s.index('UpdatePolicy.checkPending(valid(c, apk(c), pending) ? pending : null, r);'),s.index('tmp.renameTo(apk(c))'))
+
+    def test_crash_report_candidate_is_not_activated(self):
+        # PO 2026-12-07: retired code is host-only, never packaged or wired.
+        retired = Path(__file__).resolve().parents[1] / 'tests' / 'retired-crash'
+        for p in policy.JAVA.rglob('*.java'):
+            for symbol in ('CrashReports','LocalCrashReportStore','CrashReportTransport','CrashExitWindow','CrashRecovery','AndroidCrashHistory','CrashMaintenance','CRASH_MAINTENANCE','getHistoricalProcessExitReasons'):
+                self.assertNotIn(symbol,p.read_text(),p.name)
+        self.assertNotIn('retired-crash', (Path(__file__).resolve().parents[1] / 'app' / 'build.gradle').read_text())
+        maintenance=(retired/'CrashMaintenance.java').read_text()
+        self.assertLess(maintenance.index('owner == null || !owner.sessionEnabled()'),maintenance.index('owner.maintain(wallNow)'))
+        adapter=(retired/'AndroidCrashHistory.java').read_text()
+        for forbidden in ('getTraceInputStream(', 'getDescription(', 'openConnection(', 'https://'):
+            self.assertNotIn(forbidden,adapter)
+        recovery_file=(retired/'CrashRecoveryFile.java').read_text()
+        for forbidden in ('import android.', 'getTraceInputStream(', 'getDescription(', 'openConnection(', 'https://', 'Log.', 'getStackTrace(', 'getMessage(', 'CrashReports', 'LocalCrashReportStore', 'CrashReportTransport', 'CrashExitWindow'):
+            self.assertNotIn(forbidden,recovery_file)
+        for marker in ('implements CrashRecovery.Store', 'StandardCopyOption.ATOMIC_MOVE', 'stream.getFD().sync()', 'dir.force(true)', 'MessageDigest.isEqual', 'LinkOption.NOFOLLOW_LINKS'):
+            self.assertIn(marker,recovery_file)
+        recovery=(retired/'CrashRecovery.java').read_text()
+        for forbidden in ('import android.', 'getTraceInputStream(', 'getDescription(', 'openConnection(', 'https://'):
+            self.assertNotIn(forbidden,recovery)
+        window=(retired/'CrashExitWindow.java').read_text()
+        for forbidden in ('import android.', 'getTraceInputStream(', 'getDescription(', 'getHistoricalProcessExitReasons(', 'openConnection(', 'https://'):
+            self.assertNotIn(forbidden,window)
+        controller=(retired/'CrashReports.java').read_text()
+        storage=(retired/'LocalCrashReportStore.java').read_text()
+        for forbidden in ('getStackTrace(', 'getMessage(', 'printStackTrace(', 'getDefaultUncaughtExceptionHandler(', 'setDefaultUncaughtExceptionHandler(', 'openConnection(', 'https://', 'Log.', 'android.provider.Settings', 'getDeviceId('):
+            self.assertNotIn(forbidden,controller+storage)
+        self.assertIn('if (enabled && (transport == null || fault)) return false;',controller)
+        self.assertIn('store.commit(State.on());\n            if (!s.fresh(now, versionCode))',controller)
+        self.assertIn('.putString(KEY, encode(state)).commit()',storage)
+        self.assertNotIn('.apply()',storage)
+        transport=(retired/'CrashReportTransport.java').read_text()
+        self.assertNotIn('https://',transport)
+        self.assertNotIn('getInputStream(',transport)
+        self.assertNotIn('getErrorStream(',transport)
+        self.assertIn('setInstanceFollowRedirects(false)',transport)
+        self.assertIn('getResponseCode()!=204',transport)
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)
+)
+        self.assertIn('private static final boolean POLICY_QUALIFIED = true;',admission)
+        self.assertIn('private static final boolean RELEASE_REVIEWED = false;',admission)
+        self.assertIn('POLICY_QUALIFIED && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED && ROUTING_QUALIFIED;',admission)
+        self.assertIn('static final boolean APPROVED_ROUTE = RELEASE_REVIEWED &&',admission)
+        self.assertIn('evaluateV12(true,false,POLICY_QUALIFIED,PRIMARY_ANDROID_QUALIFIED,BACKUP_ANDROID_QUALIFIED,ROUTING_QUALIFIED)',admission)
+        self.assertNotIn('evaluateV12(true,false,true,true,true,true)',admission)
+        self.assertIn('if (!APPROVED_ROUTE || !securityRequested) return Net::resolve;',admission)
+        self.assertIn('return APPROVED_ROUTE || (debugRecipe && POLICY_QUALIFIED && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED && ROUTING_QUALIFIED);',admission)
+        self.assertIn('if (!routeEnabled(debugRecipe) || !securityRequested) return Net::resolve;',admission)
+        gradle=(policy.ROOT/'app/build.gradle').read_text()
+        self.assertIn("providers.gradleProperty('pepouzVpnRecipe').orNull == 'true'",gradle)
+        self.assertIn("buildConfigField 'boolean', 'VPN_RECIPE_ROUTE', 'false'",gradle)
+        self.assertIn('if (exceptionsPresent) return q->{throw new java.io.IOException',admission)
+        self.assertIn('if(admission!=H4Admission.Outcome.ELIGIBLE_FOR_REVIEW ||',net)
+        self.assertIn('if (APPROVED_ROUTE) return tunnelUpstream(securityRequested,exceptionsPresent);',admission)
+        self.assertNotIn('evaluateV12(true,false,true,PRIMARY_ANDROID_QUALIFIED,BACKUP_ANDROID_QUALIFIED,true)',admission)
+        self.assertIn('Net.DnsProfile.PROTECTIVE_CANDIDATE,Net::exchangeDns);',admission)
+        self.assertNotIn('Net.DnsProfile.PROTECTIVE_QUAD9_CANDIDATE',admission)
+        self.assertNotIn('Net.DnsProfile.PROTECTIVE_CONTROLD_CANDIDATE',admission)
+        vpn=(policy.JAVA/'DnsVpn.java').read_text()
+        self.assertIn('if(!H4Admission.routeEnabled(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE))return 0;',vpn)
+        self.assertIn('if(H4Admission.routeEnabled(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE) && dnsRouteChoice!=requestedDnsRoute())',vpn)
+        self.assertIn('private synchronized void publishResolver(Resolver replacement,int route)',vpn)
+        self.assertIn('resolver=replacement;dnsRouteChoice=route;',vpn)
+        self.assertIn('publishResolver(replacement,route);',vpn)
+        self.assertIn('publishResolver(localResolver,route);',vpn)
+        self.assertIn('private synchronized Resolver currentRouteResolver(long token)',vpn)
+        self.assertIn('private synchronized void requireCurrentRoute(Resolver r,long token)',vpn)
+        resolution=vpn.split('private byte[] resolveDns(',1)[1].split('private void send(',1)[0]
+        self.assertLess(resolution.index('r=currentRouteResolver(token);'),resolution.index('DnsPolicy.resolveCurrent('))
+        self.assertLess(resolution.index('DnsPolicy.resolveCurrent('),resolution.index('requireCurrentRoute(r,token);'))
+        self.assertIn('if(generation!=token||stopping||r==null||dnsRouteChoice!=requestedDnsRoute())throw new IOException',vpn)
+        self.assertIn('if(generation!=token||stopping||r!=resolver||dnsRouteChoice!=requestedDnsRoute())throw new IOException',vpn)
+        self.assertIn('resolveDns(q,token,stats,NetworkDiagnostics.TCP4)',vpn)
+        self.assertIn('resolveDns(q,token,stats,NetworkDiagnostics.TCP6)',vpn)
+        self.assertIn('resolveDns(p.query,token,stats,channel)',vpn)
+        self.assertNotIn('resolveDns(q,localResolver',vpn)
+        self.assertNotIn('resolveDns(p.query,localResolver',vpn)
+        self.assertIn('loop(fd,wakeRead,pool,tcpPool,token,stats,health)',vpn)
+        # Preserve the exact tunnel token and its owner-specific wake descriptor.
+        self.assertIn('final ParcelFileDescriptor wakeRead=wake==null?null:wake[0];',vpn)
+        self.assertIn('readerStop=wake==null?null:wake[1];',vpn)
+        self.assertIn('Os.poll(watched,wakeRead==null?500:-1)',vpn)
+        self.assertIn('if(generation!=token||Thread.currentThread().isInterrupted()||(wakeRead!=null&&stop.revents!=0))break;',vpn)
+        self.assertIn('finally{closeQuietly(wakeRead);',vpn)
+        teardown=vpn.split('private void closeTunnel()',1)[1].split('public void onDestroy()',1)[0]
+        self.assertIn('unwatchNetwork();',teardown)
+        self.assertIn('publishResolver(localResolver,route);watchNetwork();',vpn)
+        self.assertLess(teardown.index('generation++'),teardown.index('closeQuietly(readerStop)'))
+        self.assertLess(teardown.index('closeQuietly(readerStop)'),teardown.index('tun.close()'))
+        for p in policy.JAVA.rglob('*.java'):
+            if p.name not in ('Net.java','H4Admission.java'):
+                self.assertNotIn('protectiveUpstream(',p.read_text(),p.name)
+        for p in policy.JAVA.rglob('*.java'):
+            body=p.read_text()
+            self.assertNotIn('DnsProviderQualification',body,p.name)
+            if p.name!='Net.java':
+                self.assertNotIn('probeEndpoint(',body,p.name)
+                self.assertNotIn('PROTECTIVE_CONTROLD_CANDIDATE',body,p.name)
+                if p.name!='H4Admission.java':
+                    self.assertNotIn('PROTECTIVE_CANDIDATE',body,p.name)
+                    self.assertNotIn('PROTECTIVE_QUAD9_CANDIDATE',body,p.name)
+            if p.name!='DomainHeuristics.java':
+                self.assertNotIn('DomainHeuristics',body,p.name)
+        probe=(policy.ROOT/'tests/DnsProviderQualification.java').read_text()
+        self.assertIn('"--consent-public-tests".equals(args[0])',probe)
+        self.assertIn('"example.com","malware.testcategory.com","test.joindns4.eu"',probe)
+        self.assertNotIn('getMessage()',probe)
+
+    def test_update_metadata_and_cache_contract(self):
+        s=(policy.JAVA/'Updates.java').read_text()
+        for marker in ('if (asset != null) throw new IOException', 'string(asset, "digest")',
+                       'string(asset, "browser_download_url")', 'integer(asset, "size")',
+                       'boolean pendingValid = valid(c, apk(c), pending);',
+                       'UpdatePolicy.checkPending(pendingValid ? pending : null, r);',
+                       'if (pendingValid && r.same(pending))', 'Net.copy(in, out, r.size)'):
+            self.assertIn(marker,s)
+        self.assertNotIn('BloquePub.apk.sha256',s)
+
+    def test_update_channel_and_notification_guard(self):
+        s=(policy.JAVA/'Updates.java').read_text()
+        self.assertLess(s.index('if (!UpdatePolicy.eligible(c.getPackageName(), installed))'),s.index('Net.get(API,'))
+        cache=s.split('if (pendingValid && r.same(pending))',1)[1].split('File tmp =',1)[0]
+        self.assertNotIn('Notifications.update(',cache)
+        self.assertIn('if (!pendingValid) invalidate(c);',cache)
+        invalid=s.split('private static void invalidate',1)[1].split('static void cleanup',1)[0]
+        self.assertIn('revoke(c, ApkProvider.uri(old))',invalid)
+        self.assertLess(invalid.index('remove(receipt(c))'),invalid.index('revoke(c, ApkProvider.uri(old))'))
+        self.assertIn('c.revokeUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION)',invalid)
+        self.assertIn('Notifications.clearUpdate(c);',invalid)
+        self.assertEqual(s.count('Notifications.update(c);'),1)
+        self.assertLess(s.index('if (!valid(c, tmp, r))'),s.index('UpdatePolicy.checkPending(valid(c, apk(c), pending) ? pending : null, r);'))
+        self.assertLess(s.index('UpdatePolicy.checkPending(valid(c, apk(c), pending) ? pending : null, r);'),s.index('tmp.renameTo(apk(c))'))
+
+    def test_crash_report_candidate_is_not_activated(self):
+        # PO 2026-12-07: retired code is host-only, never packaged or wired.
+        retired = Path(__file__).resolve().parents[1] / 'tests' / 'retired-crash'
+        for p in policy.JAVA.rglob('*.java'):
+            for symbol in ('CrashReports','LocalCrashReportStore','CrashReportTransport','CrashExitWindow','CrashRecovery','AndroidCrashHistory','CrashMaintenance','CRASH_MAINTENANCE','getHistoricalProcessExitReasons'):
+                self.assertNotIn(symbol,p.read_text(),p.name)
+        self.assertNotIn('retired-crash', (Path(__file__).resolve().parents[1] / 'app' / 'build.gradle').read_text())
+        maintenance=(retired/'CrashMaintenance.java').read_text()
+        self.assertLess(maintenance.index('owner == null || !owner.sessionEnabled()'),maintenance.index('owner.maintain(wallNow)'))
+        adapter=(retired/'AndroidCrashHistory.java').read_text()
+        for forbidden in ('getTraceInputStream(', 'getDescription(', 'openConnection(', 'https://'):
+            self.assertNotIn(forbidden,adapter)
+        recovery_file=(retired/'CrashRecoveryFile.java').read_text()
+        for forbidden in ('import android.', 'getTraceInputStream(', 'getDescription(', 'openConnection(', 'https://', 'Log.', 'getStackTrace(', 'getMessage(', 'CrashReports', 'LocalCrashReportStore', 'CrashReportTransport', 'CrashExitWindow'):
+            self.assertNotIn(forbidden,recovery_file)
+        for marker in ('implements CrashRecovery.Store', 'StandardCopyOption.ATOMIC_MOVE', 'stream.getFD().sync()', 'dir.force(true)', 'MessageDigest.isEqual', 'LinkOption.NOFOLLOW_LINKS'):
+            self.assertIn(marker,recovery_file)
+        recovery=(retired/'CrashRecovery.java').read_text()
+        for forbidden in ('import android.', 'getTraceInputStream(', 'getDescription(', 'openConnection(', 'https://'):
+            self.assertNotIn(forbidden,recovery)
+        window=(retired/'CrashExitWindow.java').read_text()
+        for forbidden in ('import android.', 'getTraceInputStream(', 'getDescription(', 'getHistoricalProcessExitReasons(', 'openConnection(', 'https://'):
+            self.assertNotIn(forbidden,window)
+        controller=(retired/'CrashReports.java').read_text()
+        storage=(retired/'LocalCrashReportStore.java').read_text()
+        for forbidden in ('getStackTrace(', 'getMessage(', 'printStackTrace(', 'getDefaultUncaughtExceptionHandler(', 'setDefaultUncaughtExceptionHandler(', 'openConnection(', 'https://', 'Log.', 'android.provider.Settings', 'getDeviceId('):
+            self.assertNotIn(forbidden,controller+storage)
+        self.assertIn('if (enabled && (transport == null || fault)) return false;',controller)
+        self.assertIn('store.commit(State.on());\n            if (!s.fresh(now, versionCode))',controller)
+        self.assertIn('.putString(KEY, encode(state)).commit()',storage)
+        self.assertNotIn('.apply()',storage)
+        transport=(retired/'CrashReportTransport.java').read_text()
+        self.assertNotIn('https://',transport)
+        self.assertNotIn('getInputStream(',transport)
+        self.assertNotIn('getErrorStream(',transport)
+        self.assertIn('setInstanceFollowRedirects(false)',transport)
+        self.assertIn('getResponseCode()!=204',transport)
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)
+)
+        self.assertIn('private static final boolean RELEASE_REVIEWED = false;',admission)
+        self.assertIn('POLICY_QUALIFIED && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED && ROUTING_QUALIFIED;',admission)
+        self.assertIn('static final boolean APPROVED_ROUTE = RELEASE_REVIEWED &&',admission)
+        self.assertIn('evaluateV12(true,false,POLICY_QUALIFIED,PRIMARY_ANDROID_QUALIFIED,BACKUP_ANDROID_QUALIFIED,ROUTING_QUALIFIED)',admission)
+        self.assertNotIn('evaluateV12(true,false,true,true,true,true)',admission)
+        self.assertIn('if (!APPROVED_ROUTE || !securityRequested) return Net::resolve;',admission)
+        self.assertIn('return APPROVED_ROUTE || (debugRecipe && POLICY_QUALIFIED && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED && ROUTING_QUALIFIED);',admission)
+        self.assertIn('if (!routeEnabled(debugRecipe) || !securityRequested) return Net::resolve;',admission)
+        gradle=(policy.ROOT/'app/build.gradle').read_text()
+        self.assertIn("providers.gradleProperty('pepouzVpnRecipe').orNull == 'true'",gradle)
+        self.assertIn("buildConfigField 'boolean', 'VPN_RECIPE_ROUTE', 'false'",gradle)
+        self.assertIn('if (exceptionsPresent) return q->{throw new java.io.IOException',admission)
+        self.assertIn('if(admission!=H4Admission.Outcome.ELIGIBLE_FOR_REVIEW ||',net)
+        self.assertIn('if (APPROVED_ROUTE) return tunnelUpstream(securityRequested,exceptionsPresent);',admission)
+        self.assertNotIn('evaluateV12(true,false,true,PRIMARY_ANDROID_QUALIFIED,BACKUP_ANDROID_QUALIFIED,true)',admission)
+        self.assertIn('Net.DnsProfile.PROTECTIVE_CANDIDATE,Net::exchangeDns);',admission)
+        self.assertNotIn('Net.DnsProfile.PROTECTIVE_QUAD9_CANDIDATE',admission)
+        self.assertNotIn('Net.DnsProfile.PROTECTIVE_CONTROLD_CANDIDATE',admission)
+        vpn=(policy.JAVA/'DnsVpn.java').read_text()
+        self.assertIn('if(!H4Admission.routeEnabled(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE))return 0;',vpn)
+        self.assertIn('if(H4Admission.routeEnabled(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE) && dnsRouteChoice!=requestedDnsRoute())',vpn)
+        self.assertIn('private synchronized void publishResolver(Resolver replacement,int route)',vpn)
+        self.assertIn('resolver=replacement;dnsRouteChoice=route;',vpn)
+        self.assertIn('publishResolver(replacement,route);',vpn)
+        self.assertIn('publishResolver(localResolver,route);',vpn)
+        self.assertIn('private synchronized Resolver currentRouteResolver(long token)',vpn)
+        self.assertIn('private synchronized void requireCurrentRoute(Resolver r,long token)',vpn)
+        resolution=vpn.split('private byte[] resolveDns(',1)[1].split('private void send(',1)[0]
+        self.assertLess(resolution.index('r=currentRouteResolver(token);'),resolution.index('DnsPolicy.resolveCurrent('))
+        self.assertLess(resolution.index('DnsPolicy.resolveCurrent('),resolution.index('requireCurrentRoute(r,token);'))
+        self.assertIn('if(generation!=token||stopping||r==null||dnsRouteChoice!=requestedDnsRoute())throw new IOException',vpn)
+        self.assertIn('if(generation!=token||stopping||r!=resolver||dnsRouteChoice!=requestedDnsRoute())throw new IOException',vpn)
+        self.assertIn('resolveDns(q,token,stats,NetworkDiagnostics.TCP4)',vpn)
+        self.assertIn('resolveDns(q,token,stats,NetworkDiagnostics.TCP6)',vpn)
+        self.assertIn('resolveDns(p.query,token,stats,channel)',vpn)
+        self.assertNotIn('resolveDns(q,localResolver',vpn)
+        self.assertNotIn('resolveDns(p.query,localResolver',vpn)
+        self.assertIn('loop(fd,wakeRead,pool,tcpPool,token,stats,health)',vpn)
+        # Preserve the exact tunnel token and its owner-specific wake descriptor.
+        self.assertIn('final ParcelFileDescriptor wakeRead=wake==null?null:wake[0];',vpn)
+        self.assertIn('readerStop=wake==null?null:wake[1];',vpn)
+        self.assertIn('Os.poll(watched,wakeRead==null?500:-1)',vpn)
+        self.assertIn('if(generation!=token||Thread.currentThread().isInterrupted()||(wakeRead!=null&&stop.revents!=0))break;',vpn)
+        self.assertIn('finally{closeQuietly(wakeRead);',vpn)
+        teardown=vpn.split('private void closeTunnel()',1)[1].split('public void onDestroy()',1)[0]
+        self.assertIn('unwatchNetwork();',teardown)
+        self.assertIn('publishResolver(localResolver,route);watchNetwork();',vpn)
+        self.assertLess(teardown.index('generation++'),teardown.index('closeQuietly(readerStop)'))
+        self.assertLess(teardown.index('closeQuietly(readerStop)'),teardown.index('tun.close()'))
+        for p in policy.JAVA.rglob('*.java'):
+            if p.name not in ('Net.java','H4Admission.java'):
+                self.assertNotIn('protectiveUpstream(',p.read_text(),p.name)
+        for p in policy.JAVA.rglob('*.java'):
+            body=p.read_text()
+            self.assertNotIn('DnsProviderQualification',body,p.name)
+            if p.name!='Net.java':
+                self.assertNotIn('probeEndpoint(',body,p.name)
+                self.assertNotIn('PROTECTIVE_CONTROLD_CANDIDATE',body,p.name)
+                if p.name!='H4Admission.java':
+                    self.assertNotIn('PROTECTIVE_CANDIDATE',body,p.name)
+                    self.assertNotIn('PROTECTIVE_QUAD9_CANDIDATE',body,p.name)
+            if p.name!='DomainHeuristics.java':
+                self.assertNotIn('DomainHeuristics',body,p.name)
+        probe=(policy.ROOT/'tests/DnsProviderQualification.java').read_text()
+        self.assertIn('"--consent-public-tests".equals(args[0])',probe)
+        self.assertIn('"example.com","malware.testcategory.com","test.joindns4.eu"',probe)
+        self.assertNotIn('getMessage()',probe)
+
+    def test_update_metadata_and_cache_contract(self):
+        s=(policy.JAVA/'Updates.java').read_text()
+        for marker in ('if (asset != null) throw new IOException', 'string(asset, "digest")',
+                       'string(asset, "browser_download_url")', 'integer(asset, "size")',
+                       'boolean pendingValid = valid(c, apk(c), pending);',
+                       'UpdatePolicy.checkPending(pendingValid ? pending : null, r);',
+                       'if (pendingValid && r.same(pending))', 'Net.copy(in, out, r.size)'):
+            self.assertIn(marker,s)
+        self.assertNotIn('BloquePub.apk.sha256',s)
+
+    def test_update_channel_and_notification_guard(self):
+        s=(policy.JAVA/'Updates.java').read_text()
+        self.assertLess(s.index('if (!UpdatePolicy.eligible(c.getPackageName(), installed))'),s.index('Net.get(API,'))
+        cache=s.split('if (pendingValid && r.same(pending))',1)[1].split('File tmp =',1)[0]
+        self.assertNotIn('Notifications.update(',cache)
+        self.assertIn('if (!pendingValid) invalidate(c);',cache)
+        invalid=s.split('private static void invalidate',1)[1].split('static void cleanup',1)[0]
+        self.assertIn('revoke(c, ApkProvider.uri(old))',invalid)
+        self.assertLess(invalid.index('remove(receipt(c))'),invalid.index('revoke(c, ApkProvider.uri(old))'))
+        self.assertIn('c.revokeUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION)',invalid)
+        self.assertIn('Notifications.clearUpdate(c);',invalid)
+        self.assertEqual(s.count('Notifications.update(c);'),1)
+        self.assertLess(s.index('if (!valid(c, tmp, r))'),s.index('UpdatePolicy.checkPending(valid(c, apk(c), pending) ? pending : null, r);'))
+        self.assertLess(s.index('UpdatePolicy.checkPending(valid(c, apk(c), pending) ? pending : null, r);'),s.index('tmp.renameTo(apk(c))'))
+
+    def test_crash_report_candidate_is_not_activated(self):
+        # PO 2026-12-07: retired code is host-only, never packaged or wired.
+        retired = Path(__file__).resolve().parents[1] / 'tests' / 'retired-crash'
+        for p in policy.JAVA.rglob('*.java'):
+            for symbol in ('CrashReports','LocalCrashReportStore','CrashReportTransport','CrashExitWindow','CrashRecovery','AndroidCrashHistory','CrashMaintenance','CRASH_MAINTENANCE','getHistoricalProcessExitReasons'):
+                self.assertNotIn(symbol,p.read_text(),p.name)
+        self.assertNotIn('retired-crash', (Path(__file__).resolve().parents[1] / 'app' / 'build.gradle').read_text())
+        maintenance=(retired/'CrashMaintenance.java').read_text()
+        self.assertLess(maintenance.index('owner == null || !owner.sessionEnabled()'),maintenance.index('owner.maintain(wallNow)'))
+        adapter=(retired/'AndroidCrashHistory.java').read_text()
+        for forbidden in ('getTraceInputStream(', 'getDescription(', 'openConnection(', 'https://'):
+            self.assertNotIn(forbidden,adapter)
+        recovery_file=(retired/'CrashRecoveryFile.java').read_text()
+        for forbidden in ('import android.', 'getTraceInputStream(', 'getDescription(', 'openConnection(', 'https://', 'Log.', 'getStackTrace(', 'getMessage(', 'CrashReports', 'LocalCrashReportStore', 'CrashReportTransport', 'CrashExitWindow'):
+            self.assertNotIn(forbidden,recovery_file)
+        for marker in ('implements CrashRecovery.Store', 'StandardCopyOption.ATOMIC_MOVE', 'stream.getFD().sync()', 'dir.force(true)', 'MessageDigest.isEqual', 'LinkOption.NOFOLLOW_LINKS'):
+            self.assertIn(marker,recovery_file)
+        recovery=(retired/'CrashRecovery.java').read_text()
+        for forbidden in ('import android.', 'getTraceInputStream(', 'getDescription(', 'openConnection(', 'https://'):
+            self.assertNotIn(forbidden,recovery)
+        window=(retired/'CrashExitWindow.java').read_text()
+        for forbidden in ('import android.', 'getTraceInputStream(', 'getDescription(', 'getHistoricalProcessExitReasons(', 'openConnection(', 'https://'):
+            self.assertNotIn(forbidden,window)
+        controller=(retired/'CrashReports.java').read_text()
+        storage=(retired/'LocalCrashReportStore.java').read_text()
+        for forbidden in ('getStackTrace(', 'getMessage(', 'printStackTrace(', 'getDefaultUncaughtExceptionHandler(', 'setDefaultUncaughtExceptionHandler(', 'openConnection(', 'https://', 'Log.', 'android.provider.Settings', 'getDeviceId('):
+            self.assertNotIn(forbidden,controller+storage)
+        self.assertIn('if (enabled && (transport == null || fault)) return false;',controller)
+        self.assertIn('store.commit(State.on());\n            if (!s.fresh(now, versionCode))',controller)
+        self.assertIn('.putString(KEY, encode(state)).commit()',storage)
+        self.assertNotIn('.apply()',storage)
+        transport=(retired/'CrashReportTransport.java').read_text()
+        self.assertNotIn('https://',transport)
+        self.assertNotIn('getInputStream(',transport)
+        self.assertNotIn('getErrorStream(',transport)
+        self.assertIn('setInstanceFollowRedirects(false)',transport)
+        self.assertIn('getResponseCode()!=204',transport)
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)
+)
         self.assertIn('private static final boolean POLICY_QUALIFIED = true;',admission)
         self.assertIn('private static final boolean RELEASE_REVIEWED = false;',admission)
         self.assertIn('POLICY_QUALIFIED && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED && ROUTING_QUALIFIED;',admission)
