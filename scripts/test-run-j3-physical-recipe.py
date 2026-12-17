@@ -32,6 +32,8 @@ class RecipeTests(unittest.TestCase):
             report={"status":"INSTALLED_NOT_QUALIFIED","apk_sha256":self.a.apk_sha256,"candidate_sha256":self.setup_identity} if script.startswith("install") else (
                 {"status":"FIXED_PROBES_PASS","apk_sha256":self.a.apk_sha256,"probe_sha256":self.probe_identity,"candidate_sha256":self.corpus_identity,"passed":24,"expected":24,"latency_us":{"test":1} if self.valid_latency else None} if script.startswith("run-j3") else
                 {"status":"OBSERVATIONS_ONLY","apk_sha256":self.a.apk_sha256})
+            if "--phase" in args:
+                report.update(operator_declared_phase=args[args.index("--phase")+1],phase_independently_verified=False)
             path.write_text(json.dumps(report))
         self.addCleanup(patch.stopall)
         patch.object(m.shutil,"which",return_value="/tool").start()
@@ -41,6 +43,18 @@ class RecipeTests(unittest.TestCase):
         self.assertEqual(r["status"],"FIXED_PROBES_AND_OBSERVATIONS_COMPLETE")
         self.assertFalse(r["operational_approval"])
         self.assertEqual(len(r["reports_sha256"]),3)
+    def test_resource_phases(self):
+        self.a.resource_phases=True
+        r=m.recipe(self.a,lambda _: "READY")
+        self.assertTrue(r["resource_phases_collected"])
+        self.assertEqual(len(r["reports_sha256"]),6)
+        self.assertFalse(r["operational_approval"])
+    def test_resource_phase_refusal(self):
+        self.a.resource_phases=True
+        answers=iter(["READY","READY","NO"])
+        r=m.recipe(self.a,lambda _:next(answers))
+        self.assertEqual(r["status"],"INCOMPLETE")
+        self.assertEqual(len(r["reports_sha256"]),4)
     def test_no_consent_to_probes(self):
         r=m.recipe(self.a,lambda _: "NO")
         self.assertEqual(r["status"],"INCOMPLETE")
