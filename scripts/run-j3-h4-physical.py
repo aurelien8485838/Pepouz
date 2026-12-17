@@ -77,7 +77,10 @@ def qualify(a,confirm=input):
     if dev.installed_apk_hash(PKG)!=a.apk_sha256:raise ValueError("VPN APK mismatch")
     if "package:"+PROBE not in dev.adb("shell","pm","list","packages",PROBE).splitlines():
         if sha(a.probe_apk)!=a.probe_sha256:raise ValueError("probe changed")
-        command("adb","install","-t","--no-reinstall",a.probe_apk)
+        # Install only the separately pinned test package, after checking absence.
+        # Android versions differ in support for --no-reinstall. Require an
+        # explicit operator installation rather than risk an implicit replacement.
+        raise ValueError("Install the verified test probe manually with adb install -t, then restart the recipe")
     identity()
     result={"schema":"pepouz-h4-physical-v1","apk_sha256":a.apk_sha256,
             "probe_sha256":a.probe_sha256,"networks":[],"status":"INCOMPLETE",
