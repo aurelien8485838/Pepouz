@@ -13,6 +13,7 @@ final class OfficialAdsRecipe {
     private static final String PIN="416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10";
     private static final String G1="1b6f38e196295dc7ba4f0150537165790e18103c4d0f2298cc9c8f0cc13ee234";
     private static final String G2="555608541e15e1a386f3edb828596c9d06fef73a9d4be0a4d6260b802486ab49";
+    private static final String BODY_PIN="89884d23414c56418ebc2701b2503fa3875d808ccd68aa72831a456c57c7fb3c";
     private static final String BASE="https://pepouze-filters.pages.dev/";
     private static final String MANIFEST=BASE+"signed-advertising-manifest.txt";
     private static final String BODY=BASE+"signed-advertising-domains.txt";
@@ -43,7 +44,7 @@ final class OfficialAdsRecipe {
      * historical seed. Distinct from the G1 -> G2 renewal qualification. */
     static String fresh(Context context)throws Exception{
         require(BuildConfig.DEBUG&&BuildConfig.VPN_RECIPE_ROUTE&&!SignedFeedBootstrap.configured(),"recipe gate");
-        byte[] der=ExperimentalFeedBootstrap.read(name->context.getAssets().open(name),
+        byte[] der=ExperimentalFeedBootstrap.read(name->Files.newInputStream(context.getFilesDir().toPath().resolve("official-fresh-public.der"),LinkOption.NOFOLLOW_LINKS),
                 "signed-advertising-public.der",1024);
         require(PIN.equals(hash(der)),"reviewed public anchor");
         ExperimentalFeedBootstrap.Assets seed=name->{
@@ -93,9 +94,15 @@ final class OfficialAdsRecipe {
         byte[] der=ExperimentalFeedBootstrap.read(seed,"signed-advertising-public.der",1024);
         byte[] g1=ExperimentalFeedBootstrap.read(seed,"signed-advertising-manifest.txt",2048);
         byte[] body=ExperimentalFeedBootstrap.read(seed,"signed-advertising-domains.txt",4194304);
-        require(PIN.equals(hash(der))&&G1.equals(hash(g1)),"reviewed G1 identity");
-        ExperimentalFeedBootstrap.Assets snapshot=name->new ByteArrayInputStream(
-            name.equals("signed-advertising-public.der")?der:name.equals("signed-advertising-manifest.txt")?g1:body);
+        require(PIN.equals(hash(der))&&G1.equals(hash(g1))&&BODY_PIN.equals(hash(body)),"reviewed G1 identity");
+        ExperimentalFeedBootstrap.Assets snapshot=name->{
+            switch(name){
+                case "signed-advertising-public.der": return new ByteArrayInputStream(der);
+                case "signed-advertising-manifest.txt": return new ByteArrayInputStream(g1);
+                case "signed-advertising-domains.txt": return new ByteArrayInputStream(body);
+                default: throw new FileNotFoundException("Unexpected seed asset");
+            }
+        };
         Path dir=Files.createTempDirectory(context.getCacheDir().toPath(),"official-ads-recipe-");
         try{
             RuleRuntime runtime=open(dir,snapshot);
