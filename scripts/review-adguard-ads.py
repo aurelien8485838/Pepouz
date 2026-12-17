@@ -11,18 +11,26 @@ spec.loader.exec_module(converter)
 DNS = "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt"
 MOBILE = "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_11_Mobile/filter.txt"
 HEADER = b"pepouz:ads:scope:v1\n"
+RAW_LIMIT = 16 * 1024 * 1024
 
 def covered(domain, roots):
     return any(b".".join(domain.split(b".")[i:]) in roots for i in range(len(domain.split(b"."))))
 
 def parse(raw):
-    if not 0 < len(raw) <= 4194304:
+    if not 0 < len(raw) <= RAW_LIMIT:
         raise ValueError("source size")
-    deny, allow = set(), set()
+    deny, allow, disabled = set(), set(), set()
     unsupported, unresolved = 0, 0
     for line in raw.decode("utf-8-sig").splitlines():
         line = line.strip()
         if not line or line.startswith(("!", "[Adblock Plus")):
+            continue
+        off = re.fullmatch(r"\|\|([A-Za-z0-9.-]+)\^\$badfilter", line)
+        if off:
+            try:
+                disabled.add(converter.qualify.normalized_domain(off[1].encode("ascii")))
+            except ValueError:
+                unsupported += 1
             continue
         m = re.fullmatch(r"(@@)?\|\|([A-Za-z0-9.-]+)\^", line)
         if m:
@@ -46,7 +54,7 @@ def parse(raw):
                         unresolved += 1
                 else:
                     unresolved += 1
-    return deny, allow, unsupported, unresolved
+    return deny - disabled, allow, unsupported, unresolved
 
 def compare(base, dns, mobile, psl, pin):
     if not base.startswith(HEADER):
@@ -66,7 +74,8 @@ def compare(base, dns, mobile, psl, pin):
     def minimal(domains):
         return {q for q in domains if not covered(q.partition(b".")[2], domains)}
     dns_safe = minimal({q for q in d if safe(q)})
-    mobile_safe = minimal({q for q in m if safe(q) and not covered(q, dns_safe)})
+    dns_ancestors = {b".".join(q.split(b".")[i:]) for q in dns_safe for i in range(len(q.split(b".")))}
+    mobile_safe = minimal({q for q in m if safe(q) and not covered(q, dns_safe) and q not in dns_ancestors})
     roots = minimal(dns_safe | mobile_safe)
     # Keep baseline untouched for comparison. Any conflicting baseline
     # entries are reported and require explicit review before a real merge.
@@ -89,6 +98,8 @@ def compare(base, dns, mobile, psl, pin):
         "projected_rules":len(roots)+len(remaining),"projected_bytes":len(body),
         "projected_sha256":hashlib.sha256(body).hexdigest(),
         "within_signed_limits":len(roots)+len(remaining)<=converter.qualify.MAX_DOMAINS and len(body)<=converter.qualify.MAX_BYTES,
+        "dns_bytes":len(dns),"mobile_bytes":len(mobile),
+        "semantic_review_blocked":bool(x+y or conflicts),
         "license_review_required":True,"false_positive_review_required":True,
         "operational_approval":False,"redistribution_authorized":False,
     }
