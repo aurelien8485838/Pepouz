@@ -16,7 +16,7 @@ def load():
     spec.loader.exec_module(module)
     return module
 
-def cycle(psl, output, *, fetch=None, pin=PSL):
+def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False):
     """Report only hashes and counts; raw candidate stays in temporary workspace."""
     output = Path(output)
     if output.exists():
@@ -46,6 +46,14 @@ def cycle(psl, output, *, fetch=None, pin=PSL):
             "signing_performed": False,
             "publication_authorized": False,
         }
+        if adguard:
+            spec = importlib.util.spec_from_file_location("adguard", Path(__file__).with_name("review-adguard-ads.py"))
+            extension = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(extension)
+            get = m.download if fetch is None else fetch
+            report["adguard"] = extension.compare((candidate / "candidate.txt").read_bytes(),
+                get(extension.DNS), get(extension.MOBILE), psl, pin)
+            report["review_required"] = True
         with output.open("x", encoding="utf-8") as f:
             json.dump(report, f, sort_keys=True, indent=2)
             f.write("\n")
@@ -56,8 +64,9 @@ def main():
     p.add_argument("--psl", type=Path, required=True)
     p.add_argument("--report", type=Path, required=True)
     p.add_argument("--allow-network", action="store_true", required=True)
+    p.add_argument("--adguard-review", action="store_true")
     args = p.parse_args()
-    report = cycle(args.psl, args.report)
+    report = cycle(args.psl, args.report, adguard=args.adguard_review)
     print("PEPOUZ_FILTER_LAB_CYCLE_PASS")
     print("Review required:", report["review_required"])
 
