@@ -537,8 +537,10 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         boolean securityBusy=SECURITY_EXCEPTION_BUSY.get();
         boolean settled=choiceView.stable&&!choiceView.securityMismatch()&&!choiceView.advertisingMismatch()
                 &&!securityPending&&!securityWriteFailed&&!securityBusy;
+        boolean remoteSecurity=choiceView.securityRequested&&DnsVpn.protectiveRouteConfigured();
+        boolean localSecurity=actualSecurity.protection==SecurityRulePublication.Protection.ACTIVE;
         HomeUiState.Coverage coverage=state.coverage(settled,actualSecurity.loaded,actualSecurity.advertisingActive(),
-                actualSecurity.protection==SecurityRulePublication.Protection.ACTIVE);
+                HomeUiState.securityCoverage(localSecurity,H4Admission.APPROVED_ROUTE,remoteSecurity));
         boolean both=coverage==HomeUiState.Coverage.BOTH;
         int bg=both?R.color.pepouze_primarycontainer:R.color.pepouze_surface;
         final int fg, mascotId;
@@ -594,6 +596,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
                 actualSecurity.protection==SecurityRulePublication.Protection.DISABLED?R.string.ui_cyber_off:
                 actualSecurity.protection!=SecurityRulePublication.Protection.ACTIVE?R.string.ui_cyber_unavailable:
                 full&&settled?R.string.ui_cyber_on:R.string.ui_cyber_unconfirmed;
+        if(remoteSecurity&&!localSecurity&&full&&settled)
+            securityMessage=H4Admission.APPROVED_ROUTE?R.string.ui_cyber_remote_configured:R.string.ui_cyber_remote_recipe;
         setIfChanged(securityStatus,securityMessage);
         // A verified full state needs no repeated status lines. Keep precise layer
         // information when coverage is incomplete and in the advanced protection page.
@@ -605,6 +609,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(actualSecurity.loaded&&actualSecurity.protection!=SecurityRulePublication.Protection.NOT_CONFIGURED)
             setIfChanged(protectionSecurity,actualSecurity.homeProtectionText(full&&choiceView.stable&&!securityPending&&!securityWriteFailed&&!securityBusy));
         renderSecurityChoice(choiceView);
+        if(remoteSecurity&&!localSecurity&&full&&settled)setIfChanged(protectionSecurity,securityMessage);
         if(securityExceptionButton.isEnabled()==securityBusy)securityExceptionButton.setEnabled(!securityBusy);
         int securityExceptionVisibility=securityWriteFailed||securityPending||securityBusy?View.VISIBLE:View.GONE;
         if(securityExceptionStatus.getVisibility()!=securityExceptionVisibility)securityExceptionStatus.setVisibility(securityExceptionVisibility);
