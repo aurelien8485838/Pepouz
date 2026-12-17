@@ -8,7 +8,9 @@ public class Context {
     public String pkg;
     public boolean failRevoke;
     public int revocations;
+    public int applicationContextRequests;
     public Context(File files, String pkg, PackageManager pm){this.files=files;this.pkg=pkg;this.pm=pm;}
+    public Context getApplicationContext(){applicationContextRequests++;return this;}
     public File getFilesDir(){return files;}
     public String getPackageName(){return pkg;}
     public PackageManager getPackageManager(){return pm;}

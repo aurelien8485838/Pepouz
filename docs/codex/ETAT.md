@@ -1,3 +1,8 @@
+## 17 décembre 2026 — CI653 et correction de qualification
+
+- CI653 (50169470052, 0dc2879) : sept jobs réussis (licences, dépendances, hôte, quatre ABI natives), android-build arrêté dans la compilation des doubles de tests (job 154715706162). `Context.getApplicationContext()` absent du double hôte Updates, pas de preuve d'échec de compilation Android réelle. Correctif limité au double et test de coalescence/nettoyage/réessai ; suite expérimentale locale intégralement réussie, 57 assertions UpdateHandoff. Aucun changement runtime ni assouplissement. Nouvelle CI complète requise. Voir AUDIT-CI653-CORRECTIF.md.
+- Autorisation propriétaire G3 pour qualification uniquement reçue ; pack opérateur préparé, signature locale et ZIP public signé toujours nécessaires. Aucun déploiement, nouvelle signature, fusion ou publication effectués. Maintenir les portes H4/Ads et les critères physiques ; objectif final inchangé.
+
 ## 17 décembre 2026 — lot consolidé d'optimisation performances
 
 - Base CI652 (50164991654, e6c5c06) entièrement réussie. Revue puis implémentation : lecture directe de corps signé, parsing Ads par blocs avec une chaîne intermédiaire en moins, DNS question UDP réutilisée sur tableau possédé, validation du résolveur réutilisée pour insertion interne cache, nettoyage TTL sans timer supplémentaire, contrôles MIME/Age sans regex, notification watchdog non doublée, nettoyage APK coalescé. Aucune modification du modèle de sécurité ni des verrous.

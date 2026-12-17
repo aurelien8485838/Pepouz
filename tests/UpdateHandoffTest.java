@@ -76,6 +76,27 @@ public final class UpdateHandoffTest {
             ok(Updates.verifiedUri(c)==null);denied(()->provider.openFile(ApkProvider.uri(injected),"r"));
             c.pkg=PKG;pm.current=info(PKG,"1.7.0-experimental",27,"cert-A");
             ok(Updates.check(c).contains("indisponible"));ok(Net.requests==0);
+            // Hold the cleanup monitor so simultaneous requests must coalesce.
+            Thread worker;
+            int requests=c.applicationContextRequests;
+            synchronized(Updates.class){
+                Files.writeString(new File(c.files,"update.part.apk").toPath(),"partial");
+                Updates.cleanupAsync(c);
+                Updates.cleanupAsync(c);
+                ok(c.applicationContextRequests==requests+1);
+                worker=Thread.getAllStackTraces().keySet().stream()
+                        .filter(t->t.getName().equals("bp-update-cleanup")).findFirst().orElseThrow();
+                ok(worker.isAlive());
+            }
+            worker.join(5000);
+            ok(!worker.isAlive());ok(!new File(c.files,"update.part.apk").exists());
+            synchronized(Updates.class){
+                Updates.cleanupAsync(c);
+                ok(c.applicationContextRequests==requests+2);
+                worker=Thread.getAllStackTraces().keySet().stream()
+                        .filter(t->t.getName().equals("bp-update-cleanup")).findFirst().orElseThrow();
+            }
+            worker.join(5000);ok(!worker.isAlive());
             System.out.println("Update handoff: "+checks+" assertions OK (host Android/transport doubles)");
         }finally{try(var files=Files.walk(dir)){for(Path p:files.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}}
     }
