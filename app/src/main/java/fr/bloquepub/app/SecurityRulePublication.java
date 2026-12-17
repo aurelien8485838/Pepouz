@@ -86,7 +86,8 @@ final class SecurityRulePublication {
     /** Temporary immutable inputs bound to a pending or installed baseline generation. */
     static final class Inputs {
         private final Generation generation;
-        final Set<String> deny, allow, originalDeny, originalExact, securityAllow;
+        final Set<String> deny, allow, originalDeny, securityAllow;
+        private final int originalExactCount;
         final boolean downloaded, advertisingEnabled;
         private final FilterIndex baseline;
         final SecurityFeedManifest advertisingManifest;
@@ -98,10 +99,13 @@ final class SecurityRulePublication {
                     advertisingManifest!=null?AdvertisingProtection.ACTIVE:AdvertisingProtection.UNAVAILABLE;
             this.advertisingEnabled=advertisingEnabled;
             this.generation = generation; this.originalDeny=deny; this.deny = advertisingEnabled?deny:Collections.emptySet(); this.allow = allow; this.securityAllow=securityAllow; this.downloaded = downloaded;
-            this.originalExact=exact;
+            // Signed exact rules are re-read from the authenticated store on replacement.
+            // Retain only the pre-compaction count for capacity checks; the packed index
+            // is sufficient for decisions. No duplicate String/HashSet graph stays live.
+            this.originalExactCount=exact.size();
             this.baseline=FilterIndex.withExactAdvertising(this.deny,allow,advertisingEnabled?exact:Collections.emptySet());
         }
-        int originalExactCount(){return originalExact.size();}
+        int originalExactCount(){return originalExactCount;}
         FilterIndex protectedIndex(Set<String> security)throws IOException {
             SecurityDomainFeed.validateCapacity(originalDeny,allow,security,securityAllow,originalExactCount());
             return FilterIndex.withSecurity(baseline,security,securityAllow);
