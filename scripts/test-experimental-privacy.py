@@ -457,6 +457,8 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertIn('if(generation!=token||Thread.currentThread().isInterrupted()||(wakeRead!=null&&stop.revents!=0))break;',vpn)
         self.assertIn('finally{closeQuietly(wakeRead);',vpn)
         teardown=vpn.split('private void closeTunnel()',1)[1].split('public void onDestroy()',1)[0]
+        self.assertIn('unwatchNetwork();',teardown)
+        self.assertIn('publishResolver(localResolver,route);watchNetwork();',vpn)
         self.assertLess(teardown.index('generation++'),teardown.index('closeQuietly(readerStop)'))
         self.assertLess(teardown.index('closeQuietly(readerStop)'),teardown.index('tun.close()'))
         for p in policy.JAVA.rglob('*.java'):
