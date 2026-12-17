@@ -76,6 +76,27 @@ public final class DnsProfileTest {
             sliceCalls.add(url);slices.set(4_100_000_000L);return lateRefusal;
         })==lateRefusal);
         ok(sliceCalls.size()==1);
+        // Fixed public diagnostic: distinguish a real differential from a mere negative.
+        Net.DnsExchange demo=(url,query,attempt)->{
+            String name=Dns.question(query).name;
+            byte[] positive=NetworkTest.answer(query,10);
+            if(url.contains("security.cloudflare")&&name.equals("malware.testcategory.com")){
+                Arrays.fill(positive,positive.length-4,positive.length,(byte)0);
+                return positive;
+            }
+            if(url.contains("cleanbrowsing")&&name.equals("sub19.blocked-site-hole-cert.pl"))
+                return Dns.error(query,Dns.question(query),3);
+            return positive;
+        };
+        String evidence=Net.protectiveAudit(demo);
+        ok(evidence.contains("Cloudflare Security : PASS"));
+        ok(evidence.contains("CleanBrowsing Security : PASS"));
+        evidence=Net.protectiveAudit((url,query,attempt)->Dns.error(query,Dns.question(query),3));
+        ok(!evidence.contains(" : PASS"));
+        evidence=Net.protectiveAudit((url,query,attempt)->NetworkTest.answer(query,10));
+        ok(!evidence.contains(" : PASS"));
+        evidence=Net.protectiveAudit((url,query,attempt)->{throw new IOException();});
+        ok(!evidence.contains(" : PASS"));
         // Exercise the new factory, not only the underlying transport.
         List<String> protectedCalls=new ArrayList<>();
         Net.DnsExchange protectedExchange=(url,query,b)->{
