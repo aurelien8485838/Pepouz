@@ -57,7 +57,7 @@ public final class DnsProfileTest {
         byte[] sliceAnswer=NetworkTest.answer(q,10);
         ok(Net.resolveProfile(q,Net.DnsProfile.PROTECTIVE_CANDIDATE,routeBudget,(url,query,attempt)->{
             sliceCalls.add(url);ok(attempt.timeout(12000)==4000);
-            if(sliceCalls.size()==1){slices.set(4_000_000_000L);return sliceAnswer;}
+            if(sliceCalls.size()==1){slices.set(4_000_000_000L);attempt.check();throw new AssertionError("expired slice accepted");}
             slices.addAndGet(100_000_000L);return sliceAnswer;
         })==sliceAnswer);
         ok(sliceCalls.size()==2);
@@ -69,6 +69,13 @@ public final class DnsProfileTest {
             ok(attempt.timeout(12000)==1000);return sliceAnswer;
         })==sliceAnswer);
         ok(sliceCalls.size()==2);
+        // A completed protective refusal remains authoritative, even after its slice.
+        slices.set(0);Net.Budget late=new Net.Budget(8000,slices::get);
+        sliceCalls.clear();byte[] lateRefusal=Dns.error(q,Dns.question(q),5);
+        ok(Net.resolveProfile(q,Net.DnsProfile.PROTECTIVE_CANDIDATE,late,(url,query,attempt)->{
+            sliceCalls.add(url);slices.set(4_100_000_000L);return lateRefusal;
+        })==lateRefusal);
+        ok(sliceCalls.size()==1);
         // Exercise the new factory, not only the underlying transport.
         List<String> protectedCalls=new ArrayList<>();
         Net.DnsExchange protectedExchange=(url,query,b)->{
