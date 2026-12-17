@@ -4,7 +4,7 @@ package fr.bloquepub.app;
 final class H4Admission {
     // Build-reviewed evidence only. Keep the candidate off until BOTH providers,
     // policy and Android routing are qualified; no remote or preference override.
-    private static final boolean POLICY_QUALIFIED = false;
+    // 2026-12-17: public operator terms reviewed; CleanBrowsing written permission\n    // dated 2026-12-16, attribution in About/Sources, throttling acknowledged.\n    // See docs/codex/H4-ADMISSION-20261217.md. This is policy only.\n    private static final boolean POLICY_QUALIFIED = true;
     // CI162, 48255205202, b0a20b9c: real binary POST on Android,
     // Cloudflare 5/5, CleanBrowsing 8/8. Transport and fixed demonstrations
     // only; policy, integrated VPN routing and release review remain separate.
@@ -17,7 +17,7 @@ final class H4Admission {
     // protected/standard/protected transitions and lifecycle; injected failover
     // tested separately at resolver level. Physical qualification remains J3.
     private static final boolean ROUTING_QUALIFIED = true;
-    private static final boolean RELEASE_REVIEWED = false;
+    // Physical protected/standard differential on the exact candidate remains outstanding.\n    private static final boolean RELEASE_REVIEWED = false;
     static final boolean APPROVED_ROUTE = RELEASE_REVIEWED &&
         POLICY_QUALIFIED && PRIMARY_ANDROID_QUALIFIED && BACKUP_ANDROID_QUALIFIED && ROUTING_QUALIFIED;
     private H4Admission() {}
@@ -29,8 +29,8 @@ final class H4Admission {
         if (!routeEnabled(debugRecipe) || !securityRequested) return Net::resolve;
         if (exceptionsPresent) return q->{throw new java.io.IOException("Exceptions DNS incompatibles");};
         if (APPROVED_ROUTE) return tunnelUpstream(securityRequested,exceptionsPresent);
-        // Debug recipe only: bypass pending policy/release gates, not provider qualification.
-        return Net.protectiveUpstream(evaluateV12(true,false,true,PRIMARY_ANDROID_QUALIFIED,BACKUP_ANDROID_QUALIFIED,true),
+        // Debug recipe only: bypass the final release gate, not reviewed policy or provider qualification.
+        return Net.protectiveUpstream(evaluateV12(true,false,POLICY_QUALIFIED,PRIMARY_ANDROID_QUALIFIED,BACKUP_ANDROID_QUALIFIED,ROUTING_QUALIFIED),
             Net.DnsProfile.PROTECTIVE_CANDIDATE,Net::exchangeDns);
     }
     static Resolver.Upstream tunnelUpstream(boolean securityRequested, boolean exceptionsPresent)
