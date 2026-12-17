@@ -9,6 +9,32 @@ spec.loader.exec_module(policy)
 
 class ExperimentalPrivacy(policy.PrivacyPolicy):
     allow_boot = True
+    center_in_main = False
+
+    def test_debug_manifest_exact_qualification_scope(self):
+        import xml.etree.ElementTree as ET
+        root=ET.parse(policy.ROOT/'app/src/debug/AndroidManifest.xml').getroot()
+        def verify(m):
+            self.assertEqual(m.tag,'manifest')
+            self.assertFalse(m.attrib)
+            self.assertEqual([x.tag for x in m],['application'])
+            app=m[0]
+            self.assertFalse(app.attrib)
+            self.assertEqual(len(app),3)
+            expected={
+                '.TestCenterActivity': {policy.A+'name':'.TestCenterActivity',policy.A+'exported':'false',policy.A+'screenOrientation':'portrait'},
+                '.DohRecipeActivity': {policy.A+'name':'.DohRecipeActivity',policy.A+'exported':'true'},
+                '.VpnRecipeActivity': {policy.A+'name':'.VpnRecipeActivity',policy.A+'exported':'true'},
+            }
+            self.assertTrue(all(x.tag=='activity' and not list(x) for x in app))
+            self.assertEqual({x.get(policy.A+'name'):x.attrib for x in app},expected)
+        verify(root)
+        root.find("application/activity[@"+policy.A+"name='.TestCenterActivity']").set(policy.A+'exported','true')
+        with self.assertRaises(AssertionError): verify(root)
+        # Even a non-exported qualification center is forbidden in release.
+        m=self.manifest()
+        ET.SubElement(m.find('application'),'activity',{policy.A+'name':'.TestCenterActivity',policy.A+'exported':'false'})
+        with self.assertRaises(AssertionError): self.assert_manifest(m)
 
     def test_boot_receiver_is_private_and_narrow(self):
         self.assert_manifest(self.manifest())
