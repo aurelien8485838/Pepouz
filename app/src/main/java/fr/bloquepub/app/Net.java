@@ -202,6 +202,51 @@ final class Net {
     static byte[] probeEndpoint(byte[] q,DnsProfile profile,boolean secondary)throws IOException{
         return probeEndpoint(q,profile,secondary,new Budget(12000),Net::exchangeDns);
     }
+    /** Explicit test campaign only. Fixed public demonstration names, no user traffic,
+     * no automatic retries, no route changes. Outside TUN because owner UID is excluded.
+     * A negative answer alone is never evidence of provider filtering. */
+    static String protectiveAudit(DnsExchange exchange){
+        StringBuilder report=new StringBuilder("CYBERPROTECTION DISTANTE — tests explicites hors tunnel\n");
+        for(boolean backup:new boolean[]{false,true}){
+            String provider=backup?"CleanBrowsing Security":"Cloudflare Security";
+            long start=System.nanoTime();
+            try{
+                byte[] benign=SelfTest.query("example.com",1);
+                byte[] witness=SelfTest.query(backup?"sub19.blocked-site-hole-cert.pl":"malware.testcategory.com",1);
+                byte[] good=probeEndpoint(benign,DnsProfile.PROTECTIVE_CANDIDATE,backup,new Budget(DNS_ATTEMPT_MS),exchange);
+                byte[] blocked=probeEndpoint(witness,DnsProfile.PROTECTIVE_CANDIDATE,backup,new Budget(DNS_ATTEMPT_MS),exchange);
+                byte[] control=probeEndpoint(witness,DnsProfile.STANDARD,false,new Budget(DNS_ATTEMPT_MS),exchange);
+                boolean differential=backup?(blocked[3]&15)==3&&Dns.u16(blocked,6)==0&&(blocked[2]&2)==0:
+                    hasAuditAddress(witness,blocked,true);
+                boolean pass=hasAuditAddress(benign,good,false)&&differential&&hasAuditAddress(witness,control,false);
+                report.append(provider).append(pass?" : PASS différentiel de filtrage":" : NON CONCLUANT (témoin ou réponse non conforme)");
+            }catch(IOException|RuntimeException e){
+                report.append(provider).append(" : NON CONCLUANT (transport ou réponse invalide)");
+            }
+            report.append(" ; durée ms=").append((System.nanoTime()-start)/1000000).append('\n');
+            if(Thread.currentThread().isInterrupted())break;
+        }
+        return report.append("Portée : démonstrations A fixes, fournisseurs interrogés séparément ; aucune preuve de passage TUN, de disponibilité permanente ou de protection générale.\n").toString();
+    }
+    private static boolean hasAuditAddress(byte[] q,byte[] r,boolean zero){
+        if(!Dns.validResponse(q,r)||(r[3]&15)!=0||(r[2]&2)!=0)return false;
+        int n=Dns.u16(r,6);
+        if(zero&&n!=1)return false;
+        int pos=Dns.question(q).end;
+        for(int i=0;i<n;i++){
+            pos=Dns.skipWireName(r,pos);
+            if(pos<0||pos+10>r.length)return false;
+            int type=Dns.u16(r,pos),cls=Dns.u16(r,pos+2),len=Dns.u16(r,pos+8);
+            pos+=10;if(pos+len>r.length)return false;
+            if(type==1&&cls==1&&len==4){
+                boolean allZero=true;
+                for(int j=0;j<4;j++)allZero&=r[pos+j]==0;
+                if(zero==allZero)return true;
+            }
+            pos+=len;
+        }
+        return false;
+    }
     // Fixed Quad9 candidate only: authenticated DNS-over-TLS, no plaintext fallback.
     // The VPN owner UID already bypasses its own tunnel, as for the HTTPS transport.
     private static byte[] exchangeQuad9Tls(byte[] q,Budget budget)throws IOException{
