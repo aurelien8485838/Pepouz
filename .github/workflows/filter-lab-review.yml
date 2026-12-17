@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/filter-lab-review.yml'
       - 'scripts/prepare-filter-lab-cycle.py'
+      - 'scripts/review-adguard-ads.py'
+      - 'scripts/test-review-adguard-ads.py'
       - 'scripts/test-prepare-filter-lab-cycle.py'
       - 'scripts/acquire-j3-adaway.py'
       - 'scripts/prepare-advertising-candidate.py'
@@ -33,13 +35,14 @@ jobs:
         run: |
           python3 scripts/test-acquire-j3-adaway.py
           python3 scripts/test-prepare-filter-lab-cycle.py
+          python3 scripts/test-review-adguard-ads.py
       - name: Acquire and independently reconstruct candidate
         run: |
           set -euo pipefail
           psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
           test -f "$psl"
           mkdir -p review
-          python3 scripts/prepare-filter-lab-cycle.py --psl "$psl" --report review/cycle.json --allow-network
+          python3 scripts/prepare-filter-lab-cycle.py --psl "$psl" --report review/cycle.json --allow-network --adguard-review
           python3 -m json.tool review/cycle.json
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
