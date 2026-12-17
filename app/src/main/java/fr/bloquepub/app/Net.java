@@ -211,8 +211,8 @@ final class Net {
             String provider=backup?"CleanBrowsing Security":"Cloudflare Security";
             long start=System.nanoTime();
             try{
-                byte[] benign=SelfTest.query("example.com",1);
-                byte[] witness=SelfTest.query(backup?"sub19.blocked-site-hole-cert.pl":"malware.testcategory.com",1);
+                byte[] benign=auditQuery("example.com");
+                byte[] witness=auditQuery(backup?"sub19.blocked-site-hole-cert.pl":"malware.testcategory.com");
                 byte[] good=probeEndpoint(benign,DnsProfile.PROTECTIVE_CANDIDATE,backup,new Budget(DNS_ATTEMPT_MS),exchange);
                 byte[] blocked=probeEndpoint(witness,DnsProfile.PROTECTIVE_CANDIDATE,backup,new Budget(DNS_ATTEMPT_MS),exchange);
                 byte[] control=probeEndpoint(witness,DnsProfile.STANDARD,false,new Budget(DNS_ATTEMPT_MS),exchange);
@@ -228,11 +228,20 @@ final class Net {
         }
         return report.append("Portée : démonstrations A fixes, fournisseurs interrogés séparément ; aucune preuve de passage TUN, de disponibilité permanente ou de protection générale.\n").toString();
     }
+    private static byte[] auditQuery(String name)throws IOException{
+        ByteArrayOutputStream out=new ByteArrayOutputStream();
+        out.write(new byte[]{12,34,1,0,0,1,0,0,0,0,0,0});
+        for(String label:name.split("\\.")){
+            byte[] ascii=label.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            out.write(ascii.length);out.write(ascii);
+        }
+        out.write(new byte[]{0,0,1,0,1});return out.toByteArray();
+    }
     private static boolean hasAuditAddress(byte[] q,byte[] r,boolean zero){
         if(!Dns.validResponse(q,r)||(r[3]&15)!=0||(r[2]&2)!=0)return false;
         int n=Dns.u16(r,6);
-        if(zero&&n!=1)return false;
         int pos=Dns.question(q).end;
+        if(zero&&(n!=1||r.length<pos+16||(r[pos]&255)!=192||(r[pos+1]&255)!=12))return false;
         for(int i=0;i<n;i++){
             pos=Dns.skipWireName(r,pos);
             if(pos<0||pos+10>r.length)return false;
