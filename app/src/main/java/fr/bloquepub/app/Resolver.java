@@ -19,6 +19,7 @@ public final class Resolver {
     private final Supplier<Object> rulesGeneration;
     private Object cachedGeneration;
     private int failures;
+    private long lastCacheSweep;
     private static long retryDelay(int failures){return 5000L << Math.min(3,Math.max(0,failures-3));}
     private Object probe; // identity of the current recovery attempt, under monitor
     public Resolver(Upstream upstream,LongSupplier clock){this(upstream,clock,()->null);}
@@ -36,6 +37,14 @@ public final class Resolver {
     private void reset(){failures=0;firstFailure=-1;retryAt=0;probe=null;}
     public synchronized void networkChanged(){epoch++;cache.clear();cache.reportOccupancy(diagnostics);reset();}
     public synchronized boolean isHealthy(){return failures==0;}
+    /** Existing service watchdog only; no wakeup or disk/network work added. */
+    synchronized boolean healthTick(){
+        long now=clock.getAsLong();
+        if(now<lastCacheSweep||now-lastCacheSweep>=60000){
+            lastCacheSweep=now;cache.pruneExpired(diagnostics);
+        }
+        return failures==0;
+    }
     public synchronized boolean prolongedOutage(){return failures>=3&&firstFailure>=0&&clock.getAsLong()-firstFailure>=30000;}
     public byte[] resolve(byte[] q)throws IOException{return resolve(q,null,false);}
     /** Bind the network/cache operation to the exact snapshot used for the initial policy decision. */
@@ -49,8 +58,12 @@ public final class Resolver {
             attempt=probing?new Object():null;
             if(attempt!=null)probe=attempt;
         }
-        byte[] r;long started=clock.getAsLong();boolean valid=false;NetworkDiagnostics observed=diagnostics;
-        try{r=upstream.resolve(q);if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();if(!Dns.validResponse(q,r))throw new IOException("Réponse DNS invalide");valid=true;}
+        byte[] r;Dns.Question validated;long started=clock.getAsLong();boolean valid=false;NetworkDiagnostics observed=diagnostics;
+        try{r=upstream.resolve(q);if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+            // The upstream boundary is still validated independently (including query).
+            // Cache admission reuses this local proof, not data supplied by upstream.
+            validated=Dns.question(q);
+            if(!Dns.validResponse(q,r,validated))throw new IOException("Réponse DNS invalide");valid=true;}
         catch(IOException | RuntimeException e){
             // Explicit I/O cancellation can arrive without a surviving interrupt flag.
             // A socket timeout, by contrast, is evidence of transport failure.
@@ -60,6 +73,6 @@ public final class Resolver {
             throw new IOException("Échec de résolution",e);
         }
         finally{if(observed!=null)observed.upstream(valid,Math.max(0,clock.getAsLong()-started));}
-        synchronized(this){if(current!=epoch)throw new IOException("Réseau modifié");if(Thread.currentThread().isInterrupted()){if(attempt!=null&&probe==attempt)probe=null;throw new InterruptedIOException();}reset();requireCurrentRules(policy);cache.put(q,r);cache.reportOccupancy(diagnostics);requireCurrentRules(policy);}return r;
+        synchronized(this){if(current!=epoch)throw new IOException("Réseau modifié");if(Thread.currentThread().isInterrupted()){if(attempt!=null&&probe==attempt)probe=null;throw new InterruptedIOException();}reset();requireCurrentRules(policy);cache.putValidated(q,r,validated);cache.reportOccupancy(diagnostics);requireCurrentRules(policy);}return r;
     }
 }

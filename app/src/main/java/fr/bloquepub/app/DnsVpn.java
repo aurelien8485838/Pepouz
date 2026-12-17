@@ -100,9 +100,13 @@ public final class DnsVpn extends VpnService {
         Resolver r=resolver;
         // An upstream outage is not a broken TUN. Keep local filtering and bounded retries.
         boolean outage=r!=null&&r.prolongedOutage();
-        if(dnsOutage!=outage){dnsOutage=outage;refreshTunnelNotification();}
-        if(r!=null&&!r.isHealthy())healthySince=SystemClock.elapsedRealtime();
-        if(r!=null&&r.isHealthy()&&SystemClock.elapsedRealtime()-healthySince>=60000)recovery.reset();
+        dnsOutage=outage; // one notification refresh below, even on an outage transition
+        if(r!=null){
+            boolean healthy=r.healthTick();
+            long now=SystemClock.elapsedRealtime();
+            if(!healthy)healthySince=now;
+            else if(now-healthySince>=60000)recovery.reset();
+        }
         refreshTunnelNotification();
         MAIN.postDelayed(this,5000);
     }};
@@ -333,15 +337,18 @@ public final class DnsVpn extends VpnService {
                 Packet p=Packet.parse(buf,n);if(p==null){stats.invalidPacket(PacketReason.classify(buf,n));continue;}Dns.Question q=Dns.question(p.query);if(q==null){stats.invalidPacket(PacketReason.DNS_INVALID);continue;}
                 final int channel=NetworkDiagnostics.channel(false,p.ipv6?6:4);
                 long queued=SystemClock.elapsedRealtime();
-                Runnable task=()->{if(generation!=token||Thread.currentThread().isInterrupted())return;byte[] r;try{if(SystemClock.elapsedRealtime()-queued>2000){stats.rejected(channel);throw new IOException("Requête expirée");}r=resolveDns(p.query,token,stats,channel);}catch(Exception e){r=Dns.error(p.query,q,2);}send(out,p,r,q,token);};
+                Runnable task=()->{if(generation!=token||Thread.currentThread().isInterrupted())return;byte[] r;try{if(SystemClock.elapsedRealtime()-queued>2000){stats.rejected(channel);throw new IOException("Requête expirée");}r=resolveDns(p.query,token,stats,channel,q);}catch(Exception e){r=Dns.error(p.query,q,2);}send(out,p,r,q,token);};
                 try{pool.execute(task);}catch(RejectedExecutionException e){stats.rejected(channel);send(out,p,Dns.error(p.query,q,2),q,token);}
             }
         }catch(Exception | LinkageError e){if(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE)android.util.Log.e("PepouzVpnLifecycle","Tunnel worker failed phase="+phase+" type="+e.getClass().getSimpleName(),e);/* Recovery and error publication are serialized by tunnelFailed on MAIN. */}finally{closeQuietly(wakeRead);if(tcp4!=null)tcp4.close();if(tcp6!=null)tcp6.close();MAIN.post(()->tunnelFailed(token,"Tunnel interrompu"));}
     }
     private byte[] resolveDns(byte[] query,long token,NetworkDiagnostics stats,int channel)throws IOException{
+        return resolveDns(query,token,stats,channel,null);
+    }
+    private byte[] resolveDns(byte[] query,long token,NetworkDiagnostics stats,int channel,Dns.Question parsed)throws IOException{
         // Never allow a worker from a retired TUN to use a replacement tunnel's resolver.
         Resolver r=currentRouteResolver(token);
-        byte[] answer=DnsPolicy.resolveCurrent(query,Rules::current,r,stats,channel,SystemClock::elapsedRealtime);
+        byte[] answer=DnsPolicy.resolveCurrent(query,Rules::current,r,stats,channel,SystemClock::elapsedRealtime,parsed);
         requireCurrentRoute(r,token);
         return answer;
     }

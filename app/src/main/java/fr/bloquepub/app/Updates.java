@@ -75,6 +75,15 @@ final class Updates {
         try { c.revokeUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); }
         catch (RuntimeException ignored) { /* no receipt means no new file access */ }
     }
+    private static final java.util.concurrent.atomic.AtomicBoolean cleanupPending=new java.util.concurrent.atomic.AtomicBoolean();
+    static void cleanupAsync(Context context){
+        if(!cleanupPending.compareAndSet(false,true))return;
+        try{
+            Context app=context.getApplicationContext();
+            new Thread(()->{try{cleanup(app);}finally{cleanupPending.set(false);}},"bp-update-cleanup").start();
+        }catch(RuntimeException unavailable){cleanupPending.set(false);}
+        catch(Error failure){cleanupPending.set(false);throw failure;}
+    }
     static void cleanup(Context c) {
         synchronized (DOWNLOAD) {
             synchronized (Updates.class) {

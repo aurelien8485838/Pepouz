@@ -111,7 +111,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     }
     @Override public void onCreate(Bundle b){
         // The system owns the starting window. Restore the normal theme before inflating UI.
-        setTheme(R.style.AppTheme);super.onCreate(b);if(Build.VERSION.SDK_INT>=33)setRecentsScreenshotEnabled(false);Notifications.channels(this);RefreshJob.schedule(this);Context app=getApplicationContext();new Thread(()->Updates.cleanup(app)).start();
+        setTheme(R.style.AppTheme);super.onCreate(b);if(Build.VERSION.SDK_INT>=33)setRecentsScreenshotEnabled(false);Notifications.channels(this);RefreshJob.schedule(this);Updates.cleanupAsync(this);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(getColor(R.color.pepouze_background));
         FrameLayout host=new FrameLayout(this);root.addView(host,new LinearLayout.LayoutParams(-1,0,1f));

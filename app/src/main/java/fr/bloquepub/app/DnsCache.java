@@ -63,7 +63,7 @@ public final class DnsCache {
                 ?NetworkDiagnostics.CacheResult.BYPASS:NetworkDiagnostics.CacheResult.ABSENT);
             return null;
         }
-        long elapsed=clock.getAsLong()-e.time;long age=elapsed/1000+(elapsed%1000==0?0:1);
+        long elapsed=clock.getAsLong()-e.time;long age=ageSeconds(elapsed);
         if(elapsed<0||age>=e.ttl){removeQuery(q);record(diagnostics,NetworkDiagnostics.CacheResult.EXPIRED);return null;}
         byte[] r=e.wire.clone();r[0]=q[0];r[1]=q[1];for(int p:e.offsets)put32(r,p,Math.max(0,u32(r,p)-age));
         record(diagnostics,NetworkDiagnostics.CacheResult.HIT);return r;
@@ -74,9 +74,33 @@ public final class DnsCache {
         int end=Dns.scanQuestion(q,null);
         return end==q.length&&Dns.u16(q,end-2)==1;
     }
+    private static long ageSeconds(long elapsed){return elapsed/1000+(elapsed%1000==0?0:1);}
+    /** Drop expired wire data at idle as well as on lookup. No cache-hit/miss event
+     * is recorded for housekeeping; live entries and their LRU order are preserved. */
+    synchronized void pruneExpired(NetworkDiagnostics diagnostics){
+        if(entries.isEmpty())return;
+        long now=clock.getAsLong();
+        Iterator<Entry> it=entries.values().iterator();
+        boolean changed=false;
+        while(it.hasNext()){
+            Entry e=it.next();long elapsed=now-e.time;
+            if(elapsed<0||ageSeconds(elapsed)>=e.ttl){bytes-=e.size;it.remove();changed=true;}
+        }
+        if(changed)reportOccupancy(diagnostics);
+    }
     private void record(NetworkDiagnostics d,NetworkDiagnostics.CacheResult r){if(d!=null)d.cacheLookup(r,entries.size(),bytes);}
     synchronized void reportOccupancy(NetworkDiagnostics d){if(d!=null)d.cacheOccupancy(entries.size(),bytes);}
-    public synchronized void put(byte[] q,byte[] r){Dns.Question a=eligibleQuestion(q);if(a==null||!Dns.validResponse(q,r,a)||(r[2]&2)!=0)return;
+    public synchronized void put(byte[] q,byte[] r){
+        Dns.Question a=eligibleQuestion(q);
+        if(a==null||!Dns.validResponse(q,r,a))return;
+        putValidated(q,r,a);
+    }
+    /** Internal resolver path: the same query and response have just passed
+     * full DNS envelope validation. Preserve the public put boundary and all
+     * cache-specific eligibility, byte ownership, TTL and replacement checks. */
+    synchronized void putValidated(byte[] q,byte[] r,Dns.Question a){
+        if(a==null||!a.matches(q)||q.length<17||q.length>271||a.end!=q.length||q[3]!=0||(q[2]&255)>1||
+                Dns.u16(q,6)!=0||Dns.u16(q,8)!=0||Dns.u16(q,10)!=0||Dns.u16(q,a.end-2)!=1||(r[2]&2)!=0)return;
         int p=a.end;if(p>r.length)return;
         // Exact question bytes preserve case and prevent reuse of a different wire layout.
         for(int i=12;i<p;i++)if(q[i]!=r[i])return;

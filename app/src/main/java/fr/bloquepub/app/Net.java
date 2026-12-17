@@ -14,7 +14,12 @@ final class Net {
     static boolean secureEndpoint(URL u){return "https".equals(u.getProtocol())&&!u.getHost().isEmpty()&&u.getUserInfo()==null&&(u.getPort()==-1||u.getPort()==443)&&u.getRef()==null;}
     static boolean releaseRedirect(URL u){String h=u.getHost();return secureEndpoint(u)&&(h.equalsIgnoreCase("github.com")||h.equalsIgnoreCase("release-assets.githubusercontent.com")||h.equalsIgnoreCase("objects.githubusercontent.com"));}
     // Do not accept malformed Age as an implicit zero.
-    static boolean freshAge(String value){return value==null||value.matches("0+");}
+    static boolean freshAge(String value){
+        if(value==null)return true;
+        if(value.isEmpty())return false;
+        for(int i=0;i<value.length();i++)if(value.charAt(i)!='0')return false;
+        return true;
+    }
     // A monotonic cooperative budget, not a hard cancellation of platform I/O.
     private static final int DNS_TOTAL_MS=8000, DNS_ATTEMPT_MS=4000;
     static final class Budget {
@@ -90,8 +95,9 @@ final class Net {
             int offset=0;
             while(offset<length){
                 if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
-                int n=stream.read(result,offset,length-offset);
-                if(n<=0||n>length-offset)throw new IOException("Corps HTTPS tronqué ou invalide");
+                int requested=Math.min(8192,length-offset);
+                int n=stream.read(result,offset,requested);
+                if(n<=0||n>requested)throw new IOException("Corps HTTPS tronqué ou invalide");
                 offset+=n;
             }
             if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
@@ -296,6 +302,16 @@ final class Net {
             }
         }
     }
+    // Equivalent to splitting at the first semicolon and trimming ASCII whitespace,
+    // without regex/split arrays or substrings on the per-query HTTPS path.
+    static boolean dnsMime(String value){
+        if(value==null)return false;
+        int from=0,end=value.indexOf(';');if(end<0)end=value.length();
+        while(from<end&&value.charAt(from)<=32)from++;
+        while(end>from&&value.charAt(end-1)<=32)end--;
+        String expected="application/dns-message";
+        return end-from==expected.length()&&value.regionMatches(true,from,expected,0,expected.length());
+    }
     static byte[] exchangeDns(String url,byte[] q,Budget budget)throws IOException{
         if("tls://dns.quad9.net:853".equals(url))return exchangeQuad9Tls(q,budget);
         HttpsURLConnection c=null;
@@ -305,7 +321,7 @@ final class Net {
             c.setRequestProperty("Content-Type","application/dns-message");c.setRequestProperty("Accept","application/dns-message");c.setFixedLengthStreamingMode(q.length);
             try(OutputStream o=c.getOutputStream()){o.write(q);}
             budget.check();c.setReadTimeout(budget.timeout(4000));int status=c.getResponseCode();if(status!=200)throw new HttpStatusException(status);budget.check();
-            String mime=c.getContentType();if(mime==null||!mime.split(";",2)[0].trim().equalsIgnoreCase("application/dns-message"))throw new IOException("Type DNS invalide");
+            if(!dnsMime(c.getContentType()))throw new IOException("Type DNS invalide");
             // Most DNS answers are small. Preserve the full 65535-byte bound,
             // but avoid an 8 KiB scratch allocation for every exchange.
             InputStream entity=body(c,budget,65535);

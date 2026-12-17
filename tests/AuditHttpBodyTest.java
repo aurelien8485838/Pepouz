@@ -77,6 +77,15 @@ public final class AuditHttpBodyTest {
         Thread.currentThread().interrupt();
         try{fails(InterruptedIOException.class,()->Net.readKnownBody(new ByteArrayInputStream(bytes),3,3));}
         finally{Thread.interrupted();}
+        // Guard parity with the old regex/split/trim implementations.
+        for(String age:new String[]{null,"","0","00","1","0\n"," 0","\u0000","00000000000000000000000"})
+            ok(Net.freshAge(age)==(age==null||age.matches("0+")));
+        for(String mime:new String[]{null,"","application/dns-message","Application/DNS-Message"," appLICATION/dns-message ; charset=utf-8","application/dns-messagex","application/dns-message\n",";application/dns-message","\u00a0application/dns-message"})
+            ok(Net.dnsMime(mime)==(mime!=null&&mime.split(";",2)[0].trim().equalsIgnoreCase("application/dns-message")));
+        byte[] large=new byte[32769];
+        ok(Arrays.equals(large,Net.readKnownBody(new ByteArrayInputStream(large){
+            public int read(byte[] b,int off,int len){if(len>8192)throw new AssertionError("unbounded read");return super.read(b,off,len);}
+        },large.length,large.length)));
         FakeHttps good=new FakeHttps("3","identity",bytes);good.setReadTimeout(7000);
         ok(Arrays.equals(bytes,Net.read(Net.body(good,fresh,3),3)));ok(good.opened==1&&good.getReadTimeout()==100);
         for(String invalid:new String[]{"-1","3, 3","9223372036854775808","","4"}){

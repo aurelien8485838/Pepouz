@@ -8,7 +8,10 @@ public final class Dns {
     public static void put(byte[] b,int p,int v){b[p]=(byte)(v>>8);b[p+1]=(byte)v;}
     public static final class Question {
         public final String name; public final int end;
-        Question(String n,int e){name=n;end=e;}
+        private final byte[] wire;
+        private Question(String n,int e,byte[] wire){name=n;end=e;this.wire=wire;}
+        // Internal callers can reuse the proof only for the same exclusively owned bytes.
+        boolean matches(byte[] bytes){return wire==bytes;}
     }
     public static Question question(byte[] b){
         if(b==null||b.length<17||b.length>65535||u16(b,4)!=1||(b[2]&0xF8)!=0) return null;
@@ -23,7 +26,7 @@ public final class Dns {
         if(b==null||b.length<17||u16(b,4)!=1)return null;
         StringBuilder n=new StringBuilder();
         int end=scanQuestion(b,n);
-        return end<0?null:new Question(n.toString(),end);
+        return end<0?null:new Question(n.toString(),end,b);
     }
     // Shared wire validation; a cache miss needs only the end, not a decoded name.
     static int scanQuestion(byte[] b,StringBuilder n){

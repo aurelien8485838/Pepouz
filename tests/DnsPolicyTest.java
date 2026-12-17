@@ -42,7 +42,14 @@ public final class DnsPolicyTest {
             byte[] raw=aliases(q,cases[i]);AtomicInteger calls=new AtomicInteger();
             Resolver r=new Resolver(x->{calls.incrementAndGet();return raw.clone();},()->0L,()->generation);
             NetworkDiagnostics stats=new NetworkDiagnostics();
-            for(int ch=0;ch<4;ch++){byte[] reply=DnsPolicy.resolveCurrent(q,()->view,r,stats,ch,()->0L);ok(code(reply)==codes[i]);ok(Dns.validResponse(q,reply));}
+            for(int ch=0;ch<4;ch++){
+                // UDP reuses its owned wire question, TCP validates at the normal boundary.
+                // A proof from another array must fall back to normal validation.
+                byte[] reply=ch==0?DnsPolicy.resolveCurrent(q,()->view,r,stats,ch,()->0L,Dns.question(q)):
+                        ch==1?DnsPolicy.resolveCurrent(q,()->view,r,stats,ch,()->0L,Dns.question(query("bad.example",1,42))):
+                        DnsPolicy.resolveCurrent(q,()->view,r,stats,ch,()->0L);
+                ok(code(reply)==codes[i]);ok(Dns.validResponse(q,reply));
+            }
             ok(calls.get()==1);
             ok(stats.advertisingBlocked()==(i==0?4:0));
             ok(stats.blocked()==(codes[i]==3?4:0));
@@ -154,6 +161,8 @@ public final class DnsPolicyTest {
         Resolver broken=new Resolver(x->{throw new IOException("test");},()->0L,()->token);
         try{DnsPolicy.resolveCurrent(probe,()->allow,broken,causes,0,()->0L);throw new AssertionError("transport accepted");}catch(IOException expected){ok(true);}
         try{DnsPolicy.resolveCurrent(new byte[0],()->allow,broken,causes,0,()->0L);throw new AssertionError("invalid query accepted");}catch(IOException expected){ok(true);}
+        // An unrelated proof must never turn malformed bytes into a valid question.
+        try{DnsPolicy.resolveCurrent(new byte[0],()->allow,broken,new NetworkDiagnostics(),0,()->0L,Dns.question(probe));throw new AssertionError("wrong proof accepted");}catch(IOException expected){ok(true);}
         NetworkDiagnostics.Snapshot failureSnapshot=causes.snapshot();
         for(NetworkDiagnostics.DnsFailure reason:NetworkDiagnostics.DnsFailure.values()){
             boolean counted=reason==NetworkDiagnostics.DnsFailure.SERVFAIL||reason==NetworkDiagnostics.DnsFailure.REFUSED||reason==NetworkDiagnostics.DnsFailure.RESOLUTION||reason==NetworkDiagnostics.DnsFailure.INVALID_QUERY;

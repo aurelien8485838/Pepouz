@@ -78,7 +78,10 @@ final class SecurityFeedTransport {
             String length = connection.getHeaderField("Content-Length");
             if (length != null && !length.equals(Integer.toString(manifest.length())))
                 throw new IOException("Security feed HTTP length mismatch");
-            byte[] body = Net.read(Net.body(connection, budget, manifest.length()), manifest.length());
+            // The authenticated manifest supplies the exact size even for chunked HTTP.
+            // Read into one final array; retain length/EOF, budget and digest checks.
+            byte[] body = Net.readKnownBody(Net.body(connection, budget, manifest.length()),
+                    manifest.length(), SecurityDomainFeed.MAX_BYTES);
             budget.check();
             if (body.length != manifest.length()) throw new IOException("Security feed length mismatch");
             try {

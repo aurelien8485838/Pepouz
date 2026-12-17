@@ -33,10 +33,17 @@ final class DnsPolicy {
      * No lock is held during network I/O or TUN output. */
     static byte[] resolveCurrent(byte[] query, Supplier<? extends RuleView> rules, Resolver resolver,
                                  NetworkDiagnostics stats, int channel, LongSupplier clock) throws IOException {
+        return resolveCurrent(query,rules,resolver,stats,channel,clock,null);
+    }
+    /** Optional question from the TUN reader, validated on its owned packet
+     * bytes before queuing. TCP and all ordinary callers still parse here. */
+    static byte[] resolveCurrent(byte[] query, Supplier<? extends RuleView> rules, Resolver resolver,
+                                 NetworkDiagnostics stats, int channel, LongSupplier clock,
+                                 Dns.Question parsed) throws IOException {
         long start=clock.getAsLong(); FilterIndex.Decision decision=FilterIndex.Decision.ALLOW; boolean failed=true;
         NetworkDiagnostics.DnsFailure cause=NetworkDiagnostics.DnsFailure.OTHER;
         try {
-            Dns.Question q=Dns.question(query);
+            Dns.Question q=parsed!=null&&parsed.matches(query)?parsed:Dns.question(query);
             if(q==null){cause=NetworkDiagnostics.DnsFailure.INVALID_QUERY;throw new IOException("Requête DNS invalide");}
             Object generation;
             {
