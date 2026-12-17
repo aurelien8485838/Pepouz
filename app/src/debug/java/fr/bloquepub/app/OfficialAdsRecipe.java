@@ -1,0 +1,95 @@
+package fr.bloquepub.app;
+
+import android.content.Context;
+import java.io.*;
+import java.nio.file.*;
+import java.security.*;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.*;
+
+/** Isolated, explicit debug-only HTTPS renewal of a reviewed official G1 seed.
+ * Never modifies Rules, preferences, VPN state, or an installed filter store. */
+final class OfficialAdsRecipe {
+    private static final String PIN="416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10";
+    private static final String G1="1b6f38e196295dc7ba4f0150537165790e18103c4d0f2298cc9c8f0cc13ee234";
+    private static final String G2="555608541e15e1a386f3edb828596c9d06fef73a9d4be0a4d6260b802486ab49";
+    private static final String BASE="https://pepouze-filters.pages.dev/";
+    private static final String MANIFEST=BASE+"signed-advertising-manifest.txt";
+    private static final String BODY=BASE+"signed-advertising-domains.txt";
+    private static final SecurityFeedManifest.Family FAMILY=SecurityFeedManifest.Family.ADVERTISING;
+    private static void require(boolean ok,String step)throws IOException{
+        if(!ok)throw new IOException(step);
+    }
+    private static String hash(byte[] bytes)throws GeneralSecurityException{
+        StringBuilder out=new StringBuilder(64);
+        for(byte b:MessageDigest.getInstance("SHA-256").digest(bytes))
+            out.append(String.format(Locale.ROOT,"%02x",b&255));
+        return out.toString();
+    }
+    private static RuleRuntime open(Path dir,ExperimentalFeedBootstrap.Assets seed)throws IOException{
+        SignedFeedBootstrap.Profile profile=new SignedFeedBootstrap.Profile("adaway",BODY,MANIFEST,PIN);
+        RuleRuntime runtime=SignedFeedBootstrap.create(dir,seed,System::currentTimeMillis,false,true,
+            new SignedFeedBootstrap.Configuration(null,profile));
+        runtime.replaceBase(Collections.emptySet(),Collections.emptySet(),false,()->{});
+        return runtime;
+    }
+    private static SecurityFeedManifest active(RuleRuntime runtime,long sequence)throws IOException{
+        SecurityRulePublication.State state=runtime.current();
+        require(state.advertisingActive()&&state.advertisingManifest!=null&&
+                state.advertisingManifest.sequence()==sequence,"active generation");
+        return state.advertisingManifest;
+    }
+    static String run(Context context)throws Exception{
+        require(BuildConfig.DEBUG&&BuildConfig.VPN_RECIPE_ROUTE&&!SignedFeedBootstrap.configured(),"recipe gate");
+        // Files are supplied by the operator to a fixed private debug input folder.
+        // No arbitrary paths, endpoints, clocks, pins or trust overrides.
+        Path input=context.getFilesDir().toPath().resolve("official-g1-input");
+        ExperimentalFeedBootstrap.Assets seed=name->{
+            if(!Arrays.asList("signed-advertising-public.der","signed-advertising-manifest.txt",
+                              "signed-advertising-domains.txt").contains(name))throw new IOException("unexpected input");
+            Path file=input.resolve(name);
+            if(!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS))throw new IOException("missing seed input");
+            return Files.newInputStream(file,LinkOption.NOFOLLOW_LINKS);
+        };
+        byte[] der=ExperimentalFeedBootstrap.read(seed,"signed-advertising-public.der",1024);
+        byte[] g1=ExperimentalFeedBootstrap.read(seed,"signed-advertising-manifest.txt",2048);
+        byte[] body=ExperimentalFeedBootstrap.read(seed,"signed-advertising-domains.txt",4194304);
+        require(PIN.equals(hash(der))&&G1.equals(hash(g1)),"reviewed G1 identity");
+        ExperimentalFeedBootstrap.Assets snapshot=name->new ByteArrayInputStream(
+            name.equals("signed-advertising-public.der")?der:name.equals("signed-advertising-manifest.txt")?g1:body);
+        Path dir=Files.createTempDirectory(context.getCacheDir().toPath(),"official-ads-recipe-");
+        try{
+            RuleRuntime runtime=open(dir,snapshot);
+            SecurityFeedManifest before=active(runtime,1);
+            // Download the live manifest through the production transport, and
+            // allow only the independently reviewed G2 for this campaign.
+            byte[] g2=runtime.downloadConfiguredManifest(FAMILY,MANIFEST);
+            require(G2.equals(hash(g2)),"reviewed live G2 identity");
+            RuleRuntime.SignedCheck result=runtime.maintainSigned(FAMILY,true,true,0,(family,url)->{
+                require(family==FAMILY&&MANIFEST.equals(url),"fixed manifest route");
+                return g2;
+            });
+            require(result==RuleRuntime.SignedCheck.VERIFIED,"maintenance result");
+            SecurityFeedManifest after=active(runtime,2);
+            require(after.expires()>before.expires(),"renewed validity");
+            PublicKey key=KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(der));
+            SecurityFeedStore store=new SecurityFeedStore(dir,"adaway",key,FAMILY);
+            require(store.floor()==2,"persisted floor");
+            RuleRuntime restarted=open(dir,snapshot);
+            active(restarted,2);
+            boolean rejected=false;
+            try{restarted.renewAdvertising(true,(family,url)->g1);}
+            catch(IOException expected){rejected=true;}
+            require(rejected,"rollback refusal");
+            active(restarted,2);
+            require(store.floor()==2,"floor after rollback");
+            return "PASS official G1 -> G2 HTTPS maintenance; persisted floor 2; reopened runtime; rollback rejected\n"
+                +"PEPOUZ_OFFICIAL_ADS_RENEWAL_PASS\n";
+        }finally{
+            // Only delete the unique temporary directory created by this invocation.
+            try(java.util.stream.Stream<Path> paths=Files.walk(dir)){
+                for(Path p:(Iterable<Path>)paths.sorted(Comparator.reverseOrder())::iterator)Files.deleteIfExists(p);
+            }
+        }
+    }
+}
