@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,6 +47,8 @@ def payload(apk):
     return out
 
 def resign(a):
+    if not a.consent_local_signing:
+        raise ValueError("explicit local signing consent required")
     if os.environ.get("CI") or os.environ.get("BP_KEYSTORE"):
         raise ValueError("local qualification only")
     output, key = a.output.resolve(), a.qualification_keystore.resolve()
@@ -107,6 +110,9 @@ def resign(a):
                              ("signed-advertising-public.der",stage.OFFICIAL_DER)):
                 if hashlib.sha256(z.read("assets/"+name)).hexdigest()!=pin:
                     raise ValueError("not reviewed G2")
+            lines = z.read("assets/signed-advertising-manifest.txt").decode("ascii").splitlines()
+            if int(lines[3]) <= time.time_ns()//1000000:
+                raise ValueError("reviewed G2 has expired")
         subprocess.run([str(signer),"sign","--ks",str(key),"--ks-key-alias","pepouz-qualification",
                         "--ks-pass","env:"+PASSWORDS[0],"--key-pass","env:"+PASSWORDS[1],
                         "--out",str(candidate),str(source)],env=env,check=True,timeout=60)
