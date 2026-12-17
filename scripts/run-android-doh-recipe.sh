@@ -57,11 +57,24 @@ for attempt in $(seq 1 120); do
   sleep 2
 done
 test "$(timeout 5s adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-# Enable the disposable guest's normal network interfaces before DNS readiness.
-# Previously these commands ran only after the DNS preflight had succeeded.
-adb shell svc wifi enable
-adb shell svc data enable
-adb shell input keyevent 82
+# sys.boot_completed can precede publication of the telephony service.
+# CI556 stopped here with "cmd: Can't find service: phone" (exit 20).
+# Wait for the framework services and retry only guest setup, not test verdicts.
+framework_ready=0
+for attempt in $(seq 1 30); do
+  if timeout 8s adb shell svc wifi enable > evidence/framework-ready.txt 2>&1 &&
+     timeout 8s adb shell svc data enable >> evidence/framework-ready.txt 2>&1 &&
+     timeout 8s adb shell input keyevent 82 >> evidence/framework-ready.txt 2>&1; then
+    framework_ready=1
+    break
+  fi
+  sleep 2
+done
+cat evidence/framework-ready.txt
+if [ "$framework_ready" != 1 ]; then
+  echo "::error::Guest framework services unavailable; Android recipe not executed"
+  exit 1
+fi
 # Boot complete does not imply network ready. Wait for actual guest resolution.
 # ICMP may be blocked; a parsed IPv4 address in ping output proves lookup only.
 ready=0
