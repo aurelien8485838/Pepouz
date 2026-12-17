@@ -39,7 +39,7 @@ def pss(text):
 
 def installed_apk_hash(package):
     paths = adb("shell", "pm", "path", package).splitlines()
-    if len(paths) != 1 or not re.fullmatch(r"package:/[A-Za-z0-9_./=+-]+/base\.apk", paths[0]):
+    if len(paths) != 1 or not re.fullmatch(r"package:/[A-Za-z0-9_./=+~-]+/base\.apk", paths[0]):
         raise RuntimeError("Expected one universal base APK")
     result = adb("shell", "sha256sum", paths[0][len("package:"):])
     match = re.fullmatch(r"([0-9a-f]{64})\s+\S+", result)
