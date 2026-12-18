@@ -1,3 +1,7 @@
+## 18 décembre 2026 — recette externe de la variante allégée
+
+- CI662 (50267957331) : hôte, dépendances, licences et 4 ABI réussis ; assemblage Android en cours à ce relevé. Générateur de pack de mesures externe ciblé sur le package lean et l’empreinte exacte des octets de l’APK vérifié, refus d’un paquet ordinaire, rapport non qualifié ou empreinte divergente. Test hors ligne réussi ; pas de nouvelle compilation ni mesure physique revendiquée. Le pack ne commande ni installation, ni bascule VPN, ni requête réseau. Aucun APK final/public.
+
 ## 18 décembre 2026 — candidat allégé J4
 
 - Variante isolée `lean` pour qualification réelle G3, minifiée R8/non débogable, package distinct, sans activités de diagnostic debug, vérificateur binaire spécifique. Garde explicite staging/ancre officielle, aucun changement des verrous de production. Collecteur adapté ; transfert ponctuel chiffré prévu, aucun APK public. Tests locaux réussis ; compilation et mesures physiques à constater. Voir J4-QUALIFICATION-ALLEGEE-20261218.md.
