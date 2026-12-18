@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Explicit debug-only official G1 -> G2 Android recipe. No install or data reset."""
+"""Explicit debug-only official G1 -> G2 or G2 -> G3 Android recipe. No install or data reset."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -16,6 +16,7 @@ FILES = {
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--from-generation", type=int, choices=(1, 2), default=1)
     p.add_argument("--seed", type=Path, required=True)
     p.add_argument("--report", type=Path, required=True)
     p.add_argument("--serial", required=True)
@@ -24,12 +25,15 @@ def main():
     if a.report.exists() or not a.report.parent.is_dir():
         p.error("new report path required")
     snapshots = {}
-    for name, pin in FILES.items():
+    pins = dict(FILES)
+    if a.from_generation == 2:
+        pins["signed-advertising-manifest.txt"] = "555608541e15e1a386f3edb828596c9d06fef73a9d4be0a4d6260b802486ab49"
+    for name, pin in pins.items():
         path = a.seed / name
         with path.open("rb") as f:
             data = f.read(4194305)
         if not data or len(data) > 4194304 or hashlib.sha256(data).hexdigest() != pin:
-            p.error("reviewed G1 seed identity mismatch: " + name)
+            p.error("reviewed seed identity mismatch: " + name)
         snapshots[name] = data
     adb = ["adb", "-s", a.serial]
     def run(*args, **kw):
@@ -53,7 +57,7 @@ def main():
                 report=result.stdout
                 with a.report.open("xb") as f:
                     f.write(report)
-                if b"PEPOUZ_OFFICIAL_ADS_RENEWAL_PASS\n" not in report or b"RECIPE_ERROR" in report:
+                if b"PEPOUZ_OFFICIAL_ADS_RENEWAL_PASS\n" not in report or b"RECIPE_ERROR" in report or (f"PASS official G{a.from_generation} -> G{a.from_generation+1} HTTPS maintenance; persisted floor {a.from_generation+1}; reopened runtime; rollback rejected\n".encode("ascii") not in report):
                     raise SystemExit("Official renewal failed; see report.")
                 print("Official isolated renewal verified; no production admission.")
                 return

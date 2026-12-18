@@ -312,20 +312,24 @@ fi
 sleep 5
 # Run in a normal foreground application UID, not instrumentation.
 pkg=fr.bloquepub.app.experimental
-# Historical public G1 manifest, current identical body from reviewed HTTPS G2.
+# Historical public G1 or G2 manifest, current identical body from reviewed HTTPS successor.
 # Never transfer the corpus as a GitHub artifact or change installed Rules.
-if [ "${PEPOUZ_OFFICIAL_ADS_RENEWAL:-0}" = 1 ]; then
+if [[ "${PEPOUZ_OFFICIAL_ADS_RENEWAL:-0}" = 1 || "${PEPOUZ_OFFICIAL_ADS_RENEWAL:-0}" = 2 ]]; then
   test "${PEPOUZ_REPLAY_CI294:-0}" != 1
   official_seed=$(mktemp -d "$RUNNER_TEMP/pepouz-official-g1.XXXXXX")
   seed="$official_seed"
-  python3 - "$seed" <<'PY'
+  python3 - "$seed" "$PEPOUZ_OFFICIAL_ADS_RENEWAL" <<'PY'
 import hashlib, importlib.util, pathlib, shutil, subprocess, sys, time
 root=pathlib.Path(sys.argv[1])
+generation=int(sys.argv[2])
+assert generation in (1,2)
 key=pathlib.Path("docs/codex/anchors/ads-public.pem")
-manifest=pathlib.Path("docs/codex/anchors/ads-g1-qualification-manifest.txt")
+manifest=pathlib.Path(f"docs/codex/anchors/ads-g{generation}-qualification-manifest.txt")
 pins={"signed-advertising-public.der":"416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10",
       "signed-advertising-manifest.txt":"1b6f38e196295dc7ba4f0150537165790e18103c4d0f2298cc9c8f0cc13ee234",
       "signed-advertising-domains.txt":"89884d23414c56418ebc2701b2503fa3875d808ccd68aa72831a456c57c7fb3c"}
+if generation==2:
+    pins["signed-advertising-manifest.txt"]="555608541e15e1a386f3edb828596c9d06fef73a9d4be0a4d6260b802486ab49"
 key_pin="e4fe85b88fa2e4d75b579e9e3d87801cf03af79aec1ca9491f36b3c0e305dd36"
 if hashlib.sha256(key.read_bytes()).hexdigest()!=key_pin:
     raise ValueError("unexpected public anchor")
@@ -338,13 +342,13 @@ spec.loader.exec_module(host)
 for name,pin in pins.items():
     if hashlib.sha256((root/name).read_bytes()).hexdigest()!=pin:
         raise ValueError("historical seed identity mismatch: "+name)
-seq,expiry,size=host.verifier.verify(root/"signed-advertising-manifest.txt",root/"signed-advertising-domains.txt",key,"adaway",0,time.time_ns()//1000000,key_pin,"advertising")
-if seq!=1 or size!=151444:
+seq,expiry,size=host.verifier.verify(root/"signed-advertising-manifest.txt",root/"signed-advertising-domains.txt",key,"adaway",generation-1,time.time_ns()//1000000,key_pin,"advertising")
+if seq!=generation or size!=151444:
     raise ValueError("unexpected historical generation")
-print("PEPOUZ_OFFICIAL_G1_SEED_VERIFIED")
+print(f"PEPOUZ_OFFICIAL_G{generation}_SEED_VERIFIED")
 PY
   adb shell run-as "$pkg" mkdir -p files
-  python3 scripts/run-official-ads-renewal.py --seed "$seed" --serial "$ANDROID_SERIAL" --report evidence/official-ads-renewal.txt --consent-network
+  python3 scripts/run-official-ads-renewal.py --from-generation "$PEPOUZ_OFFICIAL_ADS_RENEWAL" --seed "$seed" --serial "$ANDROID_SERIAL" --report evidence/official-ads-renewal.txt --consent-network
   rm -rf -- "$seed"
   official_seed=
   cat evidence/official-ads-renewal.txt

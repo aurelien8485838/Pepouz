@@ -1,3 +1,8 @@
+## 18 décembre 2026 — G3 effectivement hébergée, recette de renouvellement
+
+- Qualification du déploiement réussie : 50247868996 / 154975764887, 8fd5d8c, G2 prédécesseur exact, signature RSA, déploiement 6ec64645-33a2-4fcd-8fa7-ab9a9858ae6a, marqueur GENERATION_THREE_PUBLIC_EXACT_BYTES_AND_HEADERS_PASS. Aucun APK publié.
+- Recette debug G2→G3 adaptée et testée localement ; CI ponctuelle réelle à constater pour plancher 3, réouverture et recul refusé. Ne pas assimiler aux preuves physiques, ni lever les verrous. Voir G3-QUALIFICATION-20261218.md.
+
 ## 18 décembre 2026 — G3 signée et CI654 verte
 
 - CI654 (50171051685, 73cf49a) : neuf jobs obligatoires réussis. Optimisations et correctif qualifiés techniquement ; aucune mesure PSS/batterie physique nouvelle.

@@ -7,12 +7,13 @@ import java.security.*;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.*;
 
-/** Isolated, explicit debug-only HTTPS renewal of a reviewed official G1 seed.
+/** Isolated, explicit debug-only HTTPS renewal of a reviewed official G1 or G2 seed.
  * Never modifies Rules, preferences, VPN state, or an installed filter store. */
 final class OfficialAdsRecipe {
     private static final String PIN="416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10";
     private static final String G1="1b6f38e196295dc7ba4f0150537165790e18103c4d0f2298cc9c8f0cc13ee234";
     private static final String G2="555608541e15e1a386f3edb828596c9d06fef73a9d4be0a4d6260b802486ab49";
+    private static final String G3="ce6afbb1023cf1bffd0b8430b025c22154b945f1105e26547a804ea5a558ab98";
     private static final String BODY_PIN="89884d23414c56418ebc2701b2503fa3875d808ccd68aa72831a456c57c7fb3c";
     private static final String BASE="https://pepouze-filters.pages.dev/";
     private static final String MANIFEST=BASE+"signed-advertising-manifest.txt";
@@ -92,13 +93,17 @@ final class OfficialAdsRecipe {
             return Files.newInputStream(file,LinkOption.NOFOLLOW_LINKS);
         };
         byte[] der=ExperimentalFeedBootstrap.read(seed,"signed-advertising-public.der",1024);
-        byte[] g1=ExperimentalFeedBootstrap.read(seed,"signed-advertising-manifest.txt",2048);
+        byte[] prior=ExperimentalFeedBootstrap.read(seed,"signed-advertising-manifest.txt",2048);
         byte[] body=ExperimentalFeedBootstrap.read(seed,"signed-advertising-domains.txt",4194304);
-        require(PIN.equals(hash(der))&&G1.equals(hash(g1))&&BODY_PIN.equals(hash(body)),"reviewed G1 identity");
+        String priorHash=hash(prior);
+        final long from=G1.equals(priorHash)?1:G2.equals(priorHash)?2:0;
+        require(PIN.equals(hash(der))&&from!=0&&BODY_PIN.equals(hash(body)),"reviewed seed identity");
+        final long to=from+1;
+        final String nextPin=from==1?G2:G3;
         ExperimentalFeedBootstrap.Assets snapshot=name->{
             switch(name){
                 case "signed-advertising-public.der": return new ByteArrayInputStream(der);
-                case "signed-advertising-manifest.txt": return new ByteArrayInputStream(g1);
+                case "signed-advertising-manifest.txt": return new ByteArrayInputStream(prior);
                 case "signed-advertising-domains.txt": return new ByteArrayInputStream(body);
                 default: throw new FileNotFoundException("Unexpected seed asset");
             }
@@ -106,30 +111,30 @@ final class OfficialAdsRecipe {
         Path dir=Files.createTempDirectory(context.getCacheDir().toPath(),"official-ads-recipe-");
         try{
             RuleRuntime runtime=open(dir,snapshot);
-            SecurityFeedManifest before=active(runtime,1);
+            SecurityFeedManifest before=active(runtime,from);
             // Download the live manifest through the production transport, and
-            // allow only the independently reviewed G2 for this campaign.
-            byte[] g2=runtime.downloadConfiguredManifest(FAMILY,MANIFEST);
-            require(G2.equals(hash(g2)),"reviewed live G2 identity");
+            // allow only the independently reviewed successor for this campaign.
+            byte[] next=runtime.downloadConfiguredManifest(FAMILY,MANIFEST);
+            require(nextPin.equals(hash(next)),"reviewed live successor identity");
             RuleRuntime.SignedCheck result=runtime.maintainSigned(FAMILY,true,true,0,(family,url)->{
                 require(family==FAMILY&&MANIFEST.equals(url),"fixed manifest route");
-                return g2;
+                return next;
             });
             require(result==RuleRuntime.SignedCheck.VERIFIED,"maintenance result");
-            SecurityFeedManifest after=active(runtime,2);
+            SecurityFeedManifest after=active(runtime,to);
             require(after.expires()>before.expires(),"renewed validity");
             PublicKey key=KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(der));
             SecurityFeedStore store=new SecurityFeedStore(dir,"adaway",key,FAMILY);
-            require(store.floor()==2,"persisted floor");
+            require(store.floor()==to,"persisted floor");
             RuleRuntime restarted=open(dir,snapshot);
-            active(restarted,2);
+            active(restarted,to);
             boolean rejected=false;
-            try{restarted.renewAdvertising(true,(family,url)->g1);}
+            try{restarted.renewAdvertising(true,(family,url)->prior);}
             catch(IOException expected){rejected=true;}
             require(rejected,"rollback refusal");
-            active(restarted,2);
-            require(store.floor()==2,"floor after rollback");
-            return "PASS official G1 -> G2 HTTPS maintenance; persisted floor 2; reopened runtime; rollback rejected\n"
+            active(restarted,to);
+            require(store.floor()==to,"floor after rollback");
+            return "PASS official G"+from+" -> G"+to+" HTTPS maintenance; persisted floor "+to+"; reopened runtime; rollback rejected\n"
                 +"PEPOUZ_OFFICIAL_ADS_RENEWAL_PASS\n";
         }finally{
             // Only delete the unique temporary directory created by this invocation.
