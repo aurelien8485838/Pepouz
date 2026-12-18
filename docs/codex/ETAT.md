@@ -1,3 +1,8 @@
+## 18 décembre 2026 — CI681 verte, reprise Filter Lab
+
+- CI680 : huit jobs obligatoires réussis, recette interrompue sur émulateur ADB offline. CI681 (50355718943, 9386408b7399d278278776759d4ba951c8db8d8f) : neuf jobs obligatoires réussis, mêmes sources Android ; candidat privé CI680 inchangé.
+- Filter Lab : moniteur G3 HTTPS indépendant du cycle de collecte, échéance et refus conservés, aucune signature ou publication automatique. 364 tests laboratoire, 6 nouveaux tests, 18 acquisition/cycle/AdGuard, 32 CI, 9 supply-chain, branding et politique source réussis. Preuve G3 hors ligne authentique et altération refusée ; CI réelle à constater. Voir FILTER-LAB-SURVEILLANCE-G3-20261218.md. Autorisation PO CI privée seulement.
+
 ## 18 décembre 2026 — CI679 validée, candidat privé CI680 livré
 
 - CI679 run 50351097808 commit 44fc73484895fbde156986c4e3be558bd2af9cbb : neuf jobs obligatoires réussis, deux ignorés ; recettes H4 standard/protégée 32 PASS chacune, quatre phases Ads 20 PASS chacune, 24 contrôles live Ads VPN, échelle et corpus réel qualifiés sur CI.

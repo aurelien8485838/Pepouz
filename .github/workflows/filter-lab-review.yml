@@ -6,6 +6,11 @@ on:
     paths:
       - '.github/workflows/filter-lab-review.yml'
       - 'scripts/prepare-filter-lab-cycle.py'
+      - 'scripts/qualify-official-ads-host.py'
+      - 'scripts/test-monitor-official-ads.py'
+      - 'scripts/probe-security-host.py'
+      - 'scripts/verify-security-distribution.py'
+      - 'docs/codex/anchors/ads-public.pem'
       - 'scripts/review-adguard-ads.py'
       - 'scripts/test-review-adguard-ads.py'
       - 'scripts/test-prepare-filter-lab-cycle.py'
@@ -32,10 +37,12 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Offline regression tests
+        id: offline
         run: |
           python3 scripts/test-acquire-j3-adaway.py
           python3 scripts/test-prepare-filter-lab-cycle.py
           python3 scripts/test-review-adguard-ads.py
+          python3 scripts/test-monitor-official-ads.py
       - name: Acquire and independently reconstruct candidate
         run: |
           set -euo pipefail
@@ -44,9 +51,18 @@ jobs:
           mkdir -p review
           python3 scripts/prepare-filter-lab-cycle.py --psl "$psl" --report review/cycle.json --allow-network --adguard-review
           python3 -m json.tool review/cycle.json
+      - name: Monitor qualified Ads host independently of candidate acquisition
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          mkdir -p review
+          python3 scripts/qualify-official-ads-host.py --monitor --report review/official-monitor.json --allow-network
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: ${{ !cancelled() }}
         with:
           name: Filter-Lab-review
-          path: review/cycle.json
+          path: |
+            review/cycle.json
+            review/official-monitor.json
           if-no-files-found: error
           retention-days: 7
