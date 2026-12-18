@@ -1,3 +1,8 @@
+## 18 décembre 2026 — candidat privé CI669 effectivement construit, non signé
+
+- CI669 (50298966528), commit 976f283ee26ade70fcaa5b251c8622aab68a3737 : neuf jobs obligatoires réussis, deux ignorés normalement. Artefact chiffré 17228282010 vérifié et déchiffré localement, SHA256 archive dc40926ca645ef04e624d9eeac26adde1bd6ebf128f6d838d6e5f7a5a8fb7954. APK 2.0.0 / code 36 / fr.bloquepub.app, 2380727 octets, SHA256 05afcb8046fe50a90e3308d6b8d2f63415c15ad093f3a3f9ee19018c7f8f2d1e, manifeste/alignement attestés CI, quatre ABI, absence de marqueurs de recette, signature RSA des 6538 règles G3 et PSL vérifiées de nouveau localement. Non signé APK : aucune installation ni preuve physique du candidat. Pack de signature exclusivement locale créé et ZIP contrôlé ; retrait du déclenchement de transfert unique.
+- Recherche locale de clé APK : aucun résultat dans les emplacements examinés, non exhaustive. Aucun secret transmis. Avant toute création, vérifier anciennes sauvegardes et absence de dépendance à une clé officielle antérieure. Préserver CI664 actif ; signature opérateur puis qualification physique du paquet exact, endurance/batterie. Ne pas publier.
+
 ## 18 décembre 2026 — arbitrage mémoire et préparation du candidat privé
 
 - Décisions explicites PO : acceptation de l'écart mémoire du téléphone CI664 ; critères V1 <100/<75 Mio (activité/arrière-plan), objectifs d'optimisation historiques 80/50 préservés. Autorisation de préparation du candidat de production privé uniquement, signature officielle sur le PC du PO, aucune publication. CI du précédent commit 71245be (50296166233) réussie. Batterie/endurance restent à qualifier.
