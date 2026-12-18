@@ -19,17 +19,18 @@ def load():
     spec.loader.exec_module(module)
     return module
 
-def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heuristic=False, local_review=None, local_history=None):
+def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heuristic=False, local_review=None, local_history=None, remote_history=None):
     """Report only hashes and counts; raw candidate stays in temporary workspace."""
     if heuristic and not (adguard and popular):
         raise ValueError("discovery requires AdGuard and independent popularity review")
-    if (local_review is not None or local_history is not None) and not heuristic:
+    if (local_review is not None or local_history is not None or remote_history is not None) and not heuristic:
         raise ValueError("local review requires discovery")
     if popular and not adguard:
         raise ValueError("popularity screen requires AdGuard review")
     output = Path(output)
     if output.exists():
         raise ValueError("report already exists")
+    if local_history is not None and remote_history is not None:raise ValueError("one history backend")
     if local_history is not None:
         if os.environ.get("CI") or os.environ.get("GITHUB_ACTIONS"):
             raise ValueError("private history forbidden in CI")
@@ -105,7 +106,7 @@ def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heu
                             "URLHAUS_FORMAT_REFUSED","URLHAUS_POLICY_REFUSED"} else "URLHAUS_NETWORK_REFUSED"
                         urlhaus = None
                     slot = int(datetime.datetime.fromisoformat(acquired["collected_utc"]).timestamp()) // 21600
-                    summary, body = h.discover(base_body, dns_body, mobile_body, cert, psl, pin, ranking, urlhaus=urlhaus, slot=slot, collected_at=acquired["collected_utc"], local_history=local_history)
+                    summary, body = h.discover(base_body, dns_body, mobile_body, cert, psl, pin, ranking, urlhaus=urlhaus, slot=slot, collected_at=acquired["collected_utc"], local_history=local_history, remote_history=remote_history)
                     summary["sources"]["ut1_malware"]["failure_category"] = "NOT_RETRIED_AFTER_HTTP_REFUSAL"
                     if malware_failure is not None:
                         summary["sources"]["urlhaus_online"]["failure_category"] = malware_failure
@@ -157,8 +158,30 @@ def main():
     p.add_argument("--heuristic-review", action="store_true")
     p.add_argument("--local-review", type=Path, help="Local-only research JSONL, outside any Git repository; not a filter")
     p.add_argument("--local-history", type=Path, help="Local-only private SQLite; outside Git, full research population; never a filter")
+    p.add_argument("--remote-state",action="store_true",help="Explicit private GitHub draft state operation; never a filter")
+    p.add_argument("--state-minimum-slot",type=int,help="Independent minimum state slot; 0 only for explicit bootstrap")
+    p.add_argument("--state-bootstrap",action="store_true")
     args = p.parse_args()
-    report = public_cycle(args.psl, args.report, adguard=args.adguard_review, popular=args.popular_screen, heuristic=args.heuristic_review, local_review=args.local_review, local_history=args.local_history)
+    remote_history=None
+    if args.remote_state:
+        if not args.heuristic_review or args.local_history is not None or args.state_minimum_slot is None:
+            p.error("remote state needs heuristic review and explicit minimum slot")
+        if (args.state_minimum_slot==0)!=args.state_bootstrap:
+            p.error("zero minimum slot allowed only for bootstrap")
+        if os.environ.get("GITHUB_ACTIONS") and (os.environ.get("GITHUB_REPOSITORY")!="aurelien8485838/Pepouze" or os.environ.get("GITHUB_REF")!="refs/heads/main" or os.environ.get("GITHUB_EVENT_NAME") not in ("schedule","workflow_dispatch")):
+            p.error("remote state restricted to trusted main schedule/dispatch")
+        try:
+            load()
+            import heuristic_state as hs
+            import heuristic_state_github as hg
+            key=hs.master(os.environ.get("PEPOUZ_FILTER_STATE_KEY"))
+            client=hg.GitHub(os.environ.get("PEPOUZ_STATE_TOKEN"),int(os.environ.get("PEPOUZ_STATE_RELEASE_ID","")))
+            remote_history=lambda rows,sources,at:hg.advance(client,key,rows,sources,at,complete=True,minimum_slot=args.state_minimum_slot,bootstrap=args.state_bootstrap)
+        except (ValueError,OSError,TypeError):
+            p.exit(2,"Private remote state configuration refused.\n")
+    elif args.state_bootstrap or args.state_minimum_slot is not None:
+        p.error("state options require --remote-state")
+    report = public_cycle(args.psl, args.report, adguard=args.adguard_review, popular=args.popular_screen, heuristic=args.heuristic_review, local_review=args.local_review, local_history=args.local_history, remote_history=remote_history)
     if report.get("status") == "REFUSED":
         print("Filter Lab acquisition or reconstruction refused; sanitized report retained.")
         return 1
@@ -170,6 +193,9 @@ def main():
         return 1
     if args.local_history and report["heuristic_discovery"].get("private_history",{}).get("status")!="PRIVATE_HISTORY_UPDATED":
         print("Private history not updated; research report retained.")
+        return 1
+    if args.remote_state and report["heuristic_discovery"].get("remote_history",{}).get("status") not in ("REMOTE_RESEARCH_HISTORY_UPDATED","REMOTE_RESEARCH_HISTORY_ALREADY_UPDATED"):
+        print("Private remote state not updated; research report retained.")
         return 1
     print("PEPOUZ_FILTER_LAB_CYCLE_PASS")
     print("Review required:", report["review_required"])

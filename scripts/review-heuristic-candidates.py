@@ -4,6 +4,7 @@ from collections import Counter
 import datetime as dt
 import sys
 import sqlite3
+import subprocess
 import hashlib
 import gzip
 import io
@@ -213,7 +214,8 @@ def review_window(queue, limit, slot):
     selected=queue[:head_count]+[tail[(offset+i)%len(tail)] for i in range(window)]
     return selected, {"priority_head":head_count,"rotating":window,"rotation_offset":offset}
 
-def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, urlhaus=None, rank_count=rank.TOP, limit=LIMIT, slot=0, collected_at=None, local_history=None):
+def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, urlhaus=None, rank_count=rank.TOP, limit=LIMIT, slot=0, collected_at=None, local_history=None, remote_history=None):
+    if local_history is not None and remote_history is not None:raise ValueError("one history backend")
     if local_history is not None and (os.environ.get("CI") or os.environ.get("GITHUB_ACTIONS")):
         raise ValueError("private history forbidden in CI")
     if type(limit) is not int or not 1 <= limit <= LIMIT or type(slot) is not int or not 0 <= slot < 2**31:
@@ -244,7 +246,7 @@ def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, urlhau
     if malware is not None:source_context["ut1-malware"]={"sha256":digest(malware),"clock":unknown}
     if urlhaus is not None:source_context["urlhaus-online"]={"sha256":digest(urlhaus),"clock":lifecycle.declared_urlhaus_clock(urlhaus)}
     lifecycle_reports={}
-    full_private_population=[] if local_history is not None else None
+    full_private_population=[] if local_history is not None or remote_history is not None else None
     roots = a | b | disabled
     ancestors = {b".".join(x.split(b".")[i:]) for x in roots for i in range(len(x.split(b".")))}
     namespace = suffix.load(psl, pin, conservative=False)
@@ -411,4 +413,10 @@ def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, urlhau
             report["private_history"]={"status":"HISTORY_NOT_UPDATED","operational_approval":False,"publication_authorized":False}
         finally:
             if history is not None:history.close()
+    if remote_history is not None:
+        try:
+            if urlhaus is None and malware is None:raise ValueError("incomplete")
+            report["remote_history"]=remote_history(full_private_population,source_context,at)
+        except (ValueError,OSError,sqlite3.Error,TypeError,subprocess.SubprocessError):
+            report["remote_history"]={"status":"REMOTE_HISTORY_NOT_UPDATED","operational_approval":False,"publication_authorized":False}
     return report, body

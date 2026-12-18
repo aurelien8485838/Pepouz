@@ -16,6 +16,7 @@ on:
       - 'scripts/review-heuristic-candidates.py'
       - 'scripts/review-heuristic-evolution.py'
       - 'scripts/test-heuristic-lifecycle.py'
+      - 'scripts/test-heuristic-state.py'
       - 'scripts/test-review-heuristic-evolution.py'
       - 'scripts/test-review-heuristic-candidates.py'
       - 'scripts/evaluate-heuristic-candidates.py'
@@ -54,6 +55,7 @@ jobs:
           python3 scripts/test-review-popular-domains.py
           python3 scripts/test-review-heuristic-candidates.py
           python3 scripts/test-heuristic-lifecycle.py
+          python3 scripts/test-heuristic-state.py
           python3 scripts/test-review-heuristic-evolution.py
           python3 scripts/test-evaluate-heuristic-candidates.py
           python3 scripts/test-monitor-official-ads.py
