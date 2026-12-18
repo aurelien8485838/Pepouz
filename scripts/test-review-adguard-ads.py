@@ -130,5 +130,66 @@ class Review(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.selective(m.HEADER+b"e:old.example.com\ne:old.example.com\n",b"!comment",b"!comment")
 
+    def test_exception_recovery_anchored_paths_and_urls(self):
+        audit={}
+        raw=(b"@@||path.example.com/banner$domain=example.org\n"
+             b"@@|https://url.example.com/assets/\n"
+             b"@@||port.example.com:8443/path\n"
+             b"@@|http://urlport.example.com:8080/a\n")
+        d,a,off,u,x=m.parse_rules(raw,audit=audit)
+        self.assertEqual(a,{b"path.example.com",b"url.example.com",b"port.example.com",b"urlport.example.com"})
+        self.assertFalse(d)
+        self.assertEqual((u,x),(4,0))
+        self.assertEqual(audit,{"path_root":1,"port_root":1,"url_root":2})
+
+    def test_exception_recovery_rejects_ambiguous_authorities(self):
+        audit={}
+        raw=(b"@@||example.com*\n@@||example.com\n@@|https://user.example.com@actual.example.com/path\n"
+             b"@@||example.com:12@other.example.com/path\n@@/complex/\n@@*$domain=example.com\n")
+        _,a,_,_,x=m.parse_rules(raw,audit=audit)
+        self.assertFalse(a)
+        self.assertEqual(x,6)
+        self.assertEqual(audit,{"unresolved_anchored":4,"unresolved_regex":1,"unresolved_unanchored":1})
+
+    def test_exception_unsupported_disabled_retains_gate(self):
+        audit={}
+        raw=b"||ads.example.com^\n||ads.example.com^$important,badfilter\n||bad.^$badfilter\n"
+        d,a,off,u,x=m.parse_rules(raw,audit=audit)
+        self.assertEqual(d,{b"ads.example.com"})
+        self.assertEqual(x,2)
+        self.assertEqual(audit["unresolved_disabled"],2)
+
+    def test_exception_directives_accounting(self):
+        audit={}
+        _,a,_,_,x=m.parse_rules(b"!#ifdef unknown\n!#if ext_android\n@@||a.example.com/a\n",audit=audit)
+        self.assertEqual(a,{b"a.example.com"})
+        self.assertEqual(x,2)
+        self.assertEqual(audit["unresolved_directive"],1)
+        self.assertEqual(audit["unresolved_unclosed_directive"],1)
+
+    def test_exception_impact_reconciles_exact_baseline_and_additions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"psl"
+            p.write_bytes(b"// ===BEGIN ICANN DOMAINS===\ncom\n*.ck\n// ===END ICANN DOMAINS===\n// ===BEGIN PRIVATE DOMAINS===\nexample.net\n// ===END PRIVATE DOMAINS===\n")
+            base=m.HEADER+b"e:example.com\ne:root.example.com\ne:child.root.example.com\ne:onlymobile.example.com\ne:disabled.example.com\n"
+            dns=(b"@@||root.example.com/path\n||disabled.example.com^$badfilter\n"
+                 b"||new.example.com^\n||blocked.example.com^\n||parent.example.com^\n||example.net^\n@@||blocked.example.com/path\n")
+            mobile=(b"@@|https://onlymobile.example.com/path\n@@||root.example.com^\n"
+                    b"||new.example.com^\n||blocked.example.com^\n||parent.example.com^\n||example.net^\n@@||child.parent.example.com/path\n")
+            r=m.compare(base,dns,mobile,p,hashlib.sha256(p.read_bytes()).hexdigest())
+            self.assertEqual(r["baseline_exception_conflicts"],4)
+            self.assertEqual(r["selective_exact"]["proposed_additions"],1)
+            self.assertEqual(r["selective_exact"]["projected_rules"],6)
+            a=r["exception_impact"]
+            self.assertEqual(a["baseline"],{"at_protected_root":3,"descendant_of_protected_root":1,
+                "ancestor_only_not_exact_conflict":1,"both_sources":2,"dns_only":1,"mobile_only":1,
+                "allow_and_disabled":0,"allow_only":3,"disabled_only":1})
+            self.assertEqual(a["new_direct_pool"],{"total":4,"protected_root_or_descendant":1,
+                "protected_ancestor":1,"psl_or_protected_policy":1,"passes_known_exclusions":1})
+            self.assertFalse(a["operational_approval"])
+            self.assertFalse(r["selective_exact"]["candidate_ready_for_signature"])
+            self.assertNotIn("child.root.example.com",str(a))
+            self.assertTrue(a["baseline_preserved"])
+
 if __name__=="__main__":
     unittest.main(verbosity=2)

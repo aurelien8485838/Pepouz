@@ -53,6 +53,10 @@ def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False):
             get = (lambda url: m.download(url, max_bytes=extension.RAW_LIMIT, seconds=60)) if fetch is None else fetch
             report["adguard"] = extension.compare((candidate / "candidate.txt").read_bytes(),
                 get(extension.DNS), get(extension.MOBILE), psl, pin)
+            # Projection refers to the freshly reconstructed AdAway bytes.
+            # Do not call it an unchanged G3 overlay when body or notice changed.
+            report["adguard"]["reference_matches_reviewed_g3"] = not (changed or attribution_changed)
+            report["adguard"]["reference_change_requires_review"] = changed or attribution_changed
             report["review_required"] = True
         with output.open("x", encoding="utf-8") as f:
             json.dump(report, f, sort_keys=True, indent=2)

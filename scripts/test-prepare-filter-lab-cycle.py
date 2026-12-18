@@ -79,6 +79,8 @@ class CycleTest(unittest.TestCase):
         r = m.cycle(self.psl, self.report, pin=self.pin, fetch=fetch, adguard=True)
         s = r["adguard"]["selective_exact"]
         self.assertEqual(s["proposed_additions"], 1)
+        self.assertFalse(r["adguard"]["reference_matches_reviewed_g3"])
+        self.assertTrue(r["adguard"]["reference_change_requires_review"])
         self.assertEqual(s["projected_rules"], 2)
         self.assertTrue(s["within_signed_limits"])
         self.assertFalse(s["candidate_ready_for_signature"])
@@ -86,6 +88,18 @@ class CycleTest(unittest.TestCase):
         self.assertTrue(r["review_required"])
         self.assertFalse(r["publication_authorized"])
         self.assertEqual(set(x.name for x in self.root.iterdir()), {"psl", "report.json"})
+
+    def test_selective_unchanged_g3_reference(self):
+        initial = self.run_cycle()
+        self.report.unlink()
+        def fetch(url):
+            return self.raw if url == "https://adaway.org/hosts.txt" else b"||shared.example.com^\n"
+        with patch.object(m, "BASELINE", initial["candidate_sha256"]), patch.object(m, "ATTRIBUTION", initial["attribution_sha256"]):
+            r = m.cycle(self.psl, self.report, pin=self.pin, fetch=fetch, adguard=True)
+        self.assertTrue(r["adguard"]["reference_matches_reviewed_g3"])
+        self.assertFalse(r["adguard"]["reference_change_requires_review"])
+        self.assertTrue(r["review_required"])
+        self.assertFalse(r["adguard"]["selective_exact"]["candidate_ready_for_signature"])
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

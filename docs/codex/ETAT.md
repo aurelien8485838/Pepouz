@@ -1,3 +1,8 @@
+## 18 décembre 2026 — Filter Lab CI13 réussie, revue des exceptions affinée
+
+- CI13 (50389653431, 8ec35f2d1edd7ecb736b302069fe9023e8261e5c, artefact 17267828616 vérifié) : G3 HTTPS authentifiée, AdAway/attribution inchangés ; 619 ajouts directs communs + 3 contrôles historiques, 7160 règles exactes / 164030 octets, +12586 octets. 226 exceptions non résolues, 113 conflits de base ; revue seulement.
+- Ajout des exclusions ancrées chemin/URL/port, comptabilité des exceptions et désactivations ambiguës, ventilation des conflits de base et des exclusions du pool direct, comparaison des comptes avec la projection, indication explicite d'identité de la base G3. 364 tests laboratoire, 18 AdGuard, 7 cycle, 32 CI, 9 supply-chain, branding et politique source réussis ; CI réelle à constater. Aucun changement Android, aucun retrait de G3 ou publication. Voir FILTER-LAB-EXCEPTIONS-20261218.md.
+
 ## 18 décembre 2026 — Filter Lab CI12 validée, sélection exacte en revue
 
 - CI12 (50388609735, 9b2b5e6cfcf64e11060f0324ee9be096e3c09f7d, artefact 17267656972 vérifié) : G3 HTTPS et signature authentifiées ; AdAway 6538 règles inchangées ; projection AdGuard large 209179 règles, 4847287 octets, 226 exceptions non résolues, 113 conflits de base ; non admissible. Qualification G3 CI3 réussie.

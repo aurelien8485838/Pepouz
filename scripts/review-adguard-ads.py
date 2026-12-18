@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Review-only AdGuard extension of the existing scoped Ads corpus."""
+from collections import Counter
 import hashlib
 import importlib.util
 import re
@@ -23,11 +24,35 @@ def covered(domain, roots):
     parts = domain.split(b".")
     return any(b".".join(parts[i:]) in roots for i in range(len(parts)))
 
-def parse_rules(raw):
+# Only an unambiguous ASCII host and an explicit host boundary are accepted.
+# Recovered paths/URLs are *exclusions*, never new DNS blocking rules.
+EXCEPTION_ANCHORS = (
+    ("caret_root", re.compile(r"@@\|\|([A-Za-z0-9.-]+)\^")),
+    ("path_root", re.compile(r"@@\|\|([A-Za-z0-9.-]+)/")),
+    ("port_root", re.compile(r"@@\|\|([A-Za-z0-9.-]+):[0-9]{1,5}(?=[/\^|$]|$)")),
+    ("url_root", re.compile(r"@@\|https?://([A-Za-z0-9.-]+)(?:/|:[0-9]{1,5}/)")),
+)
+
+def exception_anchor(line):
+    for category, pattern in EXCEPTION_ANCHORS:
+        match = pattern.match(line)
+        if match:
+            try:
+                return category, converter.qualify.normalized_domain(match[1].encode("ascii"))
+            except ValueError:
+                return "unresolved_anchored", None
+    if line.startswith("@@/"):
+        return "unresolved_regex", None
+    if line.startswith("@@|"):
+        return "unresolved_anchored", None
+    return "unresolved_unanchored", None
+
+def parse_rules(raw, *, audit=None):
     if not 0 < len(raw) <= RAW_LIMIT:
         raise ValueError("source size")
     deny, allow, disabled = set(), set(), set()
-    unsupported, unresolved, depth = 0, 0, 0
+    counts = Counter()
+    unsupported, depth = 0, 0
     for line in raw.decode("utf-8-sig").splitlines():
         line = line.strip()
         if line.startswith("!#"):
@@ -36,7 +61,7 @@ def parse_rules(raw):
             if directive == "if": depth += 1
             elif directive == "endif" and depth: depth -= 1
             elif directive in ("else", "elif", "elseif") and depth: pass
-            else: unresolved += 1
+            else: counts["unresolved_directive"] += 1
             continue
         if not line or line.startswith(("!", "[Adblock Plus")):
             continue
@@ -44,8 +69,10 @@ def parse_rules(raw):
         if off:
             try:
                 disabled.add(converter.qualify.normalized_domain(off[1].encode("ascii")))
+                counts["disabled_simple_root"] += 1
             except ValueError:
                 unsupported += 1
+                counts["unresolved_disabled"] += 1
             continue
         m = re.fullmatch(r"(@@)?\|\|([A-Za-z0-9.-]+)\^", line)
         if m:
@@ -53,25 +80,30 @@ def parse_rules(raw):
                 domain = converter.qualify.normalized_domain(m[2].encode("ascii"))
             except ValueError:
                 unsupported += 1
-                unresolved += int(bool(m[1]))
+                if m[1]: counts["unresolved_anchored"] += 1
                 continue
-            if m[1]: allow.add(domain)
+            if m[1]:
+                allow.add(domain)
+                counts["simple_root"] += 1
             elif depth: unsupported += 1
             else: deny.add(domain)
         else:
             unsupported += 1
             if line.startswith("@@"):
-                # Conservatively protect the entire anchored exception domain,
-                # even if the original exception was conditional.
-                anchor = re.match(r"@@\|\|([A-Za-z0-9.-]+)\^", line)
-                if anchor:
-                    try:
-                        allow.add(converter.qualify.normalized_domain(anchor[1].encode("ascii")))
-                    except ValueError:
-                        unresolved += 1
-                else:
-                    unresolved += 1
-    return deny - disabled, allow, disabled, unsupported, unresolved + int(depth != 0)
+                category, domain = exception_anchor(line)
+                counts[category] += 1
+                if domain is not None:
+                    allow.add(domain)
+            elif re.search(r"[$,]badfilter(?:,|$)", line):
+                # An unsupported disabling rule may affect the comparison.
+                # Preserve the global review gate, never guess its target.
+                counts["unresolved_disabled"] += 1
+    if depth: counts["unresolved_unclosed_directive"] += 1
+    unresolved = sum(n for k, n in counts.items() if k.startswith("unresolved_"))
+    if audit is not None:
+        audit.update(sorted(counts.items()))
+    return deny - disabled, allow, disabled, unsupported, unresolved
+
 
 def parse(raw):
     deny, allow, _, unsupported, unresolved = parse_rules(raw)
@@ -135,6 +167,54 @@ def selective_review(base, exact, dns, mobile, safe, unresolved, conflicts):
     return result
 
 
+def exception_review(exact, dns, mobile, allow_dns, allow_mobile,
+                     disabled_dns, disabled_mobile, exceptions, ancestors, safe,
+                     audit_dns, audit_mobile):
+    """Count impacts without exporting exception strings or domain inventories."""
+    dns_protected = allow_dns | disabled_dns
+    mobile_protected = allow_mobile | disabled_mobile
+    allow = allow_dns | allow_mobile
+    disabled = disabled_dns | disabled_mobile
+    baseline = Counter()
+    for q in exact:
+        origin_dns, origin_mobile = covered(q, dns_protected), covered(q, mobile_protected)
+        if origin_dns or origin_mobile:
+            baseline["at_protected_root" if q in exceptions else "descendant_of_protected_root"] += 1
+            baseline["both_sources" if origin_dns and origin_mobile else
+                     "dns_only" if origin_dns else "mobile_only"] += 1
+            a, d = covered(q, allow), covered(q, disabled)
+            baseline["allow_and_disabled" if a and d else "allow_only" if a else "disabled_only"] += 1
+        elif q in ancestors:
+            baseline["ancestor_only_not_exact_conflict"] += 1
+    pool = ((dns & mobile) | {q for q in MISSED_CONTROLS if q in dns or q in mobile}) - exact
+    eligibility = Counter()
+    for q in pool:
+        if covered(q, exceptions):
+            eligibility["protected_root_or_descendant"] += 1
+        elif q in ancestors:
+            eligibility["protected_ancestor"] += 1
+        elif not safe(q):
+            eligibility["psl_or_protected_policy"] += 1
+        else:
+            eligibility["passes_known_exclusions"] += 1
+    baseline_keys = ("at_protected_root", "descendant_of_protected_root", "ancestor_only_not_exact_conflict",
+                     "both_sources", "dns_only", "mobile_only", "allow_and_disabled", "allow_only", "disabled_only")
+    eligibility_keys = ("protected_root_or_descendant", "protected_ancestor",
+                        "psl_or_protected_policy", "passes_known_exclusions")
+    return {
+        "schema": "pepouz-adguard-exception-impact-v1",
+        "dns_rule_categories": audit_dns,
+        "mobile_rule_categories": audit_mobile,
+        "baseline": {k: baseline[k] for k in baseline_keys},
+        "new_direct_pool": {**{k: eligibility[k] for k in eligibility_keys}, "total": len(pool)},
+        "unresolved_global_review_required": any(k.startswith("unresolved_")
+                                                 for audit in (audit_dns, audit_mobile) for k in audit),
+        "baseline_preserved": True,
+        "independent_review_required": True,
+        "operational_approval": False,
+    }
+
+
 def compare(base, dns, mobile, psl, pin):
     if not base.startswith(HEADER):
         raise ValueError("expected scoped baseline")
@@ -143,8 +223,9 @@ def compare(base, dns, mobile, psl, pin):
         raise ValueError("expected exact AdAway baseline")
     exact = {q for _, q in typed}
     suffixes = converter.suffixes.load(psl, pin)
-    d, a, off_dns, u, x = parse_rules(dns)
-    m, b, off_mobile, v, y = parse_rules(mobile)
+    audit_dns, audit_mobile = {}, {}
+    d, a, off_dns, u, x = parse_rules(dns, audit=audit_dns)
+    m, b, off_mobile, v, y = parse_rules(mobile, audit=audit_mobile)
     disabled = off_dns | off_mobile
     d -= disabled
     m -= disabled
@@ -167,9 +248,14 @@ def compare(base, dns, mobile, psl, pin):
     # Scope syntax is validated against the existing signed parser before admission.
     body = HEADER + b"".join(sorted([b"e:"+q+b"\n" for q in remaining]+[b"s:"+q+b"\n" for q in roots]))
     selective = selective_review(base, exact, d, m, safe, x+y, conflicts)
+    impact = exception_review(exact, d, m, a, b, off_dns, off_mobile, exceptions, ancestors, safe, audit_dns, audit_mobile)
+    if (impact["new_direct_pool"]["passes_known_exclusions"] != selective["proposed_additions"]
+            or impact["baseline"]["at_protected_root"] + impact["baseline"]["descendant_of_protected_root"] != len(conflicts)):
+        raise ValueError("exception audit and selective projection disagree")
     report = {
         "schema":"pepouz-adguard-review-v1",
         "selective_exact":selective,
+        "exception_impact":impact,
         "dns_url":DNS,"mobile_url":MOBILE,
         "dns_sha256":hashlib.sha256(dns).hexdigest(),
         "mobile_sha256":hashlib.sha256(mobile).hexdigest(),
