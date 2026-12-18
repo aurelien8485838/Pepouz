@@ -14,7 +14,7 @@ PACKAGES = ("fr.bloquepub.app", "fr.bloquepub.app.experimental", "fr.bloquepub.a
 
 
 def adb(*args):
-    result = subprocess.run(["adb", *args], capture_output=True, text=True,
+    result = subprocess.run(["adb", *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
                             timeout=20, check=False)
     if result.returncode:
         raise RuntimeError("ADB command failed; check USB debugging and authorization")

@@ -1,3 +1,8 @@
+## 18 décembre 2026 — CI669 signé, DNS et mémoire physique reçus
+
+- Rapport opérateur : APK stable signé 2.0.0 / code 36 / SHA256 a72622c85f3c072e310d284a79d8ac08b7f33bab59d6343e71a1212bea3782e1, 2387203 octets, identité installée vérifiée. 24/24 DNS déclarés sur Wi-Fi/mobile, médianes totales 43,1975/22,998 ms. Rapport mémoire de reprise : 87,406/61,540 Mio, seuils PO 100/75 respectés. CPU identique 7,8 % aux lectures, interprétation limitée. Propriétaire VPN encore non confirmé.
+- Endurance 24 h reportée par PO sans clôture. Nouvel outil externe lecture seule d'identité VPN et de reprise après redémarrage manuel, avec refus des observations ambiguës, tests hôtes. Aucun changement Android, aucune nouvelle signature, aucune publication. Voir J4-RECETTE-PRIVEE-CI669.md.
+
 ## 18 décembre 2026 — candidat privé CI669 effectivement construit, non signé
 
 - CI669 (50298966528), commit 976f283ee26ade70fcaa5b251c8622aab68a3737 : neuf jobs obligatoires réussis, deux ignorés normalement. Artefact chiffré 17228282010 vérifié et déchiffré localement, SHA256 archive dc40926ca645ef04e624d9eeac26adde1bd6ebf128f6d838d6e5f7a5a8fb7954. APK 2.0.0 / code 36 / fr.bloquepub.app, 2380727 octets, SHA256 05afcb8046fe50a90e3308d6b8d2f63415c15ad093f3a3f9ee19018c7f8f2d1e, manifeste/alignement attestés CI, quatre ABI, absence de marqueurs de recette, signature RSA des 6538 règles G3 et PSL vérifiées de nouveau localement. Non signé APK : aucune installation ni preuve physique du candidat. Pack de signature exclusivement locale créé et ZIP contrôlé ; retrait du déclenchement de transfert unique.
