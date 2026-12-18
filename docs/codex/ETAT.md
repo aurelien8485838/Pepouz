@@ -1,3 +1,8 @@
+## 18 décembre 2026 — Filter Lab CI12 validée, sélection exacte en revue
+
+- CI12 (50388609735, 9b2b5e6cfcf64e11060f0324ee9be096e3c09f7d, artefact 17267656972 vérifié) : G3 HTTPS et signature authentifiées ; AdAway 6538 règles inchangées ; projection AdGuard large 209179 règles, 4847287 octets, 226 exceptions non résolues, 113 conflits de base ; non admissible. Qualification G3 CI3 réussie.
+- Nouveau sélecteur exact prudent : intersection des déclarations directes DNS/Mobile et contrôles historiques directs, conservation intégrale de la base, exclusions PSL/exceptions intersources, plafond de revue 2000 ajouts avec refus sans troncature, aucun export de liste combinée. 364 tests laboratoire, 13 tests AdGuard, 6 cycle, 32 CI, 9 supply-chain, branding et politique source réussis. CI réelle à constater ; aucun changement Android, aucune signature ou publication. Voir FILTER-LAB-SELECTION-EXACTE-20261218.md.
+
 ## 18 décembre 2026 — CI681 verte, reprise Filter Lab
 
 - CI680 : huit jobs obligatoires réussis, recette interrompue sur émulateur ADB offline. CI681 (50355718943, 9386408b7399d278278776759d4ba951c8db8d8f) : neuf jobs obligatoires réussis, mêmes sources Android ; candidat privé CI680 inchangé.

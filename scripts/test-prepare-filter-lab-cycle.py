@@ -68,5 +68,24 @@ class CycleTest(unittest.TestCase):
             m.cycle(self.psl, self.report, pin="0"*64, fetch=forbidden)
         self.assertFalse(self.report.exists())
 
+    def test_selective_adguard_cycle_report_only(self):
+        def fetch(url):
+            if url == "https://adaway.org/hosts.txt":
+                return self.raw
+            if url in ("https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+                       "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_11_Mobile/filter.txt"):
+                return b"||shared.example.com^\n"
+            self.fail("unexpected network target")
+        r = m.cycle(self.psl, self.report, pin=self.pin, fetch=fetch, adguard=True)
+        s = r["adguard"]["selective_exact"]
+        self.assertEqual(s["proposed_additions"], 1)
+        self.assertEqual(s["projected_rules"], 2)
+        self.assertTrue(s["within_signed_limits"])
+        self.assertFalse(s["candidate_ready_for_signature"])
+        self.assertNotIn("shared.example.com", self.report.read_text())
+        self.assertTrue(r["review_required"])
+        self.assertFalse(r["publication_authorized"])
+        self.assertEqual(set(x.name for x in self.root.iterdir()), {"psl", "report.json"})
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

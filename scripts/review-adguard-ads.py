@@ -12,13 +12,16 @@ DNS = "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt"
 MOBILE = "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_11_Mobile/filter.txt"
 HEADER = b"pepouz:ads:scope:v1\n"
 RAW_LIMIT = 16 * 1024 * 1024
+# Review workload cap, not an admission or Android limit. Refuse rather than truncate.
+EXACT_REVIEW_LIMIT = 2000
 # Public historical controls from the CI592 physical report, not browsing history.
 MISSED_CONTROLS = tuple(x.encode("ascii") for x in (
     "adnxs.com", "inmobi.com", "openx.net", "outbrain.com", "pubmatic.com",
     "rubiconproject.com", "smartadserver.com", "taboola.com"))
 
 def covered(domain, roots):
-    return any(b".".join(domain.split(b".")[i:]) in roots for i in range(len(domain.split(b"."))))
+    parts = domain.split(b".")
+    return any(b".".join(parts[i:]) in roots for i in range(len(parts)))
 
 def parse_rules(raw):
     if not 0 < len(raw) <= RAW_LIMIT:
@@ -74,14 +77,71 @@ def parse(raw):
     deny, allow, _, unsupported, unresolved = parse_rules(raw)
     return deny, allow, unsupported, unresolved
 
+def selective_review(base, exact, dns, mobile, safe, unresolved, conflicts):
+    """Review-only exact overlay; no suffix expansion, no raw list export.
+
+    A name must be directly declared by both sources, or be a documented
+    historical control directly declared by at least one source. The upstream
+    lists are related, so shared declarations do not establish independence.
+    All other mobile entries remain research-only, not silently truncated.
+    """
+    eligible_mobile = {q for q in mobile if q not in exact and safe(q)}
+    shared = {q for q in eligible_mobile if q in dns}
+    historical = {q for q in MISSED_CONTROLS
+                  if q not in exact and (q in dns or q in mobile) and safe(q)}
+    proposed = shared | historical
+    result = {
+        "schema": "pepouz-adguard-selective-exact-review-v1",
+        "policy": "direct-shared-or-historical-exact-only",
+        "baseline_rules": len(exact),
+        "eligible_mobile_exact": len(eligible_mobile),
+        "shared_direct_exact": len(shared),
+        "historical_incremental_exact": len(historical - shared),
+        "mobile_without_direct_dns_confirmation": len(eligible_mobile - shared),
+        "proposed_additions": len(proposed),
+        "review_limit": EXACT_REVIEW_LIMIT,
+        "baseline_preserved": True,
+        "suffix_rules_added": 0,
+        "sources_independent": False,
+        "unresolved_exceptions": unresolved,
+        "baseline_exception_conflicts": len(conflicts),
+        "semantic_review_blocked": bool(unresolved or conflicts),
+        "license_review_required": True,
+        "independent_false_positive_review_required": True,
+        "candidate_ready_for_signature": False,
+        "operational_approval": False,
+        "redistribution_authorized": False,
+        "body_materialized": False,
+        "within_signed_limits": False,
+        "projected_rules": len(exact) + len(proposed),
+        "projected_bytes": len(HEADER) + sum(len(q) + 3 for q in exact | proposed),
+        "projected_sha256": None,
+        "historical_controls": {q.decode("ascii"): q in proposed for q in MISSED_CONTROLS},
+    }
+    if len(proposed) > EXACT_REVIEW_LIMIT:
+        result["status"] = "REVIEW_BUDGET_EXCEEDED"
+        return result
+    if (result["projected_rules"] > converter.qualify.MAX_DOMAINS
+            or result["projected_bytes"] > converter.qualify.MAX_BYTES):
+        result["status"] = "FORMAT_LIMIT_EXCEEDED"
+        return result
+    body = HEADER + b"".join(b"e:" + q + b"\n" for q in sorted(exact | proposed))
+    parsed, typed = converter.qualify.parse_feed(body, "advertising")
+    if typed != {(b"e", q) for q in exact | proposed} or parsed["bytes"] != result["projected_bytes"]:
+        raise ValueError("selective projection mismatch")
+    result.update(status="REVIEW_ONLY", within_signed_limits=True,
+                  body_materialized=True, projected_sha256=parsed["sha256"],
+                  added_bytes=parsed["bytes"] - len(base))
+    return result
+
+
 def compare(base, dns, mobile, psl, pin):
     if not base.startswith(HEADER):
         raise ValueError("expected scoped baseline")
-    exact = set()
-    for line in base[len(HEADER):].splitlines():
-        if not line.startswith(b"e:"):
-            raise ValueError("expected exact AdAway baseline")
-        exact.add(converter.qualify.normalized_domain(line[2:]))
+    _, typed = converter.qualify.parse_feed(base, "advertising")
+    if any(scope != b"e" for scope, _ in typed):
+        raise ValueError("expected exact AdAway baseline")
+    exact = {q for _, q in typed}
     suffixes = converter.suffixes.load(psl, pin)
     d, a, off_dns, u, x = parse_rules(dns)
     m, b, off_mobile, v, y = parse_rules(mobile)
@@ -106,8 +166,10 @@ def compare(base, dns, mobile, psl, pin):
     remaining = {q for q in exact if not covered(q, roots)}
     # Scope syntax is validated against the existing signed parser before admission.
     body = HEADER + b"".join(sorted([b"e:"+q+b"\n" for q in remaining]+[b"s:"+q+b"\n" for q in roots]))
+    selective = selective_review(base, exact, d, m, safe, x+y, conflicts)
     report = {
         "schema":"pepouz-adguard-review-v1",
+        "selective_exact":selective,
         "dns_url":DNS,"mobile_url":MOBILE,
         "dns_sha256":hashlib.sha256(dns).hexdigest(),
         "mobile_sha256":hashlib.sha256(mobile).hexdigest(),
