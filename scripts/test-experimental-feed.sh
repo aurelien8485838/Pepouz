@@ -19,6 +19,7 @@ package fr.bloquepub.app;
 final class BuildConfig {
     static final boolean DEBUG = false;
     static final boolean VPN_RECIPE_ROUTE = false;
+    static final boolean LEAN_QUALIFICATION = false;
 }
 JAVA
 javac --release 17 -d "$out" "$out/generated/fr/bloquepub/app/BuildConfig.java"

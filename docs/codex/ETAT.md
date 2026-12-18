@@ -1,3 +1,7 @@
+## 18 décembre 2026 — correctif ciblé CI662
+
+- CI662 job 155044181786 : sept jobs obligatoires réussis ; `android-build` arrêté par quatre erreurs javac dans le double hôte BuildConfig de `scripts/test-experimental-feed.sh` (constante LEAN_QUALIFICATION absente), avant la compilation Android. Ajout de la constante false, régression statique intégrée. Aucun changement de runtime ni des verrous. Le transfert G3 allégé n’a pas été exécuté ; relancer le déclenchement ponctuel sur le nouveau commit, pas sur l’ancienne tentative.
+
 ## 18 décembre 2026 — recette externe de la variante allégée
 
 - CI662 (50267957331) : hôte, dépendances, licences et 4 ABI réussis ; assemblage Android en cours à ce relevé. Générateur de pack de mesures externe ciblé sur le package lean et l’empreinte exacte des octets de l’APK vérifié, refus d’un paquet ordinaire, rapport non qualifié ou empreinte divergente. Test hors ligne réussi ; pas de nouvelle compilation ni mesure physique revendiquée. Le pack ne commande ni installation, ni bascule VPN, ni requête réseau. Aucun APK final/public.
