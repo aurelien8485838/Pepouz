@@ -92,6 +92,8 @@ jobs:
         run: python3 scripts/test-lean-qualification.py
       - name: Validate exact lean physical measurement pack offline
         run: python3 scripts/test-prepare-j4-lean-recipe.py
+      - name: Validate protected lean smoke recipe offline
+        run: python3 scripts/test-run-j4-lean-smoke.py
       - name: Validate encrypted offline Ads key creation
         run: python3 scripts/test-create-ads-signing-key.py
       - name: Resolve dependencies and test host
