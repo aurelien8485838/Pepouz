@@ -338,6 +338,34 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('C’est parti !',strings['welcome_done'])
         self.assertIn('Il ne mesure pas les publicités retirées',strings['ui_lifetime_advertising_help'])
 
+    def test_v29_filter_retry_preserves_vpn_and_user_choices(self):
+        main=source('MainActivity');job=source('RefreshJob');vpn=source('DnsVpn');plan=source('RefreshPlan')
+        action=main.split('private void primaryAction()',1)[1].split('private void selectTab(',1)[0]
+        ready=action.split('if(DnsVpn.active&&DnsVpn.tcpHealth.state()==TcpHealth.State.READY&&!DnsVpn.dnsOutage)',1)[1].split('if(DnsVpn.active&&AutoStart.canResume',1)[0]
+        self.assertIn('displayedAction==R.string.retry&&view.securityRequested&&view.advertisingRequested',ready)
+        self.assertIn('RefreshJob.retryFilters(this)',ready)
+        self.assertIn('selectTab(MainTab.PROTECTION);refreshSoon();return;',ready)
+        for forbidden in ('toggleVpn(', 'closeTunnel(', 'startForegroundService(', 'setSecurityRequested(', 'setAdvertisingRequested('):
+            self.assertNotIn(forbidden,ready)
+        retry=job.split('static boolean retryFilters(Context c)',1)[1].split('private static boolean ensure(',1)[0]
+        self.assertIn('ensure(j,new JobInfo.Builder(FILTER_NOW,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build())',retry)
+        self.assertIn('return job==APK||job==MANUAL;',plan)
+        self.assertIn('j.getPendingJob(job.getId())!=null||j.schedule(job)==JobScheduler.RESULT_SUCCESS',job)
+        self.assertIn('case TRANSITION: title=R.string.ui_filters_checking;description=R.string.ui_filters_checking_detail;',main)
+        self.assertIn('state==HomeUiState.TRANSITION?R.string.ui_verify_protection:',main)
+        self.assertIn('case TRANSITION: message=R.string.ui_filters_checking;break;',vpn)
+
+    def test_v29_activity_counters_use_one_aggregate_and_skip_unchanged_formatting(self):
+        main=source('MainActivity')
+        section=main.split('if(activityCount!=null&&selectedTab==MainTab.ACTIVITY)',1)[1].split('if(details!=null',1)[0]
+        self.assertEqual(section.count('activityStats.passiveTotals()'),1)
+        self.assertNotIn('blockedForUi()',section)
+        self.assertIn('long blocked=session==null?-1:session.blocked;',section)
+        self.assertIn('if(lifetimeAdvertising!=lastActivityLifetime)',section)
+        self.assertIn('if(total!=lastSessionTotal||blocked!=lastSessionBlocked||failed!=lastSessionFailed)',section)
+        self.assertIn('lastSessionTotal=total;lastSessionBlocked=blocked;lastSessionFailed=failed;',section)
+        self.assertIn('session==null?getString(R.string.ui_session_unavailable)',section)
+
     def test_v29_integration_actions_and_notification_semantics(self):
         main=source('MainActivity');vpn=source('DnsVpn');notifications=source('Notifications')
         strings={n.get('name'):n.text for n in ET.parse(RES/'values/strings.xml').getroot() if n.tag=='string'}
@@ -735,12 +763,13 @@ class UiPolicy(unittest.TestCase):
         self.assertEqual(s.count('this::installUpdate'),2)
         for marker in ('setIfChanged(protectionTitle,title)','setIfChanged(protectionDetail,description)','setIfChanged(protectionSecurity,actualSecurity.homeProtectionText(full&&choiceView.stable&&!securityPending&&!securityWriteFailed&&!securityBusy))','protectionException.setVisibility(exceptionVisibility)','setIfChanged(protectionToggle,displayedAction)','setIfChanged(activityCount,blocked<0?getString(R.string.ui_count_missing):getString(R.string.ui_count_value,blocked))','setIfChanged(activityScope,blocked<0?R.string.ui_no_tunnel:active?R.string.ui_current_tunnel:R.string.ui_last_tunnel)','settingsInstall.setVisibility(visibility)','updateInstallControl(install);updateInstallControl(settingsInstall)','if(checkingInstall)return;'):
             self.assertIn(marker,s)
-        self.assertEqual(s.count('activityStats.blockedForUi()'),1)
+        self.assertEqual(s.count('activityStats.passiveTotals()'),1)
+        self.assertNotIn('activityStats.blockedForUi()',s)
         self.assertEqual(s.count('Updates.verifiedUri(app)'),1)
 
     def test_ready_only_mint_and_noncolor_state(self):
         s=source('MainActivity')
-        for marker in ('HomeUiState.resolve(active,recovering,tcp,!error.isEmpty(),DnsVpn.dnsOutage)','boolean full=state.full()','both?R.color.pepouze_primarycontainer:R.color.pepouze_surface','switch(state.displayTone(coverage))','case DNS_OUTAGE: title=R.string.dns_outage','case DNS_OUTAGE_UDP_ONLY: title=R.string.dns_outage_udp_only','case DEGRADED: title=R.string.tcp_degraded','case INCIDENT: title=R.string.error_title','case TRANSITION: title=R.string.ui_transition','setIfChanged(status,title)'):
+        for marker in ('HomeUiState.resolve(active,recovering,tcp,!error.isEmpty(),DnsVpn.dnsOutage)','boolean full=state.full()','both?R.color.pepouze_primarycontainer:R.color.pepouze_surface','switch(state.displayTone(coverage))','case DNS_OUTAGE: title=R.string.dns_outage','case DNS_OUTAGE_UDP_ONLY: title=R.string.dns_outage_udp_only','case DEGRADED: title=R.string.tcp_degraded','case INCIDENT: title=R.string.error_title','case TRANSITION: title=R.string.ui_filters_checking','setIfChanged(status,title)'):
             self.assertIn(marker,s)
     def test_master_v1_registry(self):
         with (ROOT/'docs/codex/CONFORMITE-V1.0.tsv').open(encoding='utf-8',newline='') as f:
@@ -896,10 +925,11 @@ class UiPolicy(unittest.TestCase):
         self.assertEqual(strings['ui_home_no_history'],'Aucun historique de navigation conservé. Les compteurs de session sont distincts du total publicitaire cumulé.')
         s=source('MainActivity')
         self.assertIn('protectionHelp(activityStats,R.string.ui_home_no_history)',s)
-        self.assertEqual(s.count('activityStats.blockedForUi()'),1)
+        self.assertEqual(s.count('activityStats.passiveTotals()'),1)
+        self.assertNotIn('activityStats.blockedForUi()',s)
     def test_activity_counter_and_accessible_limits(self):
         s=source('MainActivity')
-        for marker in ('R.string.ui_blocked_label','activityStats.blockedForUi()','R.string.ui_count_value','R.string.ui_current_tunnel:R.string.ui_last_tunnel','R.string.ui_no_tunnel','R.string.ui_count_missing','protectionHelp(vpnDetails.body,R.string.brand_limits)','if(blocked!=lastBlocked)'):
+        for marker in ('R.string.ui_blocked_label','long blocked=session==null?-1:session.blocked','R.string.ui_count_value','R.string.ui_current_tunnel:R.string.ui_last_tunnel','R.string.ui_no_tunnel','R.string.ui_count_missing','protectionHelp(vpnDetails.body,R.string.brand_limits)','if(blocked!=lastBlocked)'):
             self.assertIn(marker,s)
         self.assertNotIn('new Random(',s)
     def test_lifetime_advertising_counter_on_home(self):

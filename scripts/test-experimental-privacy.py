@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Candidate-only source policy. Historical production tests remain unchanged."""
+"""Additional experimental/source qualification on top of current shared release policy."""
 import importlib.util
 import unittest
 from pathlib import Path
@@ -8,8 +8,6 @@ policy = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(policy)
 
 class ExperimentalPrivacy(policy.PrivacyPolicy):
-    allow_boot = True
-    center_in_main = False
 
     def test_debug_manifest_exact_qualification_scope(self):
         import xml.etree.ElementTree as ET
@@ -169,32 +167,6 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertIn('if(writing||pending!=null||total<0||total==persisted)return;',core)
         for forbidden in ('Net.', 'openConnection(', 'Log.', 'getPackageName(', 'getInstalled', 'Socket', 'query.name', 'String domain'):
             self.assertNotIn(forbidden,adapter+core)
-    def test_security_rules_production_guard_and_shared_generation(self):
-        rules = (policy.JAVA/'Rules.java').read_text()
-        vpn = (policy.JAVA/'DnsVpn.java').read_text()
-        audit = (policy.JAVA/'TestCenterActivity.java').read_text()
-        bootstrap = (policy.JAVA/'ExperimentalFeedBootstrap.java').read_text()
-        self.assertIn('private static volatile RuleRuntime runtime=new RuleRuntime();', rules)
-        self.assertEqual(rules.count('new RuleRuntime('), 1)
-        self.assertEqual(rules.count('ExperimentalFeedBootstrap.create('), 1)
-        self.assertEqual(rules.count('runtime.replaceBase('), 0)
-        self.assertEqual(rules.count('next.replaceBase('), 2)
-        self.assertEqual(rules.count('RuleRuntime next=runtimeForPublication(c);'), 2)
-        self.assertEqual(rules.count('runtime=next;experimentalInitialized=true;'), 2)
-        self.assertLess(rules.index('next.replaceBase('), rules.index('runtime=next;'))
-        self.assertIn('return runtime.current();', rules)
-        self.assertIn('()->Rules.current().generation()', vpn)
-        self.assertIn('DnsPolicy.resolveCurrent(query,Rules::current', vpn)
-        self.assertNotIn('Rules.snapshot', vpn+audit)
-        self.assertIn('actual.protectionText()', rules)
-        self.assertIn('choiceView.reportText(tunnelState.full())', audit)
-        self.assertIn('policy::current', (policy.JAVA/'SelfTest.java').read_text())
-        self.assertIn('https://experimental.invalid/feed', bootstrap)
-        self.assertIn('if(!ENDPOINT.equals(url))', bootstrap)
-        self.assertIn('if(store.floor()==0)', bootstrap)
-        for forbidden in ('Net.get(', 'openConnection(', 'PrivateKey', 'Log.'):
-            self.assertNotIn(forbidden, bootstrap)
-
     def test_signed_distribution_build_gate(self):
         boot=(policy.JAVA/'SignedFeedBootstrap.java').read_text()
         rules=(policy.JAVA/'Rules.java').read_text()
@@ -482,31 +454,6 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertIn('"--consent-public-tests".equals(args[0])',probe)
         self.assertIn('"example.com","malware.testcategory.com","test.joindns4.eu"',probe)
         self.assertNotIn('getMessage()',probe)
-
-    def test_update_metadata_and_cache_contract(self):
-        s=(policy.JAVA/'Updates.java').read_text()
-        for marker in ('if (asset != null) throw new IOException', 'string(asset, "digest")',
-                       'string(asset, "browser_download_url")', 'integer(asset, "size")',
-                       'boolean pendingValid = valid(c, apk(c), pending);',
-                       'UpdatePolicy.checkPending(pendingValid ? pending : null, r);',
-                       'if (pendingValid && r.same(pending))', 'Net.copy(in, out, r.size)'):
-            self.assertIn(marker,s)
-        self.assertNotIn('BloquePub.apk.sha256',s)
-
-    def test_update_channel_and_notification_guard(self):
-        s=(policy.JAVA/'Updates.java').read_text()
-        self.assertLess(s.index('if (!UpdatePolicy.eligible(c.getPackageName(), installed))'),s.index('Net.get(API,'))
-        cache=s.split('if (pendingValid && r.same(pending))',1)[1].split('File tmp =',1)[0]
-        self.assertNotIn('Notifications.update(',cache)
-        self.assertIn('if (!pendingValid) invalidate(c);',cache)
-        invalid=s.split('private static void invalidate',1)[1].split('static void cleanup',1)[0]
-        self.assertIn('revoke(c, ApkProvider.uri(old))',invalid)
-        self.assertLess(invalid.index('remove(receipt(c))'),invalid.index('revoke(c, ApkProvider.uri(old))'))
-        self.assertIn('c.revokeUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION)',invalid)
-        self.assertIn('Notifications.clearUpdate(c);',invalid)
-        self.assertEqual(s.count('Notifications.update(c);'),1)
-        self.assertLess(s.index('if (!valid(c, tmp, r))'),s.index('UpdatePolicy.checkPending(valid(c, apk(c), pending) ? pending : null, r);'))
-        self.assertLess(s.index('UpdatePolicy.checkPending(valid(c, apk(c), pending) ? pending : null, r);'),s.index('tmp.renameTo(apk(c))'))
 
     def test_crash_report_candidate_is_not_activated(self):
         # PO 2026-12-07: retired code is host-only, never packaged or wired.

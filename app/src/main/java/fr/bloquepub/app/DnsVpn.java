@@ -256,6 +256,7 @@ public final class DnsVpn extends VpnService {
                     default: message=R.string.ui_filters_checking;break;
                 }
                 break;
+            case TRANSITION: message=R.string.ui_filters_checking;break;
             default: message=R.string.tcp_starting;
         }
         updateTunnelNotification(message);

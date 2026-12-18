@@ -1,3 +1,7 @@
+## 18 décembre 2026 — stabilisation après CI675, signature reportée
+
+- CI675 run 50343514478 finalement réussi sur les neuf jobs obligatoires ; release et candidat checksums ignorés. Base a34a40d32b2ddaf02caf38a3a75f15d1416bbd18. Cinq divergences de confidentialité historique résolues par mutualisation des assertions actuelles et contrôles négatifs renforcés. Réessai filtre sans fermeture du VPN lorsque le tunnel est sain, état indéterminé cohérent, agrégat unique et formatage des compteurs conditionnel. 37 tests autonomes, 59 étendus (37 partagés), 117 UI, 32 CI, 9 chaîne réussis ; branding/supply-chain réussis. CI Android à déclencher ; signature et qualification physique reportées par PO, pas de publication. Voir docs/branding/V2.9/REVUE-CI675-20261218.md.
+
 ## 18 décembre 2026 — CI675 candidat 0.9.0 non signé construit et vérifié
 
 - CI675 run 50343514478 commit 70c2e3a24fd5dd1be25b3e05ddd7a30472de3a89 : host, dépendances, licences, quatre ABI, android-build réussis ; recette DoH en cours à la récupération. Artefact chiffré 17248866104 récupéré et vérifié par SHA256 puis déchiffré localement. APK 2384919 octets, SHA256 4cf99ca5d36a87e176808ff8c5a65bf210a5921821b39d20923808d9d58a0e12 ; package fr.bloquepub.app, 0.9.0 code 37. G3 6538 domaines, signature et quatre ABI contrôlées indépendamment. Pack de signature locale préparé, aucune clé APK détenue ni publication. Qualification physique de cette version et endurance ouvertes. Retrait du transfert ponctuel.

@@ -45,6 +45,8 @@
     <string name="endurance_busy">Une opération est en cours.</string>
     <string name="ui_activity">Activité du filtrage</string>
     <string name="ui_updates">Filtres et mises à jour</string>
+    <string name="ui_filter_retry_scheduled">Vérification des filtres programmée.</string>
+    <string name="ui_filter_retry_failed">La vérification n’a pas pu démarrer. Réessayez.</string>
     <string name="ui_refresh">Actualiser les filtres et les mises à jour</string>
     <string name="ui_install">Vérifier et installer la mise à jour</string>
     <string name="ui_filter_settings">Exceptions de filtrage</string>

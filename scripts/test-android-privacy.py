@@ -16,6 +16,8 @@ DOMAINS = {'root', 'file', 'database', 'sharedpref', 'external', 'device_root',
 
 
 def check_manifest(manifest, allow_boot=False, center_in_main=True):
+    # Defaults deliberately preserve the historical negative-control contract.
+    # Current release callers supply the explicitly qualified component profile.
     assert {p.get(A+'name') for p in manifest.findall('uses-permission')} == {'android.permission.'+p for p in PERMISSIONS}
     assert all(p.tag == 'uses-permission' for p in manifest if p.tag.startswith('uses-permission'))
     assert len(manifest.findall('uses-permission')) == len(PERMISSIONS)
@@ -54,6 +56,18 @@ def check_manifest(manifest, allow_boot=False, center_in_main=True):
     assert not list(p[0])
 
 
+def check_package_visibility(manifest):
+    # The inventory is limited to visible launcher activities, never all installed apps.
+    queries=manifest.findall('queries')
+    assert len(queries)==1 and not queries[0].attrib
+    assert len(queries[0])==1 and queries[0][0].tag=='intent' and not queries[0][0].attrib
+    nodes=queries[0][0]
+    assert len(nodes)==2 and all(not list(node) for node in nodes)
+    assert [(node.tag,node.attrib) for node in nodes]==[
+        ('action',{A+'name':'android.intent.action.MAIN'}),
+        ('category',{A+'name':'android.intent.category.LAUNCHER'})]
+
+
 def check_backup(rules):
     assert rules.tag == 'data-extraction-rules' and not rules.attrib
     assert sorted(node.tag for node in rules) == ['cloud-backup','device-transfer']
@@ -65,8 +79,9 @@ def check_backup(rules):
 
 
 class PrivacyPolicy(unittest.TestCase):
-    allow_boot = False
-    center_in_main = True
+    # Current shared release manifest: private boot receiver and debug-only test center.
+    allow_boot = True
+    center_in_main = False
     def assert_manifest(self, manifest):
         check_manifest(manifest, self.allow_boot, self.center_in_main)
     def manifest(self):
@@ -75,6 +90,16 @@ class PrivacyPolicy(unittest.TestCase):
         return ET.parse(MAIN/'res/xml/data_extraction_rules.xml').getroot()
     def test_manifest(self):
         self.assert_manifest(self.manifest())
+    def test_package_visibility_is_limited_to_launchers(self):
+        check_package_visibility(self.manifest())
+        for variant in ('package','provider','query','category'):
+            with self.subTest(variant=variant):
+                m=self.manifest();q=m.find('queries')
+                if variant=='query': ET.SubElement(m,'queries')
+                elif variant=='category': q.find('intent/category').set(A+'name','android.intent.category.DEFAULT')
+                else: ET.SubElement(q,variant,{A+'name':'fr.example.other'})
+                with self.assertRaises(AssertionError):check_package_visibility(m)
+
     def test_backup(self):
         check_backup(self.rules())
     def test_permission_addition_rejected(self):
@@ -89,6 +114,14 @@ class PrivacyPolicy(unittest.TestCase):
             assert center is None
             ET.SubElement(m.find('application'), 'activity', {A+'name':'.TestCenterActivity', A+'exported':'true'})
         with self.assertRaises(AssertionError): self.assert_manifest(m)
+    def test_release_recipe_components_rejected(self):
+        for name in ('.TestCenterActivity','.DohRecipeActivity','.VpnRecipeActivity'):
+            for exported in ('false','true'):
+                with self.subTest(name=name,exported=exported):
+                    m=self.manifest()
+                    ET.SubElement(m.find('application'),'activity',{A+'name':name,A+'exported':exported})
+                    with self.assertRaises(AssertionError): self.assert_manifest(m)
+
     def test_vpn_permission_removed_rejected(self):
         m = self.manifest(); del m.find('application/service').attrib[A+'permission']
         with self.assertRaises(AssertionError): self.assert_manifest(m)
@@ -227,9 +260,12 @@ class PrivacyPolicy(unittest.TestCase):
         s=(JAVA/'Updates.java').read_text()
         for marker in ('if (asset != null) throw new IOException', 'string(asset, "digest")',
                        'string(asset, "browser_download_url")', 'integer(asset, "size")',
-                       'r.same(saved(c)) && valid(c, apk(c), r)', 'Net.copy(in, out, r.size)'):
+                       'boolean pendingValid = valid(c, apk(c), pending);',
+                       'UpdatePolicy.checkPending(pendingValid ? pending : null, r);',
+                       'if (pendingValid && r.same(pending))', 'Net.copy(in, out, r.size)'):
             self.assertIn(marker,s)
         self.assertNotIn('BloquePub.apk.sha256',s)
+
     def test_canonical_update_repository(self):
         updates=(JAVA/'Updates.java').read_text()
         policy=(JAVA/'UpdatePolicy.java').read_text()
@@ -258,14 +294,17 @@ class PrivacyPolicy(unittest.TestCase):
     def test_update_channel_and_notification_guard(self):
         s=(JAVA/'Updates.java').read_text()
         self.assertLess(s.index('if (!UpdatePolicy.eligible(c.getPackageName(), installed))'),s.index('Net.get(API,'))
-        cache=s.split('if (r.same(saved(c)) && valid(c, apk(c), r))',1)[1].split('invalidate(c);',1)[0]
+        cache=s.split('if (pendingValid && r.same(pending))',1)[1].split('File tmp =',1)[0]
         self.assertNotIn('Notifications.update(',cache)
+        self.assertIn('if (!pendingValid) invalidate(c);',cache)
         invalid=s.split('private static void invalidate',1)[1].split('static void cleanup',1)[0]
         self.assertIn('revoke(c, ApkProvider.uri(old))',invalid)
         self.assertLess(invalid.index('remove(receipt(c))'),invalid.index('revoke(c, ApkProvider.uri(old))'))
         self.assertIn('c.revokeUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION)',invalid)
         self.assertIn('Notifications.clearUpdate(c);',invalid)
         self.assertEqual(s.count('Notifications.update(c);'),1)
+        self.assertLess(s.index('if (!valid(c, tmp, r))'),s.index('UpdatePolicy.checkPending(valid(c, apk(c), pending) ? pending : null, r);'))
+        self.assertLess(s.index('UpdatePolicy.checkPending(valid(c, apk(c), pending) ? pending : null, r);'),s.index('tmp.renameTo(apk(c))'))
 
     def test_export_is_worker_only_and_content_uri(self):
         s=(JAVA/'TestCenterActivity.java').read_text().split('void onActivityResult(',1)[1].split('void onResume()',1)[0]
@@ -300,18 +339,30 @@ class PrivacyPolicy(unittest.TestCase):
         self.assertIn('MAIN.post(()->tunnelFailed(token,',loop)
 
     def test_security_rules_production_guard_and_shared_generation(self):
-        rules=(JAVA/'Rules.java').read_text()
-        vpn=(JAVA/'DnsVpn.java').read_text()
-        audit=(JAVA/'TestCenterActivity.java').read_text()
-        self.assertIn('private static final RuleRuntime runtime=new RuleRuntime();',rules)
-        self.assertEqual(rules.count('new RuleRuntime('),1)
-        self.assertEqual(rules.count('runtime.replaceBase('),2)
-        self.assertIn('return runtime.current();',rules)
-        self.assertIn('()->Rules.current().generation()',vpn)
-        self.assertIn('DnsPolicy.resolveCurrent(query,Rules::current',vpn)
-        self.assertNotIn('Rules.snapshot',vpn+audit)
-        self.assertIn('rules.protectionText()',audit)
-        self.assertIn('policy::current',(JAVA/'SelfTest.java').read_text())
+        rules = (JAVA/'Rules.java').read_text()
+        vpn = (JAVA/'DnsVpn.java').read_text()
+        audit = (JAVA/'TestCenterActivity.java').read_text()
+        bootstrap = (JAVA/'ExperimentalFeedBootstrap.java').read_text()
+        self.assertIn('private static volatile RuleRuntime runtime=new RuleRuntime();', rules)
+        self.assertEqual(rules.count('new RuleRuntime('), 1)
+        self.assertEqual(rules.count('ExperimentalFeedBootstrap.create('), 1)
+        self.assertEqual(rules.count('runtime.replaceBase('), 0)
+        self.assertEqual(rules.count('next.replaceBase('), 2)
+        self.assertEqual(rules.count('RuleRuntime next=runtimeForPublication(c);'), 2)
+        self.assertEqual(rules.count('runtime=next;experimentalInitialized=true;'), 2)
+        self.assertLess(rules.index('next.replaceBase('), rules.index('runtime=next;'))
+        self.assertIn('return runtime.current();', rules)
+        self.assertIn('()->Rules.current().generation()', vpn)
+        self.assertIn('DnsPolicy.resolveCurrent(query,Rules::current', vpn)
+        self.assertNotIn('Rules.snapshot', vpn+audit)
+        self.assertIn('actual.protectionText()', rules)
+        self.assertIn('choiceView.reportText(tunnelState.full())', audit)
+        self.assertIn('policy::current', (JAVA/'SelfTest.java').read_text())
+        self.assertIn('https://experimental.invalid/feed', bootstrap)
+        self.assertIn('if(!ENDPOINT.equals(url))', bootstrap)
+        self.assertIn('if(store.floor()==0)', bootstrap)
+        for forbidden in ('Net.get(', 'openConnection(', 'PrivateKey', 'Log.'):
+            self.assertNotIn(forbidden, bootstrap)
 
     def test_dns_outage_does_not_close_tun(self):
         s=(JAVA/'DnsVpn.java').read_text()

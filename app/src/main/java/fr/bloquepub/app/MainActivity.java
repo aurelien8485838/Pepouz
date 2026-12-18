@@ -17,6 +17,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private Button protectionToggle,settingsInstall,securityEnable,securityDisable;
     private final Button[] mainNav=new Button[3];
     private TextView activityLifetime,activitySessionSummary;
+    private long lastActivityLifetime=Long.MIN_VALUE,lastSessionTotal=Long.MIN_VALUE,lastSessionBlocked=Long.MIN_VALUE,lastSessionFailed=Long.MIN_VALUE;
     private int displayedAction=R.string.enable_protection;
     private TextView securityCommandStatus,advertisingStatus,homeAdvertisingStatus;
     private Button advertisingEnable,advertisingDisable;
@@ -464,6 +465,13 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(displayedAction==R.string.ui_activation_button)return;
         if(displayedAction==R.string.ui_verify_protection||displayedAction==R.string.retry&&DnsVpn.active){
             if(DnsVpn.active&&DnsVpn.tcpHealth.state()==TcpHealth.State.READY&&!DnsVpn.dnsOutage){
+                // A healthy tunnel with incomplete filter coverage needs a filter
+                // check, not a tunnel reconstruction. Respect disabled layers.
+                Rules.ChoiceView view=Rules.choiceView(this);
+                if(displayedAction==R.string.retry&&view.securityRequested&&view.advertisingRequested){
+                    boolean scheduled=RefreshJob.retryFilters(this);
+                    Toast.makeText(this,scheduled?R.string.ui_filter_retry_scheduled:R.string.ui_filter_retry_failed,Toast.LENGTH_LONG).show();
+                }
                 selectTab(MainTab.PROTECTION);refreshSoon();return;
             }
             if(DnsVpn.active&&AutoStart.canResume(this)){
@@ -637,7 +645,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             case INCIDENT: title=R.string.error_title;description=R.string.brand_error_detail;break;
             case STARTING: title=R.string.tcp_starting;description=R.string.ui_starting_detail;break;
             case RECONNECTING: title=R.string.protection_reconnecting;description=R.string.brand_reconnecting_detail;break;
-            case TRANSITION: title=R.string.ui_transition;description=R.string.ui_transition_detail;break;
+            case TRANSITION: title=R.string.ui_filters_checking;description=R.string.ui_filters_checking_detail;break;
             default: title=R.string.protection_inactive;description=R.string.brand_pause_detail;break;
         }
         boolean temporaryPause=!active&&!recovering&&error.isEmpty()&&AutoStart.remaining(this)>0;
@@ -720,7 +728,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         }else if(protectionMascot!=null&&protectionMascot.getDrawable()!=null){
             UiMotion.reset(protectionMascot);protectionMascot.setImageDrawable(null);protectionMascot.setTag(null);
         }
-        displayedAction=temporaryPause?R.string.ui_resume_now:state==HomeUiState.STARTING||state==HomeUiState.RECONNECTING||state==HomeUiState.TRANSITION?R.string.ui_activation_button:state.warning()||coverage==HomeUiState.Coverage.PARTIAL||coverage==HomeUiState.Coverage.NONE?R.string.retry:full&&!both?R.string.ui_verify_protection:active?R.string.pause_protection:R.string.enable_protection;
+        displayedAction=temporaryPause?R.string.ui_resume_now:state==HomeUiState.STARTING||state==HomeUiState.RECONNECTING?R.string.ui_activation_button:state==HomeUiState.TRANSITION?R.string.ui_verify_protection:state.warning()||coverage==HomeUiState.Coverage.PARTIAL||coverage==HomeUiState.Coverage.NONE?R.string.retry:full&&!both?R.string.ui_verify_protection:active?R.string.pause_protection:R.string.enable_protection;
         setIfChanged(toggle,displayedAction);toggle.setEnabled(displayedAction!=R.string.ui_activation_button);
         if(protectionToggle!=null){setIfChanged(protectionToggle,displayedAction);protectionToggle.setEnabled(toggle.isEnabled());}
         // Lifetime advertising decisions are separate from the technical session counter.
@@ -731,17 +739,25 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             lastAdvertisingCount=lifetimeAdvertising;
         }
         if(activityCount!=null&&selectedTab==MainTab.ACTIVITY){
-        setIfChanged(activityLifetime,lifetimeAdvertising<0?getString(R.string.ui_count_missing):getString(R.string.ui_count_value,lifetimeAdvertising));
+        if(lifetimeAdvertising!=lastActivityLifetime){
+            setIfChanged(activityLifetime,lifetimeAdvertising<0?getString(R.string.ui_count_missing):getString(R.string.ui_count_value,lifetimeAdvertising));
+            lastActivityLifetime=lifetimeAdvertising;
+        }
         int warningVisibility=counter.storageHealthy()?View.GONE:View.VISIBLE;
         if(lifetimeAdvertisingWarning.getVisibility()!=warningVisibility)lifetimeAdvertisingWarning.setVisibility(warningVisibility);
         if(warningVisibility==View.VISIBLE)setIfChanged(lifetimeAdvertisingWarning,lifetimeAdvertising<0?R.string.ui_lifetime_advertising_unavailable:R.string.ui_lifetime_advertising_save_failed);
         // A missing session is not an observed zero.
         NetworkDiagnostics activityStats=DnsVpn.diagnostics;
-        long blocked=activityStats.blockedForUi();
+        // One aggregate snapshot: the counter and summary must describe the same observation.
+        NetworkDiagnostics.PassiveTotals session=activityStats.hasTunnel()?activityStats.passiveTotals():null;
+        long blocked=session==null?-1:session.blocked;
         if(blocked!=lastBlocked){setIfChanged(activityCount,blocked<0?getString(R.string.ui_count_missing):getString(R.string.ui_count_value,blocked));lastBlocked=blocked;}
         setIfChanged(activityScope,blocked<0?R.string.ui_no_tunnel:active?R.string.ui_current_tunnel:R.string.ui_last_tunnel);
-        NetworkDiagnostics.PassiveTotals session=activityStats.hasTunnel()?activityStats.passiveTotals():null;
-        setIfChanged(activitySessionSummary,session==null?getString(R.string.ui_session_unavailable):getString(R.string.ui_diagnostic_summary,session.total,session.blocked,session.failed));
+        long total=session==null?-1:session.total,failed=session==null?-1:session.failed;
+        if(total!=lastSessionTotal||blocked!=lastSessionBlocked||failed!=lastSessionFailed){
+            setIfChanged(activitySessionSummary,session==null?getString(R.string.ui_session_unavailable):getString(R.string.ui_diagnostic_summary,session.total,session.blocked,session.failed));
+            lastSessionTotal=total;lastSessionBlocked=blocked;lastSessionFailed=failed;
+        }
         }
         if(details!=null&&selectedTab==MainTab.SETTINGS){
         String refresh=prefs.getString("refresh_status",""),filter=prefs.getString("filter_status",""),apkStatus=prefs.getString("apk_status","");

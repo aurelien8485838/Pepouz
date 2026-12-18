@@ -25,6 +25,15 @@ public final class RefreshJob extends JobService {
                 record(c,"filter_status","Première actualisation du filtre non programmée.");
         }catch(RuntimeException unavailable){record(c,"filter_status","Première actualisation du filtre indisponible.");}
     }
+    /** Retry filter maintenance without downloading an APK, changing user choices,
+     * or touching the tunnel. Reuse the initial job and its overlap/expiry policy. */
+    static boolean retryFilters(Context c){
+        try{
+            JobScheduler j=c.getSystemService(JobScheduler.class);
+            ComponentName n=new ComponentName(c,RefreshJob.class);
+            return ensure(j,new JobInfo.Builder(FILTER_NOW,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
+        }catch(RuntimeException unavailable){return false;}
+    }
     private static boolean ensure(JobScheduler j,JobInfo job){
         if(j==null)return false;
         try{return j.getPendingJob(job.getId())!=null||j.schedule(job)==JobScheduler.RESULT_SUCCESS;}
