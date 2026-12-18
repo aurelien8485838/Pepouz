@@ -1,10 +1,11 @@
-name: "Filter Lab — surveillance et découverte toutes les 6 heures"
+name: "Filter Lab — surveillance, découverte et évolution toutes les 6 heures"
 on:
   schedule:
     - cron: '23 */6 * * *'
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: filter-lab-review
   cancel-in-progress: false
@@ -15,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: 816533755a89cbfcda8a6fe6d40d913873f22d18 # qualified CI19
+          ref: 9be2b747e192ceed681f8fc08b56e6cabe580bdb # qualified CI20
           persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
@@ -30,6 +31,7 @@ jobs:
           python3 scripts/test-review-adguard-ads.py
           python3 scripts/test-review-popular-domains.py
           python3 scripts/test-review-heuristic-candidates.py
+          python3 scripts/test-review-heuristic-evolution.py
           python3 scripts/test-evaluate-heuristic-candidates.py
           python3 scripts/test-monitor-official-ads.py
       - name: Acquire and independently reconstruct candidate
@@ -39,6 +41,14 @@ jobs:
           test -f "$psl"
           mkdir -p review
           python3 scripts/prepare-filter-lab-cycle.py --psl "$psl" --report review/cycle.json --allow-network --adguard-review --popular-screen --heuristic-review
+      - name: Compare aggregate populations with previous successful cycle
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p review
+          python3 scripts/review-heuristic-evolution.py --current review/cycle.json --report review/evolution.json --workflow filter-lab-scheduled.yml --run-id "$GITHUB_RUN_ID"
       - name: Monitor qualified Ads host independently of candidate acquisition
         if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
         run: |
@@ -87,6 +97,10 @@ jobs:
                   print("::warning::G3 renewal requires operator action")
           else:
               lines.append("- Hosting report missing.")
+          p = Path("review/evolution.json")
+          if p.exists():
+              r = json.loads(p.read_text())
+              lines.append(f"- Evolution: {r['status']}; drift alerts: {len(r['alerts'])}")
           lines.append("- No signing, admission or publication.")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
               f.write("\n".join(lines) + "\n")
@@ -98,5 +112,6 @@ jobs:
           path: |
             review/cycle.json
             review/official-monitor.json
+            review/evolution.json
           if-no-files-found: error
           retention-days: 7
