@@ -1,3 +1,7 @@
+## 18 décembre 2026 — candidat allégé J4
+
+- Variante isolée `lean` pour qualification réelle G3, minifiée R8/non débogable, package distinct, sans activités de diagnostic debug, vérificateur binaire spécifique. Garde explicite staging/ancre officielle, aucun changement des verrous de production. Collecteur adapté ; transfert ponctuel chiffré prévu, aucun APK public. Tests locaux réussis ; compilation et mesures physiques à constater. Voir J4-QUALIFICATION-ALLEGEE-20261218.md.
+
 ## 18 décembre 2026 — mesures physiques CI658 et CI659/660 vertes
 
 - Rapport fonctionnel exact CI658 reçu : G3 active, 45 PASS/0 FAIL, Cloudflare Security et CleanBrowsing Security PASS hors TUN, un échec DNS passif UDP4 déclaré. Rapport PSS consolidé reçu, deux phases de cinq points : accueil médiane 100,40 Mio, arrière-plan 74,98 Mio, CPU Android 0,4 %, aucune preuve batterie. À l'arrière-plan, médianes de catégorie système 40,03 Mio, graphique 10,31 Mio, Java 7,64 Mio, natif 5,71 Mio. Les deux objectifs PSS restent non atteints ; ne pas imputer la catégorie système au moteur et ne pas réduire arbitrairement la protection. Détails et empreintes des rapports dans `docs/TEST-PERF-1.9.6.md`.

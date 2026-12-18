@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 import zipfile
 
@@ -48,6 +49,24 @@ def verify(apk, review):
             "assets_sha256":hashes,"asset_identity_verified":True,
             "apk_signature_verified":False,"android_execution_verified":False,
             "publication_authorized":False}
+
+def verify_lean(apk, badging, tree):
+    packages=re.findall(r"(?m)^package: name='([^']+)'",badging)
+    if packages!=["fr.bloquepub.app.experimental.lean"]:
+        raise ValueError("Wrong lean qualification package")
+    if re.search(r"(?m)^application-debuggable\b",badging) or any(x in tree for x in ("TestCenterActivity","DohRecipeActivity","VpnRecipeActivity")):
+        raise ValueError("Development activity in lean qualification")
+    for attr in ("debuggable","testOnly","allowBackup","usesCleartextTraffic"):
+        values=re.findall(r"(?m)^\s*A: android:"+attr+r"\([^)]*\)=\(type 0x12\)(0x[0-9a-fA-F]+)\s*$",tree)
+        if len(values)>1 or (not values and (attr in ("allowBackup","usesCleartextTraffic") or re.search(r"android:"+attr+r"\(",tree))) or any(int(v,16)!=0 for v in values):
+            raise ValueError("Unsafe lean manifest: "+attr)
+    with zipfile.ZipFile(apk) as z:
+        dex=[z.read(n) for n in z.namelist() if re.fullmatch(r"classes\d*\.dex",n)]
+        markers=(b"PEPOUZE TEST REPORT v2",b"bp-memory-foreground",b"bp-memory-background",b"endurance-report.txt",b"PEPOUZ_OFFICIAL_ADS_FRESH_PASS",b"PEPOUZ_OFFICIAL_ADS_RENEWAL_PASS")
+        if not dex or any(marker in d for d in dex for marker in markers):
+            raise ValueError("Development diagnostics in lean APK")
+        if z.read("assets/recipe-ads-pin.txt")!=b"416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10":
+            raise ValueError("Non-official lean anchor")
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

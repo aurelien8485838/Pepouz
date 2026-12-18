@@ -240,6 +240,7 @@
     <string name="ui_domain_keep_editing">Continuer la modification</string>
     <string name="ui_domain_discard">Abandonner</string>
     <string name="ui_domain_restore_conflict">La liste a changé. Rouvrez les sites autorisés.</string>
+    <string name="experimental_lean_app_name">Pépouz\' — Test allégé</string>
     <string name="experimental_app_name">Pépouz\' — Test DNS</string>
     <string name="experimental_security_enable">Activer la protection contre les menaces</string>
     <string name="experimental_security_disable">Désactiver la protection contre les menaces</string>

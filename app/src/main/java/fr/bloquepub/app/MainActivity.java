@@ -251,7 +251,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         protectionHelp(options,R.string.about_test);
         BrandUi.heading(options,R.string.ui_settings_privacy_title);
         protectionHelp(options,R.string.ui_settings_privacy_help);
-        protectionHelp(options,H4Admission.routeEnabled(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE)
+        protectionHelp(options,H4Admission.routeEnabled((BuildConfig.DEBUG || BuildConfig.LEAN_QUALIFICATION) && BuildConfig.VPN_RECIPE_ROUTE)
                 ?R.string.ui_dns_privacy_protective:R.string.ui_dns_privacy_standard);
         protectionHelp(options,R.string.brand_limits);
         button(options,getString(R.string.about_sources),this::showSources,0,false);

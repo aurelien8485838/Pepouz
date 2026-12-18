@@ -10,7 +10,7 @@ import subprocess
 import statistics
 import time
 
-PACKAGES = ("fr.bloquepub.app", "fr.bloquepub.app.experimental")
+PACKAGES = ("fr.bloquepub.app", "fr.bloquepub.app.experimental", "fr.bloquepub.app.experimental.lean")
 
 
 def adb(*args):

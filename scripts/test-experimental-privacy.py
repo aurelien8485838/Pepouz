@@ -390,7 +390,7 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
 
     def test_dns_provider_privacy_notice_matches_build_admission(self):
         main=(policy.JAVA/'MainActivity.java').read_text()
-        self.assertIn('protectionHelp(options,H4Admission.routeEnabled(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE)',main)
+        self.assertIn('protectionHelp(options,H4Admission.routeEnabled((BuildConfig.DEBUG || BuildConfig.LEAN_QUALIFICATION) && BuildConfig.VPN_RECIPE_ROUTE)',main)
         self.assertIn('?R.string.ui_dns_privacy_protective:R.string.ui_dns_privacy_standard)',main)
         import xml.etree.ElementTree as ET
         strings=ET.parse(policy.ROOT/'app/src/main/res/values/strings.xml').getroot()
@@ -433,8 +433,8 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertNotIn('Net.DnsProfile.PROTECTIVE_QUAD9_CANDIDATE',admission)
         self.assertNotIn('Net.DnsProfile.PROTECTIVE_CONTROLD_CANDIDATE',admission)
         vpn=(policy.JAVA/'DnsVpn.java').read_text()
-        self.assertIn('if(!H4Admission.routeEnabled(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE))return 0;',vpn)
-        self.assertIn('if(H4Admission.routeEnabled(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE) && dnsRouteChoice!=requestedDnsRoute())',vpn)
+        self.assertIn('if(!H4Admission.routeEnabled((BuildConfig.DEBUG || BuildConfig.LEAN_QUALIFICATION) && BuildConfig.VPN_RECIPE_ROUTE))return 0;',vpn)
+        self.assertIn('if(H4Admission.routeEnabled((BuildConfig.DEBUG || BuildConfig.LEAN_QUALIFICATION) && BuildConfig.VPN_RECIPE_ROUTE) && dnsRouteChoice!=requestedDnsRoute())',vpn)
         self.assertIn('private synchronized void publishResolver(Resolver replacement,int route)',vpn)
         self.assertIn('resolver=replacement;dnsRouteChoice=route;',vpn)
         self.assertIn('publishResolver(replacement,route);',vpn)

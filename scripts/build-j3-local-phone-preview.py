@@ -26,6 +26,7 @@ def main():
     p.add_argument("--output", required=True, type=Path)
     p.add_argument("--sdk", required=True, type=Path)
     p.add_argument("--gradle", default="gradle")
+    p.add_argument("--lean", action="store_true", help="Minified non-debuggable test package, official Ads only")
     p.add_argument("--qualification-keystore", type=Path, help="Operator-owned dedicated persistent test key, outside checkout")
     p.add_argument("--qualification-cert-sha256", help="Independently recorded expected APK signer certificate SHA256")
     a = p.parse_args()
@@ -55,7 +56,8 @@ def main():
     suffix = ".bat" if os.name == "nt" else ""
     signer = sdk/"build-tools"/"35.0.0"/("apksigner"+suffix)
     aligner = sdk/"build-tools"/"35.0.0"/("zipalign"+(".exe" if os.name=="nt" else ""))
-    if not signer.is_file() or not aligner.is_file():
+    aapt = sdk/"build-tools"/"35.0.0"/("aapt"+(".exe" if os.name=="nt" else ""))
+    if not signer.is_file() or not aligner.is_file() or (a.lean and not aapt.is_file()):
         p.error("Android build-tools 35.0.0 required")
     gradle = shutil.which(a.gradle)
     if gradle is None:
@@ -73,14 +75,14 @@ def main():
         env.pop(key, None)
     if not output.parent.is_dir():
         p.error("output parent must exist")
-    apk = ROOT/"app/build/outputs/apk/debug/app-debug.apk"
+    apk = ROOT/("app/build/outputs/apk/lean/app-lean.apk" if a.lean else "app/build/outputs/apk/debug/app-debug.apk")
     try:
         # Never mistake an older APK for a successful build.
         apk.unlink(missing_ok=True)
         subprocess.run([gradle,"--no-daemon","--no-build-cache","--no-configuration-cache",
-                        "--dependency-verification","strict",":app:assembleDebug",
+                        "--dependency-verification","strict",(":app:assembleLean" if a.lean else ":app:assembleDebug"),
                         "-PpepouzExperimental=true","-PpepouzVpnRecipe=true",
-                        "-PpepouzLocalPreviewAssets="+str(staged/"assets")],
+                        "-PpepouzLocalPreviewAssets="+str(staged/"assets")]+(["-PpepouzLeanQualification=true"] if a.lean else []),
                         cwd=ROOT,env=env,check=True)
         with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
             candidate=Path(tmp)/"Pepouze-local-preview.apk"
@@ -97,6 +99,12 @@ def main():
             if qualification_key is not None and pin!=a.qualification_cert_sha256.lower():
                 raise ValueError("Qualification signer certificate mismatch; no APK delivered")
             result=verifier.verify(candidate,staged/"preview-review.json")
+            if a.lean:
+                badging=subprocess.check_output([str(aapt),"dump","badging",str(candidate)],env=env,text=True,timeout=60)
+                tree=subprocess.check_output([str(aapt),"dump","xmltree",str(candidate),"AndroidManifest.xml"],env=env,text=True,timeout=60)
+                verifier.verify_lean(candidate,badging,tree)
+                result["lean_qualification"]=True
+                result["package"]="fr.bloquepub.app.experimental.lean"
             result["apk_signer_certificate_sha256"]=pin
             result["apk_signer_mode"]="operator-pinned-qualification" if qualification_key is not None else "debug-unpinned"
             subprocess.run([str(aligner),"-c","-P","16","4",str(candidate)],env=env,check=True)

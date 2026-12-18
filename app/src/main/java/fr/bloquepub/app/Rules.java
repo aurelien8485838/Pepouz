@@ -212,8 +212,10 @@ final class Rules {
         if(SignedFeedBootstrap.configured())return SignedFeedBootstrap.create(
                 new File(c.getFilesDir(),SignedFeedBootstrap.DIRECTORY).toPath(),name->c.getAssets().open(name),
                 System::currentTimeMillis,securityRequested(c),advertisingRequested(c),SignedFeedBootstrap.APPROVED);
-        if(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE){
-            if(phonePreview(c)){
+        if((BuildConfig.DEBUG || BuildConfig.LEAN_QUALIFICATION) && BuildConfig.VPN_RECIPE_ROUTE){
+            boolean previewMarker=phonePreview(c);
+            if(BuildConfig.LEAN_QUALIFICATION && !previewMarker)throw new IOException("Missing lean qualification marker");
+            if(previewMarker){
                 String pin=previewPin(c);
                 // The official qualification marker selects a fixed, independently pinned
                 // route only in debug recipe builds. No production admission is implied.
@@ -226,6 +228,7 @@ final class Rules {
                             name->c.getAssets().open(name),System::currentTimeMillis,securityRequested(c),advertisingRequested(c),
                             new SignedFeedBootstrap.Configuration(null,official));
                 }
+                if(BuildConfig.LEAN_QUALIFICATION)throw new IOException("Invalid lean qualification anchor");
                 SignedFeedBootstrap.Profile preview=new SignedFeedBootstrap.Profile("j3-phone-preview",
                         "https://example.invalid/body","https://example.invalid/manifest",pin);
                 return SignedFeedBootstrap.create(new File(c.getFilesDir(),"j3-phone-preview").toPath(),
@@ -335,7 +338,7 @@ final class Rules {
         // constructing an index, verifying signatures or touching the network here.
         boolean approved=SignedFeedBootstrap.configured();
         boolean officialRecipe=false;
-        if(!approved&&BuildConfig.DEBUG&&BuildConfig.VPN_RECIPE_ROUTE){
+        if(!approved&&(BuildConfig.DEBUG||BuildConfig.LEAN_QUALIFICATION)&&BuildConfig.VPN_RECIPE_ROUTE){
             try{officialRecipe=phonePreview(c)&&OFFICIAL_ADS_PIN.equals(previewPin(c));}
             catch(IOException invalid){return true;} // worker validates assets; no unsigned fallback
         }

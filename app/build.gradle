@@ -5,6 +5,8 @@ if (providers.gradleProperty('pepouzExperimental').orNull != 'true' || System.ge
 }
 // Local reviewed preview assets only; never use this path for release or CI publication.
 def localPreview = providers.gradleProperty('pepouzLocalPreviewAssets').orNull
+def leanQualification = providers.gradleProperty('pepouzLeanQualification').orNull == 'true'
+if (leanQualification && localPreview == null) throw new GradleException('Lean qualification requires reviewed local assets')
 if (localPreview != null) {
     if (System.getenv('CI') || providers.gradleProperty('pepouzVpnRecipe').orNull != 'true') {
         throw new GradleException('Local preview requires explicit recipe opt-in outside CI')
@@ -36,6 +38,9 @@ if (localPreview != null) {
     if (new File(assetDir,'recipe-ads-phone-preview.txt').getText('US-ASCII') != 'j3-phone-preview') {
         throw new GradleException('Invalid local preview marker')
     }
+    if (leanQualification && new File(assetDir,'recipe-ads-pin.txt').getText('US-ASCII') != '416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10') {
+        throw new GradleException('Lean qualification requires the official Ads public anchor')
+    }
     gradle.taskGraph.whenReady { graph ->
         if (graph.allTasks.any { it.name.toLowerCase(java.util.Locale.ROOT).contains('release') }) {
             throw new GradleException('Local preview assets are forbidden in release tasks')
@@ -44,7 +49,7 @@ if (localPreview != null) {
 }
 android {
     if (localPreview != null) {
-        sourceSets { debug { assets.setSrcDirs([file(localPreview).canonicalFile]) } }
+        if (!leanQualification) sourceSets { debug { assets.setSrcDirs([file(localPreview).canonicalFile]) } }
     }
     buildFeatures { buildConfig true }
     namespace 'fr.bloquepub.app'
@@ -71,16 +76,31 @@ android {
     }
     buildTypes {
         debug {
+            buildConfigField 'boolean', 'LEAN_QUALIFICATION', 'false'
             buildConfigField 'boolean', 'VPN_RECIPE_ROUTE', providers.gradleProperty('pepouzVpnRecipe').orNull == 'true' ? 'true' : 'false'
         }
         release {
+            buildConfigField 'boolean', 'LEAN_QUALIFICATION', 'false'
             buildConfigField 'boolean', 'VPN_RECIPE_ROUTE', 'false'
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (System.getenv('BP_KEYSTORE')) signingConfig signingConfigs.release
         }
+        if (leanQualification) {
+            lean {
+                initWith release
+                applicationIdSuffix '.lean'
+                versionNameSuffix '-lean'
+                manifestPlaceholders = [appLabel: '@string/experimental_lean_app_name']
+                debuggable false
+                signingConfig signingConfigs.debug
+                buildConfigField 'boolean', 'LEAN_QUALIFICATION', 'true'
+                buildConfigField 'boolean', 'VPN_RECIPE_ROUTE', 'true'
+            }
+        }
     }
+    if (leanQualification) sourceSets { lean { assets.setSrcDirs([file(localPreview).canonicalFile]) } }
 }
 
     def verifyTcpLibraries = tasks.register('verifyTcpLibraries') {
@@ -93,4 +113,4 @@ android {
             }
         }
     }
-    tasks.matching { it.name == 'preDebugBuild' || it.name == 'preReleaseBuild' }.configureEach { dependsOn verifyTcpLibraries }
+    tasks.matching { it.name == 'preDebugBuild' || it.name == 'preReleaseBuild' || it.name == 'preLeanBuild' }.configureEach { dependsOn verifyTcpLibraries }
