@@ -1,3 +1,8 @@
+## 18 décembre 2026 — mesures physiques CI658 et CI659/660 vertes
+
+- Rapport fonctionnel exact CI658 reçu : G3 active, 45 PASS/0 FAIL, Cloudflare Security et CleanBrowsing Security PASS hors TUN, un échec DNS passif UDP4 déclaré. Rapport PSS consolidé reçu, deux phases de cinq points : accueil médiane 100,40 Mio, arrière-plan 74,98 Mio, CPU Android 0,4 %, aucune preuve batterie. À l'arrière-plan, médianes de catégorie système 40,03 Mio, graphique 10,31 Mio, Java 7,64 Mio, natif 5,71 Mio. Les deux objectifs PSS restent non atteints ; ne pas imputer la catégorie système au moteur et ne pas réduire arbitrairement la protection. Détails et empreintes des rapports dans `docs/TEST-PERF-1.9.6.md`.
+- CI659 (50250218074) et CI660 (50251760100) : neuf jobs obligatoires réussis chacun, release ignorée comme prévu. Prochaine priorité candidat allégé réel et endurance/batterie ; pas de nouvelle répétition des debug ni de publication.
+
 ## 18 décembre 2026 — G3 effectivement observée sur téléphone et CI658 livrée
 
 - Rapport CI616 (SHA256 rapport `1ca6f9282cb5b147deec08ae66c9aa9ffac8defc21549ae6694d6d04b303bc8f`) : APK exact CI616, Android 36 arm64, réseau mobile, VPN actif/TCP READY. 45 PASS, 0 FAIL, 4 SKIP, 1 WARN (ADB), 33 INFO ; génération Ads 3 vérifiée automatiquement et index authentifié actif de 6538 entrées, 157974 octets utiles. Cela atteste l’observation sur téléphone, sans démontrer à elle seule chaque étape du transfert ni la couverture publicitaire. 29 réponses distantes valides, aucune erreur DNS ; aucun blocage pendant cet échantillon.
