@@ -1,4 +1,4 @@
-name: "Filter Lab — surveillance, découverte et évolution toutes les 6 heures"
+name: "Filter Lab — surveillance, découverte et qualification toutes les 6 heures"
 on:
   schedule:
     - cron: '23 */6 * * *'
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: 9be2b747e192ceed681f8fc08b56e6cabe580bdb # qualified CI20
+          ref: 9b88a9997903b6af8ec49ad1f2a872312846e0e7 # qualified CI21
           persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
@@ -31,6 +31,7 @@ jobs:
           python3 scripts/test-review-adguard-ads.py
           python3 scripts/test-review-popular-domains.py
           python3 scripts/test-review-heuristic-candidates.py
+          python3 scripts/test-heuristic-lifecycle.py
           python3 scripts/test-review-heuristic-evolution.py
           python3 scripts/test-evaluate-heuristic-candidates.py
           python3 scripts/test-monitor-official-ads.py
@@ -80,6 +81,7 @@ jobs:
                   if h.get("status") == "REVIEW_ONLY":
                       for family, summary in h["families"].items():
                           lines.append(f"- Heuristic {family}: {summary['selected']} review candidates")
+                      lines.append(f"- Individually assessed research candidates: {sum(x['population'] for x in h['individual_review']['families'].values())}; ready: 0")
                       lines.append(f"- URL-only observations: {h['url_only_discovery']['selected']}")
                       lines.append(f"- Malware research source: {h['sources']['active_malware_source']}")
                       if not h["malware_source_review_complete"]:
