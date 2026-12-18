@@ -51,6 +51,14 @@ class Checks(unittest.TestCase):
         self.assertIn('verify --verbose --print-certs',build)
         self.assertIn('set -euo pipefail',build)
 
+    def test_development_report_marker_matches_renamed_export(self):
+        workflow=(ROOT.parent/'.github/workflows/android.yml').read_text()
+        source=(ROOT.parent/'app/src/main/java/fr/bloquepub/app/TestCenterActivity.java').read_text()
+        self.assertIn('PEPOUZ TEST REPORT v2',source)
+        self.assertIn('for marker in (b"PEPOUZ TEST REPORT v2"',workflow)
+        self.assertIn('assert b"PEPOUZE TEST REPORT v2" not in release',workflow)
+        self.assertIn('assert marker not in release',workflow)
+
     def test_j2_recipe_gates(self):
         workflow=(ROOT.parent/'.github/workflows/android.yml').read_text()
         build=workflow.split('      - name: Assemble unified debug and release APKs',1)[1].split('      - uses: actions/upload-artifact',1)[0]
