@@ -25,7 +25,7 @@ UT1_MALWARE = "https://dsi.ut-capitole.fr/blacklists/download/malware.tar.gz"
 URLHAUS_ONLINE = "https://curbengh.github.io/malware-filter/urlhaus-filter-agh-online.txt"
 ARCHIVE_LIMIT = 4*1024*1024
 EXPANDED_LIMIT = 24*1024*1024
-POLICY = "pepouz-discovery-heuristics-v2"
+POLICY = "pepouz-discovery-heuristics-v3"
 LIMIT = 2000  # priority worklist per family, never a production capacity
 POOL_LIMIT = 800_000
 CERT_LIMIT = 200_000
@@ -182,6 +182,21 @@ def render(rows):
     # A review format, deliberately not accepted by Android's signed parser.
     return b"".join((json.dumps(x, sort_keys=True, separators=(",", ":"), ensure_ascii=True)+"\n").encode("ascii") for x in rows)
 
+def population_summary(queue):
+    """Fingerprint the entire exact review population, irrespective of rotation."""
+    members = hashlib.sha256()
+    evidence = hashlib.sha256()
+    categories = Counter()
+    priorities = Counter()
+    for row in sorted(queue, key=lambda x:x["domain"]):
+        members.update(row["domain"].encode("ascii")+b"\n")
+        evidence.update(render([row]))
+        categories[row["category_hint"]] += 1
+        priorities[str(row["priority"])] += 1
+    return {"members_sha256":members.hexdigest(), "evidence_sha256":evidence.hexdigest(),
+            "categories":dict(sorted(categories.items())), "priorities":dict(sorted(priorities.items()))}
+
+
 def review_window(queue, limit, slot):
     """Keep urgent head and rotate the remaining review budget deterministically."""
     if len(queue) <= limit:
@@ -304,7 +319,7 @@ def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, urlhau
         if sum(stats.values()) != len(pool):
             raise ValueError("candidate accounting mismatch")
         summaries[family] = {"observed_pool": len(pool), "priority_candidates": len(queue),
-                             "selected": len(retained), "review_window":window, "disposition": dict(sorted(stats.items())),
+                             "selected": len(retained), "population":population_summary(queue), "review_window":window, "disposition": dict(sorted(stats.items())),
                              "signal_counts": dict(sorted(signals.items())),
                              "priority_histogram_selected": dict(sorted(Counter(str(row["priority"]) for row in retained).items())),
                              "review_sha256": digest(render(retained))}
@@ -357,7 +372,7 @@ def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, urlhau
               "unresolved_ads_exceptions": ud+um, "review_budget_per_family": limit, "review_slot_utc_six_hours":slot,
               "families": summaries, "url_only_discovery": {"observed_pool": len(url_pool),
                   "disposition": dict(sorted(url_stats.items())),
-                  "selected": min(limit, len(research)), "dns_rule_candidates": 0,
+                  "selected": min(limit, len(research)), "dns_rule_candidates": 0, "population":population_summary(research),
                   "review_window":url_window, "review_sha256": digest(render(url_retained))}, "worklist_sha256": digest(body), "worklist_bytes": len(body),
               "new_to_existing_ads_candidate_only": True, "malware_source_review_complete": malware is not None or urlhaus is not None, "unknown_to_all_upstream_sources": False,
               "no_candidate_network_requests": True, "false_positive_rate_established": False,

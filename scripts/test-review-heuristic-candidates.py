@@ -34,6 +34,13 @@ class Discovery(unittest.TestCase):
         rows=[json.loads(line) for line in body.splitlines()]
         self.assertEqual(report["worklist_sha256"],hashlib.sha256(body).hexdigest())
         return report, rows
+    def test_full_population_fingerprint_independent_of_review_window(self):
+        a,_=self.run_discovery(limit=1,slot=1)
+        b,_=self.run_discovery(limit=2,slot=2)
+        for family in ("advertising","security"):
+            self.assertEqual(a["families"][family]["population"],b["families"][family]["population"])
+        self.assertEqual(a["url_only_discovery"]["population"],b["url_only_discovery"]["population"])
+        self.assertNotEqual(a["worklist_sha256"],b["worklist_sha256"])
     def test_exact_candidates_and_novel_url_observation(self):
         r, rows=self.run_discovery()
         ads={x["domain"] for x in rows if x["family"]=="advertising" and x["scope"]=="exact-review-only"}
