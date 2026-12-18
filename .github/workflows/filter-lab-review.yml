@@ -90,8 +90,9 @@ jobs:
                       for family, summary in h["families"].items():
                           lines.append(f"- Heuristic {family}: {summary['selected']} review candidates")
                       lines.append(f"- URL-only observations: {h['url_only_discovery']['selected']}")
+                      lines.append(f"- Malware research source: {h['sources']['active_malware_source']}")
                       if not h["malware_source_review_complete"]:
-                          print("::warning::Malware corpus review unavailable:", h["sources"]["ut1_malware"]["failure_category"])
+                          print("::warning::Malware corpus review unavailable:", h["sources"]["urlhaus_online"]["failure_category"])
                   elif h:
                       lines.append("- Heuristic research refused.")
           else:

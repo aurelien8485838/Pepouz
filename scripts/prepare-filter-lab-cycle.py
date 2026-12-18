@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Collect and independently reconstruct an Ads candidate; never sign or publish."""
 import argparse
+import datetime
 import hashlib
 import http.client
 import importlib.util
@@ -84,26 +85,24 @@ def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heu
                     if ranking is None:
                         raise ValueError("popularity unavailable")
                     cert = m.download(h.CERT, max_bytes=4194304, seconds=60) if fetch is None else fetch(h.CERT)
-                    malware = None
+                    # UT1 was refused twice in real CI; use the documented
+                    # online URLhaus derivative, without silently relabelling it.
+                    urlhaus = None
                     malware_failure = None
                     try:
-                        malware = h.malware_download() if fetch is None else fetch(h.UT1_MALWARE)
+                        urlhaus = h.malware_download(source="urlhaus") if fetch is None else fetch(h.URLHAUS_ONLINE)
+                        h.urlhaus_online(urlhaus)
                     except (ValueError, OSError, http.client.HTTPException) as exc:
                         code = str(exc)
-                        malware_failure = code if code in {"UT1_HTTP_STATUS_REFUSED","UT1_ENCODING_REFUSED",
-                            "UT1_BODY_BOUNDS","UT1_FRAMING_REFUSED","UT1_TRUNCATED"} else "UT1_NETWORK_REFUSED"
-                    if malware is not None:
-                        try:
-                            h.malware_archive(malware)
-                        except ValueError as exc:
-                            code = str(exc)
-                            malware_failure = code if code in {"archive size refused","archive expansion refused",
-                                "archive members refused","archive member refused","missing domain member",
-                                "malware domain budget","empty malware source","malware archive refused"} else "UT1_FORMAT_REFUSED"
-                            malware = None
-                    summary, body = h.discover(base_body, dns_body, mobile_body, cert, psl, pin, ranking, malware=malware)
+                        malware_failure = code if code in {"URLHAUS_HTTP_STATUS_REFUSED","URLHAUS_ENCODING_REFUSED",
+                            "URLHAUS_BODY_BOUNDS","URLHAUS_FRAMING_REFUSED","URLHAUS_TRUNCATED",
+                            "URLHAUS_FORMAT_REFUSED","URLHAUS_POLICY_REFUSED"} else "URLHAUS_NETWORK_REFUSED"
+                        urlhaus = None
+                    slot = int(datetime.datetime.fromisoformat(acquired["collected_utc"]).timestamp()) // 21600
+                    summary, body = h.discover(base_body, dns_body, mobile_body, cert, psl, pin, ranking, urlhaus=urlhaus, slot=slot)
+                    summary["sources"]["ut1_malware"]["failure_category"] = "NOT_RETRIED_AFTER_HTTP_REFUSAL"
                     if malware_failure is not None:
-                        summary["sources"]["ut1_malware"]["failure_category"] = malware_failure
+                        summary["sources"]["urlhaus_online"]["failure_category"] = malware_failure
                     if local_review is not None:
                         h.local_export(local_review, body)
                     report["heuristic_discovery"] = summary

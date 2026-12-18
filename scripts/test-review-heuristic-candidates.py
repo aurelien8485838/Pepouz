@@ -72,6 +72,17 @@ class Discovery(unittest.TestCase):
         r2, rows2=self.run_discovery(limit=1,dns=b"\n".join(reversed(self.dns.splitlines()))+b"\n")
         self.assertEqual(rows,rows2)
         self.assertEqual(r["worklist_sha256"],r2["worklist_sha256"])
+    def test_rotating_review_window_preserves_priority_and_visits_tail(self):
+        queue=list(range(13))
+        visited=set()
+        for slot in range(10):
+            selected,meta=h.review_window(queue,4,slot)
+            self.assertEqual(selected[:2],[0,1])
+            self.assertEqual(len(set(selected)),4)
+            self.assertEqual(meta["rotating"],2)
+            visited.update(selected)
+        self.assertEqual(visited,set(queue))
+        self.assertEqual(h.review_window(queue,4,3),h.review_window(queue,4,3))
     def test_no_inventory_in_public_report(self):
         r, rows=self.run_discovery()
         for row in rows:
@@ -107,6 +118,17 @@ class Discovery(unittest.TestCase):
         self.assertEqual(r["sources"]["security_exact_source_overlap"],1)
         self.assertFalse(r["sources"]["source_lineage_independence_attested"])
         self.assertTrue(r["malware_source_review_complete"])
+    def test_urlhaus_alternative_distinct_source(self):
+        raw=b"! Title: Online Malicious URL Blocklist (AdGuard Home)\n||payload.malware-example.org^\n||login.phishing-example.org^\n||192.0.2.1^\n"
+        r, rows=self.run_discovery(urlhaus=raw)
+        self.assertEqual(r["sources"]["active_malware_source"],"urlhaus-online")
+        self.assertEqual(r["sources"]["ut1_malware"]["status"],"UNAVAILABLE")
+        self.assertEqual(r["sources"]["security_exact_source_overlap"],1)
+        self.assertTrue(r["malware_source_review_complete"])
+        self.assertTrue(any("urlhaus-online" in x["source_ids"] for x in rows))
+        self.assertFalse(any("ut1-malware" in x["source_ids"] for x in rows))
+        for bad in (b"<html>",raw+b"@@||example.org^\n"):
+            with self.assertRaises(ValueError):h.urlhaus_online(bad)
     def test_fixed_malware_transport(self):
         class Reply(io.BytesIO):
             def __init__(self, data, headers, status=200):

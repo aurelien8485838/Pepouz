@@ -138,16 +138,12 @@ class CycleTest(unittest.TestCase):
 
     def test_e2e_discovery_public_report_no_names(self):
         ranking=b"".join(f"{n},site{n}.example.org\n".encode() for n in range(1,100001))
-        archive=io.BytesIO()
-        with tarfile.open(fileobj=archive,mode="w:gz") as z:
-            data=b"payload.malware-example.com\n"
-            info=tarfile.TarInfo("malware/domains");info.size=len(data);z.addfile(info,io.BytesIO(data))
         def fetch(url):
             if url=="https://adaway.org/hosts.txt": return self.raw
             if url=="https://tranco-list.eu/top-1m-id": return b"ABCDE"
             if url=="https://tranco-list.eu/download/ABCDE/100000": return ranking
             if url=="https://hole.cert.pl/domains/v2/domains.txt": return b"login.phishing-example.com\n"
-            if url=="https://dsi.ut-capitole.fr/blacklists/download/malware.tar.gz": return archive.getvalue()
+            if url=="https://curbengh.github.io/malware-filter/urlhaus-filter-agh-online.txt": return b"! Title: Online Malicious URL Blocklist (AdGuard Home)\n||payload.malware-example.com^\n"
             if "AdGuardSDNSFilter" in url: return b"||ads.newsite.com^\n||ads.observed.com/banner\n"
             if "Mobile" in url: return b"||metrics.newsite.com^\n"
             self.fail("unexpected request")
@@ -155,6 +151,7 @@ class CycleTest(unittest.TestCase):
         h=r["heuristic_discovery"]
         self.assertEqual(h["status"],"REVIEW_ONLY")
         self.assertTrue(h["malware_source_review_complete"])
+        self.assertEqual(h["sources"]["active_malware_source"],"urlhaus-online")
         self.assertEqual(h["families"]["security"]["selected"],2)
         self.assertEqual(h["families"]["advertising"]["selected"],2)
         self.assertEqual(h["url_only_discovery"]["selected"],1)

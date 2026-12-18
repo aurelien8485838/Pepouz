@@ -12,7 +12,7 @@ import quality as q
 MAX_WORKLIST = 8*1024*1024
 MAX_CORPUS = 32*1024*1024
 SOURCE_LINEAGES = {"adguard-composite","adguard-dns","adguard-mobile","adaway","tranco",
-                   "cert-polska","cert-polska-warning-list","ut1-malware","ut1-lineage-unresolved"}
+                   "cert-polska","cert-polska-warning-list","ut1-malware","ut1-lineage-unresolved","urlhaus-online","urlhaus-derived-lineage-unresolved"}
 FIELDS = {"domain","family","scope","source_ids","lineage_groups","signals","priority",
           "category_hint","status","operational_approval"}
 

@@ -22,9 +22,10 @@ q = ad.converter.qualify
 suffix = ad.converter.suffixes
 CERT = "https://hole.cert.pl/domains/v2/domains.txt"
 UT1_MALWARE = "https://dsi.ut-capitole.fr/blacklists/download/malware.tar.gz"
+URLHAUS_ONLINE = "https://curbengh.github.io/malware-filter/urlhaus-filter-agh-online.txt"
 ARCHIVE_LIMIT = 4*1024*1024
 EXPANDED_LIMIT = 24*1024*1024
-POLICY = "pepouz-discovery-heuristics-v1"
+POLICY = "pepouz-discovery-heuristics-v2"
 LIMIT = 2000  # priority worklist per family, never a production capacity
 POOL_LIMIT = 800_000
 CERT_LIMIT = 200_000
@@ -32,7 +33,8 @@ AD_TOKENS = frozenset(b"ads adserver adservice advertising adnetwork tracker tra
 SEC_TOKENS = frozenset(b"login signin verification verify secure account payment support update wallet recovery".split())
 # Deliberately broad, descriptive signals; not classification or probabilities.
 SOURCES = {"adguard-dns": "adguard-composite", "adguard-mobile": "adguard-composite",
-           "cert-polska": "cert-polska-warning-list", "ut1-malware": "ut1-lineage-unresolved"}
+           "cert-polska": "cert-polska-warning-list", "ut1-malware": "ut1-lineage-unresolved",
+           "urlhaus-online": "urlhaus-derived-lineage-unresolved"}
 
 def digest(raw): return hashlib.sha256(raw).hexdigest()
 
@@ -51,28 +53,30 @@ def features(name, family):
         result.append("category_vocabulary")
     return result
 
-def malware_download(connect=None):
-    """Fixed HTTPS UT1 endpoint; no redirect or other external destination."""
+def malware_download(connect=None, *, source="ut1"):
+    """Fixed research endpoints; no redirect or other external destination."""
     import time
     if connect is None:
         from collect import PinnedHTTPS
         connect = PinnedHTTPS
-    conn=connect("dsi.ut-capitole.fr", time.monotonic()+60)
+    host,path,tag = {"ut1":("dsi.ut-capitole.fr","/blacklists/download/malware.tar.gz","UT1"),
+                     "urlhaus":("curbengh.github.io","/malware-filter/urlhaus-filter-agh-online.txt","URLHAUS")}[source]
+    conn=connect(host, time.monotonic()+60)
     try:
-        conn.request("GET","/blacklists/download/malware.tar.gz",headers={"Accept-Encoding":"identity","User-Agent":"Pepouz-Filter-Lab/1.0","Connection":"close"})
+        conn.request("GET",path,headers={"Accept-Encoding":"identity","User-Agent":"Pepouz-Filter-Lab/1.0","Connection":"close"})
         conn.transport.settimeout(conn.remaining())
         with conn.getresponse() as r:
-            if r.status != 200: raise ValueError("UT1_HTTP_STATUS_REFUSED")
+            if r.status != 200: raise ValueError(tag+"_HTTP_STATUS_REFUSED")
             lengths=r.headers.get_all("Content-Length",[])
             encodings=r.headers.get_all("Content-Encoding",[])
             transfer=r.headers.get_all("Transfer-Encoding",[])
-            if encodings not in ([],["identity"]): raise ValueError("UT1_ENCODING_REFUSED")
+            if encodings not in ([],["identity"]): raise ValueError(tag+"_ENCODING_REFUSED")
             if transfer==["chunked"] and not lengths and r.chunked:
                 length=None
             elif not transfer and len(lengths)==1 and re.fullmatch(r"[0-9]{1,10}",lengths[0]):
                 length=int(lengths[0])
-                if not 0<length<=ARCHIVE_LIMIT: raise ValueError("UT1_BODY_BOUNDS")
-            else: raise ValueError("UT1_FRAMING_REFUSED")
+                if not 0<length<=ARCHIVE_LIMIT: raise ValueError(tag+"_BODY_BOUNDS")
+            else: raise ValueError(tag+"_FRAMING_REFUSED")
             data=bytearray()
             while length is None or len(data)<length:
                 conn.transport.settimeout(conn.remaining())
@@ -81,9 +85,9 @@ def malware_download(connect=None):
                 piece=r.read1(size)
                 if not piece: break
                 data.extend(piece)
-                if len(data)>ARCHIVE_LIMIT: raise ValueError("UT1_BODY_BOUNDS")
+                if len(data)>ARCHIVE_LIMIT: raise ValueError(tag+"_BODY_BOUNDS")
             conn.remaining()
-            if not data or (length is not None and len(data)!=length): raise ValueError("UT1_TRUNCATED")
+            if not data or (length is not None and len(data)!=length): raise ValueError(tag+"_TRUNCATED")
             return bytes(data)
     finally:
         conn.close()
@@ -126,6 +130,18 @@ def malware_archive(raw):
     except (OSError, EOFError, tarfile.TarError) as exc:
         raise ValueError("malware archive refused") from exc
 
+def urlhaus_online(raw):
+    """Research-only online URLhaus derivative; simple domain declarations only."""
+    if not 0 < len(raw) <= ARCHIVE_LIMIT or not raw.startswith(b"! Title: Online Malicious URL Blocklist (AdGuard Home)"):
+        raise ValueError("URLHAUS_FORMAT_REFUSED")
+    names, allow, disabled, unsupported, unresolved = ad.parse_rules(raw)
+    if not names or allow or disabled or unresolved or len(names)>200_000:
+        raise ValueError("URLHAUS_POLICY_REFUSED")
+    return names, {"status":"REVIEWED", "sha256":digest(raw), "domains":len(names),
+                   "unsupported_rows":unsupported, "source_freshness_attested":False,
+                   "license_review_required":True}
+
+
 def path_observations(raw):
     """Extract host observations from unconditional URL/path rules only.
     A URL rule is never a direct whole-domain accusation or DNS rule.
@@ -166,8 +182,19 @@ def render(rows):
     # A review format, deliberately not accepted by Android's signed parser.
     return b"".join((json.dumps(x, sort_keys=True, separators=(",", ":"), ensure_ascii=True)+"\n").encode("ascii") for x in rows)
 
-def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, rank_count=rank.TOP, limit=LIMIT):
-    if type(limit) is not int or not 1 <= limit <= LIMIT:
+def review_window(queue, limit, slot):
+    """Keep urgent head and rotate the remaining review budget deterministically."""
+    if len(queue) <= limit:
+        return queue, {"priority_head":len(queue),"rotating":0,"rotation_offset":0}
+    head_count=(limit+1)//2
+    tail=queue[head_count:]
+    window=limit-head_count
+    offset=(slot*window)%len(tail)
+    selected=queue[:head_count]+[tail[(offset+i)%len(tail)] for i in range(window)]
+    return selected, {"priority_head":head_count,"rotating":window,"rotation_offset":offset}
+
+def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, urlhaus=None, rank_count=rank.TOP, limit=LIMIT, slot=0):
+    if type(limit) is not int or not 1 <= limit <= LIMIT or type(slot) is not int or not 0 <= slot < 2**31:
         raise ValueError("review limit")
     if not isinstance(ranking, tuple) or len(ranking) != 2 or not rank.ID.fullmatch(ranking[0].encode("ascii")):
         raise ValueError("reviewed popularity snapshot required")
@@ -182,6 +209,10 @@ def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, rank_c
     d -= disabled; m -= disabled
     cert_report, phishing = q.parse_domains(cert, max_domains=CERT_LIMIT)
     malware_names, malware_report = malware_archive(malware) if malware is not None else (set(), {"status":"UNAVAILABLE"})
+    if malware is not None and urlhaus is not None: raise ValueError("one malware research source per cycle")
+    urlhaus_names, urlhaus_report = urlhaus_online(urlhaus) if urlhaus is not None else (set(), {"status":"UNAVAILABLE"})
+    malware_names |= urlhaus_names
+    malware_id = "urlhaus-online" if urlhaus is not None else "ut1-malware"
     security = phishing | malware_names
     roots = a | b | disabled
     ancestors = {b".".join(x.split(b".")[i:]) for x in roots for i in range(len(x.split(b".")))}
@@ -234,7 +265,7 @@ def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, rank_c
                     stats["excluded_ads_exception_or_suffix"] += 1
                     continue
             else:
-                sources = (["cert-polska"] if name in phishing else []) + (["ut1-malware"] if name in malware_names else [])
+                sources = (["cert-polska"] if name in phishing else []) + ([malware_id] if name in malware_names else [])
             veto = policy_veto(name)
             if veto:
                 stats[veto] += 1
@@ -242,6 +273,7 @@ def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, rank_c
             flags = features(name, family)
             related = counts[family].get(group(name), 0) >= 2
             if related: flags.append("multiple_observed_names_same_registrable_domain")
+            if family=="security" and len(sources)>1: flags.append("multiple_source_reports_not_independent")
             signals.update(flags)
             # Direct candidate evidence exists; lexical signals alone do not
             # create candidates. Security source is a phishing warning list,
@@ -266,13 +298,13 @@ def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, rank_c
                                            if family == "security" else "ads-or-tracker",
                           "status": "REVIEW_ONLY", "operational_approval": False})
         queue.sort(key=lambda x: (-x["priority"], x["domain"]))
-        retained = queue[:limit]
+        retained, window = review_window(queue,limit,slot)
         stats["deferred_by_review_budget"] = len(queue) - len(retained)
         stats["selected_for_review"] = len(retained)
         if sum(stats.values()) != len(pool):
             raise ValueError("candidate accounting mismatch")
         summaries[family] = {"observed_pool": len(pool), "priority_candidates": len(queue),
-                             "selected": len(retained), "disposition": dict(sorted(stats.items())),
+                             "selected": len(retained), "review_window":window, "disposition": dict(sorted(stats.items())),
                              "signal_counts": dict(sorted(signals.items())),
                              "priority_histogram_selected": dict(sorted(Counter(str(row["priority"]) for row in retained).items())),
                              "review_sha256": digest(render(retained))}
@@ -304,7 +336,8 @@ def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, rank_c
     url_stats["selected_for_research"] = min(limit, len(research))
     if sum(url_stats.values()) != len(url_pool):
         raise ValueError("URL observation accounting mismatch")
-    all_rows.extend(research[:limit])
+    url_retained, url_window = review_window(research,limit,slot)
+    all_rows.extend(url_retained)
     # No raw names or URL rows in the public report. Body is returned separately
     # for explicit local review and never uploaded by the CI workflow.
     body = render(all_rows)
@@ -313,19 +346,20 @@ def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, rank_c
                           "cert_polska_sha256": cert_report["sha256"],
                           "cert_polska_observed_domains": cert_report["unique_domains"],
                           "cert_polska_duplicate_rows": cert_report["duplicate_rows"],
-                          "ut1_malware": malware_report,
+                          "ut1_malware": malware_report, "urlhaus_online":urlhaus_report,
+                          "active_malware_source":malware_id if malware_names else None,
                           "security_exact_source_overlap": len(phishing & malware_names),
                           "ranking_id": ranking[0], "ranking_sha256": digest(ranking[1]),
                           "ranking_count": rank_count, "ranking_invalid_rows": invalid_rank,
                           "source_lineage_independence_attested": False},
               "base_sha256": digest(base), "psl_sha256": pin,
               "advertising_reference_and_previous_selection": len(prior),
-              "unresolved_ads_exceptions": ud+um, "review_budget_per_family": limit,
+              "unresolved_ads_exceptions": ud+um, "review_budget_per_family": limit, "review_slot_utc_six_hours":slot,
               "families": summaries, "url_only_discovery": {"observed_pool": len(url_pool),
                   "disposition": dict(sorted(url_stats.items())),
                   "selected": min(limit, len(research)), "dns_rule_candidates": 0,
-                  "review_sha256": digest(render(research[:limit]))}, "worklist_sha256": digest(body), "worklist_bytes": len(body),
-              "new_to_existing_ads_candidate_only": True, "malware_source_review_complete": malware is not None, "unknown_to_all_upstream_sources": False,
+                  "review_window":url_window, "review_sha256": digest(render(url_retained))}, "worklist_sha256": digest(body), "worklist_bytes": len(body),
+              "new_to_existing_ads_candidate_only": True, "malware_source_review_complete": malware is not None or urlhaus is not None, "unknown_to_all_upstream_sources": False,
               "no_candidate_network_requests": True, "false_positive_rate_established": False,
               "local_security_admission": False, "redistribution_authorized": False,
               "signing_performed": False, "operational_approval": False, "publication_authorized": False}
