@@ -1,0 +1,158 @@
+name: J3 authorized Ads generation 3 deployment
+on:
+  push:
+    branches: [codex/jalon-2-recette]
+    paths: [.github/workflows/j3-deploy-generation-three.yml]
+permissions:
+  contents: read
+concurrency: j3-generation-one-deployment
+jobs:
+  deploy:
+    if: github.repository == 'aurelien8485838/Pepouze' && github.event.head_commit.message == 'J3 authorized generation three Cloudflare deployment' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Reconstruct exactly the operator-authorized package, no credentials
+        run: |
+          set -euo pipefail
+          psl="$JAVA_HOME/lib/security/public_suffix_list.dat"
+          python3 scripts/acquire-j3-adaway.py --allow-network --psl "$psl" --psl-sha256 16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3 --output "$RUNNER_TEMP/candidate"
+          echo "ab12df220d2c20e659b66e65f8a015cb4c6eafa863d7312c605d7efefbe93d55  $RUNNER_TEMP/candidate/source.hosts" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/public"
+          cp "$RUNNER_TEMP/candidate/candidate.txt" "$RUNNER_TEMP/public/signed-advertising-domains.txt"
+          cp "$RUNNER_TEMP/candidate/ATTRIBUTION.txt" "$RUNNER_TEMP/public/ATTRIBUTION.txt"
+          cd "$RUNNER_TEMP/public"
+          cat > signed-advertising-manifest.txt <<'EOF'
+          pepouze.advertising-feed.v1
+          adaway
+          3
+          1798788048995
+          151444
+          89884d23414c56418ebc2701b2503fa3875d808ccd68aa72831a456c57c7fb3c
+          347d5175d76b9142c13fcb43af6ffb956391a062677547d390d407378a7dfd7db08cd1dded5ab5187e1a73a7bc1b25da6348a9079fc3c962f79da12882484697499a09c06655943774f8dbba06dacaa6cf41155b8fa151b68288d5e3568981ba4f9b90a8927c728590c625ead180e23af61ec7ca6996e786eef4388c2cdda4da8dc9ba2e247284ca4a5feb3352e84ebaa8f891f18b316c226633f0de8e44557151f9746c6443c55fc22f16d131b6661a2469356dab6b9dff1715bc96dc45068af48815c90d4b7f88d53ceb0c62dba0fce2889d4ff974fcee8feeaf2c8674a84304f0f984399fc30f86c711b65560f222c13119a1e30e42ae755ba3eba1b3a779be1d413bb9e05b15bfda942aef8eed80ccb061482bb87861b16f7d5807afa86901ea5dda55f5847cf761b5545c23dfb098493248c9b27e34a53ee432d5b0f5a66a0c8523093902744c68ff062c19fae0f849e63360eb57776b8282a41a27e9c0dd95f0c0c35bbd9c07fda8b23e8f202a11aa1924f2e15cce89f7f2ef1fb9d290
+          EOF
+          cat > PEPOUZE-CHANGES.txt <<'EOF'
+          Pépouz’ — Advertising filter, generation 3
+          Derived from the AdAway default blocklist by Kicelo, Dominik Schuermann and upstream contributors.
+          Source: https://adaway.org/hosts.txt
+          Contributor history: https://github.com/AdAway/adaway.github.io/commits/master
+          License: CC BY 3.0 Unported, https://creativecommons.org/licenses/by/3.0/
+          Changes by Pépouz’: hostname extraction, normalization, deduplication, exclusion of local entries and conversion into exact-domain rules without suffix expansion.
+          Adapted list under CC BY 3.0; no additional restrictions on licensed reuse. Signature authenticates distribution, not endorsement.
+          Original attribution retained in ATTRIBUTION.txt.
+          Adapted list SHA-256: 89884d23414c56418ebc2701b2503fa3875d808ccd68aa72831a456c57c7fb3c
+          EOF
+          printf '/*\n  Cache-Control: no-store\n  X-Content-Type-Options: nosniff\n' > _headers
+          sha256sum -c <<'EOF'
+          89884d23414c56418ebc2701b2503fa3875d808ccd68aa72831a456c57c7fb3c  signed-advertising-domains.txt
+          ce6afbb1023cf1bffd0b8430b025c22154b945f1105e26547a804ea5a558ab98  signed-advertising-manifest.txt
+          46d6408668a2af79659a16b55b83b68bf5cd0d8aebfdb532a7d84539eea1e301  ATTRIBUTION.txt
+          91947e3e550f7fc14141ba3b96b5bdf28f66d7bb8f59368c15202de0008aa5c1  PEPOUZE-CHANGES.txt
+          498f62042bee8a5e152fb952d9da130846fd776682125b59631e6f69efb41242  _headers
+          EOF
+          echo "e4fe85b88fa2e4d75b579e9e3d87801cf03af79aec1ca9491f36b3c0e305dd36  $GITHUB_WORKSPACE/docs/codex/anchors/ads-public.pem" | sha256sum -c -
+          python3 - <<'PY'
+          import pathlib, time, subprocess, os
+          m=pathlib.Path("signed-advertising-manifest.txt").read_bytes().splitlines(keepends=True)
+          assert len(m)==7 and m[0]==b"pepouze.advertising-feed.v1\n" and m[1]==b"adaway\n" and m[2]==b"3\n"
+          assert time.time()*1000 < int(m[3]) <= time.time()*1000+30*86400000
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          (root/"manifest-message").write_bytes(b"".join(m[:6]))
+          (root/"manifest-signature").write_bytes(bytes.fromhex(m[6].decode()))
+          subprocess.run(["openssl","dgst","-sha256","-verify",os.environ["GITHUB_WORKSPACE"]+"/docs/codex/anchors/ads-public.pem","-signature",str(root/"manifest-signature"),str(root/"manifest-message")],check=True)
+          PY
+      - name: Install system asset hashing tool without secrets
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends b3sum
+      - name: Deploy only the pinned static assets via Cloudflare API
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os, pathlib, re, subprocess, time, urllib.request, urllib.error, uuid
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*a,**kw): return None
+          opener=urllib.request.build_opener(NoRedirect())
+          token=os.environ["CLOUDFLARE_API_TOKEN"]
+          assert token
+          project="/accounts/81b4e8b5cc7a09489833801fdc27619e/pages/projects/pepouze-filters"
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"public"
+          pins={"signed-advertising-domains.txt":"89884d23414c56418ebc2701b2503fa3875d808ccd68aa72831a456c57c7fb3c","signed-advertising-manifest.txt":"ce6afbb1023cf1bffd0b8430b025c22154b945f1105e26547a804ea5a558ab98","ATTRIBUTION.txt":"46d6408668a2af79659a16b55b83b68bf5cd0d8aebfdb532a7d84539eea1e301","PEPOUZE-CHANGES.txt":"91947e3e550f7fc14141ba3b96b5bdf28f66d7bb8f59368c15202de0008aa5c1","_headers":"498f62042bee8a5e152fb952d9da130846fd776682125b59631e6f69efb41242"}
+          assert set(p.name for p in root.iterdir())==set(pins)
+          data={}
+          for n,pin in pins.items():
+              p=root/n
+              assert p.is_file() and not p.is_symlink()
+              data[n]=p.read_bytes()
+              assert hashlib.sha256(data[n]).hexdigest()==pin
+          def api(path,auth,body=None,ctype="application/json"):
+              req=urllib.request.Request("https://api.cloudflare.com/client/v4"+path,data=body,headers={"Authorization":"Bearer "+auth,"Content-Type":ctype})
+              try:
+                  with opener.open(req,timeout=30) as resp: result=json.loads(resp.read(2097152))
+              except urllib.error.HTTPError as e:
+                  raise SystemExit("API_HTTP_"+str(e.code)+" "+path) from None
+              if not result.get("success"): raise SystemExit("API_REFUSED "+path)
+              return result.get("result")
+          info=api(project,token)
+          assert info["name"]=="pepouze-filters" and info["subdomain"]=="pepouze-filters.pages.dev" and not info.get("source")
+          branch=info["production_branch"]
+          assert re.fullmatch(r"[A-Za-z0-9._/-]{1,100}",branch)
+          # Never overwrite a deployment already serving a different corpus.
+          req=urllib.request.Request("https://pepouze-filters.pages.dev/signed-advertising-manifest.txt",headers={"User-Agent":"Pepouze-Filter-Qualification/1.0"})
+          with opener.open(req,timeout=20) as res: current=res.read(2049)
+          if hashlib.sha256(current).hexdigest()==pins["signed-advertising-manifest.txt"]:
+              print("GENERATION_ALREADY_PRESENT")
+          else:
+              assert hashlib.sha256(current).hexdigest()=="555608541e15e1a386f3edb828596c9d06fef73a9d4be0a4d6260b802486ab49", "Unexpected previous manifest; refusing deployment"
+              req=urllib.request.Request("https://pepouze-filters.pages.dev/signed-advertising-domains.txt",headers={"User-Agent":"Pepouze-Filter-Qualification/1.0","Accept-Encoding":"identity"})
+              with opener.open(req,timeout=20) as res:
+                  assert res.status==200 and res.read(len(data["signed-advertising-domains.txt"])+1)==data["signed-advertising-domains.txt"], "Unexpected preceding body; refusing deployment"
+              print("GENERATION_TWO_PREDECESSOR_EXACT_PASS")
+              jwt=api(project+"/upload-token",token)["jwt"]
+              print("::add-mask::"+jwt)
+              assets={}
+              mapping={}
+              for n,b in data.items():
+                  if n=="_headers": continue
+                  value=base64.b64encode(b)
+                  key=subprocess.check_output(["b3sum","--no-names"],input=value+b"txt").decode().strip()[:32]
+                  assert re.fullmatch(r"[a-f0-9]{32}",key)
+                  mapping["/"+n]=key
+                  assets[key]={"key":key,"value":value.decode(),"base64":True,"metadata":{"contentType":"text/plain; charset=utf-8"}}
+              def post(path,obj): return api(path,jwt,json.dumps(obj).encode())
+              missing=post("/pages/assets/check-missing",{"hashes":list(assets)})
+              assert isinstance(missing,list) and set(missing)<=set(assets)
+              if missing: post("/pages/assets/upload",[assets[k] for k in missing])
+              post("/pages/assets/upsert-hashes",{"hashes":list(assets)})
+              boundary=uuid.uuid4().hex
+              payload=b""
+              for name,value,filename in (("manifest",json.dumps(mapping).encode(),None),("branch",branch.encode(),None),("_headers",data["_headers"],"_headers")):
+                  disposition="Content-Disposition: form-data; name=\""+name+"\""
+                  if filename: disposition+="; filename=\""+filename+"\""
+                  payload+=("--"+boundary+"\r\n"+disposition+"\r\n\r\n").encode()+value+b"\r\n"
+              payload+=("--"+boundary+"--\r\n").encode()
+              deployed=api(project+"/deployments",token,payload,"multipart/form-data; boundary="+boundary)
+              print("DEPLOYMENT_CREATED "+str(deployed.get("id")))
+          for attempt in range(12):
+              try:
+                  for n in data:
+                      if n=="_headers": continue
+                      req=urllib.request.Request("https://pepouze-filters.pages.dev/"+n,headers={"User-Agent":"Pepouze-Filter-Qualification/1.0","Accept-Encoding":"identity"})
+                      with opener.open(req,timeout=15) as res:
+                          assert res.status==200 and res.read(len(data[n])+1)==data[n]
+                          assert "no-store" in [x.strip().lower() for x in res.headers.get("Cache-Control","").split(",")]
+                          assert res.headers.get("Age","0")=="0" and res.headers.get("X-Content-Type-Options","").lower()=="nosniff"
+                  print("GENERATION_THREE_PUBLIC_EXACT_BYTES_AND_HEADERS_PASS")
+                  break
+              except (AssertionError,urllib.error.URLError):
+                  if attempt==11: raise SystemExit("PUBLIC_VERIFICATION_FAILED") from None
+                  time.sleep(5)
+          PY

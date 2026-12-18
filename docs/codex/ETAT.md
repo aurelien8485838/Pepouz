@@ -1,3 +1,8 @@
+## 18 décembre 2026 — G3 signée et CI654 verte
+
+- CI654 (50171051685, 73cf49a) : neuf jobs obligatoires réussis. Optimisations et correctif qualifiés techniquement ; aucune mesure PSS/batterie physique nouvelle.
+- ZIP opérateur G3 reçu et contrôlé indépendamment : reconstruction 6538 règles identiques G2, attribution et PSL inchangés, signature RSA/ancre et continuité 2→3 vérifiées, recul et corps modifié refusés. Expiration 1 janvier 2027 08:20 Paris. Déploiement ponctuel autorisé pour qualification seulement, preuve réelle à relever ; aucun APK public ni changement de verrou. Voir G3-QUALIFICATION-20261218.md.
+
 ## 17 décembre 2026 — CI653 et correction de qualification
 
 - CI653 (50169470052, 0dc2879) : sept jobs réussis (licences, dépendances, hôte, quatre ABI natives), android-build arrêté dans la compilation des doubles de tests (job 154715706162). `Context.getApplicationContext()` absent du double hôte Updates, pas de preuve d'échec de compilation Android réelle. Correctif limité au double et test de coalescence/nettoyage/réessai ; suite expérimentale locale intégralement réussie, 57 assertions UpdateHandoff. Aucun changement runtime ni assouplissement. Nouvelle CI complète requise. Voir AUDIT-CI653-CORRECTIF.md.
