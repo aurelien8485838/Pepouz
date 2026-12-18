@@ -15,6 +15,7 @@ on:
       - 'scripts/review-popular-domains.py'
       - 'scripts/review-heuristic-candidates.py'
       - 'scripts/review-heuristic-evolution.py'
+      - 'scripts/test-heuristic-lifecycle.py'
       - 'scripts/test-review-heuristic-evolution.py'
       - 'scripts/test-review-heuristic-candidates.py'
       - 'scripts/evaluate-heuristic-candidates.py'
@@ -52,6 +53,7 @@ jobs:
           python3 scripts/test-review-adguard-ads.py
           python3 scripts/test-review-popular-domains.py
           python3 scripts/test-review-heuristic-candidates.py
+          python3 scripts/test-heuristic-lifecycle.py
           python3 scripts/test-review-heuristic-evolution.py
           python3 scripts/test-evaluate-heuristic-candidates.py
           python3 scripts/test-monitor-official-ads.py
@@ -101,6 +103,7 @@ jobs:
                   if h.get("status") == "REVIEW_ONLY":
                       for family, summary in h["families"].items():
                           lines.append(f"- Heuristic {family}: {summary['selected']} review candidates")
+                      lines.append(f"- Individually assessed research candidates: {sum(x['population'] for x in h['individual_review']['families'].values())}; ready: 0")
                       lines.append(f"- URL-only observations: {h['url_only_discovery']['selected']}")
                       lines.append(f"- Malware research source: {h['sources']['active_malware_source']}")
                       if not h["malware_source_review_complete"]:

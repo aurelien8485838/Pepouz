@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Pépouz' Filter Lab: bounded, explainable, review-only candidate discovery."""
 from collections import Counter
+import datetime as dt
+import sys
+import sqlite3
 import hashlib
 import gzip
 import io
@@ -10,6 +13,8 @@ import importlib.util
 import json
 import re
 from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"filter-lab"))
+import heuristic_lifecycle as lifecycle
 
 def load(name):
     spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(name+".py"))
@@ -208,7 +213,9 @@ def review_window(queue, limit, slot):
     selected=queue[:head_count]+[tail[(offset+i)%len(tail)] for i in range(window)]
     return selected, {"priority_head":head_count,"rotating":window,"rotation_offset":offset}
 
-def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, urlhaus=None, rank_count=rank.TOP, limit=LIMIT, slot=0):
+def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, urlhaus=None, rank_count=rank.TOP, limit=LIMIT, slot=0, collected_at=None, local_history=None):
+    if local_history is not None and (os.environ.get("CI") or os.environ.get("GITHUB_ACTIONS")):
+        raise ValueError("private history forbidden in CI")
     if type(limit) is not int or not 1 <= limit <= LIMIT or type(slot) is not int or not 0 <= slot < 2**31:
         raise ValueError("review limit")
     if not isinstance(ranking, tuple) or len(ranking) != 2 or not rank.ID.fullmatch(ranking[0].encode("ascii")):
@@ -229,6 +236,15 @@ def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, urlhau
     malware_names |= urlhaus_names
     malware_id = "urlhaus-online" if urlhaus is not None else "ut1-malware"
     security = phishing | malware_names
+    at=collected_at or dt.datetime.fromtimestamp(slot*21600,dt.timezone.utc).isoformat()
+    if lifecycle.stamp(at)//21600!=slot:raise ValueError("collection slot")
+    unknown={"state":"UNKNOWN","published_utc":None}
+    source_context={sid:{"sha256":digest(raw),"clock":unknown} for sid,raw in
+                    (("adguard-dns",dns),("adguard-mobile",mobile),("cert-polska",cert))}
+    if malware is not None:source_context["ut1-malware"]={"sha256":digest(malware),"clock":unknown}
+    if urlhaus is not None:source_context["urlhaus-online"]={"sha256":digest(urlhaus),"clock":lifecycle.declared_urlhaus_clock(urlhaus)}
+    lifecycle_reports={}
+    full_private_population=[] if local_history is not None else None
     roots = a | b | disabled
     ancestors = {b".".join(x.split(b".")[i:]) for x in roots for i in range(len(x.split(b".")))}
     namespace = suffix.load(psl, pin, conservative=False)
@@ -313,6 +329,8 @@ def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, urlhau
                                            if family == "security" else "ads-or-tracker",
                           "status": "REVIEW_ONLY", "operational_approval": False})
         queue.sort(key=lambda x: (-x["priority"], x["domain"]))
+        lifecycle_reports[family]=lifecycle.summarize(queue,source_context,at)
+        if full_private_population is not None:full_private_population.extend(queue)
         retained, window = review_window(queue,limit,slot)
         stats["deferred_by_review_budget"] = len(queue) - len(retained)
         stats["selected_for_review"] = len(retained)
@@ -351,6 +369,8 @@ def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, urlhau
     url_stats["selected_for_research"] = min(limit, len(research))
     if sum(url_stats.values()) != len(url_pool):
         raise ValueError("URL observation accounting mismatch")
+    lifecycle_reports["url-observation"]=lifecycle.summarize(research,source_context,at)
+    if full_private_population is not None:full_private_population.extend(research)
     url_retained, url_window = review_window(research,limit,slot)
     all_rows.extend(url_retained)
     # No raw names or URL rows in the public report. Body is returned separately
@@ -378,4 +398,17 @@ def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, urlhau
               "no_candidate_network_requests": True, "false_positive_rate_established": False,
               "local_security_admission": False, "redistribution_authorized": False,
               "signing_performed": False, "operational_approval": False, "publication_authorized": False}
+    report["individual_review"]={"schema":lifecycle.SCHEMA,"families":lifecycle_reports,
+        "source_publication_clocks":{k:x["clock"] for k,x in source_context.items()},
+        "candidate_ready":0,"operational_approval":False,"publication_authorized":False}
+    if local_history is not None:
+        history=None
+        try:
+            if urlhaus is None and malware is None:raise ValueError("incomplete")
+            history=lifecycle.open_private(local_history)
+            report["private_history"]=lifecycle.update(history,full_private_population,source_context,at,complete=True)
+        except (ValueError,OSError,sqlite3.Error,TypeError):
+            report["private_history"]={"status":"HISTORY_NOT_UPDATED","operational_approval":False,"publication_authorized":False}
+        finally:
+            if history is not None:history.close()
     return report, body

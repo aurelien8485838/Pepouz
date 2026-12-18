@@ -41,6 +41,20 @@ class Discovery(unittest.TestCase):
             self.assertEqual(a["families"][family]["population"],b["families"][family]["population"])
         self.assertEqual(a["url_only_discovery"]["population"],b["url_only_discovery"]["population"])
         self.assertNotEqual(a["worklist_sha256"],b["worklist_sha256"])
+    def test_private_history_full_population_not_rotation(self):
+        path=self.root/"history.sqlite"
+        raw=b"! Title: Online Malicious URL Blocklist (AdGuard Home)\n||payload.malware-example.org^\n"
+        with patch.dict(os.environ,{},clear=True):
+            a,_=self.run_discovery(limit=1,slot=1,urlhaus=raw,local_history=path)
+            b,_=self.run_discovery(limit=1,slot=2,urlhaus=raw,local_history=path)
+        self.assertEqual(a["private_history"]["status"],"PRIVATE_HISTORY_UPDATED")
+        self.assertEqual(b["private_history"]["transitions"]["withdrawn_from_observed_population"],0)
+        expected=sum(v["priority_candidates"] for v in b["families"].values())+b["url_only_discovery"]["selected"]
+        self.assertEqual(b["private_history"]["population"],expected)
+        self.assertGreater(b["private_history"]["population"],3)
+        self.assertEqual(b["individual_review"]["candidate_ready"],0)
+        self.assertEqual(sum(v["population"] for v in b["individual_review"]["families"].values()),expected)
+        self.assertFalse(b["private_history"]["operational_approval"])
     def test_exact_candidates_and_novel_url_observation(self):
         r, rows=self.run_discovery()
         ads={x["domain"] for x in rows if x["family"]=="advertising" and x["scope"]=="exact-review-only"}

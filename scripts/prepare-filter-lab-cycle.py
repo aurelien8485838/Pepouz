@@ -6,6 +6,7 @@ import hashlib
 import http.client
 import importlib.util
 import json
+import os
 from pathlib import Path
 import tempfile
 
@@ -18,17 +19,22 @@ def load():
     spec.loader.exec_module(module)
     return module
 
-def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heuristic=False, local_review=None):
+def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heuristic=False, local_review=None, local_history=None):
     """Report only hashes and counts; raw candidate stays in temporary workspace."""
     if heuristic and not (adguard and popular):
         raise ValueError("discovery requires AdGuard and independent popularity review")
-    if local_review is not None and not heuristic:
+    if (local_review is not None or local_history is not None) and not heuristic:
         raise ValueError("local review requires discovery")
     if popular and not adguard:
         raise ValueError("popularity screen requires AdGuard review")
     output = Path(output)
     if output.exists():
         raise ValueError("report already exists")
+    if local_history is not None:
+        if os.environ.get("CI") or os.environ.get("GITHUB_ACTIONS"):
+            raise ValueError("private history forbidden in CI")
+        if Path(local_history).resolve()==output.resolve() or (local_review is not None and Path(local_history).resolve()==Path(local_review).resolve()):
+            raise ValueError("distinct output paths required")
     m = load()
     with tempfile.TemporaryDirectory(prefix="pepouz-filter-lab-") as tmp:
         candidate = Path(tmp) / "candidate"
@@ -99,7 +105,7 @@ def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heu
                             "URLHAUS_FORMAT_REFUSED","URLHAUS_POLICY_REFUSED"} else "URLHAUS_NETWORK_REFUSED"
                         urlhaus = None
                     slot = int(datetime.datetime.fromisoformat(acquired["collected_utc"]).timestamp()) // 21600
-                    summary, body = h.discover(base_body, dns_body, mobile_body, cert, psl, pin, ranking, urlhaus=urlhaus, slot=slot)
+                    summary, body = h.discover(base_body, dns_body, mobile_body, cert, psl, pin, ranking, urlhaus=urlhaus, slot=slot, collected_at=acquired["collected_utc"], local_history=local_history)
                     summary["sources"]["ut1_malware"]["failure_category"] = "NOT_RETRIED_AFTER_HTTP_REFUSAL"
                     if malware_failure is not None:
                         summary["sources"]["urlhaus_online"]["failure_category"] = malware_failure
@@ -150,8 +156,9 @@ def main():
     p.add_argument("--popular-screen", action="store_true")
     p.add_argument("--heuristic-review", action="store_true")
     p.add_argument("--local-review", type=Path, help="Local-only research JSONL, outside any Git repository; not a filter")
+    p.add_argument("--local-history", type=Path, help="Local-only private SQLite; outside Git, full research population; never a filter")
     args = p.parse_args()
-    report = public_cycle(args.psl, args.report, adguard=args.adguard_review, popular=args.popular_screen, heuristic=args.heuristic_review, local_review=args.local_review)
+    report = public_cycle(args.psl, args.report, adguard=args.adguard_review, popular=args.popular_screen, heuristic=args.heuristic_review, local_review=args.local_review, local_history=args.local_history)
     if report.get("status") == "REFUSED":
         print("Filter Lab acquisition or reconstruction refused; sanitized report retained.")
         return 1
@@ -160,6 +167,9 @@ def main():
         return 1
     if args.heuristic_review and (report["heuristic_discovery"]["status"] != "REVIEW_ONLY" or not report["heuristic_discovery"].get("malware_source_review_complete")):
         print("Heuristic discovery unavailable; other review reports retained.")
+        return 1
+    if args.local_history and report["heuristic_discovery"].get("private_history",{}).get("status")!="PRIVATE_HISTORY_UPDATED":
+        print("Private history not updated; research report retained.")
         return 1
     print("PEPOUZ_FILTER_LAB_CYCLE_PASS")
     print("Review required:", report["review_required"])
