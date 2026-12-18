@@ -1,3 +1,8 @@
+## 18 décembre 2026 — CI664 verte, APK allégé livré
+
+- CI664 (50268904779) : neuf jobs obligatoires réussis, release ignorée ; job 155047787710, marqueur réel `PEPOUZ_LEAN_GENERATION_THREE_APK_BUILD_PASS`. Artefact CMS 17215122092 déchiffré, APK exact `3af6e42c82eb5c097312fbf2c69b1b030dc945784bbf526db5ed4518c0789d2e`, 3 260 770 octets (3,11 Mio, −10,56 % par rapport à CI658). SHA256, quatre ABI, six assets et absence des marqueurs de diagnostics vérifiés localement ; signature/alignement/package `fr.bloquepub.app.experimental.lean` attestés par CI. Signataire debug `dcae6aaeb850e7807aa0b397c6302af0296dcec826adcb1ea70105611782fbf1`. Pas d'exécution Android du paquet lean exact attestée à ce stade ; les autres recettes CI ne la remplacent pas. Transfert ponctuel retiré, pack externe créé à partir de l'empreinte exacte. Pas de publication ni admission. Le package lean peut coexister avec CI658 (un seul VPN actif à la fois, bascule manuelle consentie).
+- Prochain : vérification physique démarrage/navigation, états filtres, mesure PSS et endurance ; aucun gain mémoire/énergie revendiqué sur le candidat avant mesures. Conserver CI658 et les portes de production fermées.
+
 ## 18 décembre 2026 — correctif ciblé CI662
 
 - CI662 job 155044181786 : sept jobs obligatoires réussis ; `android-build` arrêté par quatre erreurs javac dans le double hôte BuildConfig de `scripts/test-experimental-feed.sh` (constante LEAN_QUALIFICATION absente), avant la compilation Android. Ajout de la constante false, régression statique intégrée. Aucun changement de runtime ni des verrous. Le transfert G3 allégé n’a pas été exécuté ; relancer le déclenchement ponctuel sur le nouveau commit, pas sur l’ancienne tentative.
