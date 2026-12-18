@@ -1,4 +1,4 @@
-name: "Pépouz' — qualification officielle G2"
+name: "Pépouz' — qualification officielle G3"
 on:
   workflow_dispatch:
   push:
@@ -20,11 +20,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p review
-          python3 scripts/qualify-official-ads-host.py --report review/official-g2.json --allow-network
-          python3 -m json.tool review/official-g2.json
+          python3 scripts/qualify-official-ads-host.py --generation 3 --report review/official-g3.json --allow-network
+          python3 -m json.tool review/official-g3.json
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: Official-Ads-G2-qualification
-          path: review/official-g2.json
+          name: Official-Ads-G3-qualification
+          path: review/official-g3.json
           if-no-files-found: error
           retention-days: 7

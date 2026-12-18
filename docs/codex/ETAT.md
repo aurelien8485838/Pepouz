@@ -1,3 +1,8 @@
+## 18 décembre 2026 — chaîne G3 et préparation de livraison
+
+- Outils de qualification HTTPS, graine Android, compilation privée et re-signature locale mis à jour vers G3 (pins exacts, G2 historique sur sélection explicite). Tests locaux sur archive G3 réelle : staging, refus de G2 comme G3, signature et refus de recul/corruption ; suites opérateur/CI/confidentialité réussies. Aucun changement de runtime ni APK. Vérification HTTPS indépendante distante attendue. Voir G3-OUTILS-20261218.md.
+- CI656 en cours à ce relevé : hôte, dépendances, licences et quatre ABI réussis ; assemblage et recette encore attendus. Ne pas annoncer le second renouvellement Android sans marqueur exact ; aucune admission automatique.
+
 ## 18 décembre 2026 — G3 effectivement hébergée, recette de renouvellement
 
 - Qualification du déploiement réussie : 50247868996 / 154975764887, 8fd5d8c, G2 prédécesseur exact, signature RSA, déploiement 6ec64645-33a2-4fcd-8fa7-ab9a9858ae6a, marqueur GENERATION_THREE_PUBLIC_EXACT_BYTES_AND_HEADERS_PASS. Aucun APK publié.

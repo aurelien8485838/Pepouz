@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Re-sign a verified private G2 qualification APK locally, without rebuilding.
+"""Re-sign a verified private G2/G3 qualification APK locally, without rebuilding.
 The operator owns the persistent test key. Never sign a production package here.
 """
 import argparse
@@ -104,15 +104,18 @@ def resign(a):
         verifier = load("verify-j3-phone-preview-apk")
         verifier.verify(source,review)
         stage = load("stage-j3-phone-preview")
+        sequence=getattr(a,"official_sequence",3)
+        if sequence not in (2,3):
+            raise ValueError("unreviewed official generation")
         with zipfile.ZipFile(source) as z:
             for name,pin in (("signed-advertising-domains.txt",stage.OFFICIAL_PINS["body_sha256"]),
-                             ("signed-advertising-manifest.txt",stage.OFFICIAL_GENERATIONS[2][0]),
+                             ("signed-advertising-manifest.txt",stage.OFFICIAL_GENERATIONS[sequence][0]),
                              ("signed-advertising-public.der",stage.OFFICIAL_DER)):
                 if hashlib.sha256(z.read("assets/"+name)).hexdigest()!=pin:
-                    raise ValueError("not reviewed G2")
+                    raise ValueError("not reviewed official generation")
             lines = z.read("assets/signed-advertising-manifest.txt").decode("ascii").splitlines()
-            if int(lines[3]) <= time.time_ns()//1000000:
-                raise ValueError("reviewed G2 has expired")
+            if lines[2]!=str(sequence) or int(lines[3]) <= time.time_ns()//1000000:
+                raise ValueError("reviewed generation differs or has expired")
         subprocess.run([str(signer),"sign","--ks",str(key),"--ks-key-alias","pepouz-qualification",
                         "--ks-pass","env:"+PASSWORDS[0],"--key-pass","env:"+PASSWORDS[1],
                         "--out",str(candidate),str(source)],env=env,check=True,timeout=60)
@@ -141,6 +144,7 @@ def main():
         p.add_argument("--"+name,type=Path,required=True)
     for name in ("apk-sha256","qualification-cert-sha256"):
         p.add_argument("--"+name,required=True)
+    p.add_argument("--official-sequence",type=int,choices=(2,3),default=3)
     p.add_argument("--consent-local-signing",action="store_true",required=True)
     a=p.parse_args()
     try:

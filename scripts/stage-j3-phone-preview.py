@@ -19,6 +19,7 @@ OFFICIAL_PINS = {
 OFFICIAL_GENERATIONS={
     1:("1b6f38e196295dc7ba4f0150537165790e18103c4d0f2298cc9c8f0cc13ee234","1d11216b1d055270eea508658c190a8507d4cfbd11655035d35975c9b95c877a"),
     2:("555608541e15e1a386f3edb828596c9d06fef73a9d4be0a4d6260b802486ab49","25ab35224b0145900d9143ed923803f727b5b0e42548346d8c50e1a07f6f9318"),
+    3:("ce6afbb1023cf1bffd0b8430b025c22154b945f1105e26547a804ea5a558ab98","91947e3e550f7fc14141ba3b96b5bdf28f66d7bb8f59368c15202de0008aa5c1"),
 }
 OFFICIAL_DER="416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10"
 
@@ -95,7 +96,7 @@ def main():
     p.add_argument("--rights-reviewed",action="store_true",required=True)
     p.add_argument("--official",action="store_true")
     p.add_argument("--changes",type=Path)
-    p.add_argument("--official-sequence",type=int,choices=(1,2),default=1)
+    p.add_argument("--official-sequence",type=int,choices=tuple(OFFICIAL_GENERATIONS),default=1)
     a=p.parse_args()
     if a.official and a.changes is None: p.error("official transformation notice required")
     try:

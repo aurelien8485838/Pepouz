@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a private, locally signed G2 qualification APK from the reviewed official corpus.
+"""Build a private, locally signed G2/G3 qualification APK from the reviewed official corpus.
 No production credentials, new feed signature, publication or implicit signer fallback.
 """
 import argparse
@@ -22,8 +22,10 @@ def load(name):
     spec.loader.exec_module(mod)
     return mod
 
-def pinned_inputs(work, pins, generations, fetch):
-    manifest, changes = generations[2]
+def pinned_inputs(work, pins, generations, fetch, sequence=3):
+    if sequence not in (2,3) or sequence not in generations:
+        raise ValueError("unreviewed official generation")
+    manifest, changes = generations[sequence]
     for name, limit, pin in (
         ("signed-advertising-manifest.txt", 2048, manifest),
         ("signed-advertising-domains.txt", 4194304, pins["body_sha256"]),
@@ -32,7 +34,7 @@ def pinned_inputs(work, pins, generations, fetch):
     ):
         raw = fetch(HOST+name, limit)
         if not 0 < len(raw) <= limit or hashlib.sha256(raw).hexdigest() != pin:
-            raise ValueError("official G2 pin mismatch: "+name)
+            raise ValueError("official generation pin mismatch: "+name)
         with (work/name).open("xb") as out:
             out.write(raw)
 
@@ -67,7 +69,8 @@ def prepare(a):
             raise ValueError("local trust input differs")
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         work = Path(tmp)
-        pinned_inputs(work, pins, stage.OFFICIAL_GENERATIONS, load("probe-security-host").fetch)
+        sequence = getattr(a,"official_sequence",3)
+        pinned_inputs(work, pins, stage.OFFICIAL_GENERATIONS, load("probe-security-host").fetch, sequence)
         staged = work/"staged"
         def run(script, values, flags=(), env=None):
             subprocess.run([sys.executable,str(ROOT/"scripts"/script)]+
@@ -77,7 +80,7 @@ def prepare(a):
             "manifest":work/"signed-advertising-manifest.txt",
             "body":work/"signed-advertising-domains.txt",
             "attribution":work/"ATTRIBUTION.txt", "changes":work/"PEPOUZE-CHANGES.txt",
-            "psl":a.psl.resolve(),"key":public_key,"output":staged,"official-sequence":2,
+            "psl":a.psl.resolve(),"key":public_key,"output":staged,"official-sequence":sequence,
             **{k.replace("_","-"):v for k,v in pins.items()}
         },("--official","--rights-reviewed"),public_env)
         run("build-j3-local-phone-preview.py", {
@@ -91,14 +94,15 @@ def main():
         p.add_argument("--"+name,type=Path,required=True)
     p.add_argument("--qualification-cert-sha256",required=True)
     p.add_argument("--gradle",default="gradle")
+    p.add_argument("--official-sequence",type=int,choices=(2,3),default=3)
     p.add_argument("--rights-reviewed",action="store_true",required=True)
     p.add_argument("--allow-network",action="store_true",required=True)
     a = p.parse_args()
     try:
         prepare(a)
     except (ValueError,OSError,subprocess.SubprocessError):
-        p.exit(1,"G2 qualification build refused or incomplete; no publication.\n")
-    print("G2 local qualification APK prepared with operator-pinned certificate; not a release.")
+        p.exit(1,"Official qualification build refused or incomplete; no publication.\n")
+    print("Local qualification APK prepared with operator-pinned certificate; not a release.")
 
 if __name__ == "__main__":
     main()

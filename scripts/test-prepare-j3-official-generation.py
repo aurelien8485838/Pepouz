@@ -102,7 +102,7 @@ class OfficialPhoneTest(unittest.TestCase):
             return hashlib.sha256(self.raw[name]).hexdigest()
         self.pins = {"body_sha256":digest("signed-advertising-domains.txt"),
                      "attribution_sha256":digest("ATTRIBUTION.txt")}
-        self.generations = {2:(digest("signed-advertising-manifest.txt"),digest("PEPOUZE-CHANGES.txt"))}
+        self.generations = {3:(digest("signed-advertising-manifest.txt"),digest("PEPOUZE-CHANGES.txt")), 2:("0"*64,"1"*64)}
 
     def test_pinned_download(self):
         calls = []
@@ -126,6 +126,14 @@ class OfficialPhoneTest(unittest.TestCase):
             self.phone.pinned_inputs(self.work,self.pins,self.generations,fetch)
         self.assertEqual(len(calls),1)
         self.assertFalse(any(self.work.iterdir()))
+
+    def test_explicit_old_generation_and_unknown_refused(self):
+        def fetch(url, limit):
+            return self.raw[url.removeprefix(self.phone.HOST)]
+        for seq in (2,4):
+            with self.assertRaises(ValueError):
+                self.phone.pinned_inputs(self.work,self.pins,self.generations,fetch,seq)
+            self.assertFalse(any(self.work.iterdir()))
 
     def test_requires_local_consent_and_key(self):
         key = self.work/"key.p12"
