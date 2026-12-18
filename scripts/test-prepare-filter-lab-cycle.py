@@ -26,6 +26,18 @@ class CycleTest(unittest.TestCase):
         return m.cycle(self.psl, self.report, pin=self.pin,
                        fetch=lambda url: self.raw if raw is None else raw)
 
+    def test_public_failure_is_sanitized_and_non_overwriting(self):
+        def fetch(url):
+            raise OSError("sensitive.example.com")
+        r = m.public_cycle(self.psl, self.report, pin=self.pin, fetch=fetch)
+        self.assertEqual(r["status"], "REFUSED")
+        self.assertFalse(r["publication_authorized"])
+        self.assertNotIn("sensitive.example.com", self.report.read_text())
+        previous = self.report.read_bytes()
+        with self.assertRaises(ValueError):
+            m.public_cycle(self.psl, self.report, pin=self.pin, fetch=fetch)
+        self.assertEqual(self.report.read_bytes(), previous)
+
     def test_changed(self):
         r = self.run_cycle()
         self.assertTrue(r["review_required"])
@@ -99,6 +111,38 @@ class CycleTest(unittest.TestCase):
         self.assertTrue(r["adguard"]["reference_matches_reviewed_g3"])
         self.assertFalse(r["adguard"]["reference_change_requires_review"])
         self.assertTrue(r["review_required"])
+        self.assertFalse(r["adguard"]["selective_exact"]["candidate_ready_for_signature"])
+
+    def test_real_cycle_popularity_screen_aggregate(self):
+        # Full required row count, synthetic ranked fixture, no network.
+        ranking = b"1,ads.example.com\n2,shared.example.com\n" + b"".join(
+            f"{n},site{n}.example.org\n".encode() for n in range(3,100001))
+        def fetch(url):
+            if url == "https://adaway.org/hosts.txt": return self.raw
+            if url == "https://tranco-list.eu/top-1m-id": return b"ABCDE"
+            if url == "https://tranco-list.eu/download/ABCDE/100000": return ranking
+            if url in ("https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+                       "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_11_Mobile/filter.txt"):
+                return b"||shared.example.com^\n"
+            self.fail("unexpected URL")
+        r=m.cycle(self.psl,self.report,pin=self.pin,fetch=fetch,adguard=True,popular=True)
+        a=r["adguard"]
+        self.assertEqual(a["popular_screen"]["status"],"SCREENED")
+        self.assertEqual(a["popular_screen"]["baseline"]["ranked_exact_matches"],1)
+        self.assertEqual(a["popular_screen"]["additions"]["ranked_exact_matches"],1)
+        self.assertEqual(a["selective_exact"]["proposed_additions"],1)
+        self.assertFalse(a["selective_exact"]["candidate_ready_for_signature"])
+        self.assertNotIn("shared.example.com",self.report.read_text())
+
+    def test_popularity_unavailable_keeps_candidate_report(self):
+        def fetch(url):
+            if url == "https://adaway.org/hosts.txt": return self.raw
+            if url.startswith("https://tranco-list.eu/"): raise OSError("unavailable")
+            return b"||shared.example.com^\n"
+        r=m.cycle(self.psl,self.report,pin=self.pin,fetch=fetch,adguard=True,popular=True)
+        self.assertEqual(r["adguard"]["popular_screen"]["status"],"UNAVAILABLE")
+        self.assertTrue(self.report.exists())
+        self.assertFalse(r["publication_authorized"])
         self.assertFalse(r["adguard"]["selective_exact"]["candidate_ready_for_signature"])
 
 if __name__ == "__main__":

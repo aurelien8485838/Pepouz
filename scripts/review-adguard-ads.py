@@ -109,6 +109,13 @@ def parse(raw):
     deny, allow, _, unsupported, unresolved = parse_rules(raw)
     return deny, allow, unsupported, unresolved
 
+def selective_pool(exact, dns, mobile, safe):
+    eligible_mobile = {q for q in mobile if q not in exact and safe(q)}
+    shared = {q for q in eligible_mobile if q in dns}
+    historical = {q for q in MISSED_CONTROLS
+                  if q not in exact and (q in dns or q in mobile) and safe(q)}
+    return eligible_mobile, shared, historical
+
 def selective_review(base, exact, dns, mobile, safe, unresolved, conflicts):
     """Review-only exact overlay; no suffix expansion, no raw list export.
 
@@ -117,10 +124,7 @@ def selective_review(base, exact, dns, mobile, safe, unresolved, conflicts):
     lists are related, so shared declarations do not establish independence.
     All other mobile entries remain research-only, not silently truncated.
     """
-    eligible_mobile = {q for q in mobile if q not in exact and safe(q)}
-    shared = {q for q in eligible_mobile if q in dns}
-    historical = {q for q in MISSED_CONTROLS
-                  if q not in exact and (q in dns or q in mobile) and safe(q)}
+    eligible_mobile, shared, historical = selective_pool(exact, dns, mobile, safe)
     proposed = shared | historical
     result = {
         "schema": "pepouz-adguard-selective-exact-review-v1",
@@ -215,7 +219,7 @@ def exception_review(exact, dns, mobile, allow_dns, allow_mobile,
     }
 
 
-def compare(base, dns, mobile, psl, pin):
+def compare(base, dns, mobile, psl, pin, *, popular=None):
     if not base.startswith(HEADER):
         raise ValueError("expected scoped baseline")
     _, typed = converter.qualify.parse_feed(base, "advertising")
@@ -278,4 +282,16 @@ def compare(base, dns, mobile, psl, pin):
         "license_review_required":True,"false_positive_review_required":True,
         "operational_approval":False,"redistribution_authorized":False,
     }
+    if popular is not None:
+        mod = importlib.util.spec_from_file_location("popular", Path(__file__).with_name("review-popular-domains.py"))
+        screen = importlib.util.module_from_spec(mod)
+        mod.loader.exec_module(screen)
+        _, shared, historical = selective_pool(exact, d, m, safe)
+        proposed = shared | historical
+        if len(proposed) != selective["proposed_additions"]:
+            raise ValueError("screen cohort mismatch")
+        if selective["status"] == "REVIEW_ONLY":
+            report["popular_screen"] = screen.screen(exact, proposed, psl, pin, *popular)
+        else:
+            report["popular_screen"] = {"status": "PROJECTION_REFUSED", "operational_approval": False}
     return report
