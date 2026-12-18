@@ -1,0 +1,90 @@
+name: "Filter Lab — surveillance toutes les 6 heures"
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: filter-lab-review
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 49ba5580326e6ebe9b7a7a54563c867b07ae869f # independently qualified CI16
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Offline regression tests
+        id: offline
+        run: |
+          python3 -m unittest discover -s filter-lab/tests
+          python3 scripts/test-acquire-j3-adaway.py
+          python3 scripts/test-prepare-filter-lab-cycle.py
+          python3 scripts/test-review-adguard-ads.py
+          python3 scripts/test-review-popular-domains.py
+          python3 scripts/test-monitor-official-ads.py
+      - name: Acquire and independently reconstruct candidate
+        run: |
+          set -euo pipefail
+          psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
+          test -f "$psl"
+          mkdir -p review
+          python3 scripts/prepare-filter-lab-cycle.py --psl "$psl" --report review/cycle.json --allow-network --adguard-review --popular-screen
+      - name: Monitor qualified Ads host independently of candidate acquisition
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          mkdir -p review
+          python3 scripts/qualify-official-ads-host.py --monitor --report review/official-monitor.json --allow-network
+      - name: Summarize qualification without raw data
+        if: ${{ !cancelled() }}
+        run: |
+          python3 - <<'PYCODE'
+          import json, os
+          from pathlib import Path
+          lines = ["## Filter Lab — review only"]
+          p = Path("review/cycle.json")
+          if p.exists():
+              r = json.loads(p.read_text())
+              if r.get("status") == "REFUSED":
+                  lines.append("- Candidate acquisition refused.")
+              else:
+                  lines.append(f"- Reconstructed Ads rules: {r['candidate_domains']}")
+                  a = r.get("adguard", {})
+                  if a:
+                      lines.append(f"- Proposed exact additions: {a['selective_exact']['proposed_additions']}")
+                      lines.append(f"- Unresolved exceptions: {a['unresolved_exceptions']}")
+                      lines.append(f"- Popularity screen: {a['popular_screen']['status']}")
+                      if a["popular_screen"]["status"] == "UNAVAILABLE":
+                          print("::warning::Ranking unavailable:", a["popular_screen"]["failure_category"])
+          else:
+              lines.append("- Candidate report missing.")
+          p = Path("review/official-monitor.json")
+          if p.exists():
+              r = json.loads(p.read_text())
+              lines.append(f"- G3 hosting: {r['hosting_status']}")
+              lines.append(f"- Renewal: {r['renewal_status']}")
+              if r["renewal_status"] != "NOT_DUE":
+                  print("::warning::G3 renewal requires operator action")
+          else:
+              lines.append("- Hosting report missing.")
+          lines.append("- No signing, admission or publication.")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("\n".join(lines) + "\n")
+          PYCODE
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: ${{ !cancelled() }}
+        with:
+          name: Filter-Lab-review
+          path: |
+            review/cycle.json
+            review/official-monitor.json
+          if-no-files-found: error
+          retention-days: 7
