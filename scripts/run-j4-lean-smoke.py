@@ -24,20 +24,30 @@ def run(dev,h4,report,consent,nonce=None):
         if probe_hash!=PROBE_SHA:raise ValueError('Sonde CI639 differente; ne rien desinstaller')
         if not re.fullmatch('[1-9][0-9]*',dev.adb('shell','pidof',PACKAGE)):raise ValueError('Lean process unavailable')
     identity()
-    result={'schema':'pepouz-j4-lean-smoke-v1','apk_sha256':APK,'probe_sha256':PROBE_SHA,'operator_declared_lean_vpn_active':True,'vpn_owner_independently_verified':False,'mode':MODE,'nonce':nonce,'status':'INCOMPLETE','records':None,'operational_approval':False,'publication_authorized':False}
+    result={'schema':'pepouz-j4-lean-smoke-v1','apk_sha256':APK,'probe_sha256':PROBE_SHA,'operator_declared_lean_vpn_active':True,'vpn_owner_independently_verified':False,'mode':MODE,'nonce':nonce,'status':'INCOMPLETE','records':None,'operational_approval':False,'publication_authorized':False,'diagnosis':None,'failure_stage':None}
+    diagnostic=load('diagnose-j4-lean-smoke')
+    stage='START_PROBE'
     try:
         h4.command('adb','shell','am','force-stop',PROBE)
         h4.command('adb','shell','am','start','-W','-a',MODE,'--es','h4_nonce',nonce,'-n',PROBE+'/fr.bloquepub.app.VpnProbeActivity')
+        stage='PROBE_PID'
         pid=dev.adb('shell','pidof',PROBE)
         if not re.fullmatch('[1-9][0-9]*',pid):raise ValueError('Probe PID unavailable')
+        stage='READ_PROBE_LOG'
         for _ in range(90):
             log=h4.command('adb','logcat','-d','--pid='+pid,'-v','brief','-s','PepouzVpnProbe:I').decode('utf-8','replace')
+            result['diagnosis']=diagnostic.diagnose(log,nonce)
             rows=h4.verdict(log,nonce,MODE)
             if rows is not None:
+                stage='RECHECK_IDENTITY'
                 identity();result['records']=rows;result['status']='REPORTED_PROTECTED_SMOKE_PASS';break
             if 'H4 '+nonce+' '+MODE+' FAIL' in log or 'H4 '+nonce+' '+MODE+' COMPLETE' in log:break
             time.sleep(2)
+        if result['status']=='INCOMPLETE':result['failure_stage']=stage
         return result
+    except (OSError,ValueError,RuntimeError,subprocess.SubprocessError,KeyboardInterrupt):
+        result['failure_stage']=stage
+        raise
     finally:
         with report.open('x',encoding='utf-8') as f:json.dump(result,f,indent=2,sort_keys=True)
 

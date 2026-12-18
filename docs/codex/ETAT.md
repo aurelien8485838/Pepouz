@@ -1,3 +1,7 @@
+## 18 décembre 2026 — contrôle lean incomplet à diagnostiquer
+
+- Rapport physique `ec08dbba11978c407401fa3865ddd66e3954453a1e6f92e81d8e2d9a976f7001` : identités exactes CI664 et CI639, état INCOMPLETE, records null, propriétaire VPN déclaré. Aucun verdict de protection ; l'ancien lanceur ne distinguait pas échec de la sonde, absence de marqueur ou erreur de commande. Analyseur hors ligne du tag et nonce exact, catégories d'erreur bornées, points partiels sans export du log brut ; récupération en lecture seule sur le téléphone, sans relancer les requêtes. Le lanceur conserve désormais ces métadonnées et le stade d'interruption pour les prochaines exécutions. Aucun changement dans le moteur ni les verrous.
+
 ## 18 décembre 2026 — mesures physiques lean CI664 reçues
 
 - Rapport physique exact CI664 : cinq points par phase, médianes accueil 90,43 Mio (−9,93 % vs CI658), masqué 62,73 Mio (−16,34 %), max 92,96/63,67 Mio ; objectifs 80/50 non atteints. CPU Android 1,1–1,2 %, batterie en charge ; aucune preuve de gain énergie. Catégories natif et système variables entre points, pas d'attribution au moteur. Rapport et empreinte dans `docs/TEST-PERF-1.9.6.md`.
