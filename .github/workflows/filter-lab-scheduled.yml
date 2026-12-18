@@ -1,4 +1,4 @@
-name: "Filter Lab — surveillance toutes les 6 heures"
+name: "Filter Lab — surveillance et découverte toutes les 6 heures"
 on:
   schedule:
     - cron: '23 */6 * * *'
@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: 49ba5580326e6ebe9b7a7a54563c867b07ae869f # independently qualified CI16
+          ref: 816533755a89cbfcda8a6fe6d40d913873f22d18 # qualified CI19
           persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
@@ -29,6 +29,8 @@ jobs:
           python3 scripts/test-prepare-filter-lab-cycle.py
           python3 scripts/test-review-adguard-ads.py
           python3 scripts/test-review-popular-domains.py
+          python3 scripts/test-review-heuristic-candidates.py
+          python3 scripts/test-evaluate-heuristic-candidates.py
           python3 scripts/test-monitor-official-ads.py
       - name: Acquire and independently reconstruct candidate
         run: |
@@ -36,7 +38,7 @@ jobs:
           psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
           test -f "$psl"
           mkdir -p review
-          python3 scripts/prepare-filter-lab-cycle.py --psl "$psl" --report review/cycle.json --allow-network --adguard-review --popular-screen
+          python3 scripts/prepare-filter-lab-cycle.py --psl "$psl" --report review/cycle.json --allow-network --adguard-review --popular-screen --heuristic-review
       - name: Monitor qualified Ads host independently of candidate acquisition
         if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
         run: |
@@ -64,6 +66,16 @@ jobs:
                       lines.append(f"- Popularity screen: {a['popular_screen']['status']}")
                       if a["popular_screen"]["status"] == "UNAVAILABLE":
                           print("::warning::Ranking unavailable:", a["popular_screen"]["failure_category"])
+                  h = r.get("heuristic_discovery", {})
+                  if h.get("status") == "REVIEW_ONLY":
+                      for family, summary in h["families"].items():
+                          lines.append(f"- Heuristic {family}: {summary['selected']} review candidates")
+                      lines.append(f"- URL-only observations: {h['url_only_discovery']['selected']}")
+                      lines.append(f"- Malware research source: {h['sources']['active_malware_source']}")
+                      if not h["malware_source_review_complete"]:
+                          print("::warning::Malware corpus review unavailable:", h["sources"]["urlhaus_online"]["failure_category"])
+                  elif h:
+                      lines.append("- Heuristic research refused.")
           else:
               lines.append("- Candidate report missing.")
           p = Path("review/official-monitor.json")
