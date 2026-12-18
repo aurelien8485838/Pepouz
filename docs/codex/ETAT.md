@@ -1,3 +1,8 @@
+## 18 décembre 2026 — transfert privé du candidat G3 optimisé
+
+- Qualification HTTPS indépendante G3 réussie (50248724755, 154978604656), signature/recul/altération. CI656 encore en cours à ce relevé, pas de nouveau verdict physique.
+- Préparation d'APK expérimental G3 optimisé en CI : certificat public de transport frais, test CMS AES-GCM/OAEP réussi, reconstruction et contrôles exacts, transfert chiffré uniquement et ponctuel. Aucun secret privé ajouté au dépôt. Aucune publication ou modification des verrous. Résultat de CI et compatibilité de signature avec CI616 à vérifier avant toute installation ; voir G3-APK-PRIVE-20261218.md.
+
 ## 18 décembre 2026 — chaîne G3 et préparation de livraison
 
 - Outils de qualification HTTPS, graine Android, compilation privée et re-signature locale mis à jour vers G3 (pins exacts, G2 historique sur sélection explicite). Tests locaux sur archive G3 réelle : staging, refus de G2 comme G3, signature et refus de recul/corruption ; suites opérateur/CI/confidentialité réussies. Aucun changement de runtime ni APK. Vérification HTTPS indépendante distante attendue. Voir G3-OUTILS-20261218.md.
