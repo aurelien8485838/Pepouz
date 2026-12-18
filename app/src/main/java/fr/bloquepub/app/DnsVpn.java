@@ -120,7 +120,7 @@ public final class DnsVpn extends VpnService {
         closeTunnel();getSharedPreferences("bp",0).edit().putString("vpn_error",reason).apply();
         long delay=recovery.nextDelay(stopping||VpnService.prepare(this)!=null);
         if(delay>0){recovering=true;updateTunnelNotification(R.string.protection_reconnecting);MAIN.postDelayed(recover,delay);}
-        else{stopping=true;recovering=false;stopSelf();}
+        else{stopping=true;recovering=false;Notifications.protectionEvent(this,true);stopSelf();}
     }
     private volatile boolean stopping;
     private volatile boolean destroyed; // guarded revoke/destroy transition
@@ -212,9 +212,22 @@ public final class DnsVpn extends VpnService {
         if(message==R.string.ui_pause_active)return R.drawable.ic_pepouze_notify_pause;
         if(message==R.string.experimental_no_filter_title||message==R.string.error_title)return R.drawable.ic_pepouze_notify_error;
         if(message==R.string.ui_filters_partial||message==R.string.dns_outage||message==R.string.dns_outage_udp_only||message==R.string.tcp_degraded)return R.drawable.ic_pepouze_notify_warning;
+        if(message==R.string.ui_filters_checking)return R.drawable.ic_pepouze_notify_unknown;
         return R.drawable.ic_pepouze_notify_progress;
     }
-    private Notification tunnelNotification(int message){return new Notification.Builder(this,"vpn").setOnlyAlertOnce(true).setSmallIcon(notificationIcon(message)).setContentTitle(getString(R.string.app_name)).setContentText(getString(message)).setOngoing(true).setContentIntent(Notifications.main(this)).build();}
+    private Notification tunnelNotification(int message){
+        int title=message,body=R.string.notification_start_message;
+        if(message==R.string.ui_filters_active)body=excludedAppsApplied||Rules.current().index.hasSecurityExceptions()?R.string.notification_exception_message:R.string.notification_active_message;
+        else if(message==R.string.ui_pause_active)body=R.string.notification_pause_message;
+        else if(message==R.string.ui_filters_checking)body=R.string.notification_unknown_message;
+        else if(message==R.string.experimental_no_filter_title||message==R.string.error_title){title=R.string.error_title;body=R.string.notification_incident_message;}
+        else if(notificationIcon(message)==R.drawable.ic_pepouze_notify_warning){title=R.string.ui_filters_partial;body=R.string.notification_limited_message;}
+        else title=R.string.tcp_starting;
+        return new Notification.Builder(this,"vpn").setOnlyAlertOnce(true).setSmallIcon(notificationIcon(message))
+                .setContentTitle(getString(title)).setContentText(getString(body))
+                .setStyle(new Notification.BigTextStyle().bigText(getString(body))).setOngoing(true)
+                .setContentIntent(Notifications.main(this)).build();
+    }
     private void tcpReady(long token,TcpHealth health,int family){
         health.ready(family);MAIN.post(()->{if(generation==token&&active&&health.state()==TcpHealth.State.READY)refreshTunnelNotification();});
     }
@@ -248,10 +261,12 @@ public final class DnsVpn extends VpnService {
         updateTunnelNotification(message);
     }
     private int lastNotificationMessage;
+    private boolean lastNotificationExceptions;
     private void updateTunnelNotification(int message){
-        if(lastNotificationMessage==message)return;
+        boolean exceptions=message==R.string.ui_filters_active&&(excludedAppsApplied||Rules.current().index.hasSecurityExceptions());
+        if(lastNotificationMessage==message&&lastNotificationExceptions==exceptions)return;
         NotificationManager nm=getSystemService(NotificationManager.class);
-        if(nm!=null)try{nm.notify(1,tunnelNotification(message));lastNotificationMessage=message;}catch(SecurityException ignored){}
+        if(nm!=null)try{nm.notify(1,tunnelNotification(message));lastNotificationMessage=message;lastNotificationExceptions=exceptions;}catch(SecurityException ignored){}
     }
     private int requestedDnsRoute(){
         if(!H4Admission.routeEnabled((BuildConfig.DEBUG || BuildConfig.LEAN_QUALIFICATION) && BuildConfig.VPN_RECIPE_ROUTE))return 0;
@@ -261,7 +276,7 @@ public final class DnsVpn extends VpnService {
     private int startTunnel(boolean retry){
         try{
             Notifications.channels(this);
-            startForeground(1,tunnelNotification(R.string.tcp_starting));lastNotificationMessage=R.string.tcp_starting;
+            startForeground(1,tunnelNotification(R.string.tcp_starting));lastNotificationMessage=R.string.tcp_starting;Notifications.clearProtectionEvent(this);
             if(VpnService.prepare(this)!=null)throw new IOException("Autorisation VPN nécessaire");
             Builder b=new Builder().setSession(getString(R.string.app_name)).setMtu(Packet.MTU).setBlocking(true).addAddress("10.231.0.1",32).addDnsServer("10.231.0.2").addRoute("10.231.0.2",32).addAddress("fd42:4250::1",128).addDnsServer("fd42:4250::2").addRoute("fd42:4250::2",128);
             // Own HTTPS requests use the physical network and its DNS, not the tunnel.
@@ -298,7 +313,7 @@ public final class DnsVpn extends VpnService {
         }catch(Exception e){
             String reason=e.getClass().getSimpleName();
             if(retry){recoverTunnel(reason);return recovering?START_STICKY:START_NOT_STICKY;}
-            closeTunnel();stopping=true;recovering=false;getSharedPreferences("bp",0).edit().putString("vpn_error",reason).apply();stopSelf();return START_NOT_STICKY;
+            closeTunnel();stopping=true;recovering=false;getSharedPreferences("bp",0).edit().putString("vpn_error",reason).apply();Notifications.protectionEvent(this,true);stopSelf();return START_NOT_STICKY;
         }
     }
     private static void closeQuietly(ParcelFileDescriptor fd){if(fd!=null)try{fd.close();}catch(IOException ignored){}}

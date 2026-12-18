@@ -88,5 +88,7 @@ class FinalBinary(unittest.TestCase):
             with self.assertRaises(ValueError):check(change=name)
         for extra in ('assets/experimental-public.der','assets/recipe-ads-pin.txt','assets/key.pem','assets/signed-advertising-unknown.txt','assets/signed-security-public.der'):
             with self.assertRaises(ValueError):check((extra,b'fixture'))
-        with self.assertRaises(ValueError):check(('classes2.dex',m.MARKERS[0]))
+        for marker in (b'PEPOUZE TEST REPORT v2',b'PEPOUZ TEST REPORT v2'):
+            self.assertIn(marker,m.MARKERS)
+            with self.assertRaises(ValueError):check(('classes2.dex',marker))
 if __name__=='__main__':unittest.main(verbosity=2)

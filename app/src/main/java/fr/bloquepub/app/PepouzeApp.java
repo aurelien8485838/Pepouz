@@ -4,7 +4,7 @@ import android.app.Activity;
 import android.app.Application;
 import android.os.Bundle;
 
-/** Tracks visible Pépouze activities; no activity is retained by the sampler. */
+/** Tracks visible Pépouz’ activities; no activity is retained by the sampler. */
 public final class PepouzeApp extends Application implements Application.ActivityLifecycleCallbacks {
     private MemoryProbe memoryProbe;
     private EnduranceProbe enduranceProbe;

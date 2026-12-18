@@ -53,7 +53,7 @@ enum HomeUiState {
         switch(coverage){
             case BOTH:return Tone.ACTIVE;
             case PARTIAL:return Tone.WARNING;
-            case NONE:return Tone.PAUSED;
+            case NONE:return Tone.ERROR;
             default:return Tone.INFO;
         }
     }

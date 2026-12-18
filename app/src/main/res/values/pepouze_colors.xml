@@ -1,1 +1,12 @@
-<resources><color name="pepouze_primary">#087F75</color><color name="pepouze_onprimary">#FFFFFF</color><color name="pepouze_primarycontainer">#E6F7F5</color><color name="pepouze_onprimarycontainer">#0B2545</color><color name="pepouze_background">#F5F9FA</color><color name="pepouze_surface">#FFFFFF</color><color name="pepouze_onsurface">#0B2545</color><color name="pepouze_onsurfacevariant">#475569</color><color name="pepouze_outline">#64748B</color><color name="pepouze_error">#B91C1C</color></resources>
+<resources>
+    <color name="pepouze_primary">#326C68</color>
+    <color name="pepouze_onprimary">#FFFFFF</color>
+    <color name="pepouze_primarycontainer">#DCEDE8</color>
+    <color name="pepouze_onprimarycontainer">#17332F</color>
+    <color name="pepouze_background">#F4F9F7</color>
+    <color name="pepouze_surface">#FFFFFF</color>
+    <color name="pepouze_onsurface">#17332F</color>
+    <color name="pepouze_onsurfacevariant">#465F5A</color>
+    <color name="pepouze_outline">#687F79</color>
+    <color name="pepouze_error">#B91C1C</color>
+</resources>

@@ -248,7 +248,7 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertIn('SECURITY_COMMAND.submit(SecurityChoiceCommand.Layer.ADVERTISING,enabled,value->Rules.setAdvertisingRequested(app,value)',main)
         self.assertIn('advertisingEnable.setEnabled(enabled);advertisingDisable.setEnabled(enabled)',main)
         self.assertIn('actualSecurity.advertisingEnabled',main)
-        self.assertIn('R.string.experimental_no_filter_title',main)
+        self.assertIn('case NONE:title=R.string.error_title;description=R.string.experimental_no_filter_detail',main)
 
     def test_two_layer_presentation(self):
         main = (policy.JAVA/'MainActivity.java').read_text()
@@ -259,7 +259,7 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertIn('HomeUiState.securityCoverage(localSecurity,H4Admission.APPROVED_ROUTE,remoteSecurity));',main)
         self.assertIn('boolean settled=choiceView.stable&&!choiceView.securityMismatch()&&!choiceView.advertisingMismatch()',main)
         self.assertIn('switch(state.displayTone(coverage))',main)
-        self.assertIn('case NONE:title=R.string.experimental_no_filter_title',main)
+        self.assertIn('case NONE:title=R.string.error_title',main)
         self.assertIn('case PARTIAL:title=R.string.ui_filters_partial',main)
         self.assertIn('actualSecurity.homeProtectionText(full&&choiceView.stable&&!securityPending&&!securityWriteFailed&&!securityBusy)',main)
         self.assertIn('setIfChanged(advertisingStatus,advertisingMessage)',main)
@@ -350,7 +350,7 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertIn('default: message=R.string.ui_filters_checking;',vpn)
         self.assertIn('setSmallIcon(notificationIcon(message))',vpn)
         self.assertIn('setOnlyAlertOnce(true)',vpn)
-        self.assertIn('if(lastNotificationMessage==message)return;',vpn)
+        self.assertIn('if(lastNotificationMessage==message&&lastNotificationExceptions==exceptions)return;',vpn)
         self.assertIn('if(!active||stopping)return;',vpn)
         self.assertIn('stopForeground(true)',vpn)
         self.assertNotIn('case ACTIVE: message=R.string.brand_notification;',vpn)

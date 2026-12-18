@@ -45,6 +45,6 @@ final class UnifiedAudit {
         return c==16&&d==6&&m==6&&l==3&&AuditCampaign.complete(base);
     }
     static String summary(SelfTest.Report r,boolean cancelled,boolean baseComplete){
-        return (cancelled?"Diagnostic annulé":!baseComplete||!complete(r)?"Diagnostic incomplet":"Diagnostic terminé")+" — "+r.snapshot().size()+" / "+EXPECTED+" entrées.\nRéussis : "+r.pass+" · Échecs : "+r.fail+"\nNon vérifiés : "+r.skip+" · À vérifier : "+r.warn+"\nInformations : "+r.info+"\nLes résultats ne constituent pas une certification de sécurité.";
+        return (cancelled?"Diagnostic annulé":!baseComplete||!complete(r)?"Diagnostic incomplet":"Diagnostic terminé")+" — "+r.snapshot().size()+" / "+EXPECTED+" entrées.\nRéussis : "+r.pass+" · Échecs : "+r.fail+"\nNon réalisés : "+r.skip+" · À vérifier : "+r.warn+"\nInformations : "+r.info+"\nLes résultats ne constituent pas une certification de sécurité.";
     }
 }

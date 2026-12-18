@@ -7,7 +7,7 @@ enum MainTab {
         if(saved!=null)for(MainTab tab:values())if(tab.name().equals(saved))return tab;
         return HOME;
     }
-    /** Only the two primary destinations are exposed in everyday navigation. */
-    MainTab primary(){return this==HOME?HOME:SETTINGS;}
-    MainTab backTarget(){return this==HOME?null:this==SETTINGS?HOME:SETTINGS;}
+    /** Three primary destinations; protection remains nested under settings. */
+    MainTab primary(){return this==PROTECTION?SETTINGS:this;}
+    MainTab backTarget(){return this==HOME?null:this==PROTECTION?SETTINGS:HOME;}
 }

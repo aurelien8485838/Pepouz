@@ -19,7 +19,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 CI664 = '3af6e42c82eb5c097312fbf2c69b1b030dc945784bbf526db5ed4518c0789d2e'
-VERSION, CODE = '2.0.0', 36
+VERSION, CODE = '0.9.0', 37
 JAVA = Path('app/src/main/java/fr/bloquepub/app')
 ASSETS = Path('app/src/main/assets')
 NATIVE = ('arm64-v8a','armeabi-v7a','x86','x86_64')
@@ -40,8 +40,8 @@ def source_overlay(source):
     gradle, bootstrap, admission, strings = [(source/p).read_text(encoding='utf-8') for p in paths]
     # Replace the entire experimental Gradle wrapper only in this isolated copy.
     # Preserve the reviewed toolchain and exact release hardening configuration.
-    for marker in ("applicationId 'fr.bloquepub.app.experimental'", "versionCode 35",
-                   "versionName '1.9.6-experimental'", "minSdk 26", "targetSdk 35",
+    for marker in ("applicationId 'fr.bloquepub.app.experimental'", "versionCode 37",
+                   "versionName '0.9.0-experimental'", "minSdk 26", "targetSdk 35",
                    'minifyEnabled true','shrinkResources true','verifyTcpLibraries'):
         if marker not in gradle: raise ValueError('reviewed Gradle configuration changed: '+marker)
     gradle = '''apply plugin: 'com.android.application'
@@ -56,8 +56,8 @@ android {
         applicationId 'fr.bloquepub.app'
         minSdk 26
         targetSdk 35
-        versionCode 36
-        versionName '2.0.0'
+        versionCode 37
+        versionName '0.9.0'
         manifestPlaceholders = [appLabel: '@string/app_name']
     }
     buildFeatures { buildConfig true }

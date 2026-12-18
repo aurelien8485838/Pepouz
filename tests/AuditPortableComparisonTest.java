@@ -11,7 +11,7 @@ public final class AuditPortableComparisonTest {
         AuditExport.Prepared prepared=AuditExport.portable(original);
         ok(java.util.Arrays.equals(source,prepared.bytes));
         ok(prepared.preview.equals(new String(source,StandardCharsets.US_ASCII)));
-        ok(prepared.extension.equals(".pepouze.tsv")&&prepared.mime.equals("text/plain"));
+        ok(prepared.extension.equals(".pepouz.tsv")&&prepared.mime.equals("text/plain"));
         ok(!prepared.preview.contains("secret")&&!prepared.preview.contains("private"));
         try{AuditExport.portable(null);throw new AssertionError();}catch(IOException expected){checks++;}
         SelfTest.Report b=new SelfTest.Report();b.add("TEST-A",SelfTest.Status.FAIL,"private");b.add("TEST-B",SelfTest.Status.PASS,"private");

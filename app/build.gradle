@@ -59,8 +59,8 @@ android {
         testInstrumentationRunner 'fr.bloquepub.app.DohDeviceRecipe'
         minSdk 26
         targetSdk 35
-        versionCode 35
-        versionName '1.9.6-experimental'
+        versionCode 37
+        versionName '0.9.0-experimental'
         manifestPlaceholders = [appLabel: '@string/experimental_app_name']
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }

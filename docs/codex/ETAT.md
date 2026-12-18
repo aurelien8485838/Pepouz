@@ -1,3 +1,12 @@
+## 18 décembre 2026 — intégration consolidée 0.9.0, CI privée autorisée
+
+- Interface Céladon, navigation trois destinations, compteur, thèmes, notifications et consentement intégrés. Code 37, version privée 0.9.0, signature opérateur sur PC uniquement. 115 tests UI, 57 confidentialité expérimentale et 31 CI locaux réussis ; compilation et qualification physique à constater. Voir docs/branding/V2.9/INTEGRATION-0.9.0.md.
+
+## 18 décembre 2026 — audit éditorial avant intégration 0.9.0
+
+- Relecture et corrections locales de 84 ressources existantes et quatre nouvelles clés ; états, messages, rapport, confidentialité, limites et confirmations alignés sur les décisions PO et le fonctionnement réel. 114 tests UI, branding, CI, supply-chain, vérification APK et préparation privée réussis. Cinq divergences préexistantes de la suite confidentialité restent ouvertes (3 échecs, 2 erreurs) ; aucun SDK/JDK de compilation disponible. Voir docs/branding/V2.9/REVUE-TEXTUELLE-AVANT-INTEGRATION.md.
+- Travail local, aucun push ni changement du candidat signé CI669. Intégration de la palette, navigation, notifications complètes, parcours de première ouverture et version visible 0.9.0 à suivre ; aucun APK nouveau ni publication.
+
 ## 18 décembre 2026 — maintenance G4 préparée, qualification privée inchangée
 
 - Base 8aad02706f7613599cb86a8ff75e7c0fcbb9f4d3. Renouvellement Ads : la nouvelle expiration doit être strictement supérieure à celle du manifeste précédent authentifié, contrôle avant appel du signataire ; régression avec durée raccourcie et contrôle du résultat. 13 tests livraison réussis, quatre contrôles Python AGENTS réussis. Aucun changement Android, aucun nouvel APK requis.

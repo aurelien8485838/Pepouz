@@ -77,14 +77,14 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
     private Button primary(LinearLayout parent,String label,Runnable task){return BrandUi.button(parent,label,task,0,true);}
     @Override public void onCreate(Bundle state){super.onCreate(state);if(Build.VERSION.SDK_INT>=33)setRecentsScreenshotEnabled(false);setTitle(R.string.ui_test_center_title);
         ScrollView scroll=new ScrollView(this);LinearLayout l=BrandUi.content(scroll);setContentView(scroll);
-        BrandUi.heading(l,R.string.ui_test_center).setTextSize(24);
-        text(l,"Diagnostic : contrôles locaux, observation du VPN et requêtes DNS de test vers example.com et des domaines publics de démonstration hors tunnel (Cloudflare et CleanBrowsing). Le trafic des autres applications n’est pas testé. Aucun historique de navigation ni envoi automatique de rapport.",16);
-        run=primary(l,"Lancer tous les tests",this::start);
+        BrandUi.heading(l,R.string.ui_tests_heading).setTextSize(24);
+        text(l,getString(R.string.ui_tests_intro),16);
+        run=primary(l,getString(R.string.ui_run_tests),this::start);
         summary=getString(R.string.ui_audit_no_tests);automatic=summary+"\n";campaignStatus=text(l,summary,16);campaignStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         campaignProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);campaignProgress.setMax(8);campaignProgress.setVisibility(View.GONE);campaignProgress.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);l.addView(campaignProgress,new LinearLayout.LayoutParams(-1,-2));
         result=text(l,"",14);result.setSaveEnabled(false);
         reportAvailability=text(l,"",14);reportAvailability.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        save=button(l,"Exporter le rapport",this::chooseSimpleExport);
+        save=button(l,getString(R.string.ui_export_test_report),this::chooseSimpleExport);
         // No additional visible controls. Historical comparison/long-duration data remains exportable.
         comparisonStatus=new TextView(this);probeStatus=text(l,"",14);probeStatus.setVisibility(View.GONE);probeStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);enduranceStatus=new TextView(this);
         
@@ -244,7 +244,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
         },"pepouze-self-test");worker.start();
         }catch(RuntimeException e){CAMPAIGN.release();finishCampaign("Démarrage impossible.\n","Démarrage impossible — aucun résultat.",null);}
     }
-    private void finishCampaign(String output,String status,SelfTest.Report completed){runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()){automatic=output+(cancelling&&completed!=null?"Annulation demandée avant publication — résultat non comparable.\n":"");completedReport=!cancelling&&UnifiedAudit.complete(completed)?completed:null;current=null;refreshComparison();summary=cancelling&&completed!=null?"Annulation demandée avant publication — résultat non comparable.":status;renderCampaignSummary();campaignStatus.setText(summary);setRunning(false);run.setText("Lancer tous les tests");worker=null;if(completedReport!=null){probe().arm();refreshMemoryInstruction();}}});
+    private void finishCampaign(String output,String status,SelfTest.Report completed){runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()){automatic=output+(cancelling&&completed!=null?"Annulation demandée avant la fin des tests — résultat non comparable.\n":"");completedReport=!cancelling&&UnifiedAudit.complete(completed)?completed:null;current=null;refreshComparison();summary=cancelling&&completed!=null?"Annulation demandée avant la fin des tests — résultat non comparable.":status;renderCampaignSummary();campaignStatus.setText(summary);setRunning(false);run.setText(R.string.ui_run_tests);worker=null;if(completedReport!=null){probe().arm();refreshMemoryInstruction();}}});
     }
     private String comparisonContext(boolean consent){String link=connectivity(this);if("indisponible".equals(link)||DnsVpn.recovering)return "";return BuildConfig.VERSION_CODE+":"+Build.VERSION.SDK_INT+":"+DnsVpn.active+":"+consent+":"+link;}
     private void refreshComparison(){comparisonStatus.setText(!comparisonText.isEmpty()?comparisonText:reference==null?getString(R.string.ui_audit_comparison_empty):current==reference?"Référence sélectionnée. Lancez un nouveau test.":current==null?"Référence conservée. Terminez un test complet.":getString(R.string.ui_audit_comparison_ready));}
@@ -350,7 +350,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
         try{
             if(action==0){if(PrivacyUi.copySensitive(this,"Rapport Pépouz'",output.preview)&&Build.VERSION.SDK_INT<33)Toast.makeText(this,"Rapport copié",Toast.LENGTH_SHORT).show();}
             else if(action==1){Intent i=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,output.preview).putExtra(Intent.EXTRA_SUBJECT,"Rapport Pépouz'");startActivity(Intent.createChooser(i,"Partager le rapport"));}
-            else{pendingExport=output.bytes;updateReportButtons();Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(output.mime).putExtra(Intent.EXTRA_TITLE,"Pepouze-rapport-"+BuildConfig.VERSION_NAME+output.extension);startActivityForResult(i,EXPORT);}
+            else{pendingExport=output.bytes;updateReportButtons();Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(output.mime).putExtra(Intent.EXTRA_TITLE,"pépouz-rapport-"+BuildConfig.VERSION_NAME+output.extension);startActivityForResult(i,EXPORT);}
         }catch(RuntimeException e){pendingExport=null;updateReportButtons();Toast.makeText(this,"Impossible d’exporter le rapport.",Toast.LENGTH_LONG).show();}
     }
     // Called on the existing report-preparation worker, never on the UI thread.
@@ -364,7 +364,7 @@ public final class TestCenterActivity extends SecurityDiagnosticActivity {
             return hex.toString();
         }catch(IOException|java.security.GeneralSecurityException|RuntimeException e){return "indisponible";}
     }
-    private static String report(Context app,String automatic,String memoryReport,String manualReport,String observations,NetworkDiagnostics startStats,NetworkDiagnostics.Snapshot startSnapshot,long startAt,int startBattery){StringBuilder b=new StringBuilder("PEPOUZE TEST REPORT v2\n");SimpleDateFormat fmt=new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'",Locale.ROOT);fmt.setTimeZone(TimeZone.getTimeZone("UTC"));b.append("APK SHA-256: ").append(installedApkSha256(app)).append('\n');b.append("UTC: ").append(fmt.format(new Date())).append("\nVersion: ").append(BuildConfig.VERSION_NAME).append(" / ").append(BuildConfig.VERSION_CODE).append("\nAndroid API: ").append(Build.VERSION.SDK_INT).append("\nModèle: ").append(Build.MODEL).append("\nABI: ").append(Arrays.toString(Build.SUPPORTED_ABIS)).append('\n');
+    private static String report(Context app,String automatic,String memoryReport,String manualReport,String observations,NetworkDiagnostics startStats,NetworkDiagnostics.Snapshot startSnapshot,long startAt,int startBattery){StringBuilder b=new StringBuilder("PEPOUZ TEST REPORT v2\n");SimpleDateFormat fmt=new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'",Locale.ROOT);fmt.setTimeZone(TimeZone.getTimeZone("UTC"));b.append("APK SHA-256: ").append(installedApkSha256(app)).append('\n');b.append("UTC: ").append(fmt.format(new Date())).append("\nVersion: ").append(BuildConfig.VERSION_NAME).append(" / ").append(BuildConfig.VERSION_CODE).append("\nAndroid API: ").append(Build.VERSION.SDK_INT).append("\nModèle: ").append(Build.MODEL).append("\nABI: ").append(Arrays.toString(Build.SUPPORTED_ABIS)).append('\n');
         boolean vpnActive=DnsVpn.active,vpnRecovering=DnsVpn.recovering,dnsOutage=DnsVpn.dnsOutage;
         TcpHealth.State tcp=DnsVpn.tcpHealth.state();
         HomeUiState tunnelState=HomeUiState.resolve(vpnActive,vpnRecovering,tcp,false,dnsOutage);

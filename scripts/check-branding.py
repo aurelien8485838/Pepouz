@@ -77,8 +77,26 @@ import hashlib, json
 locked=json.loads((root/'docs/branding/V2.8/ressources-verrouillees.json').read_text())
 installed={k.removeprefix('overlay/'):v for k,v in locked.items() if k.startswith('overlay/')}
 assert len(installed)==29
+# The owner explicitly approved a smile on the original initialization mascot.
+# Keep the V2.8 pins immutable and prove that only that one path has changed.
+smile_rel='app/src/main/res/drawable/pepouz_initializing.xml'
+neutral=b'M51 72 H77'
+smile=b'M51 69 Q64 83 77 69'
+palette_pins=json.loads((root/'docs/branding/V2.9/palette-sha256.json').read_text())
+assert set(palette_pins)=={'app/src/main/res/values/pepouze_colors.xml','app/src/main/res/values-night/pepouze_colors.xml'}
 for rel,expected in installed.items():
-    assert hashlib.sha256((root/rel).read_bytes()).hexdigest()==expected, rel
+    expected=palette_pins.get(rel,expected)
+    data=(root/rel).read_bytes()
+    if rel==smile_rel:
+        assert data.count(smile)==1 and neutral not in data, rel
+        paths=[p for p in ET.fromstring(data).iter('path') if p.get(ns+'name')=='mouth']
+        assert len(paths)==1 and paths[0].get(ns+'pathData')==smile.decode(), rel
+        data=data.replace(smile,neutral)
+    assert hashlib.sha256(data).hexdigest()==expected, rel
+old_preview=(root/'docs/branding/V2.8/preview/svg/initializing.svg').read_bytes()
+new_preview=(root/'docs/branding/V2.9/preview/svg/initializing.svg').read_bytes()
+assert hashlib.sha256(old_preview).hexdigest()==locked['preview/svg/initializing.svg']
+assert new_preview==old_preview.replace(neutral,smile)
 for folder in ('drawable','drawable-night'):
     logo=ET.parse(res/folder/'pepouz_brand_logo.xml').getroot()
     for mark in ('accent','apostrophe'):
@@ -106,7 +124,7 @@ for p in sorted(res.rglob('*')):
     for k in keys:
         assert k not in seen,(k,p,seen.get(k))
         seen[k]=p
-print(f'Branding V2.8: {len(installed)} locked files, six expressions, two logotypes, launcher and resource uniqueness OK.')
+print(f'Branding V2.8 + approved startup smile: {len(installed)} locked files, six expressions, two logotypes, launcher and resource uniqueness OK.')
 
 # Prevent retired graphical identities from entering the Android resource tree again.
 legacy=root/'docs/branding/V2.8/legacy-android-res'
@@ -125,7 +143,7 @@ for p in (root/'app/src/main').rglob('*'):
         for name in legacy_names:
             assert not re.search(r'(?:@drawable/|R\.drawable\.)'+re.escape(name)+r'\b',text),(p,name)
 # Documented tokens must match the locked installed palettes exactly.
-tokens=json.loads((root/'docs/branding/V2.8/tokens.json').read_text())['colors']
+tokens=json.loads((root/'docs/branding/V2.9/tokens.json').read_text())['colors']
 for folder,mode in [('values','light'),('values-night','dark')]:
     installed_palette={c.get('name').removeprefix('pepouze_'):c.text for c in ET.parse(res/folder/'pepouze_colors.xml').getroot()}
     assert tokens[mode]==installed_palette,(folder,mode)

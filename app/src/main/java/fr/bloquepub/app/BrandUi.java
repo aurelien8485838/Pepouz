@@ -19,8 +19,8 @@ import android.widget.TextView;
 final class BrandUi {
     // Approved UI/UX workshop 2: minimum, not a fixed height.
     static final int BUTTON_MIN_HEIGHT_DP = 52;
-    static final int BUTTON_RADIUS_DP = 16;
-    static final int CARD_RADIUS_DP = 16;
+    static final int BUTTON_RADIUS_DP = 24;
+    static final int CARD_RADIUS_DP = 24;
     static final int CARD_PADDING_DP = 16;
     static final int CARD_GAP_DP = 8;
     private static final int TEXT_PADDING_DP = 4;

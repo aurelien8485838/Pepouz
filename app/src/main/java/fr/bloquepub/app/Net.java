@@ -9,7 +9,7 @@ final class Net {
         URL endpoint=new URL(url);
         if(!secureEndpoint(endpoint))throw new IOException("URL HTTPS non autorisée");
         HttpsURLConnection c=(HttpsURLConnection)endpoint.openConnection();
-        c.setConnectTimeout(5000);c.setReadTimeout(7000);c.setInstanceFollowRedirects(false);c.setRequestProperty("User-Agent","Pepouze");c.setRequestProperty("Accept-Encoding","identity");return c;
+        c.setConnectTimeout(5000);c.setReadTimeout(7000);c.setInstanceFollowRedirects(false);c.setRequestProperty("User-Agent","Pepouz");c.setRequestProperty("Accept-Encoding","identity");return c;
     }
     static boolean secureEndpoint(URL u){return "https".equals(u.getProtocol())&&!u.getHost().isEmpty()&&u.getUserInfo()==null&&(u.getPort()==-1||u.getPort()==443)&&u.getRef()==null;}
     static boolean releaseRedirect(URL u){String h=u.getHost();return secureEndpoint(u)&&(h.equalsIgnoreCase("github.com")||h.equalsIgnoreCase("release-assets.githubusercontent.com")||h.equalsIgnoreCase("objects.githubusercontent.com"));}

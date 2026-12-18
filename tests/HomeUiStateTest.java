@@ -41,7 +41,7 @@ public final class HomeUiStateTest {
                             HomeUiState.Tone wantTone=!state.full()?state.tone():
                                     want==HomeUiState.Coverage.BOTH?HomeUiState.Tone.ACTIVE:
                                     want==HomeUiState.Coverage.PARTIAL?HomeUiState.Tone.WARNING:
-                                    want==HomeUiState.Coverage.NONE?HomeUiState.Tone.PAUSED:HomeUiState.Tone.INFO;
+                                    want==HomeUiState.Coverage.NONE?HomeUiState.Tone.ERROR:HomeUiState.Tone.INFO;
                             check(state.displayTone(coverage)==wantTone);
                             check((state.displayTone(coverage)==HomeUiState.Tone.ACTIVE)==(state.full()&&settled&&loaded&&ads&&cyber));
                         }

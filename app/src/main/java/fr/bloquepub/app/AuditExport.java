@@ -38,7 +38,7 @@ final class AuditExport {
     static Prepared portable(AuditComparison.Campaign campaign) throws IOException {
         if(campaign==null)throw new IOException("Campagne complète requise");
         byte[] bytes=AuditCampaignFile.encode(campaign);
-        return new Prepared(bytes,new String(bytes,StandardCharsets.US_ASCII),"text/plain",".pepouze.tsv");
+        return new Prepared(bytes,new String(bytes,StandardCharsets.US_ASCII),"text/plain",".pepouz.tsv");
     }
     /** A user-selected external campaign is not authenticated evidence. */
     static Prepared portableComparison(InputStream input,AuditComparison.Campaign local)throws IOException{

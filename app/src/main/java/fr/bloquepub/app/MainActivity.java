@@ -15,6 +15,9 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private TextView status,details,statusDetail,securityStatus,exceptionStatus,homeAdvertisingCount;
     private TextView protectionTitle,protectionDetail,protectionSecurity,protectionException,activityCount,activityScope,lifetimeAdvertisingWarning;
     private Button protectionToggle,settingsInstall,securityEnable,securityDisable;
+    private final Button[] mainNav=new Button[3];
+    private TextView activityLifetime,activitySessionSummary;
+    private int displayedAction=R.string.enable_protection;
     private TextView securityCommandStatus,advertisingStatus,homeAdvertisingStatus;
     private Button advertisingEnable,advertisingDisable;
     private static final SecurityChoiceCommand SECURITY_COMMAND=new SecurityChoiceCommand();
@@ -120,7 +123,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         page(host,MainTab.ACTIVITY,R.id.ui_scroll_activity);
         page(host,MainTab.SETTINGS,R.id.ui_scroll_settings);
         setContentView(root);
-        addPageNavigation(l,R.string.ui_tab_settings,R.drawable.ic_pepouze_settings,MainTab.SETTINGS,Gravity.END);
+        buildBottomNavigation(root);
         logo=new ImageView(this);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         logo.setContentDescription(getString(R.string.app_name));
         LinearLayout.LayoutParams logoParams=new LinearLayout.LayoutParams(-1,dp(44));logoParams.bottomMargin=dp(4);l.addView(logo,logoParams);
@@ -134,8 +137,11 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         securityStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);hero.addView(securityStatus);
         homeAdvertisingStatus=text("",18);homeAdvertisingStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);hero.addView(homeAdvertisingStatus);
 
-        homeAdvertisingCount=text("",14);homeAdvertisingCount.setTextColor(getColor(R.color.pepouze_onsurface));hero.addView(homeAdvertisingCount);
-        toggle=button(hero,getString(R.string.enable_protection),this::toggleVpn,0,true);
+        toggle=button(hero,getString(R.string.enable_protection),this::primaryAction,0,true);
+        LinearLayout counterCard=BrandUi.card(l,R.color.pepouze_surface);
+        counterCard.addView(text(getString(R.string.ui_lifetime_title),16));
+        homeAdvertisingCount=text("",32);bold(homeAdvertisingCount);counterCard.addView(homeAdvertisingCount);
+        counterCard.addView(text(getString(R.string.ui_lifetime_scope),14));
         exceptionStatus=text(getString(R.string.ui_exceptions_unapplied),14);exceptionStatus.setTextColor(getColor(R.color.pepouze_error));
         exceptionStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);exceptionStatus.setGravity(Gravity.START);exceptionStatus.setVisibility(View.GONE);l.addView(exceptionStatus);
         // A pending update must stay discoverable without opening the optional settings.
@@ -171,7 +177,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         LinearLayout.LayoutParams protectionMp=new LinearLayout.LayoutParams(dp(64),dp(64));protectionMp.gravity=Gravity.CENTER_HORIZONTAL;protectionCard.addView(protectionMascot,protectionMp);
         protectionTitle=text("",20);stateHeading(protectionTitle);protectionTitle.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);protectionCard.addView(protectionTitle);
         protectionDetail=text("",16);protectionCard.addView(protectionDetail);
-        protectionToggle=button(protectionCard,getString(R.string.enable_protection),this::toggleVpn,0,true);
+        protectionToggle=button(protectionCard,getString(R.string.enable_protection),this::primaryAction,0,true);
         protectionException=text(getString(R.string.ui_exceptions_unapplied),14);protectionException.setTextColor(getColor(R.color.pepouze_error));
         protectionException.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);protectionException.setGravity(Gravity.START);protectionException.setVisibility(View.GONE);protection.addView(protectionException);
         securityCommandStatus=text("",14);securityCommandStatus.setGravity(Gravity.START);
@@ -215,19 +221,23 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         heroBackground=-1;heroText=-1;
     }
     private void buildActivity(LinearLayout activity){
-        addPageNavigation(activity,R.string.ui_back,0,MainTab.SETTINGS,Gravity.START);
         BrandUi.heading(activity,R.string.ui_tab_activity);
+        LinearLayout lifetimeCard=BrandUi.card(activity,R.color.pepouze_surface);
+        lifetimeCard.addView(text(getString(R.string.ui_lifetime_title),16));
+        activityLifetime=text("",32);bold(activityLifetime);lifetimeCard.addView(activityLifetime);
+        lifetimeCard.addView(text(getString(R.string.ui_lifetime_scope),14));
         LinearLayout activityStats=BrandUi.card(activity,R.color.pepouze_surface);
         activityStats.addView(text(getString(R.string.ui_blocked_label),16));
         activityCount=text("",32);bold(activityCount);activityStats.addView(activityCount);
         activityScope=text("",14);activityScope.setTextColor(getColor(R.color.pepouze_onsurfacevariant));activityStats.addView(activityScope);
+        activitySessionSummary=text("",16);activitySessionSummary.setGravity(Gravity.START);activityStats.addView(activitySessionSummary);
         protectionHelp(activityStats,R.string.ui_activity_count_help);
         protectionHelp(activityStats,R.string.ui_lifetime_advertising_help);
         lifetimeAdvertisingWarning=text("",14);lifetimeAdvertisingWarning.setGravity(Gravity.START);
         lifetimeAdvertisingWarning.setTextColor(getColor(R.color.pepouze_error));
         lifetimeAdvertisingWarning.setVisibility(View.GONE);activityStats.addView(lifetimeAdvertisingWarning);
         protectionHelp(activityStats,R.string.ui_home_no_history);
-        BrandUi.heading(activity,R.string.ui_diagnostics);
+        BrandUi.heading(activity,R.string.ui_activity_tools);
         LinearLayout diagnosticCard=BrandUi.card(activity,R.color.pepouze_surface);
         protectionHelp(diagnosticCard,R.string.ui_activity_diagnostic_help);
         diagnosticButton=button(diagnosticCard,getString(R.string.ui_diagnostic),this::diagnostic,R.drawable.ic_pepouze_activity,false);
@@ -239,9 +249,35 @@ public final class MainActivity extends SecurityDiagnosticActivity {
 
     }
     private void buildSettings(LinearLayout preferences,Bundle b){
-        addPageNavigation(preferences,R.string.ui_back,0,MainTab.HOME,Gravity.START);
         BrandUi.heading(preferences,R.string.ui_tab_settings);
+        BrandUi.heading(preferences,R.string.ui_protection_options_group);
+        button(preferences,getString(R.string.ui_advanced_protection),()->selectTab(MainTab.PROTECTION),R.drawable.ic_pepouze_shield,false);
         button(preferences,getString(R.string.ui_domains),this::exceptions,R.drawable.ic_pepouze_filter,false);
+        button(preferences,getString(R.string.ui_filter_settings),()->selectTab(MainTab.PROTECTION),R.drawable.ic_pepouze_apps,false);
+        button(preferences,getString(R.string.ui_home_security),this::deviceSecurity,R.drawable.ic_pepouze_shield,false);
+        BrandUi.Section updatesSection=new BrandUi.Section(preferences,R.string.ui_updates,R.drawable.ic_pepouze_filter);
+        LinearLayout updatesCard=updatesSection.body;
+        protectionHelp(updatesCard,R.string.ui_settings_updates_help);
+        button(updatesCard,getString(R.string.ui_refresh),()->{RefreshJob.manual(this);refreshSoon();},R.drawable.ic_pepouze_filter,false);
+        settingsInstall=button(updatesCard,getString(R.string.ui_install),this::installUpdate,0,false);
+        settingsInstall.setVisibility(View.GONE);
+        details=text("",14);details.setGravity(Gravity.START);details.setTextColor(getColor(R.color.pepouze_onsurfacevariant));updatesCard.addView(details);
+
+        BrandUi.heading(preferences,R.string.ui_personalization_group);
+        button(preferences,getString(R.string.ui_appearance_title),this::chooseAppearance,0,false);
+        button(preferences,getString(R.string.ui_settings_notifications_title),this::openNotificationSettings,R.drawable.ic_pepouze_bell,false);
+        protectionHelp(preferences,R.string.ui_settings_notifications_help);
+        BrandUi.heading(preferences,R.string.support_title);
+        LinearLayout support=BrandUi.card(preferences,R.color.pepouze_surface);
+        button(support,getString(R.string.welcome_reopen),()->showWelcome(false),0,false);
+        button(support,getString(R.string.support_bug),()->supportMail(true),0,false);
+        button(support,getString(R.string.support_suggestion),()->supportMail(false),0,false);
+        protectionHelp(support,R.string.support_privacy);
+        advancedSettings=new BrandUi.Section(preferences,R.string.ui_advanced_settings,R.drawable.ic_pepouze_settings);
+        LinearLayout advanced=advancedSettings.body;
+
+        button(advanced,getString(R.string.ui_stop_durable),this::stopDurably,R.drawable.ic_pepouze_shield,false);
+        BrandUi.heading(preferences,R.string.ui_information_group);
         settings=new BrandUi.Section(preferences,R.string.ui_settings_about_title,R.drawable.ic_pepouze_settings);
         LinearLayout options=settings.body;
         TextView version=text(getString(R.string.brand_version,BuildConfig.VERSION_NAME),16);bold(version);version.setGravity(Gravity.START);options.addView(version);
@@ -255,28 +291,6 @@ public final class MainActivity extends SecurityDiagnosticActivity {
                 ?R.string.ui_dns_privacy_protective:R.string.ui_dns_privacy_standard);
         protectionHelp(options,R.string.brand_limits);
         button(options,getString(R.string.about_sources),this::showSources,0,false);
-        BrandUi.heading(preferences,R.string.support_title);
-        LinearLayout support=BrandUi.card(preferences,R.color.pepouze_surface);
-        button(support,getString(R.string.welcome_reopen),()->showWelcome(false),0,false);
-        button(support,getString(R.string.support_bug),()->supportMail(true),0,false);
-        button(support,getString(R.string.support_suggestion),()->supportMail(false),0,false);
-        protectionHelp(support,R.string.support_privacy);
-        advancedSettings=new BrandUi.Section(preferences,R.string.ui_advanced_settings,R.drawable.ic_pepouze_settings);
-        LinearLayout advanced=advancedSettings.body;
-        button(advanced,getString(R.string.ui_advanced_protection),()->selectTab(MainTab.PROTECTION),R.drawable.ic_pepouze_shield,false);
-        button(advanced,getString(R.string.ui_advanced_activity),()->selectTab(MainTab.ACTIVITY),R.drawable.ic_pepouze_activity,false);
-        button(advanced,getString(R.string.ui_stop_durable),this::stopDurably,R.drawable.ic_pepouze_shield,false);
-        BrandUi.heading(advanced,R.string.ui_updates);
-        LinearLayout updatesCard=BrandUi.card(advanced,R.color.pepouze_surface);
-        protectionHelp(updatesCard,R.string.ui_settings_updates_help);
-        button(updatesCard,getString(R.string.ui_refresh),()->{RefreshJob.manual(this);refreshSoon();},R.drawable.ic_pepouze_filter,false);
-        settingsInstall=button(updatesCard,getString(R.string.ui_install),this::installUpdate,0,false);
-        settingsInstall.setVisibility(View.GONE);
-        details=text("",14);details.setGravity(Gravity.START);details.setTextColor(getColor(R.color.pepouze_onsurfacevariant));updatesCard.addView(details);
-        BrandUi.heading(advanced,R.string.ui_settings_notifications_title);
-        LinearLayout notificationCard=BrandUi.card(advanced,R.color.pepouze_surface);
-        protectionHelp(notificationCard,R.string.ui_settings_notifications_help);
-        button(notificationCard,getString(R.string.ui_notifications),this::openNotificationSettings,R.drawable.ic_pepouze_bell,false);
         if(b!=null){
             settings.setExpanded(b.getBoolean("settings_open"));
             advancedSettings.setExpanded(b.getBoolean("advanced_open"));
@@ -355,9 +369,11 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(isFinishing()||isDestroyed()||(welcomeDialog!=null&&welcomeDialog.isShowing()))return;
         if(first&&getSharedPreferences("bp",0).getBoolean("welcome_v3_seen",false))return;
         AlertDialog dialog=new AlertDialog.Builder(this)
-                .setTitle(R.string.welcome_title).setMessage(R.string.welcome_message)
-                .setPositiveButton(R.string.welcome_done,(d,w)->{
-                    if(first)getSharedPreferences("bp",0).edit().putBoolean("welcome_v3_seen",true).apply();
+                .setTitle(R.string.welcome_title).setMessage(getString(R.string.brand_slogan)+"\n\n"+getString(R.string.welcome_message))
+                .setPositiveButton(first?R.string.welcome_activate:R.string.welcome_done,(d,w)->{
+                    if(first){getSharedPreferences("bp",0).edit().putBoolean("welcome_v3_seen",true).apply();
+                        if(resumed&&!isFinishing()&&!isDestroyed()&&!DnsVpn.active&&!DnsVpn.recovering){selectTab(MainTab.HOME);toggleVpn();}
+                    }
                 }).create();
         dialog.setOnDismissListener(d->{if(welcomeDialog==dialog)welcomeDialog=null;});
         welcomeDialog=dialog;
@@ -405,6 +421,63 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);
         lp.gravity=gravity;lp.bottomMargin=dp(8);action.setLayoutParams(lp);
     }
+    private void buildBottomNavigation(LinearLayout root){
+        LinearLayout bar=new LinearLayout(this);bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setBackgroundColor(getColor(R.color.pepouze_surface));
+        bar.setPadding(dp(6),dp(4),dp(6),dp(6));
+        MainTab[] tabs={MainTab.HOME,MainTab.ACTIVITY,MainTab.SETTINGS};
+        int[] labels={R.string.ui_tab_home,R.string.ui_tab_activity,R.string.ui_tab_settings};
+        int[] icons={R.drawable.ic_pepouze_shield,R.drawable.ic_pepouze_activity,R.drawable.ic_pepouze_settings};
+        for(int i=0;i<tabs.length;i++){
+            MainTab target=tabs[i];
+            Button action=button(bar,getString(labels[i]),()->selectTab(target),0,false);
+            action.setMinimumWidth(0);action.setMinWidth(0);action.setGravity(Gravity.CENTER);
+            action.setTextSize(14);action.setPadding(dp(4),dp(8),dp(4),dp(8));
+            action.setCompoundDrawablesRelativeWithIntrinsicBounds(0,icons[i],0,0);
+            action.setCompoundDrawableTintList(action.getTextColors());
+            action.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1f));
+            mainNav[i]=action;
+        }
+        root.addView(bar,new LinearLayout.LayoutParams(-1,-2));
+    }
+    private void refreshBottomNavigation(){
+        int selected=selectedTab==MainTab.HOME?0:selectedTab==MainTab.ACTIVITY?1:2;
+        for(int i=0;i<mainNav.length;i++){
+            Button b=mainNav[i];b.setSelected(i==selected);
+            int color=i==selected?R.color.pepouze_primarycontainer:R.color.pepouze_surface;
+            android.graphics.drawable.GradientDrawable fill=BrandUi.shape(this,color,24);
+            fill.setStroke(dp(1),getColor(R.color.pepouze_outline));
+            b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x26326c68),fill,null));
+        }
+    }
+    private void chooseAppearance(){
+        AppearanceMode current=AppearancePreferences.read(this);
+        int[] labels={R.string.ui_appearance_system,R.string.ui_appearance_light,R.string.ui_appearance_dark};
+        String[] names=new String[labels.length];for(int i=0;i<labels.length;i++)names[i]=getString(labels[i]);
+        new AlertDialog.Builder(this).setTitle(R.string.ui_appearance_dialog).setSingleChoiceItems(names,current.ordinal(),(dialog,index)->{
+            AppearanceMode next=AppearanceMode.values()[index];dialog.dismiss();
+            if(next!=current){AppearancePreferences.write(this,next);recreate();}
+        }).setNegativeButton(android.R.string.cancel,null).show();
+    }
+    private void primaryAction(){
+        if(!protectionActionAvailable())return;
+        if(displayedAction==R.string.ui_activation_button)return;
+        if(displayedAction==R.string.ui_verify_protection||displayedAction==R.string.retry&&DnsVpn.active){
+            if(DnsVpn.active&&DnsVpn.tcpHealth.state()==TcpHealth.State.READY&&!DnsVpn.dnsOutage){
+                selectTab(MainTab.PROTECTION);refreshSoon();return;
+            }
+            if(DnsVpn.active&&AutoStart.canResume(this)){
+                try{startForegroundService(new Intent(this,DnsVpn.class).setAction(DnsVpn.RELOAD));}
+                catch(RuntimeException failure){Toast.makeText(this,R.string.ui_vpn_start_failed,Toast.LENGTH_LONG).show();}
+                refreshSoon();return;
+            }
+            if(DnsVpn.recovering)return;
+        }
+        // Never reinterpret a stale retry/activate tap as a request to pause.
+        if(displayedAction!=R.string.pause_protection&&(DnsVpn.active||DnsVpn.recovering)){refreshSoon();return;}
+        if(displayedAction==R.string.pause_protection&&!DnsVpn.active&&!DnsVpn.recovering){refreshSoon();return;}
+        toggleVpn();
+    }
     private void selectTab(MainTab next){
         if(next==selectedTab)return;
         ensurePage(next,null);
@@ -418,6 +491,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             pages[selectedTab.ordinal()].setVisibility(View.GONE);
         }
         selectedTab=next;
+        refreshBottomNavigation();
         if(artworkStarted)render();
         pages[next.ordinal()].setVisibility(View.VISIBLE);
         if(resumed)UiMotion.enterPage(pages[next.ordinal()]);
@@ -482,14 +556,14 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private void stopDurably(){
         if(!resumed||selectedTab!=MainTab.SETTINGS||!advancedSettings.isExpanded()||isFinishing()||isDestroyed())return;
         if(DnsVpn.lockdownNow()){Toast.makeText(this,R.string.ui_pause_lockdown,Toast.LENGTH_LONG).show();return;}
-        new AlertDialog.Builder(this).setTitle(R.string.ui_stop_durable).setMessage(R.string.ui_stop_durable_detail)
-            .setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.brand_stop,(d,w)->{
+        new AlertDialog.Builder(this).setTitle(R.string.ui_stop_durable_title).setMessage(R.string.ui_stop_durable_detail)
+            .setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.ui_stop_durable_action,(d,w)->{
                 if(!resumed||selectedTab!=MainTab.SETTINGS||!advancedSettings.isExpanded()||isFinishing()||isDestroyed())return;
                 if(DnsVpn.lockdownNow()){Toast.makeText(this,R.string.ui_pause_lockdown,Toast.LENGTH_LONG).show();return;}
                 boolean saved=AutoStart.remember(this,false);
                 DnsVpn.stopNow(this);
                 SharedPreferences.Editor error=getSharedPreferences("bp",0).edit();
-                if(saved)error.remove("vpn_error").apply();
+                if(saved){error.remove("vpn_error").apply();Notifications.protectionEvent(this,false); }
                 else{error.putString("vpn_error","Choix de protection non enregistré").apply();Toast.makeText(this,R.string.ui_boot_choice_failed,Toast.LENGTH_LONG).show();}
                 refreshSoon();
             }).show();
@@ -497,7 +571,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private void startVpn(){
         if(!AutoStart.remember(this,true)){getSharedPreferences("bp",0).edit().putString("vpn_error","Choix de protection non enregistré").apply();Toast.makeText(this,R.string.ui_boot_choice_failed,Toast.LENGTH_LONG).show();return;}
         if(!deliverChoice()){getSharedPreferences("bp",0).edit().putString("vpn_error","Démarrage automatique indisponible").apply();Toast.makeText(this,R.string.ui_vpn_start_failed,Toast.LENGTH_LONG).show();return;}
-        refreshSoon();maybeAskNotifications();
+        Notifications.clearProtectionEvent(this);refreshSoon();maybeAskNotifications();
     }
     private void maybeAskNotifications(){
         SharedPreferences prefs=getSharedPreferences("bp",0);
@@ -553,7 +627,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             default: throw new AssertionError(state);
         }
         if(heroBackground!=bg){hero.setSurfaceColor(bg);if(protectionCard!=null)protectionCard.setSurfaceColor(bg);heroBackground=bg;}
-        if(heroText!=fg){status.setTextColor(getColor(fg));if(protectionTitle!=null)protectionTitle.setTextColor(getColor(fg));int detailColor=getColor(both?R.color.pepouze_onprimarycontainer:R.color.pepouze_onsurface);statusDetail.setTextColor(detailColor);if(protectionDetail!=null)protectionDetail.setTextColor(detailColor);securityStatus.setTextColor(detailColor);homeAdvertisingStatus.setTextColor(detailColor);homeAdvertisingCount.setTextColor(detailColor);heroText=fg;}
+        if(heroText!=fg){status.setTextColor(getColor(fg));if(protectionTitle!=null)protectionTitle.setTextColor(getColor(fg));int detailColor=getColor(both?R.color.pepouze_onprimarycontainer:R.color.pepouze_onsurface);statusDetail.setTextColor(detailColor);if(protectionDetail!=null)protectionDetail.setTextColor(detailColor);securityStatus.setTextColor(detailColor);homeAdvertisingStatus.setTextColor(detailColor);heroText=fg;}
         int title,description;
         switch(state){
             case ACTIVE: title=R.string.protection_active;description=R.string.brand_active_detail;break;
@@ -570,9 +644,9 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(temporaryPause){title=R.string.ui_pause_active;description=R.string.ui_pause_resume_detail;}
         if(full){
             switch(coverage){
-                case BOTH:title=R.string.ui_filters_active;break;
+                case BOTH:title=R.string.ui_filters_active;description=R.string.ui_protection_normal;break;
                 case PARTIAL:title=R.string.ui_filters_partial;description=R.string.ui_filters_partial_detail;break;
-                case NONE:title=R.string.experimental_no_filter_title;description=R.string.experimental_no_filter_detail;break;
+                case NONE:title=R.string.error_title;description=R.string.experimental_no_filter_detail;break;
                 default:title=R.string.ui_filters_checking;description=R.string.ui_filters_checking_detail;break;
             }
         }
@@ -582,8 +656,9 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         boolean excludedApps=DnsVpn.excludedAppsApplied;
         boolean securityExceptionsApplied=actualSecurity.index.hasSecurityExceptions();
         if(both&&securityExceptionsApplied)description=excludedApps?R.string.ui_security_and_app_exceptions_active:R.string.ui_security_exceptions_active;
+        else if(both&&excludedApps)description=R.string.brand_active_detail;
         setIfChanged(status,title);setIfChanged(statusDetail,description);
-        int detailVisibility=(both&&!excludedApps&&!securityExceptionsApplied||coverage==HomeUiState.Coverage.PARTIAL)?View.GONE:View.VISIBLE;
+        int detailVisibility=View.VISIBLE;
         if(statusDetail.getVisibility()!=detailVisibility)statusDetail.setVisibility(detailVisibility);
         if(protectionTitle!=null){setIfChanged(protectionTitle,title);setIfChanged(protectionDetail,description);}
         int advertisingMessage=!actualSecurity.loaded?R.string.experimental_advertising_wait:
@@ -601,7 +676,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         setIfChanged(securityStatus,securityMessage);
         // A verified full state needs no repeated status lines. Keep precise layer
         // information when coverage is incomplete and in the advanced protection page.
-        int layerVisibility=both||temporaryPause?View.GONE:View.VISIBLE;
+        int layerVisibility=View.GONE; // Per-layer detail remains on Protection, and summary warnings stay visible.
         if(securityStatus.getVisibility()!=layerVisibility)securityStatus.setVisibility(layerVisibility);
         if(homeAdvertisingStatus.getVisibility()!=layerVisibility)homeAdvertisingStatus.setVisibility(layerVisibility);
         // Hidden advanced controls are refreshed synchronously by selectTab before display.
@@ -645,17 +720,18 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         }else if(protectionMascot!=null&&protectionMascot.getDrawable()!=null){
             UiMotion.reset(protectionMascot);protectionMascot.setImageDrawable(null);protectionMascot.setTag(null);
         }
-        setIfChanged(toggle,active||recovering?R.string.pause_protection:temporaryPause?R.string.ui_resume_now:state==HomeUiState.INCIDENT?R.string.retry:R.string.enable_protection);
-        if(protectionToggle!=null)setIfChanged(protectionToggle,toggle.getText());
+        displayedAction=temporaryPause?R.string.ui_resume_now:state==HomeUiState.STARTING||state==HomeUiState.RECONNECTING||state==HomeUiState.TRANSITION?R.string.ui_activation_button:state.warning()||coverage==HomeUiState.Coverage.PARTIAL||coverage==HomeUiState.Coverage.NONE?R.string.retry:full&&!both?R.string.ui_verify_protection:active?R.string.pause_protection:R.string.enable_protection;
+        setIfChanged(toggle,displayedAction);toggle.setEnabled(displayedAction!=R.string.ui_activation_button);
+        if(protectionToggle!=null){setIfChanged(protectionToggle,displayedAction);protectionToggle.setEnabled(toggle.isEnabled());}
         // Lifetime advertising decisions are separate from the technical session counter.
         AdvertisingCounter counter=((PepouzeApp)getApplication()).advertisingCounter();
         long lifetimeAdvertising=counter.total();
         if(lifetimeAdvertising!=lastAdvertisingCount){
-            homeAdvertisingCount.setVisibility(lifetimeAdvertising<0?View.GONE:View.VISIBLE);
-            if(lifetimeAdvertising>=0)setIfChanged(homeAdvertisingCount,getString(R.string.ui_lifetime_advertising_count,lifetimeAdvertising));
+            setIfChanged(homeAdvertisingCount,lifetimeAdvertising<0?getString(R.string.ui_count_missing):getString(R.string.ui_count_value,lifetimeAdvertising));
             lastAdvertisingCount=lifetimeAdvertising;
         }
         if(activityCount!=null&&selectedTab==MainTab.ACTIVITY){
+        setIfChanged(activityLifetime,lifetimeAdvertising<0?getString(R.string.ui_count_missing):getString(R.string.ui_count_value,lifetimeAdvertising));
         int warningVisibility=counter.storageHealthy()?View.GONE:View.VISIBLE;
         if(lifetimeAdvertisingWarning.getVisibility()!=warningVisibility)lifetimeAdvertisingWarning.setVisibility(warningVisibility);
         if(warningVisibility==View.VISIBLE)setIfChanged(lifetimeAdvertisingWarning,lifetimeAdvertising<0?R.string.ui_lifetime_advertising_unavailable:R.string.ui_lifetime_advertising_save_failed);
@@ -664,6 +740,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         long blocked=activityStats.blockedForUi();
         if(blocked!=lastBlocked){setIfChanged(activityCount,blocked<0?getString(R.string.ui_count_missing):getString(R.string.ui_count_value,blocked));lastBlocked=blocked;}
         setIfChanged(activityScope,blocked<0?R.string.ui_no_tunnel:active?R.string.ui_current_tunnel:R.string.ui_last_tunnel);
+        NetworkDiagnostics.PassiveTotals session=activityStats.hasTunnel()?activityStats.passiveTotals():null;
+        setIfChanged(activitySessionSummary,session==null?getString(R.string.ui_session_unavailable):getString(R.string.ui_diagnostic_summary,session.total,session.blocked,session.failed));
         }
         if(details!=null&&selectedTab==MainTab.SETTINGS){
         String refresh=prefs.getString("refresh_status",""),filter=prefs.getString("filter_status",""),apkStatus=prefs.getString("apk_status","");
@@ -949,7 +1027,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
                 if(!previous.containsAll(snapshot)){
                     new AlertDialog.Builder(this).setTitle(R.string.ui_apps_confirm_title)
                         .setMessage(R.string.ui_protection_apps_help).setNegativeButton(android.R.string.cancel,null)
-                        .setPositiveButton(R.string.ui_security_exceptions_confirm,(dialog,which)->saveAppExceptions(previous,snapshot)).show();
+                        .setPositiveButton(R.string.ui_apps_confirm_action,(dialog,which)->saveAppExceptions(previous,snapshot)).show();
                 }else saveAppExceptions(previous,snapshot);
             }).show();
     }
@@ -1021,7 +1099,12 @@ public final class MainActivity extends SecurityDiagnosticActivity {
                             }).show();
                         return;
                     }
-                    startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(candidate,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                    new AlertDialog.Builder(this).setTitle(R.string.ui_install_confirm_title).setMessage(R.string.ui_install_confirm_detail)
+                        .setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.ui_install_confirm_action,(d,w)->{
+                            if(!resumed||isFinishing()||isDestroyed()||request!=installRequest||(selectedTab!=MainTab.HOME&&selectedTab!=MainTab.SETTINGS))return;
+                            try{startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(candidate,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));}
+                            catch(RuntimeException e){Toast.makeText(this,R.string.ui_update_install_failed,Toast.LENGTH_LONG).show();}
+                        }).show();
                 }catch(RuntimeException e){Toast.makeText(this,getString(R.string.ui_update_install_failed),Toast.LENGTH_LONG).show();}
             });
         },"bp-install-check").start();}catch(RuntimeException e){

@@ -10,7 +10,13 @@ import android.widget.Toast;
 
 /** Shared, user-triggered diagnostics; not an independently launchable component. */
 abstract class SecurityDiagnosticActivity extends Activity {
-    // Both activities inherit system night mode; legacy appearance preferences are ignored.
+    @Override protected void attachBaseContext(Context base){
+        AppearanceMode mode=AppearancePreferences.read(base);
+        if(mode==AppearanceMode.SYSTEM){super.attachBaseContext(base);return;}
+        android.content.res.Configuration config=new android.content.res.Configuration();
+        config.uiMode=mode.uiMode(base.getResources().getConfiguration().uiMode);
+        super.attachBaseContext(base.createConfigurationContext(config));
+    }
     private boolean securityResumed;
     private long permissionsRequest;
     private static final AuditCampaign PERMISSIONS_SCAN=new AuditCampaign();
@@ -86,7 +92,7 @@ abstract class SecurityDiagnosticActivity extends Activity {
                         catch(RuntimeException e){Toast.makeText(this,getString(R.string.ui_security_settings_unavailable),Toast.LENGTH_SHORT).show();}
                     }).setPositiveButton("Fermer",null).setNeutralButton("Voir le résumé",(dialog,which)->
                         new AlertDialog.Builder(this).setTitle("Résumé des autorisations").setMessage(aggregate)
-                            .setPositiveButton("Fermer",null).setNeutralButton("Exporter le rapport",(d,w)->exportSecurityReport(aggregate,"Pepouze-permissions.txt")).show()).show();
+                            .setPositiveButton("Fermer",null).setNeutralButton("Exporter le rapport",(d,w)->exportSecurityReport(aggregate,"pépouz-permissions.txt")).show()).show();
             });
           }catch(RuntimeException e){runOnUiThread(()->{
               if(securityResumed&&!isFinishing()&&!isDestroyed()&&request==permissionsRequest)
@@ -161,7 +167,7 @@ abstract class SecurityDiagnosticActivity extends Activity {
                     .setTitle("Actions du bilan de sécurité")
                     .setItems(new String[]{"Exporter le rapport","Paramètres Android"},(d,w)->{
                         if(w==0){new AlertDialog.Builder(this).setTitle("Aperçu du rapport").setMessage(report)
-                            .setNegativeButton("Annuler",null).setPositiveButton("Exporter le rapport",(preview,choice)->exportSecurityReport(report,"Pepouze-securite-android.txt")).show();return;}
+                            .setNegativeButton("Annuler",null).setPositiveButton("Exporter le rapport",(preview,choice)->exportSecurityReport(report,"pépouz-securite-android.txt")).show();return;}
                         securitySettings();
                     }).setNegativeButton("Annuler",null).show()).show();
     }
@@ -195,7 +201,7 @@ abstract class SecurityDiagnosticActivity extends Activity {
                 if(!securityResumed||isFinishing()||isDestroyed()||request!=permissionsRequest||!idle.getAsBoolean())return;
                 if(delivered==null){Toast.makeText(this,R.string.ui_security_test_failed,Toast.LENGTH_LONG).show();return;}
                 new AlertDialog.Builder(this).setTitle(getString(R.string.ui_cyber_tests)).setMessage(delivered)
-                    .setPositiveButton("Fermer",null).setNeutralButton("Exporter le rapport",(d,w)->exportSecurityReport(delivered,"Pepouze-autotests-cyber.txt")).show();
+                    .setPositiveButton("Fermer",null).setNeutralButton("Exporter le rapport",(d,w)->exportSecurityReport(delivered,"pépouz-autotests-cyber.txt")).show();
             });
         },"bp-cyber-selftest").start();}catch(RuntimeException e){slot.release();Toast.makeText(this,"Impossible de lancer les tests. Réessayez.",Toast.LENGTH_SHORT).show();}
     }

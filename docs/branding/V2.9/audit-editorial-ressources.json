@@ -1,0 +1,2828 @@
+[
+  {
+    "id": "protection_active",
+    "quantity": "",
+    "old": "Filtrage actif",
+    "proposed": "Pépouz’ vous protège",
+    "status": "Décision validée",
+    "note": "Texte ou disposition validé par le propriétaire.",
+    "references": 1
+  },
+  {
+    "id": "protection_reconnecting",
+    "quantity": "",
+    "old": "Rétablissement de la connexion…",
+    "proposed": "Rétablissement de la connexion…",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "dns_outage",
+    "quantity": "",
+    "old": "Connexion Internet perturbée",
+    "proposed": "Connexion Internet perturbée",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 3
+  },
+  {
+    "id": "dns_outage_detail",
+    "quantity": "",
+    "old": "Les requêtes prises en charge restent filtrées localement. Certains sites peuvent être inaccessibles. Pépouz’ réessaiera lors des prochaines demandes de connexion autorisées. Vous pouvez mettre la protection en pause.",
+    "proposed": "Le filtrage local reste actif pour les requêtes prises en charge. Certains sites peuvent être inaccessibles. Pépouz’ réessaiera lors des prochaines connexions autorisées. Vous pouvez mettre la protection en pause.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "dns_outage_udp_only",
+    "quantity": "",
+    "old": "Connexion perturbée · protection limitée",
+    "proposed": "Connexion perturbée · protection limitée",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 3
+  },
+  {
+    "id": "dns_outage_udp_detail",
+    "quantity": "",
+    "old": "Certains sites peuvent être inaccessibles. Une partie du filtrage réseau ne fonctionne plus. Mettez la protection en pause, puis réactivez-la pour réessayer.",
+    "proposed": "Certains sites peuvent être inaccessibles. Une partie du filtrage ne fonctionne plus. Mettez la protection en pause, puis réactivez-la.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "protection_inactive",
+    "quantity": "",
+    "old": "Protection arrêtée",
+    "proposed": "Protection désactivée",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "filters_initial",
+    "quantity": "",
+    "old": "Filtres intégrés : mise à jour nécessaire",
+    "proposed": "Filtres intégrés : actualisation nécessaire",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "filters_date",
+    "quantity": "",
+    "old": "Filtres : %1$s",
+    "proposed": "Dernière actualisation : %1$s",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "auto_updates",
+    "quantity": "",
+    "old": "Pépouz’ vérifie les mises à jour disponibles. Le renouvellement des filtres de cette version d’essai n’est pas encore opérationnel. Les mises à jour de l’application sont recherchées sur une connexion non facturée.",
+    "proposed": "Pépouz’ vérifie les mises à jour disponibles. Le renouvellement des filtres de cette version d’essai n’est pas encore opérationnel. Les mises à jour de l’application sont recherchées sur une connexion non facturée.",
+    "status": "Intégration contextuelle",
+    "note": "Phrase historique remplacée par source_overlay en compilation privée. Transformer l’overlay et la ressource ensemble ; distinguer recherche, vérification, installation et fraîcheur.",
+    "references": 1
+  },
+  {
+    "id": "vpn_error",
+    "quantity": "",
+    "old": "Erreur VPN : %1$s",
+    "proposed": "Erreur VPN : %1$s",
+    "status": "Intégration contextuelle",
+    "note": "Le paramètre %1$s reste diagnostic ; éviter de montrer du détail technique sur accueil, l’afficher dans diagnostic.",
+    "references": 1
+  },
+  {
+    "id": "app_name",
+    "quantity": "",
+    "old": "Pépouz\\'",
+    "proposed": "Pépouz\\'",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 3
+  },
+  {
+    "id": "enable_protection",
+    "quantity": "",
+    "old": "Activer Pépouz\\'",
+    "proposed": "Activer la protection",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 3
+  },
+  {
+    "id": "pause_protection",
+    "quantity": "",
+    "old": "Faire une pause",
+    "proposed": "Mettre en pause",
+    "status": "Décision validée",
+    "note": "Texte ou disposition validé par le propriétaire.",
+    "references": 2
+  },
+  {
+    "id": "error_title",
+    "quantity": "",
+    "old": "Protection indisponible",
+    "proposed": "Protection indisponible",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "retry",
+    "quantity": "",
+    "old": "Réessayer",
+    "proposed": "Réessayer",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "brand_slogan",
+    "quantity": "",
+    "old": "Naviguez l’esprit tranquille.",
+    "proposed": "Naviguez l’esprit tranquille.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "brand_active_detail",
+    "quantity": "",
+    "old": "Les applications exclues ne sont pas filtrées.",
+    "proposed": "Les applications exclues ne sont pas filtrées.",
+    "status": "Intégration contextuelle",
+    "note": "Conserver avertissement des exclusions actives ; créer un sous-titre normal distinct et visible seulement lorsque les deux filtres sont confirmés.",
+    "references": 1
+  },
+  {
+    "id": "brand_pause_detail",
+    "quantity": "",
+    "old": "Activez Pépouz\\' pour lancer vos filtres.",
+    "proposed": "Activez Pépouz\\' pour lancer vos filtres.",
+    "status": "Intégration contextuelle",
+    "note": "Distinguer arrêt volontaire, pause, première ouverture non activée et incident. Ne pas annoncer une interruption temporaire lorsque le VPN est arrêté durablement.",
+    "references": 1
+  },
+  {
+    "id": "brand_reconnecting_detail",
+    "quantity": "",
+    "old": "Le service tente de rétablir la connexion.",
+    "proposed": "Pépouz’ essaie de rétablir la connexion.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "brand_error_detail",
+    "quantity": "",
+    "old": "Réessayez. Si le problème persiste, ouvrez Réglages, puis Assistance et outils techniques, et Activité et diagnostics.",
+    "proposed": "Pépouz’ rencontre un problème de fonctionnement",
+    "status": "Décision validée",
+    "note": "Texte ou disposition validé par le propriétaire.",
+    "references": 1
+  },
+  {
+    "id": "brand_notification",
+    "quantity": "",
+    "old": "VPN actif — consultez les filtres dans Pépouz’",
+    "proposed": "VPN actif — consultez les filtres dans Pépouz’",
+    "status": "Intégration contextuelle",
+    "note": "Séparer les ressources de notification de celles de l’accueil ; utiliser les titres et messages exacts validés par état. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "brand_update_notification",
+    "quantity": "",
+    "old": "Pépouz\\' : mise à jour disponible",
+    "proposed": "Mise à jour disponible",
+    "status": "Décision validée",
+    "note": "Texte ou disposition validé par le propriétaire.",
+    "references": 1
+  },
+  {
+    "id": "brand_stop",
+    "quantity": "",
+    "old": "Désactiver la protection",
+    "proposed": "Désactiver la protection",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "brand_diagnostic_title",
+    "quantity": "",
+    "old": "Diagnostic réseau",
+    "proposed": "Diagnostic réseau",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "brand_diagnostic_clip",
+    "quantity": "",
+    "old": "Pépouz\\' diagnostic",
+    "proposed": "Diagnostic Pépouz’",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "brand_version",
+    "quantity": "",
+    "old": "Pépouz\\' %1$s",
+    "proposed": "Pépouz\\' %1$s",
+    "status": "Conserver",
+    "note": "Conserver paramètres et/ou pluriels.",
+    "references": 2
+  },
+  {
+    "id": "brand_limits",
+    "quantity": "",
+    "old": "Le DNS sert à trouver les adresses des sites. Pépouz\\' filtre les requêtes DNS prises en charge, sans masquer votre identité. Certaines publicités et les DNS propres aux applications échappent au filtre. Les requêtes DNS autorisées sont transmises via HTTPS à Cloudflare Security ou CleanBrowsing Security en mode protecteur, à Cloudflare ou Google en mode standard. Un seul VPN peut être actif. Pour un VPN permanent, utilisez les réglages Android sans activer le blocage hors VPN.",
+    "proposed": "Le DNS sert à trouver les adresses des sites. Pépouz\\' filtre les requêtes DNS prises en charge, sans masquer votre identité. Certaines publicités et les DNS propres aux applications échappent au filtre. Les requêtes DNS autorisées sont transmises via HTTPS à Cloudflare Security ou CleanBrowsing Security en mode protecteur, à Cloudflare ou Google en mode standard. Un seul VPN peut être actif. Pour un VPN permanent, utilisez les réglages Android sans activer le blocage hors VPN.",
+    "status": "Intégration contextuelle",
+    "note": "Conserver les détails DNS, limites VPN, fournisseurs et conseils VPN permanent ; créer séparément le paragraphe À propos validé. Ne jamais présenter le bilan de réglages comme un antivirus.",
+    "references": 2
+  },
+  {
+    "id": "tcp_starting",
+    "quantity": "",
+    "old": "Activation en cours…",
+    "proposed": "Activation en cours",
+    "status": "Décision validée",
+    "note": "Texte ou disposition validé par le propriétaire.",
+    "references": 4
+  },
+  {
+    "id": "tcp_degraded",
+    "quantity": "",
+    "old": "Protection limitée",
+    "proposed": "Protection limitée",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 3
+  },
+  {
+    "id": "tcp_degraded_detail",
+    "quantity": "",
+    "old": "Une partie du filtrage réseau ne fonctionne plus (DNS TCP indisponible). Mettez la protection en pause, puis réactivez-la pour réessayer.",
+    "proposed": "Une partie du filtrage réseau ne fonctionne plus. Mettez la protection en pause, puis réactivez-la. (Détail : DNS TCP indisponible.)",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "test_network_consent",
+    "quantity": "",
+    "old": "Autoriser deux requêtes DNS de test par HTTPS (example.com, A et AAAA, via Cloudflare ou Google)",
+    "proposed": "Autoriser deux requêtes DNS de test par HTTPS (example.com, A et AAAA, via Cloudflare ou Google)",
+    "status": "Intégration contextuelle",
+    "note": "Comparer ce libellé au flux réel de TestCenterActivity (plus que les deux requêtes historiques) ; créer consentement séparé et complet avant toute requête de test. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "memory_probe_help",
+    "quantity": "",
+    "old": "Préparez la mesure, puis actualisez son état. Quand elle est prête, revenez à l’écran d’accueil du téléphone. Attendez au moins 20 secondes, puis rouvrez Pépouz\\'. Le VPN peut rester actif. Aucune mesure continue.",
+    "proposed": "Préparez la mesure, puis actualisez son état. Lorsqu’elle est prête, revenez à l’écran d’accueil du téléphone. Attendez au moins 20 secondes, puis rouvrez Pépouz’. Le VPN peut rester actif. Aucune mesure continue.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "memory_probe_start",
+    "quantity": "",
+    "old": "Préparer la mesure",
+    "proposed": "Préparer la mesure",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "memory_probe_status",
+    "quantity": "",
+    "old": "Actualiser l’état",
+    "proposed": "Actualiser l’état",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "endurance_title",
+    "quantity": "",
+    "old": "Tests de durée et de ressources",
+    "proposed": "Tests d’endurance et de ressources",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "endurance_help",
+    "quantity": "",
+    "old": "Le test observe le téléphone sans générer de requêtes ni le maintenir éveillé. Un seul rapport local est conservé : le nouveau remplace le précédent. Activez le VPN pour tester le filtrage. Android peut retarder ou interrompre les mesures. Revenez exporter le rapport. Comparez deux tests similaires, avec et sans VPN.",
+    "proposed": "Le test observe le téléphone sans générer de requêtes ni le maintenir éveillé. Un nouveau test remplace le rapport local précédent. Activez le VPN pour mesurer le filtrage. Android peut retarder ou interrompre les mesures. Revenez exporter le rapport. Comparez deux tests similaires, avec et sans VPN.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "endurance_30",
+    "quantity": "",
+    "old": "Démarrer 30 minutes",
+    "proposed": "Démarrer 30 minutes",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "endurance_120",
+    "quantity": "",
+    "old": "Démarrer 2 heures",
+    "proposed": "Démarrer 2 heures",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "endurance_1440",
+    "quantity": "",
+    "old": "Démarrer 24 heures",
+    "proposed": "Démarrer 24 heures",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "endurance_stop",
+    "quantity": "",
+    "old": "Terminer le test",
+    "proposed": "Terminer le test",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "endurance_clear",
+    "quantity": "",
+    "old": "Effacer le rapport",
+    "proposed": "Effacer le rapport",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "endurance_busy",
+    "quantity": "",
+    "old": "Une opération est en cours.",
+    "proposed": "Une opération est en cours.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 4
+  },
+  {
+    "id": "ui_activity",
+    "quantity": "",
+    "old": "Activité du filtrage",
+    "proposed": "Activité du filtrage",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_updates",
+    "quantity": "",
+    "old": "Filtres et mises à jour",
+    "proposed": "Filtres et mises à jour",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_refresh",
+    "quantity": "",
+    "old": "Actualiser les filtres et les mises à jour",
+    "proposed": "Rechercher les mises à jour",
+    "status": "Intégration contextuelle",
+    "note": "Action existante actualise filtres et vérifie APK ; libellé à préciser dans le sous-écran, éviter confusion avec installer.",
+    "references": 1
+  },
+  {
+    "id": "ui_install",
+    "quantity": "",
+    "old": "Vérifier et installer la mise à jour",
+    "proposed": "Vérifier et installer la mise à jour",
+    "status": "Intégration contextuelle",
+    "note": "Seule action de vérifier et lancer l’installation ; pas de mise à jour automatique d’APK.",
+    "references": 3
+  },
+  {
+    "id": "ui_filter_settings",
+    "quantity": "",
+    "old": "Personnaliser le filtrage",
+    "proposed": "Exceptions de filtrage",
+    "status": "Intégration contextuelle",
+    "note": "Ne pas supprimer les fonctions distinctes de domaines autorisés, exceptions sécurité et exclusions d’applications.",
+    "references": 1
+  },
+  {
+    "id": "ui_domains",
+    "quantity": "",
+    "old": "Sites autorisés",
+    "proposed": "Sites autorisés",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 3
+  },
+  {
+    "id": "ui_apps",
+    "quantity": "",
+    "old": "Applications exclues de la protection",
+    "proposed": "Applications exclues de la protection",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 4
+  },
+  {
+    "id": "ui_android_vpn",
+    "quantity": "",
+    "old": "Paramètres VPN Android",
+    "proposed": "Réglages VPN Android",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 2
+  },
+  {
+    "id": "ui_diagnostics",
+    "quantity": "",
+    "old": "Diagnostics et tests",
+    "proposed": "Diagnostics et tests",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_diagnostic",
+    "quantity": "",
+    "old": "Diagnostic réseau",
+    "proposed": "Diagnostic réseau",
+    "status": "Décision validée",
+    "note": "Texte ou disposition validé par le propriétaire.",
+    "references": 3
+  },
+  {
+    "id": "ui_device_security",
+    "quantity": "",
+    "old": "Vérifier la sécurité du téléphone",
+    "proposed": "Vérifier la sécurité du téléphone",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_test_center",
+    "quantity": "",
+    "old": "Vérifier le fonctionnement",
+    "proposed": "Vérifier le fonctionnement",
+    "status": "Décision validée",
+    "note": "Texte ou disposition validé par le propriétaire.",
+    "references": 2
+  },
+  {
+    "id": "ui_audit_details",
+    "quantity": "",
+    "old": "Détail des tests",
+    "proposed": "Détails des tests",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_limits",
+    "quantity": "",
+    "old": "À savoir",
+    "proposed": "À savoir",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_back",
+    "quantity": "",
+    "old": "Retour",
+    "proposed": "Retour",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 3
+  },
+  {
+    "id": "ui_automatic_tests",
+    "quantity": "",
+    "old": "Tests automatiques",
+    "proposed": "Tests automatiques",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_manual_tests",
+    "quantity": "",
+    "old": "Tests manuels sur le téléphone",
+    "proposed": "Tests manuels",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_export",
+    "quantity": "",
+    "old": "Notes et export du rapport",
+    "proposed": "Notes et export du rapport",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_run_tests",
+    "quantity": "",
+    "old": "Lancer les tests",
+    "proposed": "Lancer tous les tests",
+    "status": "Décision validée",
+    "note": "Texte ou disposition validé par le propriétaire. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_tests_running",
+    "quantity": "",
+    "old": "Tests en cours…",
+    "proposed": "Tests en cours…",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_notes",
+    "quantity": "",
+    "old": "Observations facultatives",
+    "proposed": "Observations facultatives",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_expand",
+    "quantity": "",
+    "old": "Afficher : %1$s",
+    "proposed": "Afficher : %1$s",
+    "status": "Conserver",
+    "note": "Conserver paramètres et/ou pluriels.",
+    "references": 2
+  },
+  {
+    "id": "ui_collapse",
+    "quantity": "",
+    "old": "Masquer : %1$s",
+    "proposed": "Masquer : %1$s",
+    "status": "Conserver",
+    "note": "Conserver paramètres et/ou pluriels.",
+    "references": 1
+  },
+  {
+    "id": "ui_blocked_label",
+    "quantity": "",
+    "old": "Requêtes indésirables bloquées",
+    "proposed": "Requêtes bloquées",
+    "status": "Décision validée",
+    "note": "Texte ou disposition validé par le propriétaire.",
+    "references": 1
+  },
+  {
+    "id": "ui_lifetime_advertising_count",
+    "quantity": "",
+    "old": "%1$,d requêtes publicitaires et de suivi bloquées",
+    "proposed": "%1$,d",
+    "status": "Intégration contextuelle",
+    "note": "Scinder montant (%1$,d) et libellé validé Blocages effectués ; conserver compteur publicitaire et suivi, non compteur de toutes les menaces.",
+    "references": 1
+  },
+  {
+    "id": "ui_lifetime_advertising_help",
+    "quantity": "",
+    "old": "Le compteur de l’accueil cumule les décisions de blocage DNS publicitaires et de suivi, hors menaces de sécurité. Il ne mesure pas les publicités retirées. Les requêtes répétées peuvent être comptées. Le total est enregistré localement par lots ; une interruption brutale peut faire perdre les dernières valeurs.",
+    "proposed": "Ce total cumule les blocages DNS publicitaires et de suivi, hors menaces de sécurité. Une même requête répétée peut compter plusieurs fois. Il est enregistré localement par lots ; un arrêt brutal peut faire perdre les dernières valeurs.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_lifetime_advertising_unavailable",
+    "quantity": "",
+    "old": "Compteur cumulé indisponible.",
+    "proposed": "Total indisponible.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_lifetime_advertising_save_failed",
+    "quantity": "",
+    "old": "Le total du compteur n’a pas pu être enregistré.",
+    "proposed": "Le total du compteur n’a pas pu être enregistré.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_count_value",
+    "quantity": "",
+    "old": "%1$,d",
+    "proposed": "%1$,d",
+    "status": "Conserver",
+    "note": "Conserver paramètres et/ou pluriels.",
+    "references": 1
+  },
+  {
+    "id": "ui_current_tunnel",
+    "quantity": "",
+    "old": "Session en cours",
+    "proposed": "Session en cours",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "ui_last_tunnel",
+    "quantity": "",
+    "old": "Dernière session en mémoire",
+    "proposed": "Dernière session disponible",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 2
+  },
+  {
+    "id": "ui_short_limits",
+    "quantity": "",
+    "old": "Le filtrage DNS ne masque pas votre identité et ne bloque pas toutes les publicités.",
+    "proposed": "Le filtrage DNS ne masque pas votre identité et ne bloque pas toutes les publicités.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_starting_detail",
+    "quantity": "",
+    "old": "Le service de filtrage démarre.",
+    "proposed": "Pépouz’ prépare votre protection",
+    "status": "Décision validée",
+    "note": "Texte ou disposition validé par le propriétaire.",
+    "references": 1
+  },
+  {
+    "id": "ui_notifications",
+    "quantity": "",
+    "old": "Notifications Android",
+    "proposed": "Notifications Android",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_domain_help",
+    "quantity": "",
+    "old": "Saisissez les domaines à autoriser (ex. exemple.fr), sans https:// ni chemin. Séparez-les par des virgules ou des lignes. Maximum : 1 024 domaines et 32 768 caractères.",
+    "proposed": "Saisissez les noms de domaine à autoriser (ex. exemple.fr), sans https:// ni chemin. Séparez-les par des virgules ou des lignes. Limites : 1 024 domaines et 32 768 caractères.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_domain_hint",
+    "quantity": "",
+    "old": "exemple.fr, autre.fr",
+    "proposed": "exemple.fr, autre.fr",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "ui_install_checking",
+    "quantity": "",
+    "old": "Vérification de la mise à jour…",
+    "proposed": "Vérification de la mise à jour…",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_install_authorize",
+    "quantity": "",
+    "old": "Autorisez Pépouz\\' à installer les mises à jour dans les réglages Android. Revenez ici, puis relancez « Vérifier et installer la mise à jour ». Aucune installation automatique.",
+    "proposed": "Autorisez Pépouz\\' à installer les mises à jour dans les réglages Android. Revenez ici, puis relancez « Vérifier et installer la mise à jour ». Aucune installation automatique.",
+    "status": "Intégration contextuelle",
+    "note": "Autorisation Android distincte, aucune installation automatique, conserver chemin de retour.",
+    "references": 1
+  },
+  {
+    "id": "ui_memory_section",
+    "quantity": "",
+    "old": "Mesure de la mémoire",
+    "proposed": "Mesure de la mémoire",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_transition",
+    "quantity": "",
+    "old": "Changement en cours…",
+    "proposed": "Changement en cours…",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_transition_detail",
+    "quantity": "",
+    "old": "Pépouz’ change d’état.",
+    "proposed": "Pépouz’ change d’état.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_domain_invalid",
+    "quantity": "",
+    "old": "Domaine non reconnu. Saisissez un nom comme exemple.fr, sans https:// ni chemin.",
+    "proposed": "Nom de domaine non reconnu. Utilisez un nom comme exemple.fr, sans https:// ni chemin.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 5
+  },
+  {
+    "id": "ui_exceptions_saved",
+    "quantity": "",
+    "old": "Exceptions enregistrées et appliquées.",
+    "proposed": "Exceptions enregistrées et appliquées.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_exceptions_pending",
+    "quantity": "",
+    "old": "Exceptions enregistrées, mais non appliquées. Réessayez.",
+    "proposed": "Exceptions enregistrées, mais pas encore appliquées. Réessayez.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 2
+  },
+  {
+    "id": "ui_replace_report",
+    "quantity": "",
+    "old": "Remplacer le rapport précédent ?",
+    "proposed": "Remplacer le rapport précédent ?",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_replace_report_detail",
+    "quantity": "",
+    "old": "Le nouveau test remplace le rapport local. Exportez-le d’abord pour le conserver.",
+    "proposed": "Le nouveau test remplace le rapport local précédent. Exportez-le d’abord si vous souhaitez le conserver.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_clear_report",
+    "quantity": "",
+    "old": "Effacer le rapport local ?",
+    "proposed": "Effacer le rapport local ?",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_clear_report_detail",
+    "quantity": "",
+    "old": "Le rapport sera effacé de cet appareil. Les fichiers déjà exportés ne seront pas modifiés.",
+    "proposed": "Le rapport sera effacé de cet appareil. Les fichiers déjà exportés ne seront pas modifiés.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_domain_limit",
+    "quantity": "",
+    "old": "Maximum : 1 024 domaines et 32 768 caractères. Réduisez la liste avant de l’enregistrer.",
+    "proposed": "Maximum : 1 024 domaines et 32 768 caractères. Réduisez la liste avant de l’enregistrer.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 6
+  },
+  {
+    "id": "ui_apps_confirm_title",
+    "quantity": "",
+    "old": "Désactiver les deux protections pour ces applications ?",
+    "proposed": "Exclure les applications sélectionnées ?",
+    "status": "Intégration contextuelle",
+    "note": "Sélection potentiellement multiple : utiliser un singulier/pluriel cohérent, ne pas restreindre le comportement existant.",
+    "references": 1
+  },
+  {
+    "id": "ui_apps_loading",
+    "quantity": "",
+    "old": "Chargement des applications…",
+    "proposed": "Chargement des applications…",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_apps_failed",
+    "quantity": "",
+    "old": "Impossible de charger les applications. Réessayez.",
+    "proposed": "Impossible de charger les applications. Réessayez.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "ui_install_permission_title",
+    "quantity": "",
+    "old": "Autorisation Android nécessaire",
+    "proposed": "Autorisation Android nécessaire",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_install_open_settings",
+    "quantity": "",
+    "old": "Ouvrir les réglages",
+    "proposed": "Ouvrir les réglages",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_install_settings_failed",
+    "quantity": "",
+    "old": "Réglages indisponibles. Vérifiez les autorisations dans Android.",
+    "proposed": "Réglages indisponibles. Vérifiez les autorisations dans Android.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_apps_not_visible",
+    "quantity": "",
+    "old": "Application exclue, non visible dans la liste actuelle",
+    "proposed": "Application exclue absente de la liste actuelle",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_apps_pending",
+    "quantity": "",
+    "old": "Certaines exclusions enregistrées ne correspondent pas au VPN actif. Vérifiez la liste ou réactivez le filtrage.",
+    "proposed": "Le VPN actif n’utilise pas certaines exclusions enregistrées. Vérifiez la liste ou réactivez le filtrage.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_apps_write_failed",
+    "quantity": "",
+    "old": "Enregistrement non confirmé. Vérifiez vos exclusions avant de continuer.",
+    "proposed": "Enregistrement des exclusions non confirmé. Vérifiez la liste avant de continuer.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 2
+  },
+  {
+    "id": "ui_apps_reload_failed",
+    "quantity": "",
+    "old": "Exclusions enregistrées. Mettez le filtrage en pause, puis réactivez-le pour les appliquer.",
+    "proposed": "Exclusions enregistrées. Mettez le filtrage en pause, puis réactivez-le pour les appliquer.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_audit_comparison",
+    "quantity": "",
+    "old": "Comparer les tests",
+    "proposed": "Comparer les tests",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_exceptions_unapplied",
+    "quantity": "",
+    "old": "Exceptions DNS : modifications non appliquées.",
+    "proposed": "Modifications des exceptions DNS non appliquées.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 2
+  },
+  {
+    "id": "ui_security_status",
+    "quantity": "",
+    "old": "Protection contre les menaces",
+    "proposed": "Protection contre les menaces",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_tab_home",
+    "quantity": "",
+    "old": "Accueil",
+    "proposed": "Accueil",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_tab_protection",
+    "quantity": "",
+    "old": "Protection",
+    "proposed": "Protection",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "ui_tab_activity",
+    "quantity": "",
+    "old": "Activité",
+    "proposed": "Activité",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "ui_tab_settings",
+    "quantity": "",
+    "old": "Réglages",
+    "proposed": "Réglages",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 3
+  },
+  {
+    "id": "notification_channel_vpn",
+    "quantity": "",
+    "old": "Filtrage DNS",
+    "proposed": "État de la protection",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "notification_channel_updates",
+    "quantity": "",
+    "old": "Mises à jour",
+    "proposed": "Mises à jour",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "notification_update_ready",
+    "quantity": "",
+    "old": "Ouvrez Pépouz\\' pour vérifier et installer la mise à jour.",
+    "proposed": "Une nouvelle version de Pépouz’ est disponible.",
+    "status": "Intégration contextuelle",
+    "note": "Notification ponctuelle après vérification effective uniquement, pas simple découverte d’une URL.",
+    "references": 2
+  },
+  {
+    "id": "ui_test_center_title",
+    "quantity": "",
+    "old": "Pépouz\\' — Tests et audits",
+    "proposed": "Vérifier le fonctionnement",
+    "status": "Intégration contextuelle",
+    "note": "Remplacer le titre, conserver séparation des tests intérieurs, externes, manuels et mesures passives.",
+    "references": 1
+  },
+  {
+    "id": "ui_cyber_tests",
+    "quantity": "",
+    "old": "Tester la protection contre les menaces",
+    "proposed": "Tester la protection contre les menaces",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_tests_intro",
+    "quantity": "",
+    "old": "Vérifiez le fonctionnement de Pépouz\\'. Les tests réseau sont facultatifs. Aucun rapport n’est envoyé automatiquement. Les tests internes ne prouvent pas que le trafic passe par le VPN.",
+    "proposed": "Vérifiez le fonctionnement de Pépouz\\'. Les tests réseau sont facultatifs. Aucun rapport n’est envoyé automatiquement. Les tests internes ne prouvent pas que le trafic passe par le VPN.",
+    "status": "Intégration contextuelle",
+    "note": "Conserver le consentement, absence d’envoi automatique, tests internes ≠ preuve TUN. Ne pas remplacer par une promesse générique. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_security_intro",
+    "quantity": "",
+    "old": "Vérifiez certains réglages Android et les autorisations des applications visibles. Ce bilan est séparé des tests automatiques.",
+    "proposed": "Vérifiez certains réglages Android et les autorisations des applications visibles. Ce bilan est distinct des tests automatiques.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_audit_stop_previous",
+    "quantity": "",
+    "old": "Le test précédent est encore en cours d’arrêt.",
+    "proposed": "Le test précédent est encore en cours d’arrêt.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_audit_restore_lost",
+    "quantity": "",
+    "old": "Les résultats précédents ne sont plus disponibles. Relancez les tests.",
+    "proposed": "Résultats précédents indisponibles. Relancez les tests.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_audit_import_need_test",
+    "quantity": "",
+    "old": "Terminez un test complet avant d’importer des résultats.",
+    "proposed": "Terminez un test complet avant d’importer des résultats.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_audit_import_interrupted",
+    "quantity": "",
+    "old": "Import interrompu. Relancez l’import.",
+    "proposed": "Import interrompu. Relancez l’import.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_audit_import_invalid",
+    "quantity": "",
+    "old": "Impossible de lire ce fichier de résultats. Choisissez un fichier valide et compatible.",
+    "proposed": "Fichier de résultats illisible ou incompatible. Choisissez un autre fichier.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_audit_picker_unavailable",
+    "quantity": "",
+    "old": "Impossible d’ouvrir le choix du fichier. Réessayez.",
+    "proposed": "Impossible d’ouvrir le sélecteur de fichiers. Réessayez.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_audit_export_lost",
+    "quantity": "",
+    "old": "Le rapport temporaire a été perdu. Relancez l’export.",
+    "proposed": "Le rapport temporaire a été perdu. Relancez l’export.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_audit_comparison_ready",
+    "quantity": "",
+    "old": "Deux tests disponibles. Vérifiez les conditions avant de comparer.",
+    "proposed": "Deux tests disponibles. Vérifiez les conditions avant de comparer.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_audit_comparison_empty",
+    "quantity": "",
+    "old": "Aucun test de référence sélectionné.",
+    "proposed": "Aucun test de référence sélectionné.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_audit_reference_need_test",
+    "quantity": "",
+    "old": "Terminez un test complet.",
+    "proposed": "Terminez un test complet.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_audit_import_help",
+    "quantity": "",
+    "old": "L’origine des résultats importés n’est pas confirmée. Seules les valeurs sont affichées, sans conclusion ni calcul d’écart.",
+    "proposed": "L’origine des résultats importés n’est pas confirmée. Seules les valeurs sont affichées, sans conclusion ni calcul d’écart.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_audit_comparison_help",
+    "quantity": "",
+    "old": "Choisissez un test de référence. Effectuez les deux tests dans des conditions similaires. La référence est conservée uniquement dans cet écran.",
+    "proposed": "Choisissez un test de référence, puis réalisez les deux tests dans des conditions similaires. La référence est conservée uniquement dans cet écran.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_vpn_start_failed",
+    "quantity": "",
+    "old": "Impossible de démarrer le filtrage. Réessayez.",
+    "proposed": "Impossible d’activer la protection. Réessayez.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 2
+  },
+  {
+    "id": "ui_update_invalid",
+    "quantity": "",
+    "old": "Mise à jour invalide ou trop ancienne.",
+    "proposed": "Mise à jour invalide ou trop ancienne.",
+    "status": "Intégration contextuelle",
+    "note": "Distinguer signature/identité/fraîcheur si le moteur peut le prouver seulement.",
+    "references": 1
+  },
+  {
+    "id": "ui_update_install_failed",
+    "quantity": "",
+    "old": "Installation indisponible. Réessayez.",
+    "proposed": "Impossible de lancer l’installation. Réessayez.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_home_shortcuts",
+    "quantity": "",
+    "old": "Accès rapides",
+    "proposed": "Accès rapides",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_home_security",
+    "quantity": "",
+    "old": "Sécurité du téléphone",
+    "proposed": "Sécurité du téléphone",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_home_no_history",
+    "quantity": "",
+    "old": "Aucun historique de navigation conservé. Les compteurs de session sont distincts du total publicitaire cumulé.",
+    "proposed": "Aucun historique de navigation conservé. Les compteurs de session sont distincts du total publicitaire cumulé.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_protection_cyber_help",
+    "quantity": "",
+    "old": "Cette protection peut limiter l’accès aux sites dangereux connus. Elle ne remplace pas un antivirus.",
+    "proposed": "Cette protection peut limiter l’accès aux sites dangereux connus. Elle ne remplace pas un antivirus.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_protection_device_help",
+    "quantity": "",
+    "old": "Vérifiez certains réglages de sécurité de votre téléphone. Ce bilan ne détecte pas les infections.",
+    "proposed": "Ce bilan vérifie certains réglages de votre téléphone. Il ne détecte pas les infections.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_protection_domains_help",
+    "quantity": "",
+    "old": "Autorisez un site si le filtre publicitaire gêne son fonctionnement. Cette exception ne modifie pas les règles de sécurité.",
+    "proposed": "Autorisez un site si le filtre publicitaire gêne son fonctionnement. Cette exception ne désactive pas la protection contre les menaces.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 2
+  },
+  {
+    "id": "ui_protection_apps_help",
+    "quantity": "",
+    "old": "Les applications choisies ne bénéficieront ni du blocage publicitaire ni de la protection contre les menaces de Pépouz\\'.",
+    "proposed": "Les applications sélectionnées ne bénéficieront plus du blocage publicitaire ni de la protection contre les menaces de Pépouz’.",
+    "status": "Intégration contextuelle",
+    "note": "Cette aide existe à deux endroits (description et confirmation) ; vérifier formulations selon nombre sélectionné.",
+    "references": 2
+  },
+  {
+    "id": "ui_protection_settings_failed",
+    "quantity": "",
+    "old": "Réglages VPN indisponibles. Ouvrez les paramètres de votre téléphone.",
+    "proposed": "Impossible d’ouvrir les réglages VPN. Ouvrez les paramètres Android.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_protection_pause_title",
+    "quantity": "",
+    "old": "Mettre le filtrage en pause ?",
+    "proposed": "Mettre la protection en pause ?",
+    "status": "Décision validée",
+    "note": "Texte ou disposition validé par le propriétaire.",
+    "references": 1
+  },
+  {
+    "id": "ui_protection_pause_detail",
+    "quantity": "",
+    "old": "Le filtrage sera suspendu pendant 5 minutes, puis reprendra automatiquement si Android le permet. Si Android impose le blocage hors VPN, Internet peut être interrompu.",
+    "proposed": "Votre protection sera interrompue pendant 5 minutes, puis reprendra automatiquement si Android le permet. Internet peut être interrompu si le blocage hors VPN est activé.",
+    "status": "Décision validée",
+    "note": "Texte ou disposition validé par le propriétaire.",
+    "references": 1
+  },
+  {
+    "id": "ui_advanced_settings",
+    "quantity": "",
+    "old": "Assistance et outils techniques",
+    "proposed": "Outils avancés",
+    "status": "Intégration contextuelle",
+    "note": "Nouvelle organisation : conserver toutes les actions des sous-menus existants, tests de navigation/lifecycle à adapter sans supprimer des garde-fous.",
+    "references": 1
+  },
+  {
+    "id": "ui_advanced_protection",
+    "quantity": "",
+    "old": "Options de protection",
+    "proposed": "Options de protection",
+    "status": "Décision validée",
+    "note": "Texte ou disposition validé par le propriétaire.",
+    "references": 1
+  },
+  {
+    "id": "ui_advanced_activity",
+    "quantity": "",
+    "old": "Activité et diagnostics",
+    "proposed": "Activité et diagnostics",
+    "status": "Intégration contextuelle",
+    "note": "Destination interne de navigation. Revoir groupes de réglages sans supprimer accès aux tests.",
+    "references": 1
+  },
+  {
+    "id": "ui_filters_active",
+    "quantity": "",
+    "old": "Protection active",
+    "proposed": "Pépouz’ vous protège",
+    "status": "Intégration contextuelle",
+    "note": "Ne jamais utiliser le titre affirmatif lorsque l’état des filtres est partiel, inconnu ou indisponible.",
+    "references": 3
+  },
+  {
+    "id": "ui_filters_partial",
+    "quantity": "",
+    "old": "Protection partielle",
+    "proposed": "Protection limitée",
+    "status": "Décision validée",
+    "note": "Texte ou disposition validé par le propriétaire.",
+    "references": 3
+  },
+  {
+    "id": "ui_filters_partial_detail",
+    "quantity": "",
+    "old": "Un seul des deux filtres est actif.",
+    "proposed": "Une partie de votre protection est indisponible",
+    "status": "Intégration contextuelle",
+    "note": "Ne pas masquer le sous-titre ; préserver l’information des couches indisponibles.",
+    "references": 1
+  },
+  {
+    "id": "ui_filters_checking",
+    "quantity": "",
+    "old": "Protection à vérifier",
+    "proposed": "Vérification nécessaire",
+    "status": "Décision validée",
+    "note": "Texte ou disposition validé par le propriétaire.",
+    "references": 2
+  },
+  {
+    "id": "ui_filters_checking_detail",
+    "quantity": "",
+    "old": "L’état des filtres n’est pas encore confirmé.",
+    "proposed": "L’état de votre protection n’a pas pu être confirmé",
+    "status": "Décision validée",
+    "note": "Texte ou disposition validé par le propriétaire.",
+    "references": 1
+  },
+  {
+    "id": "ui_cyber_remote_configured",
+    "quantity": "",
+    "old": "DNS protecteur configuré.",
+    "proposed": "DNS protecteur configuré.",
+    "status": "Intégration contextuelle",
+    "note": "Un profil configuré n’est pas une preuve de fonctionnement : ne pas remplacer par un statut affirmatif.",
+    "references": 1
+  },
+  {
+    "id": "ui_cyber_remote_recipe",
+    "quantity": "",
+    "old": "DNS protecteur configuré (qualification en cours).",
+    "proposed": "DNS protecteur configuré (qualification en cours).",
+    "status": "Intégration contextuelle",
+    "note": "Mention de qualification conservée en recette uniquement ; adapter selon preuve disponible.",
+    "references": 1
+  },
+  {
+    "id": "ui_cyber_on",
+    "quantity": "",
+    "old": "Protection contre les menaces active.",
+    "proposed": "Protection contre les menaces active.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_cyber_off",
+    "quantity": "",
+    "old": "Protection contre les menaces désactivée.",
+    "proposed": "Protection contre les menaces désactivée.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_cyber_unavailable",
+    "quantity": "",
+    "old": "Protection contre les menaces indisponible.",
+    "proposed": "Protection contre les menaces indisponible.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_cyber_unconfirmed",
+    "quantity": "",
+    "old": "Protection contre les menaces non confirmée.",
+    "proposed": "Protection contre les menaces non confirmée.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_boot_choice_failed",
+    "quantity": "",
+    "old": "Le choix de démarrage automatique n’a pas pu être enregistré.",
+    "proposed": "Impossible d’enregistrer le choix de démarrage automatique.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 3
+  },
+  {
+    "id": "ui_protection_permission_title",
+    "quantity": "",
+    "old": "Autorisation VPN nécessaire",
+    "proposed": "Activer votre protection",
+    "status": "Décision validée",
+    "note": "Texte ou disposition validé par le propriétaire.",
+    "references": 1
+  },
+  {
+    "id": "ui_protection_permission_detail",
+    "quantity": "",
+    "old": "Android demande votre accord pour filtrer les requêtes DNS avec un VPN local. Un seul VPN peut être actif. Pépouz\\' redémarre avec le téléphone si Android le permet. Il ne masque pas votre identité et ne bloque pas toutes les publicités.",
+    "proposed": "Android vous demande l’autorisation d’utiliser un VPN local pour permettre à Pépouz’ de fonctionner. Un seul VPN peut être actif à la fois.",
+    "status": "Intégration contextuelle",
+    "note": "Texte approuvé et avertissements additionnels à rendre accessibles avant l’autorisation (VPN local, autre VPN, pas d’anonymat/blocage total).",
+    "references": 1
+  },
+  {
+    "id": "ui_protection_continue",
+    "quantity": "",
+    "old": "Continuer",
+    "proposed": "Continuer",
+    "status": "Intégration contextuelle",
+    "note": "Consentement Android après bouton Continuer : conserver garde-fou.",
+    "references": 1
+  },
+  {
+    "id": "ui_count_missing",
+    "quantity": "",
+    "old": "—",
+    "proposed": "—",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_no_tunnel",
+    "quantity": "",
+    "old": "Aucune session disponible",
+    "proposed": "Aucune session disponible",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "ui_activity_count_help",
+    "quantity": "",
+    "old": "Une requête bloquée ne correspond pas forcément à une publicité.",
+    "proposed": "Une requête bloquée ne correspond pas nécessairement à une publicité.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_activity_diagnostic_help",
+    "quantity": "",
+    "old": "Consultez les mesures disponibles, sans lancer de test réseau.",
+    "proposed": "Consultez les mesures disponibles, sans lancer de test réseau.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_activity_tests_help",
+    "quantity": "",
+    "old": "Vérifiez le fonctionnement de Pépouz\\' et exportez un rapport.",
+    "proposed": "Vérifiez le fonctionnement de Pépouz\\' et exportez un rapport.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_diagnostic_no_data",
+    "quantity": "",
+    "old": "Aucune mesure de filtrage disponible.",
+    "proposed": "Aucune mesure de filtrage disponible.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_diagnostic_summary",
+    "quantity": "",
+    "old": "Requêtes traitées : %1$,d\\nRequêtes bloquées : %2$,d\\nRequêtes DNS en échec : %3$,d",
+    "proposed": "Requêtes traitées : %1$,d\\nRequêtes bloquées : %2$,d\\nRequêtes en échec : %3$,d",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_diagnostic_privacy",
+    "quantity": "",
+    "old": "Aucun domaine ni adresse enregistré. Ce diagnostic ne lance aucun test réseau.",
+    "proposed": "Aucun domaine ni adresse enregistré. Ce diagnostic ne lance aucun test réseau.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "ui_diagnostic_details",
+    "quantity": "",
+    "old": "Détails techniques",
+    "proposed": "Détails techniques",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_diagnostic_copy",
+    "quantity": "",
+    "old": "Copier le rapport",
+    "proposed": "Copier le rapport",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_settings_updates_help",
+    "quantity": "",
+    "old": "Pépouz’ recherche les mises à jour disponibles. Dans cette version d’essai, le renouvellement des filtres n’est pas encore opérationnel.",
+    "proposed": "Pépouz’ recherche les mises à jour disponibles. Dans cette version d’essai, le renouvellement des filtres n’est pas encore opérationnel.",
+    "status": "Intégration contextuelle",
+    "note": "Même dépendance source_overlay : ne pas supprimer la phrase d’ancrage avant adaptation contrôlée des tests/construction.",
+    "references": 1
+  },
+  {
+    "id": "ui_settings_notifications_title",
+    "quantity": "",
+    "old": "Notifications",
+    "proposed": "Notifications",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_settings_notifications_help",
+    "quantity": "",
+    "old": "Choisissez les notifications dans les réglages de votre téléphone.",
+    "proposed": "Choisissez les notifications dans les réglages de votre téléphone.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_settings_notifications_failed",
+    "quantity": "",
+    "old": "Impossible d’ouvrir les notifications. Ouvrez les réglages Android.",
+    "proposed": "Impossible d’ouvrir les notifications. Ouvrez les réglages Android.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_settings_privacy_title",
+    "quantity": "",
+    "old": "Confidentialité",
+    "proposed": "Confidentialité",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_settings_privacy_help",
+    "quantity": "",
+    "old": "Aucun historique des sites visités. Les rapports restent sur votre téléphone, sauf si vous choisissez de les exporter ou de les partager.",
+    "proposed": "Votre historique de navigation n’est ni enregistré ni collecté par Pépouz’. Le filtrage s’effectue directement sur votre smartphone. Lorsque nécessaire, les requêtes DNS sont transmises à des fournisseurs DNS tiers via une connexion chiffrée.",
+    "status": "Intégration contextuelle",
+    "note": "Préserver en plus les droits d’export et les informations sur les fournisseurs DNS effectivement utilisés.",
+    "references": 1
+  },
+  {
+    "id": "ui_dns_privacy_standard",
+    "quantity": "",
+    "old": "Les noms de domaine nécessaires à la résolution DNS sont transmis par connexion chiffrée à Cloudflare ou Google. Ces fournisseurs appliquent leurs propres règles de confidentialité.",
+    "proposed": "Les noms de domaine nécessaires à la résolution DNS sont transmis par connexion chiffrée à Cloudflare ou Google. Ces fournisseurs appliquent leurs propres règles de confidentialité.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_dns_privacy_protective",
+    "quantity": "",
+    "old": "Le mode DNS sécurisé utilise Cloudflare Security et CleanBrowsing Security. Les noms de domaine nécessaires à la résolution leur sont transmis par connexion chiffrée. Le mode standard utilise Cloudflare ou Google. Ces fournisseurs appliquent leurs propres règles de confidentialité.",
+    "proposed": "Le mode DNS sécurisé utilise Cloudflare Security et CleanBrowsing Security. Les noms de domaine nécessaires à la résolution leur sont transmis par connexion chiffrée. Le mode standard utilise Cloudflare ou Google. Ces fournisseurs appliquent leurs propres règles de confidentialité.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_settings_about_title",
+    "quantity": "",
+    "old": "À propos de Pépouz\\'",
+    "proposed": "À propos de Pépouz\\'",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_settings_about_help",
+    "quantity": "",
+    "old": "Pépouz’ est une application gratuite conçue pour rendre votre quotidien numérique plus agréable et plus sûr. Elle réduit les publicités et les traqueurs indésirables et contribue à limiter l’accès aux sites dangereux connus lorsque la protection correspondante est disponible.\\n\\nNotre ambition : rendre la protection numérique accessible à tous, sans connaissances techniques ni réglages compliqués.\\n\\nSans publicité intégrée, sans abonnement et sans compte. Aucun historique de navigation enregistré par Pépouz’. Le filtrage ne bloque pas toutes les publicités et ne remplace pas un antivirus.",
+    "proposed": "Pépouz’ réduit les publicités indésirables, limite les traqueurs et contribue à vous protéger des applications et sites malveillants. Son fonctionnement est automatique, léger et discret.\\n\\n- 100 % gratuit\\n- Sans publicité intégrée\\n- Sans collecte de vos données personnelles\\n- Sans abonnement\\n- Sans compte\\n\\nNotre ambition : rendre la protection numérique accessible à tous, sans connaissances techniques ni réglages compliqués.",
+    "status": "Intégration contextuelle",
+    "note": "Texte approuvé, paragraphes à répartir en sections lisibles ; limiter la portée aux connexions DNS. Pas d’analyse antivirus des APK.",
+    "references": 1
+  },
+  {
+    "id": "ui_appearance_title",
+    "quantity": "",
+    "old": "Apparence",
+    "proposed": "Apparence",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_appearance_help",
+    "quantity": "",
+    "old": "Choisissez le thème de Pépouz\\' sans modifier celui du téléphone.",
+    "proposed": "Choisissez le thème de Pépouz\\' sans modifier celui du téléphone.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_appearance_current",
+    "quantity": "",
+    "old": "Thème : %1$s",
+    "proposed": "Thème : %1$s",
+    "status": "Conserver",
+    "note": "Conserver paramètres et/ou pluriels. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_appearance_system",
+    "quantity": "",
+    "old": "Comme le téléphone",
+    "proposed": "Comme le téléphone",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_appearance_light",
+    "quantity": "",
+    "old": "Clair",
+    "proposed": "Clair",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_appearance_dark",
+    "quantity": "",
+    "old": "Sombre",
+    "proposed": "Sombre",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_appearance_apply",
+    "quantity": "",
+    "old": "Appliquer",
+    "proposed": "Appliquer",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_audit_no_tests",
+    "quantity": "",
+    "old": "Aucun test automatique lancé.",
+    "proposed": "Aucun test automatique lancé.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "ui_audit_starting",
+    "quantity": "",
+    "old": "Démarrage des tests…",
+    "proposed": "Démarrage des tests…",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "ui_audit_stopping",
+    "quantity": "",
+    "old": "Arrêt des tests en cours…",
+    "proposed": "Arrêt des tests en cours…",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "ui_audit_phase",
+    "quantity": "",
+    "old": "Étape %1$d sur %2$d — %3$s",
+    "proposed": "Étape %1$d sur %2$d — %3$s",
+    "status": "Conserver",
+    "note": "Conserver paramètres et/ou pluriels.",
+    "references": 1
+  },
+  {
+    "id": "ui_audit_wait_tests",
+    "quantity": "",
+    "old": "Attendez la fin des tests pour exporter le rapport.",
+    "proposed": "Attendez la fin des tests pour exporter le rapport.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_audit_wait_preparation",
+    "quantity": "",
+    "old": "Préparation du rapport ou de l’import en cours…",
+    "proposed": "Préparation du rapport ou de l’import…",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_audit_wait_destination",
+    "quantity": "",
+    "old": "Terminez ou annulez le choix du fichier.",
+    "proposed": "Terminez ou annulez la sélection du fichier.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_apps_title",
+    "quantity": "",
+    "old": "Autorisations des applications",
+    "proposed": "Autorisations des applications",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_apps_scope",
+    "quantity": "",
+    "old": "Seules les applications visibles dans le lanceur sont examinées. Une autorisation ne prouve ni son utilisation ni une infection.",
+    "proposed": "Seules les applications visibles dans le lanceur sont examinées. Une autorisation ne prouve ni son utilisation ni une infection.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_apps_partial",
+    "quantity": "",
+    "old": "Résultat partiel.",
+    "proposed": "Résultat partiel.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_apps_empty",
+    "quantity": "",
+    "old": "Aucune application à afficher.",
+    "proposed": "Aucune application à afficher.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_apps_unavailable",
+    "quantity": "",
+    "old": "Aucune application n’a pu être examinée.",
+    "proposed": "Impossible d’examiner les applications.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_apps_select",
+    "quantity": "",
+    "old": "Choisissez une application pour ouvrir ses réglages.",
+    "proposed": "Choisissez une application pour ouvrir ses réglages.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_settings_unavailable",
+    "quantity": "",
+    "old": "Réglages indisponibles. Ouvrez les réglages Android.",
+    "proposed": "Réglages indisponibles. Ouvrez les réglages Android.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_export_busy",
+    "quantity": "",
+    "old": "Un export est déjà en cours.",
+    "proposed": "Un export est déjà en cours.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "ui_security_file_unavailable",
+    "quantity": "",
+    "old": "Impossible d’ouvrir le choix du fichier. Réessayez.",
+    "proposed": "Impossible d’ouvrir le sélecteur de fichiers. Réessayez.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_report_lost",
+    "quantity": "",
+    "old": "Le rapport temporaire a été perdu. Relancez le bilan, puis l’export.",
+    "proposed": "Rapport temporaire indisponible. Relancez le bilan, puis l’export.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_destination_unavailable",
+    "quantity": "",
+    "old": "Emplacement indisponible ou non autorisé. Choisissez un autre emplacement.",
+    "proposed": "Emplacement indisponible ou non autorisé. Choisissez un autre emplacement.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_report_saved",
+    "quantity": "",
+    "old": "Bilan enregistré.",
+    "proposed": "Bilan enregistré.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_report_failed",
+    "quantity": "",
+    "old": "Enregistrement impossible. Le fichier peut être incomplet.",
+    "proposed": "Enregistrement impossible. Le fichier peut être incomplet.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_save_failed",
+    "quantity": "",
+    "old": "Enregistrement impossible. Réessayez.",
+    "proposed": "Enregistrement impossible. Réessayez.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_test_failed",
+    "quantity": "",
+    "old": "Impossible de terminer les tests. Réessayez.",
+    "proposed": "Impossible de terminer les tests. Réessayez.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_apps_count",
+    "quantity": "one",
+    "old": "%d application examinée.",
+    "proposed": "%d application examinée.",
+    "status": "Conserver",
+    "note": "Conserver paramètres et/ou pluriels.",
+    "references": 0
+  },
+  {
+    "id": "ui_security_apps_count",
+    "quantity": "many",
+    "old": "%d applications examinées.",
+    "proposed": "%d applications examinées.",
+    "status": "Conserver",
+    "note": "Conserver paramètres et/ou pluriels.",
+    "references": 0
+  },
+  {
+    "id": "ui_security_apps_count",
+    "quantity": "other",
+    "old": "%d applications examinées.",
+    "proposed": "%d applications examinées.",
+    "status": "Conserver",
+    "note": "Conserver paramètres et/ou pluriels.",
+    "references": 0
+  },
+  {
+    "id": "ui_audit_interrupted",
+    "quantity": "",
+    "old": "Tests interrompus. Relancez-les.",
+    "proposed": "Tests interrompus. Relancez-les.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "ui_audit_confirm_conditions",
+    "quantity": "",
+    "old": "Confirmez que les deux tests ont été réalisés dans des conditions similaires : charge, température, état du VPN et filtres. Les différences ne prouvent pas un gain de performance.",
+    "proposed": "Confirmez que les deux tests ont été réalisés dans des conditions similaires : charge, température, état du VPN et filtres. Les différences ne prouvent pas un gain de performance.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_diagnostic_loading",
+    "quantity": "",
+    "old": "Préparation du diagnostic…",
+    "proposed": "Préparation du diagnostic…",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_diagnostic_failed",
+    "quantity": "",
+    "old": "Impossible de préparer le diagnostic. Réessayez.",
+    "proposed": "Impossible de préparer le diagnostic. Réessayez.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_update_check_failed",
+    "quantity": "",
+    "old": "Impossible de vérifier la mise à jour. Réessayez.",
+    "proposed": "Impossible de vérifier la mise à jour. Réessayez.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "ui_domain_list_help",
+    "quantity": "",
+    "old": "Ajoutez les sites à autoriser. Touchez un site pour le retirer. Les modifications ne prennent effet qu’après validation.",
+    "proposed": "Ajoutez les sites à autoriser. Touchez un site pour le retirer. Les modifications ne prennent effet qu’après validation.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_domain_single_label",
+    "quantity": "",
+    "old": "Nom du site",
+    "proposed": "Nom de domaine",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_domain_single_hint",
+    "quantity": "",
+    "old": "exemple.fr",
+    "proposed": "exemple.fr",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_domain_search_label",
+    "quantity": "",
+    "old": "Rechercher un site",
+    "proposed": "Rechercher un site",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_domain_search_empty",
+    "quantity": "",
+    "old": "Aucun site ne correspond à la recherche.",
+    "proposed": "Aucun site ne correspond à la recherche.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_domain_empty",
+    "quantity": "",
+    "old": "Aucun site autorisé manuellement.",
+    "proposed": "Aucun site autorisé manuellement.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "ui_domain_add",
+    "quantity": "",
+    "old": "Ajouter un site",
+    "proposed": "Ajouter un site",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_domain_duplicate",
+    "quantity": "",
+    "old": "Ce site est déjà dans la liste.",
+    "proposed": "Ce site est déjà dans la liste.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_domain_remove_named",
+    "quantity": "",
+    "old": "Retirer %1$s",
+    "proposed": "Retirer %1$s",
+    "status": "Conserver",
+    "note": "Conserver paramètres et/ou pluriels.",
+    "references": 1
+  },
+  {
+    "id": "ui_domain_remove",
+    "quantity": "",
+    "old": "Retirer",
+    "proposed": "Retirer",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_domain_remove_title",
+    "quantity": "",
+    "old": "Retirer ce site ?",
+    "proposed": "Retirer ce site ?",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_domain_remove_detail",
+    "quantity": "",
+    "old": "%1$s pourra de nouveau être bloqué après validation.",
+    "proposed": "%1$s pourra de nouveau être bloqué après validation.",
+    "status": "Conserver",
+    "note": "Conserver paramètres et/ou pluriels.",
+    "references": 1
+  },
+  {
+    "id": "ui_domain_apply",
+    "quantity": "",
+    "old": "Appliquer les modifications",
+    "proposed": "Appliquer les modifications",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "ui_domain_finish_input",
+    "quantity": "",
+    "old": "Ajoutez ce site ou videz le champ avant de valider.",
+    "proposed": "Ajoutez ce site ou videz le champ avant de valider.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_scan_busy",
+    "quantity": "",
+    "old": "Une vérification est déjà en cours. Réessayez ensuite.",
+    "proposed": "Une vérification est déjà en cours. Réessayez ensuite.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_scan_failed",
+    "quantity": "",
+    "old": "Impossible de vérifier les applications. Réessayez.",
+    "proposed": "Impossible de vérifier les applications. Réessayez.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "ui_domain_discard_title",
+    "quantity": "",
+    "old": "Abandonner les modifications ?",
+    "proposed": "Abandonner les modifications ?",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_domain_discard_detail",
+    "quantity": "",
+    "old": "Vos modifications ne sont pas appliquées. Elles seront perdues si vous quittez cet écran.",
+    "proposed": "Vos modifications ne sont pas appliquées. Elles seront perdues si vous quittez cet écran.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_domain_keep_editing",
+    "quantity": "",
+    "old": "Continuer la modification",
+    "proposed": "Continuer les modifications",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_domain_discard",
+    "quantity": "",
+    "old": "Abandonner",
+    "proposed": "Abandonner",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_domain_restore_conflict",
+    "quantity": "",
+    "old": "La liste a changé. Rouvrez les sites autorisés.",
+    "proposed": "La liste a changé. Rouvrez l’écran des sites autorisés.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 3
+  },
+  {
+    "id": "experimental_lean_app_name",
+    "quantity": "",
+    "old": "Pépouz\\' — Test allégé",
+    "proposed": "Pépouz\\' — Test allégé",
+    "status": "Intégration contextuelle",
+    "note": "Nom test allégé distinct conservé.",
+    "references": 1
+  },
+  {
+    "id": "experimental_app_name",
+    "quantity": "",
+    "old": "Pépouz\\' — Test DNS",
+    "proposed": "Pépouz\\' — Test DNS",
+    "status": "Intégration contextuelle",
+    "note": "Nom debug distinct conservé pour empêcher confusion/installation erronée.",
+    "references": 1
+  },
+  {
+    "id": "experimental_security_enable",
+    "quantity": "",
+    "old": "Activer la protection contre les menaces",
+    "proposed": "Activer la protection contre les menaces",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_security_disable",
+    "quantity": "",
+    "old": "Désactiver la protection contre les menaces",
+    "proposed": "Désactiver la protection contre les menaces",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_security_pending",
+    "quantity": "",
+    "old": "Modification en cours…",
+    "proposed": "Modification en cours…",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "experimental_security_failed",
+    "quantity": "",
+    "old": "Modification non confirmée. Vérifiez l’état affiché et réessayez.",
+    "proposed": "Modification non confirmée. Vérifiez l’état affiché et réessayez.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante. Aucune référence statique R.string/@string repérée dans les sources examinées ; vérifier usages dynamiques et overlays avant retrait.",
+    "references": 0
+  },
+  {
+    "id": "experimental_security_pending_named",
+    "quantity": "",
+    "old": "Protection contre les menaces : modification en cours…",
+    "proposed": "Protection contre les menaces : modification en cours…",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_advertising_pending_named",
+    "quantity": "",
+    "old": "Filtre publicitaire : modification en cours…",
+    "proposed": "Filtre publicitaire : modification en cours…",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_security_failed_named",
+    "quantity": "",
+    "old": "Protection contre les menaces : modification non confirmée. Réessayez.",
+    "proposed": "Protection contre les menaces : modification non confirmée. Réessayez.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_advertising_failed_named",
+    "quantity": "",
+    "old": "Filtre publicitaire : modification non confirmée. Réessayez.",
+    "proposed": "Filtre publicitaire : modification non confirmée. Réessayez.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_security_apply_failed_named",
+    "quantity": "",
+    "old": "Protection contre les menaces : choix enregistré, application non confirmée. Réessayez.",
+    "proposed": "Protection contre les menaces : choix enregistré, application non confirmée. Réessayez.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_advertising_apply_failed_named",
+    "quantity": "",
+    "old": "Filtre publicitaire : choix enregistré, application non confirmée. Réessayez.",
+    "proposed": "Filtre publicitaire : choix enregistré, application non confirmée. Réessayez.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_security_mismatch",
+    "quantity": "",
+    "old": "Le choix de protection contre les menaces enregistré ne correspond pas à la configuration appliquée.",
+    "proposed": "Le choix de protection contre les menaces enregistré ne correspond pas à la configuration appliquée.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_advertising_mismatch",
+    "quantity": "",
+    "old": "Le choix publicitaire enregistré ne correspond pas à la configuration appliquée.",
+    "proposed": "Le choix publicitaire enregistré ne correspond pas à la configuration appliquée.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_security_wait",
+    "quantity": "",
+    "old": "Vos choix seront appliqués au chargement des filtres.",
+    "proposed": "Vos choix seront appliqués au chargement des filtres.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_security_choice_help",
+    "quantity": "",
+    "old": "Les deux filtres sont indépendants. Ces commandes ne coupent pas le VPN et ne téléchargent pas de liste.",
+    "proposed": "Les deux filtres sont indépendants. Ces commandes ne coupent pas le VPN et ne téléchargent pas de liste.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_advertising_heading",
+    "quantity": "",
+    "old": "Blocage publicitaire",
+    "proposed": "Blocage publicitaire",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_advertising_help",
+    "quantity": "",
+    "old": "Ce filtre réduit les publicités et les traqueurs en bloquant certaines demandes de connexion. Il fonctionne indépendamment de la protection contre les menaces.",
+    "proposed": "Ce filtre réduit les publicités et les traqueurs en bloquant certaines demandes de connexion. Il fonctionne indépendamment de la protection contre les menaces.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_advertising_enable",
+    "quantity": "",
+    "old": "Activer le filtre publicitaire",
+    "proposed": "Activer le filtre publicitaire",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_advertising_disable",
+    "quantity": "",
+    "old": "Désactiver le filtre publicitaire",
+    "proposed": "Désactiver le filtre publicitaire",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_advertising_saved_on",
+    "quantity": "",
+    "old": "Choix demandé : filtre publicitaire au démarrage.",
+    "proposed": "Choix demandé : filtre publicitaire au démarrage.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_advertising_saved_off",
+    "quantity": "",
+    "old": "Choix demandé : sans filtre publicitaire au démarrage.",
+    "proposed": "Choix demandé : sans filtre publicitaire au démarrage.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_security_saved_on",
+    "quantity": "",
+    "old": "Choix demandé : protection contre les menaces au démarrage.",
+    "proposed": "Choix demandé : protection contre les menaces au démarrage.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_security_saved_off",
+    "quantity": "",
+    "old": "Choix demandé : sans protection contre les menaces au démarrage.",
+    "proposed": "Choix demandé : sans protection contre les menaces au démarrage.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_security_not_loaded",
+    "quantity": "",
+    "old": "Protection contre les menaces en attente.",
+    "proposed": "Protection contre les menaces en attente.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_advertising_wait",
+    "quantity": "",
+    "old": "Filtre publicitaire en attente.",
+    "proposed": "Filtre publicitaire en attente.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_advertising_off",
+    "quantity": "",
+    "old": "Filtre publicitaire désactivé.",
+    "proposed": "Filtre publicitaire désactivé.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_advertising_on",
+    "quantity": "",
+    "old": "Filtre publicitaire actif.",
+    "proposed": "Filtre publicitaire actif.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "ui_advertising_unavailable",
+    "quantity": "",
+    "old": "Filtre publicitaire indisponible. Il peut être absent ou expiré.",
+    "proposed": "Filtre publicitaire indisponible. Il peut être absent ou expiré.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "experimental_advertising_unconfirmed",
+    "quantity": "",
+    "old": "Filtre publicitaire configuré. Activité non confirmée.",
+    "proposed": "Filtre publicitaire configuré. Activité non confirmée.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "experimental_no_filter_title",
+    "quantity": "",
+    "old": "Aucun filtre actif",
+    "proposed": "Aucun filtre actif",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 3
+  },
+  {
+    "id": "experimental_no_filter_detail",
+    "quantity": "",
+    "old": "Le VPN est démarré, mais aucun des deux filtres ne bloque actuellement de domaines.",
+    "proposed": "Le VPN est démarré, mais aucun des deux filtres ne bloque actuellement de domaines.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_exceptions",
+    "quantity": "",
+    "old": "Exceptions de sécurité",
+    "proposed": "Exceptions de sécurité",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "ui_security_exceptions_warning",
+    "quantity": "",
+    "old": "Autoriser un domaine et ses sous-domaines peut vous exposer à une menace. Modifiez cette liste uniquement si vous êtes certain de votre choix. Le filtre publicitaire reste indépendant.",
+    "proposed": "Les sites et leurs sous-domaines autorisés ne bénéficieront plus du filtre de sécurité de Pépouz’. Cela peut vous exposer à une menace. Le filtre publicitaire reste indépendant. Ne confirmez que si vous leur faites confiance.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 2
+  },
+  {
+    "id": "ui_security_exceptions_confirm_title",
+    "quantity": "",
+    "old": "Confirmer les exceptions de sécurité ?",
+    "proposed": "Autoriser les sites concernés ?",
+    "status": "Intégration contextuelle",
+    "note": "Éditeur modifiant plusieurs domaines ; confirmation doit couvrir tous les ajouts sans suggérer que le filtre publicitaire est aussi désactivé.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_exceptions_confirm",
+    "quantity": "",
+    "old": "Confirmer",
+    "proposed": "Confirmer",
+    "status": "Intégration contextuelle",
+    "note": "Bouton partagé pour applications et sites : créer Confirmer l’exclusion / Autoriser distincts, préserver actions et confirmation.",
+    "references": 2
+  },
+  {
+    "id": "ui_security_exceptions_active",
+    "quantity": "",
+    "old": "Certains sites sont exemptés de la protection de sécurité.",
+    "proposed": "Certains sites sont exclus du filtre de sécurité.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_and_app_exceptions_active",
+    "quantity": "",
+    "old": "Certaines applications ne sont pas filtrées et certains sites sont exemptés de la protection de sécurité.",
+    "proposed": "Certaines applications ne sont pas filtrées et certains sites sont exclus du filtre de sécurité.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_exceptions_saving",
+    "quantity": "",
+    "old": "Application des exceptions de sécurité…",
+    "proposed": "Application des exceptions de sécurité…",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_exceptions_invalid_saved",
+    "quantity": "",
+    "old": "La liste enregistrée est invalide. Aucune exception de cette liste ne sera utilisée.",
+    "proposed": "Liste enregistrée invalide. Aucune de ses exceptions n’est utilisée.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_exceptions_saved",
+    "quantity": "",
+    "old": "Exceptions de sécurité enregistrées.",
+    "proposed": "Exceptions de sécurité enregistrées.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "ui_security_exceptions_failed",
+    "quantity": "",
+    "old": "Modification non confirmée. Vérifiez les exceptions de sécurité.",
+    "proposed": "Modification non confirmée. Vérifiez les exceptions de sécurité.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "ui_security_exceptions_pending",
+    "quantity": "",
+    "old": "Exceptions enregistrées, mais application non confirmée. Une actualisation des filtres peut rétablir la situation.",
+    "proposed": "Exceptions enregistrées, mais application non confirmée. Une actualisation des filtres peut rétablir la situation.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "ui_security_exceptions_write_failed",
+    "quantity": "",
+    "old": "Enregistrement des exceptions non confirmé. Vérifiez la liste avant de réessayer.",
+    "proposed": "Enregistrement des exceptions non confirmé. Vérifiez la liste avant de réessayer.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "ui_pause_active",
+    "quantity": "",
+    "old": "Protection en pause",
+    "proposed": "Pépouz’ est en pause",
+    "status": "Intégration contextuelle",
+    "note": "Le titre notification et celui de l’accueil peuvent différer ; utiliser les ressources spécialisées.",
+    "references": 4
+  },
+  {
+    "id": "ui_pause_resume_detail",
+    "quantity": "",
+    "old": "La protection reprend automatiquement après 5 minutes, si Android le permet.",
+    "proposed": "Votre protection est temporairement interrompue. Elle reprend automatiquement après 5 minutes si Android le permet.",
+    "status": "Intégration contextuelle",
+    "note": "Le sous-titre exact validé et la reprise automatique sont deux informations distinctes. Conserver la durée/conditions dans la fenêtre et si nécessaire sous la carte.",
+    "references": 1
+  },
+  {
+    "id": "ui_resume_now",
+    "quantity": "",
+    "old": "Reprendre",
+    "proposed": "Réactiver la protection",
+    "status": "Décision validée",
+    "note": "Texte ou disposition validé par le propriétaire.",
+    "references": 1
+  },
+  {
+    "id": "ui_stop_durable",
+    "quantity": "",
+    "old": "Désactiver la protection",
+    "proposed": "Désactiver la protection",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "ui_stop_durable_detail",
+    "quantity": "",
+    "old": "Le filtrage restera arrêté jusqu’à votre prochaine activation. Android peut imposer un VPN permanent.",
+    "proposed": "Votre protection restera désactivée jusqu’à votre prochaine activation. Android peut imposer le maintien du VPN.",
+    "status": "Décision validée",
+    "note": "Texte ou disposition validé par le propriétaire.",
+    "references": 1
+  },
+  {
+    "id": "ui_pause_lockdown",
+    "quantity": "",
+    "old": "Android impose le VPN. Modifiez le blocage hors VPN dans les réglages Android pour arrêter la protection.",
+    "proposed": "Android impose un VPN permanent avec blocage hors VPN. La protection ne peut pas être arrêtée dans cette configuration.",
+    "status": "Intégration contextuelle",
+    "note": "Ne jamais prescrire de désactiver le blocage hors VPN sans expliquer conséquence et consentement.",
+    "references": 5
+  },
+  {
+    "id": "welcome_title",
+    "quantity": "",
+    "old": "Bienvenue dans Pépouz’ !",
+    "proposed": "Bienvenue dans Pépouz’ !",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "welcome_message",
+    "quantity": "",
+    "old": "Profitez de votre téléphone plus sereinement. Pépouz’ réduit les publicités et les traqueurs indésirables et peut limiter l’accès aux sites dangereux connus lorsque la protection correspondante est disponible.\\n\\nGratuit, sans publicité intégrée, sans abonnement et sans compte.\\n\\nPour fonctionner, Pépouz’ utilise un VPN local. Android vous demandera votre accord séparément. Pépouz’ ne masque pas votre identité, ne bloque pas toutes les publicités et ne remplace pas un antivirus.",
+    "proposed": "Profitez de votre smartphone plus sereinement. Pépouz’ réduit les publicités indésirables, les traqueurs, et contribue à vous protéger des applications et sites malveillants.\\n\\n100 % gratuit, sans publicité intégrée, sans collecte de vos données, sans abonnement et sans compte.\\n\\nPour fonctionner, Pépouz’ utilise un VPN local. Android vous demandera votre autorisation.",
+    "status": "Intégration contextuelle",
+    "note": "Slogan à afficher séparément. Formulation utilisateur exacte conservée pour revue de précision ; absence de collecte par Pépouz’ ≠ aucun traitement DNS externe.",
+    "references": 1
+  },
+  {
+    "id": "welcome_done",
+    "quantity": "",
+    "old": "C’est parti !",
+    "proposed": "Activer ma protection !",
+    "status": "Intégration contextuelle",
+    "note": "Activer ma protection ! seulement lors du vécu initial ; lorsqu’aide rouverte, utiliser Fermer. Appeler le parcours de consentement existant en sécurité.",
+    "references": 1
+  },
+  {
+    "id": "welcome_reopen",
+    "quantity": "",
+    "old": "Comment fonctionne Pépouz’ ?",
+    "proposed": "Aide et présentation",
+    "status": "Décision validée",
+    "note": "Texte ou disposition validé par le propriétaire.",
+    "references": 1
+  },
+  {
+    "id": "support_title",
+    "quantity": "",
+    "old": "Aide et assistance",
+    "proposed": "Assistance",
+    "status": "Décision validée",
+    "note": "Texte ou disposition validé par le propriétaire.",
+    "references": 1
+  },
+  {
+    "id": "support_bug",
+    "quantity": "",
+    "old": "Signaler un bug",
+    "proposed": "Signaler un bug",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "support_suggestion",
+    "quantity": "",
+    "old": "Suggérer une amélioration",
+    "proposed": "Suggérer une amélioration",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 2
+  },
+  {
+    "id": "support_bug_subject",
+    "quantity": "",
+    "old": "Pépouz’ — Signalement d’un bug",
+    "proposed": "Pépouz’ — Signalement d’un bug",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "support_suggestion_subject",
+    "quantity": "",
+    "old": "Pépouz’ — Suggestion d’amélioration",
+    "proposed": "Pépouz’ — Suggestion d’amélioration",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "support_bug_body",
+    "quantity": "",
+    "old": "Bonjour,\\n\\nJe souhaite signaler un problème avec Pépouz’.\\n\\nDescription du problème :\\n\\nDans quelles circonstances apparaît-il ?\\n\\nVersion de Pépouz’ : %1$s\\nVersion d’Android : %2$s\\nModèle du téléphone : %3$s\\n\\nCordialement.",
+    "proposed": "Bonjour,\\n\\nJe souhaite signaler un problème avec Pépouz’.\\n\\nDescription du problème :\\n\\nDans quelles circonstances apparaît-il ?\\n\\nVersion de Pépouz’ : %1$s\\nVersion d’Android : %2$s\\nModèle du téléphone : %3$s\\n\\nCordialement.",
+    "status": "Conserver",
+    "note": "Conserver paramètres et/ou pluriels.",
+    "references": 1
+  },
+  {
+    "id": "support_suggestion_body",
+    "quantity": "",
+    "old": "Bonjour,\\n\\nVoici ma suggestion pour améliorer Pépouz’ :\\n\\n\\nVersion de Pépouz’ : %1$s\\n\\nCordialement.",
+    "proposed": "Bonjour,\\n\\nVoici ma suggestion pour améliorer Pépouz’ :\\n\\n\\nVersion de Pépouz’ : %1$s\\n\\nCordialement.",
+    "status": "Conserver",
+    "note": "Conserver paramètres et/ou pluriels.",
+    "references": 1
+  },
+  {
+    "id": "support_privacy",
+    "quantity": "",
+    "old": "Votre application de messagerie ouvrira un brouillon modifiable. Aucun message ni rapport ne sera envoyé automatiquement.",
+    "proposed": "Un brouillon modifiable s’ouvrira dans votre messagerie. Aucun message ni rapport n’est envoyé automatiquement.",
+    "status": "Reformulation proposée",
+    "note": "Simplification sans modification intentionnelle de la fonction.",
+    "references": 1
+  },
+  {
+    "id": "support_no_mail",
+    "quantity": "",
+    "old": "Aucune application de messagerie disponible. Vous pouvez copier le destinataire et le message.",
+    "proposed": "Aucune application de messagerie disponible. Vous pouvez copier le destinataire et le message.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "support_copy",
+    "quantity": "",
+    "old": "Copier le message",
+    "proposed": "Copier le message",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "support_copied",
+    "quantity": "",
+    "old": "Message copié.",
+    "proposed": "Message copié.",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 1
+  },
+  {
+    "id": "support_close",
+    "quantity": "",
+    "old": "Fermer",
+    "proposed": "Fermer",
+    "status": "Conserver",
+    "note": "Libellé, consigne ou retour d’état suffisamment clair ; aucune suppression proposée.",
+    "references": 4
+  },
+  {
+    "id": "about_developer",
+    "quantity": "",
+    "old": "Développé par Le Dépanneur Numérique\\nwww.ledepanneurnumerique.fr\\npepouz.app@gmail.com\\n© 2026 Le Dépanneur Numérique — Tous droits réservés.\\nUtilisation commerciale de l’application interdite.",
+    "proposed": "Développé par Le Dépanneur Numérique\\nwww.ledepanneurnumerique.fr\\npepouz.app@gmail.com\\n© 2026 Le Dépanneur Numérique — Tous droits réservés.\\nUtilisation commerciale de l’application interdite.",
+    "status": "Intégration contextuelle",
+    "note": "Identité, contact et droits propriétaires conservés ; conserver notice des tiers et distinction des restrictions.",
+    "references": 1
+  },
+  {
+    "id": "about_test",
+    "quantity": "",
+    "old": "Version expérimentale : certaines protections et les mises à jour des filtres restent à qualifier.",
+    "proposed": "Version expérimentale : certaines protections et les mises à jour des filtres restent à qualifier.",
+    "status": "Intégration contextuelle",
+    "note": "Conserver la mention privée non redistribuable dans le candidat ; modifier le mécanisme source_overlay conjointement. Ne pas appeler 0.9.0 une version stable.",
+    "references": 1
+  },
+  {
+    "id": "about_sources",
+    "quantity": "",
+    "old": "Sources et licences",
+    "proposed": "Sources et licences",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 4
+  },
+  {
+    "id": "about_rights_scope",
+    "quantity": "",
+    "old": "Les restrictions propres à Pépouz’ ne modifient pas les droits accordés par les licences des composants et listes de tiers, qui restent soumis à leurs licences respectives.",
+    "proposed": "Les restrictions propres à Pépouz’ ne modifient pas les droits accordés par les licences des composants et listes de tiers, qui restent soumis à leurs licences respectives.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "about_sources_intro",
+    "quantity": "",
+    "old": "Pépouz’ utilise des composants libres et des listes de filtrage. Leur présence et leur activation dépendent de la version installée.",
+    "proposed": "Pépouz’ utilise des composants libres et des listes de filtrage. Leur présence et leur activation dépendent de la version installée.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "about_dns_providers",
+    "quantity": "",
+    "old": "Services DNS : Cloudflare (https://www.cloudflare.com/) et CleanBrowsing (https://cleanbrowsing.org/). CleanBrowsing Security est un service de secours gratuit susceptible de limiter les requêtes. Le mode de protection disponible dépend de la version installée. Aucun partenariat commercial revendiqué.",
+    "proposed": "Services DNS : Cloudflare (https://www.cloudflare.com/) et CleanBrowsing (https://cleanbrowsing.org/). CleanBrowsing Security est un service de secours gratuit susceptible de limiter les requêtes. Le mode de protection disponible dépend de la version installée. Aucun partenariat commercial revendiqué.",
+    "status": "Intégration contextuelle",
+    "note": "Noms, conditions, secours et absence d’affiliation conservés ; vérifier le profil effectif du candidat final.",
+    "references": 1
+  },
+  {
+    "id": "about_adaway_source",
+    "quantity": "",
+    "old": "Corpus publicitaire de recette : AdAway, Kicelo, Dominik Schuermann et contributeurs. CC BY 3.0. Adaptation : normalisation et suppression des doublons, sans extension aux sous-domaines.\\nhttps://github.com/AdAway/adaway.github.io\\nhttps://creativecommons.org/licenses/by/3.0/",
+    "proposed": "Corpus publicitaire de recette : AdAway, Kicelo, Dominik Schuermann et contributeurs. CC BY 3.0. Adaptation : normalisation et suppression des doublons, sans extension aux sous-domaines.\\nhttps://github.com/AdAway/adaway.github.io\\nhttps://creativecommons.org/licenses/by/3.0/",
+    "status": "Intégration contextuelle",
+    "note": "Conserver intégralement les noms, licence et URL ; notice incorporée et version réellement signée prioritaires.",
+    "references": 1
+  },
+  {
+    "id": "about_no_adaway_notice",
+    "quantity": "",
+    "old": "Aucune notice AdAway embarquée dans cette version.",
+    "proposed": "Aucune notice AdAway embarquée dans cette version.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  },
+  {
+    "id": "about_notice_unavailable",
+    "quantity": "",
+    "old": "La notice embarquée ne peut pas être lue.",
+    "proposed": "La notice embarquée ne peut pas être lue.",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 2
+  },
+  {
+    "id": "about_components",
+    "quantity": "",
+    "old": "Composants natifs directs : smoltcp 0.13.1 et jni 0.21.1. Les dépendances et leurs licences exactes sont documentées dans les rapports de compilation. Cette présentation ne remplace pas les notices complètes des composants.",
+    "proposed": "Composants natifs directs : smoltcp 0.13.1 et jni 0.21.1. Les dépendances et leurs licences exactes sont documentées dans les rapports de compilation. Cette présentation ne remplace pas les notices complètes des composants.",
+    "status": "Intégration contextuelle",
+    "note": "Versions et licences liées à la compilation réelle ; pas de réécriture automatique.",
+    "references": 1
+  },
+  {
+    "id": "about_source_code",
+    "quantity": "",
+    "old": "Dépôt du projet : https://github.com/aurelien8485838/Pepouze",
+    "proposed": "Dépôt du projet : https://github.com/aurelien8485838/Pepouze",
+    "status": "Conserver",
+    "note": "Conserver précision technique, identité, notice ou distinction de variante.",
+    "references": 1
+  }
+]

@@ -152,8 +152,11 @@ class PrivacyPolicy(unittest.TestCase):
         self.assertIn('completedReport!=null;save.setEnabled(enabled)',s)
         for marker in ('result.setSaveEnabled(false)', 'getLastNonConfigurationInstance()',
                        'setRecentsScreenshotEnabled(false)', 'openOutputStream(destination,"wt")',
-                       'boolean consent=true;', 'example.com'):
+                       'boolean consent=true;', 'R.string.ui_tests_intro'):
             self.assertIn(marker,s)
+        intro=ET.parse(MAIN/'res/values/strings.xml').getroot().find("string[@name='ui_tests_intro']").text
+        for fragment in ('example.com','En lançant les tests, vous autorisez','hors du tunnel VPN','Aucun rapport n’est envoyé automatiquement'):
+            self.assertIn(fragment,intro)
 
     def test_privacy_helpers_source_contract(self):
         s=(JAVA/'PrivacyUi.java').read_text()
@@ -185,9 +188,9 @@ class PrivacyPolicy(unittest.TestCase):
         receiver=main.split('private void receiveSecurityExport(',1)[1].split('protected final void deviceSecurity()',1)[0]
         self.assertIn('final String aggregate=summary.report(partial);',inventory)
         self.assertIn('setMessage(aggregate)',inventory)
-        self.assertIn('exportSecurityReport(aggregate,"Pepouze-permissions.txt")',inventory)
+        self.assertIn('exportSecurityReport(aggregate,"pépouz-permissions.txt")',inventory)
         self.assertEqual(main.count('exportSecurityReport('),4)
-        self.assertIn('exportSecurityReport(delivered,"Pepouze-autotests-cyber.txt")',main)
+        self.assertIn('exportSecurityReport(delivered,"pépouz-autotests-cyber.txt")',main)
         self.assertIn('Le service de fichiers choisi peut conserver ou synchroniser ce rapport.',chooser)
         self.assertIn('aucun identifiant d’application ni d’administrateur',chooser)
         self.assertLess(chooser.index('setPositiveButton("Choisir la destination"'),chooser.index('Intent.ACTION_CREATE_DOCUMENT'))
@@ -207,7 +210,7 @@ class PrivacyPolicy(unittest.TestCase):
         code=main.split('protected final void deviceSecurity()',1)[1].split('@Override protected void onResume()',1)[0]
         for marker in ('getStorageEncryptionStatus()', 'getActiveAdmins()',
                        'return active!=null&&!active.isEmpty();', 'DeviceSecurityCheck.observe(',
-                       'DeviceSecurityCheck.report(', 'setMessage(report)', 'exportSecurityReport(report,"Pepouze-securite-android.txt")'):
+                       'DeviceSecurityCheck.report(', 'setMessage(report)', 'exportSecurityReport(report,"pépouz-securite-android.txt")'):
             self.assertIn(marker,code)
         for forbidden in ('getPackageName()', 'flattenToString(', 'getSharedPreferences',
                           'Log.', 'openConnection', 'removeActiveAdmin(', 'setStorageEncryption('):
