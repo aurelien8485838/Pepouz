@@ -15,6 +15,8 @@ on:
       - 'scripts/review-popular-domains.py'
       - 'scripts/review-heuristic-candidates.py'
       - 'scripts/test-review-heuristic-candidates.py'
+      - 'scripts/evaluate-heuristic-candidates.py'
+      - 'scripts/test-evaluate-heuristic-candidates.py'
       - 'scripts/test-review-popular-domains.py'
       - 'scripts/test-review-adguard-ads.py'
       - 'scripts/test-prepare-filter-lab-cycle.py'
@@ -47,6 +49,7 @@ jobs:
           python3 scripts/test-review-adguard-ads.py
           python3 scripts/test-review-popular-domains.py
           python3 scripts/test-review-heuristic-candidates.py
+          python3 scripts/test-evaluate-heuristic-candidates.py
           python3 scripts/test-monitor-official-ads.py
       - name: Acquire and independently reconstruct candidate
         run: |
@@ -88,7 +91,7 @@ jobs:
                           lines.append(f"- Heuristic {family}: {summary['selected']} review candidates")
                       lines.append(f"- URL-only observations: {h['url_only_discovery']['selected']}")
                       if not h["malware_source_review_complete"]:
-                          print("::warning::Malware corpus review unavailable")
+                          print("::warning::Malware corpus review unavailable:", h["sources"]["ut1_malware"]["failure_category"])
                   elif h:
                       lines.append("- Heuristic research refused.")
           else:

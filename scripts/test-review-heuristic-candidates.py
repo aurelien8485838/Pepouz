@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import hashlib
+from email.message import Message
 import io
 import tarfile
 import importlib.util
@@ -106,6 +107,35 @@ class Discovery(unittest.TestCase):
         self.assertEqual(r["sources"]["security_exact_source_overlap"],1)
         self.assertFalse(r["sources"]["source_lineage_independence_attested"])
         self.assertTrue(r["malware_source_review_complete"])
+    def test_fixed_malware_transport(self):
+        class Reply(io.BytesIO):
+            def __init__(self, data, headers, status=200):
+                super().__init__(data); self.status=status; self.headers=Message()
+                for key,value in headers: self.headers.add_header(key,value)
+                self.chunked=self.headers.get("Transfer-Encoding")=="chunked"
+        class Conn:
+            def __init__(self, reply): self.reply=reply;self.transport=self
+            def request(self,method,path,**kw):
+                assert method=="GET" and path=="/blacklists/download/malware.tar.gz"
+            def remaining(self):return 1
+            def settimeout(self,n):pass
+            def getresponse(self):return self.reply
+            def close(self):pass
+        def get(headers,status=200):
+            def connect(host,deadline):
+                self.assertEqual(host,"dsi.ut-capitole.fr")
+                return Conn(Reply(b"abc",headers,status))
+            return h.malware_download(connect)
+        self.assertEqual(get([("Content-Length","3")]),b"abc")
+        self.assertEqual(get([("Transfer-Encoding","chunked")]),b"abc")
+        for headers,status in (([("Content-Length","4")],200),
+            ([("Content-Length","3"),("Transfer-Encoding","chunked")],200),([],302)):
+            with self.assertRaises(ValueError):get(headers,status)
+    def test_invalid_archive_rows_counted_not_candidates(self):
+        names,r=h.malware_archive(self.archive(b"one.example.org\nhttps://invalid.org/path\none.example.org\n"))
+        self.assertEqual(names,{b"one.example.org"})
+        self.assertEqual(r["invalid_rows"],1)
+        self.assertEqual(r["duplicate_rows"],1)
     def test_archive_refuses_unsafe_or_wrong_member(self):
         for bad in (self.archive(b"one.example.org\n","../malware/domains"),
                     self.archive(b"",symlink=True),self.archive(b"x","malware/urls"),b"bad"):

@@ -51,6 +51,43 @@ def features(name, family):
         result.append("category_vocabulary")
     return result
 
+def malware_download(connect=None):
+    """Fixed HTTPS UT1 endpoint; no redirect or other external destination."""
+    import time
+    if connect is None:
+        from collect import PinnedHTTPS
+        connect = PinnedHTTPS
+    conn=connect("dsi.ut-capitole.fr", time.monotonic()+60)
+    try:
+        conn.request("GET","/blacklists/download/malware.tar.gz",headers={"Accept-Encoding":"identity","User-Agent":"Pepouz-Filter-Lab/1.0","Connection":"close"})
+        conn.transport.settimeout(conn.remaining())
+        with conn.getresponse() as r:
+            if r.status != 200: raise ValueError("UT1_HTTP_STATUS_REFUSED")
+            lengths=r.headers.get_all("Content-Length",[])
+            encodings=r.headers.get_all("Content-Encoding",[])
+            transfer=r.headers.get_all("Transfer-Encoding",[])
+            if encodings not in ([],["identity"]): raise ValueError("UT1_ENCODING_REFUSED")
+            if transfer==["chunked"] and not lengths and r.chunked:
+                length=None
+            elif not transfer and len(lengths)==1 and re.fullmatch(r"[0-9]{1,10}",lengths[0]):
+                length=int(lengths[0])
+                if not 0<length<=ARCHIVE_LIMIT: raise ValueError("UT1_BODY_BOUNDS")
+            else: raise ValueError("UT1_FRAMING_REFUSED")
+            data=bytearray()
+            while length is None or len(data)<length:
+                conn.transport.settimeout(conn.remaining())
+                size=min(65536,ARCHIVE_LIMIT+1-len(data))
+                if length is not None: size=min(size,length-len(data))
+                piece=r.read1(size)
+                if not piece: break
+                data.extend(piece)
+                if len(data)>ARCHIVE_LIMIT: raise ValueError("UT1_BODY_BOUNDS")
+            conn.remaining()
+            if not data or (length is not None and len(data)!=length): raise ValueError("UT1_TRUNCATED")
+            return bytes(data)
+    finally:
+        conn.close()
+
 def malware_archive(raw):
     """Bounded, in-memory tar reader; never extract to filesystem or visit URLs."""
     if not 0 < len(raw) <= ARCHIVE_LIMIT:
@@ -62,25 +99,29 @@ def malware_archive(raw):
             raise ValueError("archive expansion refused")
         with tarfile.open(fileobj=io.BytesIO(expanded), mode="r:") as archive:
             members = archive.getmembers()
-            if len(members) > 20 or len({m.name for m in members}) != len(members):
+            if len(members) > 100 or len({m.name for m in members}) != len(members):
                 raise ValueError("archive members refused")
             for m in members:
-                if not (m.isfile() or m.isdir()) or not re.fullmatch(r"(?:\./)?malware(?:/[A-Za-z0-9._-]+)?/?", m.name) or ".." in m.name:
+                if not (m.isfile() or m.isdir()) or not re.fullmatch(r"(?:\./)?(?:blacklists/)?malware(?:/[A-Za-z0-9._-]+)?/?", m.name) or ".." in m.name:
                     raise ValueError("archive member refused")
-            matches = [m for m in members if m.isfile() and m.name.removeprefix("./") == "malware/domains"]
+            matches = [m for m in members if m.isfile() and m.name.removeprefix("./") in {"malware/domains","blacklists/malware/domains"}]
             if len(matches) != 1:
                 raise ValueError("missing domain member")
             data = archive.extractfile(matches[0]).read(EXPANDED_LIMIT+1)
             named = set()
             count = 0
+            invalid = 0
             for line in data.splitlines():
                 if not line or line.startswith(b"#"): continue
                 count += 1
                 if count > 500_000: raise ValueError("malware domain budget")
-                named.add(q.normalized_domain(line))
+                try:
+                    named.add(q.normalized_domain(line))
+                except ValueError:
+                    invalid += 1
             if not named: raise ValueError("empty malware source")
             return named, {"sha256": digest(raw), "domain_sha256": digest(data), "domains":len(named),
-                           "duplicate_rows":count-len(named), "archive_member_mtime":matches[0].mtime,
+                           "duplicate_rows":count-len(named)-invalid, "invalid_rows":invalid, "archive_member_mtime":matches[0].mtime,
                            "source_freshness_attested":False, "license_review_required":True}
     except (OSError, EOFError, tarfile.TarError) as exc:
         raise ValueError("malware archive refused") from exc
