@@ -1,3 +1,9 @@
+## 18 décembre 2026 — maintenance G4 préparée, qualification privée inchangée
+
+- Base 8aad02706f7613599cb86a8ff75e7c0fcbb9f4d3. Renouvellement Ads : la nouvelle expiration doit être strictement supérieure à celle du manifeste précédent authentifié, contrôle avant appel du signataire ; régression avec durée raccourcie et contrôle du résultat. 13 tests livraison réussis, quatre contrôles Python AGENTS réussis. Aucun changement Android, aucun nouvel APK requis.
+- G3 expire le 1er janvier 2027 à 08:20:48 heure de Paris. Pack G4 préparé avec les trois pièces publiques G3 épinglées ; étape locale consentie, acquisition AdAway fraîche, revue si une seule empreinte change, signature locale avec clé Ads existante, export par liste positive. Durée historique de 14 jours, fenêtre recommandée 26–28 décembre (prolongation minimale de 7 jours). Aucun G4 signé ou déployé ; autorisation distincte avant tout déploiement. Voir AUDIT-G4-PREPARATION-20261218.md.
+- CI669 signé et mesures physiques conservés ; endurance 24 h reportée sans suppression, aucune admission ni publication.
+
 ## 18 décembre 2026 — CI669 : reprise et protections constatées avec VPN permanent
 
 - Premier redémarrage : aucun réseau VPN à 64,46 s, résultat non admis. Deuxième : APK signé exact, propriétaire VPN avant/après, reprise constatée à 61,09 s sans lancement manuel déclaré. PostBoot : VPN permanent correspondant au paquet exact, propriétaire avant/après et 12/12 DNS, médiane totale 44,888 ms. 36 contrôles DNS physiques cumulés rapportés; 12 avec propriétaire vérifié.

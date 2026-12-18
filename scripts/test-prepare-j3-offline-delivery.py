@@ -276,6 +276,25 @@ class DeliveryTest(unittest.TestCase):
                     self.assertEqual(result["apk_signer_mode"],"operator-pinned-qualification")
                     self.assertEqual(result["apk_sha256"],m.sha(signed/"Pepouze-local-preview.apk"))
 
+    def test_g4_operator_window_and_public_export(self):
+        g4=m.load("qualify-g4-local")
+        start=g4.PRIOR_EXPIRY-7*86400000
+        self.assertFalse(g4.signing_window(start-1))
+        self.assertTrue(g4.signing_window(start))
+        self.assertTrue(g4.signing_window(g4.PRIOR_EXPIRY))
+        root=self.a.output.parent
+        candidate=root/"candidate"
+        candidate.mkdir()
+        for name in ("source.hosts","candidate.txt","ATTRIBUTION.txt","review.json","private.pem"):
+            (candidate/name).write_text(name,encoding="utf-8")
+        out=root/"candidate.zip"
+        g4.archive(out,candidate)
+        import zipfile
+        with zipfile.ZipFile(out) as z:
+            self.assertEqual(set(z.namelist()),{"candidate/"+n for n in
+                ("source.hosts","candidate.txt","ATTRIBUTION.txt","review.json")})
+            self.assertIsNone(z.testzip())
+
     def test_renewal_continuity(self):
         acquisition=m.load("acquire-j3-adaway")
         renewal=m.load("prepare-j3-renewal")
@@ -309,7 +328,13 @@ class DeliveryTest(unittest.TestCase):
             renewal.prepare(args)
         self.assertFalse(args.output.exists())
         review_file.write_text(json.dumps(report),encoding="utf-8")
+        # A newer sequence must not shorten the authenticated validity window.
+        shortened=SimpleNamespace(**{**vars(args),"valid_days":1})
+        with self.assertRaisesRegex(ValueError,"must extend"):
+            renewal.prepare(shortened)
+        self.assertFalse(args.output.exists())
         result=renewal.prepare(args)
+        self.assertGreater(result["expires_ms"],previous["expires_ms"])
         package_args=SimpleNamespace(**{**vars(args),"output":root/"renewal-package"})
         package=renewal.prepare_package(package_args)
         self.assertEqual(package["sequence"],result["sequence"])

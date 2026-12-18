@@ -35,6 +35,9 @@ def prepare(a):
         overlay=root/"android-review"
         now=time.time_ns()//1000000
         expires=now+a.valid_days*86400000
+        minimum=getattr(a,"previous_expiry_ms",None)
+        if minimum is not None and (type(minimum) is not int or expires<=minimum):
+            raise ValueError("renewal must extend the previous signed expiry")
         argv=[sys.executable,str(ROOT/"prepare-ads-distribution.py")]
         values={"feed":a.feed,"private-key":a.private_key,"public-key":a.public_key,
                 "psl":a.psl,"output":distribution,"source":a.source,

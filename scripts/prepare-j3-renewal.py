@@ -60,7 +60,7 @@ def prepare(a):
     return delivery.prepare(SimpleNamespace(feed=a.candidate/"candidate.txt",private_key=a.private_key,
         public_key=a.public_key,psl=a.psl,output=a.output,source=a.source,body_sha256=a.body_sha256,
         public_key_sha256=a.key_sha256,psl_sha256=a.psl_sha256,body_url=a.body_url,
-        manifest_url=a.manifest_url,sequence=seq+1,floor=seq,valid_days=a.valid_days))
+        manifest_url=a.manifest_url,sequence=seq+1,floor=seq,valid_days=a.valid_days,previous_expiry_ms=expiry))
 
 def prepare_package(a):
     """Orchestrate reviewed renewal, export and preflight; never deploy.
