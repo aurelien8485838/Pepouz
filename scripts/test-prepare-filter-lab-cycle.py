@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 import hashlib
+import io
+import tarfile
 import importlib.util
 import json
 from pathlib import Path
@@ -133,6 +135,32 @@ class CycleTest(unittest.TestCase):
         self.assertEqual(a["selective_exact"]["proposed_additions"],1)
         self.assertFalse(a["selective_exact"]["candidate_ready_for_signature"])
         self.assertNotIn("shared.example.com",self.report.read_text())
+
+    def test_e2e_discovery_public_report_no_names(self):
+        ranking=b"".join(f"{n},site{n}.example.org\n".encode() for n in range(1,100001))
+        archive=io.BytesIO()
+        with tarfile.open(fileobj=archive,mode="w:gz") as z:
+            data=b"payload.malware-example.com\n"
+            info=tarfile.TarInfo("malware/domains");info.size=len(data);z.addfile(info,io.BytesIO(data))
+        def fetch(url):
+            if url=="https://adaway.org/hosts.txt": return self.raw
+            if url=="https://tranco-list.eu/top-1m-id": return b"ABCDE"
+            if url=="https://tranco-list.eu/download/ABCDE/100000": return ranking
+            if url=="https://hole.cert.pl/domains/v2/domains.txt": return b"login.phishing-example.com\n"
+            if url=="https://dsi.ut-capitole.fr/blacklists/download/malware.tar.gz": return archive.getvalue()
+            if "AdGuardSDNSFilter" in url: return b"||ads.newsite.com^\n||ads.observed.com/banner\n"
+            if "Mobile" in url: return b"||metrics.newsite.com^\n"
+            self.fail("unexpected request")
+        r=m.cycle(self.psl,self.report,pin=self.pin,fetch=fetch,adguard=True,popular=True,heuristic=True)
+        h=r["heuristic_discovery"]
+        self.assertEqual(h["status"],"REVIEW_ONLY")
+        self.assertTrue(h["malware_source_review_complete"])
+        self.assertEqual(h["families"]["security"]["selected"],2)
+        self.assertEqual(h["families"]["advertising"]["selected"],2)
+        self.assertEqual(h["url_only_discovery"]["selected"],1)
+        for name in ("payload.malware-example.com","login.phishing-example.com","ads.observed.com","ads.newsite.com"):
+            self.assertNotIn(name,self.report.read_text())
+        self.assertFalse(h["publication_authorized"])
 
     def test_popularity_unavailable_keeps_candidate_report(self):
         def fetch(url):

@@ -17,8 +17,12 @@ def load():
     spec.loader.exec_module(module)
     return module
 
-def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False):
+def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heuristic=False, local_review=None):
     """Report only hashes and counts; raw candidate stays in temporary workspace."""
+    if heuristic and not (adguard and popular):
+        raise ValueError("discovery requires AdGuard and independent popularity review")
+    if local_review is not None and not heuristic:
+        raise ValueError("local review requires discovery")
     if popular and not adguard:
         raise ValueError("popularity screen requires AdGuard review")
     output = Path(output)
@@ -70,8 +74,30 @@ def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False):
                 except (ValueError, OSError, http.client.HTTPException):
                     ranking_failure = "RANKING_FORMAT_OR_NETWORK_REFUSED"
                     ranking = None
-            report["adguard"] = extension.compare((candidate / "candidate.txt").read_bytes(),
-                get(extension.DNS), get(extension.MOBILE), psl, pin, popular=ranking)
+            base_body = (candidate / "candidate.txt").read_bytes()
+            dns_body, mobile_body = get(extension.DNS), get(extension.MOBILE)
+            report["adguard"] = extension.compare(base_body, dns_body, mobile_body, psl, pin, popular=ranking)
+            if heuristic:
+                hs = importlib.util.spec_from_file_location("heuristic", Path(__file__).with_name("review-heuristic-candidates.py"))
+                h = importlib.util.module_from_spec(hs); hs.loader.exec_module(h)
+                try:
+                    if ranking is None:
+                        raise ValueError("popularity unavailable")
+                    cert = m.download(h.CERT, max_bytes=4194304, seconds=60) if fetch is None else fetch(h.CERT)
+                    malware = None
+                    try:
+                        malware = m.download(h.UT1_MALWARE, max_bytes=h.ARCHIVE_LIMIT, seconds=60) if fetch is None else fetch(h.UT1_MALWARE)
+                        h.malware_archive(malware)  # isolate a malformed optional source
+                    except (ValueError, OSError, http.client.HTTPException):
+                        malware = None
+                    summary, body = h.discover(base_body, dns_body, mobile_body, cert, psl, pin, ranking, malware=malware)
+                    if local_review is not None:
+                        h.local_export(local_review, body)
+                    report["heuristic_discovery"] = summary
+                except (ValueError, OSError, http.client.HTTPException):
+                    report["heuristic_discovery"] = {"status": "UNAVAILABLE",
+                        "failure_category": "DISCOVERY_SOURCE_OR_POLICY_REFUSED",
+                        "operational_approval": False, "publication_authorized": False}
             if popular and ranking is None:
                 report["adguard"]["popular_screen"] = {"status": "UNAVAILABLE", "failure_category": ranking_failure, "operational_approval": False}
             # Projection refers to the freshly reconstructed AdAway bytes.
@@ -110,13 +136,18 @@ def main():
     p.add_argument("--allow-network", action="store_true", required=True)
     p.add_argument("--adguard-review", action="store_true")
     p.add_argument("--popular-screen", action="store_true")
+    p.add_argument("--heuristic-review", action="store_true")
+    p.add_argument("--local-review", type=Path, help="Local-only research JSONL, outside any Git repository; not a filter")
     args = p.parse_args()
-    report = public_cycle(args.psl, args.report, adguard=args.adguard_review, popular=args.popular_screen)
+    report = public_cycle(args.psl, args.report, adguard=args.adguard_review, popular=args.popular_screen, heuristic=args.heuristic_review, local_review=args.local_review)
     if report.get("status") == "REFUSED":
         print("Filter Lab acquisition or reconstruction refused; sanitized report retained.")
         return 1
     if args.popular_screen and report["adguard"]["popular_screen"]["status"] != "SCREENED":
         print("Popularity screen unavailable or projection refused; report retained, no admission.")
+        return 1
+    if args.heuristic_review and (report["heuristic_discovery"]["status"] != "REVIEW_ONLY" or not report["heuristic_discovery"].get("malware_source_review_complete")):
+        print("Heuristic discovery unavailable; other review reports retained.")
         return 1
     print("PEPOUZ_FILTER_LAB_CYCLE_PASS")
     print("Review required:", report["review_required"])

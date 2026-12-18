@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+import hashlib
+import io
+import tarfile
+import importlib.util
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+spec = importlib.util.spec_from_file_location("discovery", Path(__file__).with_name("review-heuristic-candidates.py"))
+h = importlib.util.module_from_spec(spec); spec.loader.exec_module(h)
+
+class Discovery(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.psl = self.root / "psl"
+        self.psl.write_text("// ===BEGIN ICANN DOMAINS===\ncom\norg\n*.ck\n// ===END ICANN DOMAINS===\n// ===BEGIN PRIVATE DOMAINS===\nexample.net\n// ===END PRIVATE DOMAINS===\n")
+        self.pin=hashlib.sha256(self.psl.read_bytes()).hexdigest()
+        self.base=h.ad.HEADER+b"e:oldads.example.com\n"
+        self.dns=b"||ads.newsite.org^\n||shared.ads-test.org^\n||tracker.popular.org^\n||ads.exception.org^\n@@||exception.org^\n||ads.urlonly.org/banner\n||google.com^\n"
+        self.mobile=b"||shared.ads-test.org^\n||metrics.other.org^\n||roads.unrelated.org^\n"
+        self.cert=b"login.phishing-example.org\nads.exception.org\nlogin.popular.org\n"
+        self.ranking=("ABCDE",b"1,popular.org\n2,legitimate.org\n")
+    def run_discovery(self, **kw):
+        opts=dict(base=self.base,dns=self.dns,mobile=self.mobile,cert=self.cert,psl=self.psl,pin=self.pin,ranking=self.ranking,rank_count=2)
+        opts.update(kw)
+        report, body=h.discover(**opts)
+        rows=[json.loads(line) for line in body.splitlines()]
+        self.assertEqual(report["worklist_sha256"],hashlib.sha256(body).hexdigest())
+        return report, rows
+    def test_exact_candidates_and_novel_url_observation(self):
+        r, rows=self.run_discovery()
+        ads={x["domain"] for x in rows if x["family"]=="advertising" and x["scope"]=="exact-review-only"}
+        self.assertEqual(ads,{"ads.newsite.org","metrics.other.org"})
+        self.assertIn("ads.urlonly.org",{x["domain"] for x in rows if x["scope"]=="url-observation-only"})
+        self.assertEqual(r["url_only_discovery"]["dns_rule_candidates"],0)
+        self.assertEqual(r["families"]["advertising"]["selected"],2)
+        self.assertNotIn("shared.ads-test.org",json.dumps(rows))
+        self.assertNotIn("roads.unrelated.org",json.dumps(rows))
+        self.assertFalse(r["operational_approval"])
+    def test_security_distinct_from_ads_exceptions(self):
+        r, rows=self.run_discovery()
+        selected={x["domain"] for x in rows if x["family"]=="security"}
+        self.assertEqual(selected,{"login.phishing-example.org","ads.exception.org"})
+        self.assertTrue(all(x["category_hint"]=="phishing-warning" for x in rows if x["family"]=="security"))
+        self.assertFalse(r["local_security_admission"])
+    def test_popularity_related_and_protected_hold(self):
+        r, rows=self.run_discovery(dns=self.dns+b"||ads.google.com^\n||ads.popular.org^\n||popular.org^\n")
+        self.assertFalse(any(x["domain"].endswith(("popular.org","google.com")) for x in rows))
+        self.assertGreaterEqual(r["families"]["advertising"]["disposition"]["popular_related"],1)
+    def test_unknown_suffix_and_rank_missing_rejected(self):
+        r, rows=self.run_discovery(dns=b"||com.ck^\n||ads.newsite.org^\n")
+        self.assertNotIn("com.ck",json.dumps(rows))
+        for ranking in (None,("ABCDE",b"1,popular.org\n"),("../evil",self.ranking[1])):
+            with self.assertRaises((ValueError,TypeError)):
+                self.run_discovery(ranking=ranking)
+    def test_source_lineage_no_false_independence(self):
+        r, rows=self.run_discovery()
+        self.assertFalse(r["sources"]["source_lineage_independence_attested"])
+        self.assertTrue(all(len(x["lineage_groups"])==1 for x in rows))
+    def test_deterministic_ranking_and_budget(self):
+        r, rows=self.run_discovery(limit=1)
+        self.assertEqual(r["families"]["advertising"]["selected"],1)
+        self.assertEqual(r["families"]["advertising"]["disposition"]["deferred_by_review_budget"],1)
+        self.assertEqual(r["families"]["security"]["selected"],1)
+        r2, rows2=self.run_discovery(limit=1,dns=b"\n".join(reversed(self.dns.splitlines()))+b"\n")
+        self.assertEqual(rows,rows2)
+        self.assertEqual(r["worklist_sha256"],r2["worklist_sha256"])
+    def test_no_inventory_in_public_report(self):
+        r, rows=self.run_discovery()
+        for row in rows:
+            self.assertNotIn(row["domain"],json.dumps(r))
+        self.assertNotIn("banner",json.dumps(r))
+        self.assertFalse(r["redistribution_authorized"])
+    def test_paths_modifiers_conditional_exceptions_not_evidence(self):
+        raw=b"@@||ads.allow.org/path\n||ads.modified.org/path$script\n!#if x\n||ads.condition.org/path\n!#endif\n||ads.valid.org/path\n|https://ads.absolute.org/path\n"
+        self.assertEqual(h.path_observations(raw),{b"ads.valid.org",b"ads.absolute.org"})
+    def test_features_not_probability_and_not_substring(self):
+        self.assertNotIn("category_vocabulary",h.features(b"roads.example.org","advertising"))
+        self.assertIn("category_vocabulary",h.features(b"adserver.example.org","advertising"))
+        self.assertIn("idn_encoding",h.features(b"xn--abcd.example.org","security"))
+        self.assertIn("digit_heavy",h.features(b"123456789012.example.org","security"))
+    def test_family_overlap_security_review_first(self):
+        r, rows=self.run_discovery(cert=self.cert+b"ads.newsite.org\n")
+        self.assertNotIn("ads.newsite.org",{x["domain"] for x in rows if x["family"]=="advertising"})
+        self.assertIn("ads.newsite.org",{x["domain"] for x in rows if x["family"]=="security"})
+        self.assertEqual(r["families"]["advertising"]["disposition"]["security_overlap_review_first"],1)
+    def archive(self, rows, member="malware/domains", symlink=False):
+        stream=io.BytesIO()
+        with tarfile.open(fileobj=stream,mode="w:gz") as z:
+            info=tarfile.TarInfo(member);info.size=len(rows)
+            if symlink: info.type=tarfile.SYMTYPE;info.linkname="/etc/passwd";info.size=0
+            z.addfile(info,io.BytesIO(rows))
+        return stream.getvalue()
+    def test_malware_corpus_and_overlap_labels(self):
+        archive=self.archive(b"payload.malware-example.org\nlogin.phishing-example.org\n")
+        r, rows=self.run_discovery(malware=archive)
+        by_name={x["domain"]:x for x in rows}
+        self.assertEqual(by_name["payload.malware-example.org"]["category_hint"],"malware-list")
+        self.assertEqual(by_name["login.phishing-example.org"]["category_hint"],"phishing-warning-and-malware-list")
+        self.assertEqual(r["sources"]["security_exact_source_overlap"],1)
+        self.assertFalse(r["sources"]["source_lineage_independence_attested"])
+        self.assertTrue(r["malware_source_review_complete"])
+    def test_archive_refuses_unsafe_or_wrong_member(self):
+        for bad in (self.archive(b"one.example.org\n","../malware/domains"),
+                    self.archive(b"",symlink=True),self.archive(b"x","malware/urls"),b"bad"):
+            with self.assertRaises(ValueError): h.malware_archive(bad)
+    def test_malformed_cert_refused(self):
+        with self.assertRaises(ValueError): self.run_discovery(cert=b"https://malformed.example.org/path\n")
+    def test_local_export_exclusive_and_not_ci(self):
+        dest=self.root/"data.jsonl"
+        with patch.dict(os.environ,{},clear=True):
+            h.local_export(dest,b"test\n")
+            self.assertEqual(dest.read_bytes(),b"test\n")
+            if os.name!="nt": self.assertEqual(dest.stat().st_mode & 0o777,0o600)
+            with self.assertRaises(FileExistsError): h.local_export(dest,b"other")
+        with patch.dict(os.environ,{"CI":"true"}):
+            with self.assertRaises(ValueError): h.local_export(self.root/"another",b"data")
+        with patch.dict(os.environ,{},clear=True):
+            git=self.root/"work";git.mkdir();(git/".git").mkdir()
+            with self.assertRaises(ValueError): h.local_export(git/"data",b"data")
+
+if __name__=="__main__": unittest.main(verbosity=2)
