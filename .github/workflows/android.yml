@@ -98,6 +98,8 @@ jobs:
         run: python3 scripts/test-run-j4-lean-smoke.py
       - name: Validate signed candidate VPN ownership and reboot observation offline
         run: python3 scripts/test-qualify-private-vpn-owner.py
+      - name: Validate consolidated private physical evidence reviewer offline
+        run: python3 scripts/test-review-ci669-physical.py
       - name: Validate partial probe diagnosis offline
         run: python3 scripts/test-diagnose-j4-lean-smoke.py
       - name: Validate encrypted offline Ads key creation

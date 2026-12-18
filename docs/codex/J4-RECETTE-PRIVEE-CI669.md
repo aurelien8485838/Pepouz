@@ -56,3 +56,10 @@ Le test d'observation proposé ne mesure pas seul l'écart de consommation
 attribuable à l'application. Reprise, surcoût DNS, endurance, revue de
 distribution et autorisation finale restent ouverts. Aucun changement de
 l'APK signé, ni publication, ni nouvelle signature. Aucun verrou levé.
+
+## Résolution observée de la reprise — mêmes octets signés
+
+- Premier rapport VPN (SHA256 e85fd078db84a8c19b4b01b3c48baf7746031fe1928003b3adf66470d891d7e4) : propriétaire exact avant reboot, 0 réseau VPN à uptime 64,46 s après reboot, aucune reprise constatée.
+- Second rapport (SHA256 a39f73aece731dd1186e9e951a0f5172afaf393736894170c0e46f34ba7fa608) : propriétaire exact et un réseau avant/après, uptime 208,49 → 61,09 s, pas de lancement manuel déclaré. Pas de preuve du délai exact. Toujours-on recommandé dans le cahier des charges, pas de contrainte de lockdown.
+- PostBoot (SHA256 81ad5ef8f6bfea4cf04ac86d701026d4e4f903af04b7fcc79732b7c7edcd6671) : VPN permanent Android correspond au paquet exact, propriétaire contrôlé avant et après, uptime 256,45 → 260,16 s, sonde exacte, nonce 2c97fffd0d8b8c12f5be9154ba8cc3bb, 12/12 combinaisons prévues DNS (4 bénin, 4 Ads, 4 Security). Médiane totale 44,888 ms, max 58,040 ms. Pas de preuve de continuité absolue entre mesures, ni surcoût, ni généralisation.
+- Revue hors ligne des quatre fichiers reçus, épingles exactes et refus des anomalies : scripts/review-ci669-physical.py. Peut être rejouée sans Android ni réseau. Résultat REPORTED_PHYSICAL_POSTBOOT_AND_PSS_PASS ; 24 contrôles initiaux transmis par chat distincts, total rapporté 36/36. Aucun verrou levé. Le PO a reporté l'endurance ; la version reste un candidat privé et la distribution publique n'est pas autorisée.

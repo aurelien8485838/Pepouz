@@ -1,3 +1,8 @@
+## 18 décembre 2026 — CI669 : reprise et protections constatées avec VPN permanent
+
+- Premier redémarrage : aucun réseau VPN à 64,46 s, résultat non admis. Deuxième : APK signé exact, propriétaire VPN avant/après, reprise constatée à 61,09 s sans lancement manuel déclaré. PostBoot : VPN permanent correspondant au paquet exact, propriétaire avant/après et 12/12 DNS, médiane totale 44,888 ms. 36 contrôles DNS physiques cumulés rapportés; 12 avec propriétaire vérifié.
+- Revue automatisée hors ligne des quatre fichiers reçus (PSS, deux redémarrages et PostBoot), épingles et structure strictes, résultat REPORTED_PHYSICAL_POSTBOOT_AND_PSS_PASS. Aucun changement de code Android ni de l'APK ; endurance comparative 24h différée, surcoût DNS, revue/autorisation de distribution et renouvellement futur restent ouverts. Voir J4-RECETTE-PRIVEE-CI669.md.
+
 ## 18 décembre 2026 — CI669 signé, DNS et mémoire physique reçus
 
 - Rapport opérateur : APK stable signé 2.0.0 / code 36 / SHA256 a72622c85f3c072e310d284a79d8ac08b7f33bab59d6343e71a1212bea3782e1, 2387203 octets, identité installée vérifiée. 24/24 DNS déclarés sur Wi-Fi/mobile, médianes totales 43,1975/22,998 ms. Rapport mémoire de reprise : 87,406/61,540 Mio, seuils PO 100/75 respectés. CPU identique 7,8 % aux lectures, interprétation limitée. Propriétaire VPN encore non confirmé.
