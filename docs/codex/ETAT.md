@@ -1,3 +1,8 @@
+## 18 décembre 2026 — contrôle binaire J4 et CI656 verte
+
+- CI656 (50248160047) : neuf jobs obligatoires réussis ; recette Android 154981525582 à 07:39 UTC : `PEPOUZ_OFFICIAL_G2_SEED_VERIFIED`, `PASS official G2 -> G3 HTTPS maintenance; persisted floor 3; reopened runtime; rollback rejected`, `PEPOUZ_OFFICIAL_ADS_RENEWAL_PASS`. Preuve émulateur, pas téléphone ni admission de production.
+- Vérificateur indépendant de livraison stable ajouté, tests synthétiques positifs et négatifs réussis ; validation en CI à constater. Le candidat expérimental reste inéligible, aucune preuve physique ou autorisation de publication nouvelle. Voir J4-VERIFICATION-BINAIRE-20261218.md.
+
 ## 18 décembre 2026 — transfert privé du candidat G3 optimisé
 
 - Qualification HTTPS indépendante G3 réussie (50248724755, 154978604656), signature/recul/altération. CI656 encore en cours à ce relevé, pas de nouveau verdict physique.
