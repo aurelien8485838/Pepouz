@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 import importlib.util
 import json
+from email.message import Message
+from io import BytesIO
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -60,6 +63,40 @@ class Popular(unittest.TestCase):
         r=m.screen({b"unranked.com"},{b"advert.test.com"},self.psl,self.pin,"ABCDE",b"1,example.com\n",count=1)
         self.assertFalse(r["additions"]["exact_match_review_required"])
         self.assertFalse(r["false_positive_rate_established"])
+
+    def test_bounded_ranking_transport(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "filter-lab"))
+        self.addCleanup(sys.path.pop, 0)
+        class Reply(BytesIO):
+            def __init__(self, data, headers, status=200):
+                super().__init__(data)
+                self.status = status
+                self.headers = Message()
+                for name, value in headers:
+                    self.headers.add_header(name, value)
+                self.chunked = self.headers.get("Transfer-Encoding") == "chunked"
+        class Connection:
+            def __init__(self, response):
+                self.response = response
+                self.transport = self
+            def request(self, *args, **kwargs): pass
+            def settimeout(self, value): pass
+            def remaining(self): return 1
+            def getresponse(self): return self.response
+            def close(self): pass
+        def fetch(data, headers, limit=8):
+            return m.download(m.ID_URL, limit, connect=lambda *_: Connection(Reply(data, headers)))
+        self.assertEqual(fetch(b"ABCDE", [("Content-Length","5")]), b"ABCDE")
+        self.assertEqual(fetch(b"ABCDE", [("Transfer-Encoding","chunked")]), b"ABCDE")
+        for data, headers in ((b"ABC", [("Content-Length","5")]),
+                (b"ABCDEFGHI", [("Transfer-Encoding","chunked")]),
+                (b"ABCDE", [("Transfer-Encoding","chunked"),("Content-Length","5")]),
+                (b"ABCDE", [])):
+            with self.subTest(headers=headers), self.assertRaises(m.RankingFetchError):
+                fetch(data,headers)
+        for location in ("https://evil.example/top-1m-id", "/download/ABCDE/100000"):
+            with self.assertRaises(m.RankingFetchError):
+                m.download(m.ID_URL,8,connect=lambda *_:Connection(Reply(b"",[("Location",location)],302)))
 
     def test_overlap_cohort_rejected(self):
         with self.assertRaises(ValueError):

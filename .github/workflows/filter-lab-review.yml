@@ -77,6 +77,8 @@ jobs:
                       lines.append(f"- Proposed exact additions: {a['selective_exact']['proposed_additions']}")
                       lines.append(f"- Unresolved exceptions: {a['unresolved_exceptions']}")
                       lines.append(f"- Popularity screen: {a['popular_screen']['status']}")
+                      if a["popular_screen"]["status"] == "UNAVAILABLE":
+                          print("::warning::Ranking unavailable:", a["popular_screen"]["failure_category"])
           else:
               lines.append("- Candidate report missing.")
           p = Path("review/official-monitor.json")

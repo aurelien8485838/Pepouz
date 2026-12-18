@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Candidate-blind popularity screen. Not a benign corpus or an admission gate."""
 import hashlib
+import http.client
+import time
+from urllib.parse import urljoin, urlsplit
 import importlib.util
 import re
 from pathlib import Path
@@ -17,6 +20,77 @@ ID_URL = "https://tranco-list.eu/top-1m-id"
 TOP = 100_000
 MAX_RAW = 4 * 1024 * 1024
 ID = re.compile(rb"[A-Z0-9]{3,16}")
+
+class RankingFetchError(ValueError):
+    """Fixed diagnostic codes only; never include response contents."""
+
+
+def download(url, limit, *, connect=None):
+    """Strict bounded HTTPS for Tranco, including unambiguous chunked bodies."""
+    from collect import PinnedHTTPS
+    if connect is None:
+        connect = PinnedHTTPS
+    if type(limit) is not int or not 1 <= limit <= MAX_RAW:
+        raise RankingFetchError("BOUNDS")
+    allowed = re.compile(r"/(?:top-1m-id|download/[A-Z0-9]{3,16}/100000)/?")
+    deadline = time.monotonic() + 60
+    visited = set()
+    requested_path = urlsplit(url).path.rstrip("/")
+    for _ in range(3):
+        part = urlsplit(url)
+        if (part.scheme != "https" or part.netloc != "tranco-list.eu"
+                or part.query or part.fragment or not allowed.fullmatch(part.path)
+                or part.path.rstrip("/") != requested_path
+                or url in visited):
+            raise RankingFetchError("REDIRECT_OR_ENDPOINT_REFUSED")
+        visited.add(url)
+        conn = connect(part.hostname, deadline)
+        try:
+            conn.request("GET", part.path, headers={"Accept-Encoding": "identity",
+                         "User-Agent": "Pepouz-Filter-Lab/1.0", "Connection": "close"})
+            conn.transport.settimeout(conn.remaining())
+            with conn.getresponse() as response:
+                if response.status in (301, 302, 303, 307, 308):
+                    locations = response.headers.get_all("Location", [])
+                    if len(locations) != 1:
+                        raise RankingFetchError("REDIRECT_REFUSED")
+                    url = urljoin(url, locations[0])
+                    continue
+                if response.status != 200:
+                    raise RankingFetchError("HTTP_STATUS_REFUSED")
+                lengths = response.headers.get_all("Content-Length", [])
+                encodings = response.headers.get_all("Content-Encoding", [])
+                transfer = response.headers.get_all("Transfer-Encoding", [])
+                if encodings not in ([], ["identity"]):
+                    raise RankingFetchError("CONTENT_ENCODING_REFUSED")
+                if transfer == ["chunked"] and not lengths and response.chunked:
+                    length = None
+                elif not transfer and len(lengths) == 1 and re.fullmatch(r"[0-9]{1,10}", lengths[0]):
+                    length = int(lengths[0])
+                    if not 0 < length <= limit:
+                        raise RankingFetchError("BODY_BOUNDS")
+                else:
+                    raise RankingFetchError("BODY_FRAMING_REFUSED")
+                result = bytearray()
+                while length is None or len(result) < length:
+                    conn.transport.settimeout(conn.remaining())
+                    size = min(65536, limit + 1 - len(result))
+                    if length is not None:
+                        size = min(size, length - len(result))
+                    chunk = response.read1(size)
+                    if not chunk:
+                        break
+                    result.extend(chunk)
+                    if len(result) > limit:
+                        raise RankingFetchError("BODY_BOUNDS")
+                conn.remaining()
+                if not result or (length is not None and len(result) != length):
+                    raise RankingFetchError("BODY_TRUNCATED")
+                return bytes(result)
+        finally:
+            conn.close()
+    raise RankingFetchError("REDIRECT_REFUSED")
+
 
 def acquire(fetch):
     """Use a stable list identifier, never requests to the ranked domains."""

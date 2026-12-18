@@ -14,3 +14,5 @@ Base 739da6af3ecd11ee76eef5490bd1f5cf7c5f0f96. CI14 50390635139 réussie, artefa
 
 ## Finalisation sur dépôt public
 Décision PO : maintenir la visibilité publique et finaliser Filter Lab. Branche dédiée codex/filter-lab-final pour ne pas déclencher Android, rapports de refus assainis, contrôles hors ligne puis acquisitions publiques et surveillance G3. Aucun secret ni liste brute dans les rapports ou artefacts. La planification sur main doit pointer vers un commit qualifié immuable, sans fusion Android ni publication. La signature et le déploiement restent des actions opérateur séparées.
+
+CI15 (50393318599) : 410 tests hors ligne réussis, G3 VERIFIED / NOT_DUE ; classement indisponible, échec explicite de la qualification populaire, rapport public conservé. Transport Tranco dédié : HTTPS épinglé à l'adresse DNS vérifiée, limite de taille et délai, Content-Length ou chunked non ambigu, redirection à chemin identique et même origine seulement. Diagnostic catégoriel sans détail externe ; 7 tests popularité, 10 cycle. Nouvelle CI nécessaire.

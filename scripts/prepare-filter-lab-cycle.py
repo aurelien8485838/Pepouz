@@ -55,20 +55,25 @@ def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False):
             spec.loader.exec_module(extension)
             get = (lambda url: m.download(url, max_bytes=extension.RAW_LIMIT, seconds=60)) if fetch is None else fetch
             ranking = None
+            ranking_failure = None
             if popular:
                 rank_spec = importlib.util.spec_from_file_location("popular", Path(__file__).with_name("review-popular-domains.py"))
                 rank_module = importlib.util.module_from_spec(rank_spec)
                 rank_spec.loader.exec_module(rank_module)
-                rank_fetch = (lambda url, limit: m.download(url, max_bytes=limit, seconds=60)) if fetch is None else (lambda url, limit: fetch(url))
+                rank_fetch = rank_module.download if fetch is None else (lambda url, limit: fetch(url))
                 try:
                     ranking = rank_module.acquire(rank_fetch)
                     rank_module.parse(ranking[1], rank_module.TOP)
+                except rank_module.RankingFetchError as exc:
+                    ranking_failure = str(exc)
+                    ranking = None
                 except (ValueError, OSError, http.client.HTTPException):
+                    ranking_failure = "RANKING_FORMAT_OR_NETWORK_REFUSED"
                     ranking = None
             report["adguard"] = extension.compare((candidate / "candidate.txt").read_bytes(),
                 get(extension.DNS), get(extension.MOBILE), psl, pin, popular=ranking)
             if popular and ranking is None:
-                report["adguard"]["popular_screen"] = {"status": "UNAVAILABLE", "operational_approval": False}
+                report["adguard"]["popular_screen"] = {"status": "UNAVAILABLE", "failure_category": ranking_failure, "operational_approval": False}
             # Projection refers to the freshly reconstructed AdAway bytes.
             # Do not call it an unchanged G3 overlay when body or notice changed.
             report["adguard"]["reference_matches_reviewed_g3"] = not (changed or attribution_changed)
