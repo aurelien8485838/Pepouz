@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""Stage a private, unsigned production-identity candidate in a disposable source copy.
+
+No changes to the development checkout, signing, installation or publication.
+G3 input may come from the already reviewed local qualification APK or the fixed
+public qualification endpoint. Both routes require independent G3 pins and PSL.
+"""
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import time
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+CI664 = '3af6e42c82eb5c097312fbf2c69b1b030dc945784bbf526db5ed4518c0789d2e'
+VERSION, CODE = '2.0.0', 36
+JAVA = Path('app/src/main/java/fr/bloquepub/app')
+ASSETS = Path('app/src/main/assets')
+NATIVE = ('arm64-v8a','armeabi-v7a','x86','x86_64')
+
+def load(name):
+    spec = importlib.util.spec_from_file_location(name, ROOT/'scripts'/f'{name}.py')
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
+
+def replace_once(text, old, new):
+    if text.count(old) != 1:
+        raise ValueError('reviewed source decision has changed: '+old[:100])
+    return text.replace(old, new)
+
+def source_overlay(source):
+    """Return all transformed texts first; no partial source edits on mismatch."""
+    paths = [Path('app/build.gradle'), JAVA/'SignedFeedBootstrap.java', JAVA/'H4Admission.java',
+             Path('app/src/main/res/values/strings.xml')]
+    gradle, bootstrap, admission, strings = [(source/p).read_text(encoding='utf-8') for p in paths]
+    # Replace the entire experimental Gradle wrapper only in this isolated copy.
+    # Preserve the reviewed toolchain and exact release hardening configuration.
+    for marker in ("applicationId 'fr.bloquepub.app.experimental'", "versionCode 35",
+                   "versionName '1.9.6-experimental'", "minSdk 26", "targetSdk 35",
+                   'minifyEnabled true','shrinkResources true','verifyTcpLibraries'):
+        if marker not in gradle: raise ValueError('reviewed Gradle configuration changed: '+marker)
+    gradle = '''apply plugin: 'com.android.application'
+// Private candidate only. Deliberately unsigned; no production credential accepted by Gradle.
+if (providers.gradleProperty('pepouzPrivateProduction').orNull != 'true' || System.getenv('BP_KEYSTORE')) {
+    throw new GradleException('Explicit private unsigned candidate required; no release credentials')
+}
+android {
+    namespace 'fr.bloquepub.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'fr.bloquepub.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 36
+        versionName '2.0.0'
+        manifestPlaceholders = [appLabel: '@string/app_name']
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildTypes {
+        release {
+            debuggable false
+            buildConfigField 'boolean', 'LEAN_QUALIFICATION', 'false'
+            buildConfigField 'boolean', 'VPN_RECIPE_ROUTE', 'false'
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+androidComponents {
+    beforeVariants(selector().withBuildType('debug')) { variant -> variant.enable = false }
+}
+def verifyTcpLibraries = tasks.register('verifyTcpLibraries') {
+    doLast {
+        ['arm64-v8a','armeabi-v7a','x86','x86_64'].each { abi ->
+            if (!file("src/main/jniLibs/${abi}/libbloquepub_tcp_spike.so").isFile())
+                throw new GradleException("Missing native library: ${abi}")
+        }
+    }
+}
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach { dependsOn verifyTcpLibraries }
+'''
+    boot = replace_once(bootstrap,'static final Configuration APPROVED = null;',
+        '''// Private candidate trust only, approved for qualification on 2026-12-18.
+    static final Configuration APPROVED = new Configuration(null, new Profile("adaway",
+            "https://pepouze-filters.pages.dev/signed-advertising-domains.txt",
+            "https://pepouze-filters.pages.dev/signed-advertising-manifest.txt",
+            "416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10"));''')
+    admission = replace_once(admission,'static final boolean APPROVED_ROUTE = RELEASE_REVIEWED &&',
+        '''// The owner authorizes these two reviewed providers in this isolated candidate only.
+    private static final boolean PRIVATE_CANDIDATE_REVIEWED = true;
+    static final boolean APPROVED_ROUTE = (RELEASE_REVIEWED || PRIVATE_CANDIDATE_REVIEWED) &&''')
+    strings = replace_once(strings,'Le renouvellement des filtres de cette version d’essai n’est pas encore opérationnel.',
+        'Les listes signées sont vérifiées automatiquement.')
+    strings = replace_once(strings,'Dans cette version d’essai, le renouvellement des filtres n’est pas encore opérationnel.',
+        'Les listes signées sont vérifiées automatiquement.')
+    strings = replace_once(strings,'Version expérimentale : certaines protections et les mises à jour des filtres restent à qualifier.',
+        'Candidat privé de production : qualification en cours. Ne pas redistribuer.')
+    return dict(zip(paths,(gradle,boot,admission,strings)))
+
+def g3_inputs(psl, work, lean=None, local_bundle=None):
+    """Verify fresh exact bytes, independent RSA signature, PSL, and attribution."""
+    final = load('verify-final-apk')
+    if lean is not None:
+        with lean.open('rb') as f: raw=f.read(5*1024*1024+1)
+        if final.digest(raw)!=CI664: raise ValueError('expected exact CI664')
+        snapshot=work/'qualification.apk'; snapshot.write_bytes(raw)
+        load('check-tcp-apk').check(snapshot)
+        with zipfile.ZipFile(snapshot) as z:
+            files={name:z.read('assets/'+name) for name in final.G3}
+    else:
+        stage = load('stage-j3-phone-preview')
+        fetch = load('probe-security-host').fetch
+        if local_bundle is not None:
+            # Operator export; no arbitrary URL or extraction to filesystem.
+            with zipfile.ZipFile(local_bundle) as z:
+                if len(z.namelist())!=len(set(z.namelist())): raise ValueError('duplicate operator archive entry')
+                sizes={n:z.getinfo('G3/hosting/public/'+n).file_size for n in
+                       ('signed-advertising-manifest.txt','signed-advertising-domains.txt','ATTRIBUTION.txt','PEPOUZE-CHANGES.txt')}
+                if any(not 0<x<=4194304 for x in sizes.values()): raise ValueError('invalid operator input size')
+                data={n:z.read('G3/hosting/public/'+n) for n in sizes}
+            fetch=lambda url,limit:data[url.rsplit('/',1)[1]]
+        load('prepare-j3-official-phone-test').pinned_inputs(work,stage.OFFICIAL_PINS,stage.OFFICIAL_GENERATIONS,fetch,3)
+        public=ROOT/'docs/codex/anchors/ads-public.pem'
+        der=subprocess.check_output(['openssl','pkey','-pubin','-in',str(public),'-outform','DER'],timeout=15)
+        files={n:(work/n).read_bytes() for n in ('signed-advertising-manifest.txt','signed-advertising-domains.txt')}
+        files['signed-advertising-public.der']=der
+        files['ADS-ATTRIBUTION.txt']=(work/'ATTRIBUTION.txt').read_bytes()+b'\n'+(work/'PEPOUZE-CHANGES.txt').read_bytes()
+    if any(final.digest(files[n])!=pin for n,pin in final.G3.items()): raise ValueError('G3 reviewed asset mismatch')
+    for n,raw in files.items(): (work/n).write_bytes(raw)
+    verified=load('verify-filter-bundle').verify_ads_only(
+        (work/'signed-advertising-manifest.txt',work/'signed-advertising-domains.txt',
+         ROOT/'docs/codex/anchors/ads-public.pem','adaway',2,final.KEY,final.G3['signed-advertising-domains.txt']),
+        psl,final.PSL,time.time_ns()//1000000)['advertising']
+    if verified['sequence']!=3 or verified['der_sha256']!=final.G3['signed-advertising-public.der']:
+        raise ValueError('G3 review failed')
+    return files,verified
+
+def stage(source, psl, *, lean=None, local_bundle=None, allow_network=False):
+    source=source.resolve()
+    if source==ROOT or ROOT in source.parents or (source/'.git').exists() or not (source/'AGENTS.md').is_file():
+        raise ValueError('require a separate disposable source export without .git')
+    if sum((lean is not None,local_bundle is not None,allow_network))!=1: raise ValueError('choose exactly one reviewed input route')
+    if os.environ.get('BP_KEYSTORE'): raise ValueError('no production credentials')
+    if any(p.is_symlink() for p in source.rglob('*')): raise ValueError('no symlinks in candidate source')
+    overlay=source_overlay(source)
+    assets=source/ASSETS
+    if not (assets/'RUST-NOTICES.txt').is_file(): raise ValueError('verified Rust notices required')
+    if not all((source/'app/src/main/jniLibs'/abi/'libbloquepub_tcp_spike.so').is_file() for abi in NATIVE):
+        raise ValueError('all four verified native libraries required')
+    allowed={'domains.txt','RUST-NOTICES.txt','experimental-domains.txt','experimental-manifest.txt','experimental-public.der'}
+    if {p.name for p in assets.iterdir()}!=allowed: raise ValueError('unexpected source asset inventory')
+    with tempfile.TemporaryDirectory(prefix='pepouz-private-g3-') as tmp:
+        files,verified=g3_inputs(psl,Path(tmp),lean,local_bundle)
+    # No automatic publication workflow accompanies the candidate source.
+    if (source/'.github').exists(): shutil.rmtree(source/'.github')
+    for p in assets.glob('experimental-*'): p.unlink()
+    for name,raw in files.items(): (assets/name).write_bytes(raw)
+    for path,text in overlay.items(): (source/path).write_text(text,encoding='utf-8')
+    result={'schema':'pepouz-private-production-source-v1','package':'fr.bloquepub.app',
+            'version':VERSION,'version_code':CODE,'signed_ads':verified,'signature_mode':'unsigned-only',
+            'publication_authorized':False,'operational_approval':False,
+            'assets_sha256':{n:hashlib.sha256(raw).hexdigest() for n,raw in files.items()},
+            'changed_source_sha256':{str(p):hashlib.sha256((source/p).read_bytes()).hexdigest() for p in overlay}}
+    (source/'PRIVATE-CANDIDATE.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\n',encoding='utf-8')
+    return result
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--source',type=Path,required=True);p.add_argument('--psl',type=Path,required=True)
+    inputs=p.add_mutually_exclusive_group(required=True)
+    inputs.add_argument('--lean',type=Path);inputs.add_argument('--local-bundle',type=Path)
+    inputs.add_argument('--allow-network',action='store_true')
+    p.add_argument('--consent-private-candidate',required=True,action='store_true')
+    a=p.parse_args()
+    stage(a.source,a.psl,lean=a.lean,local_bundle=a.local_bundle,allow_network=a.allow_network)
+    print('PEPOUZ_PRIVATE_PRODUCTION_SOURCE_PASS (unsigned source only)')
+if __name__=='__main__':main()

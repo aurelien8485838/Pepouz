@@ -26,9 +26,9 @@ public final class UpdatePolicyTest {
     public static void main(String[] args) throws Exception {
         UpdatePolicy.Release r = release(DIGEST, 123);
         ok(r.url().equals("https://github.com/aurelien8485838/Pepouze/releases/download/v1.7.1/BloquePub.apk")); ok(r.url().equals(URL)); ok(r.same(UpdatePolicy.receipt(r.receipt().getBytes(StandardCharsets.US_ASCII))));
-        ok(r.matchesInstallPath("/v1.7.1/"+"a".repeat(64)+"/123/BloquePub.apk"));
+        ok(r.matchesInstallPath("/update/v1.7.1/"+"a".repeat(64)+"/123/BloquePub.apk"));
         ok(r.matchesInstallPath(UpdatePolicy.receipt(r.receipt().getBytes(StandardCharsets.US_ASCII)).installPath()));
-        for(String path:new String[]{null,"/BloquePub.apk",r.installPath()+"?x=1",r.installPath()+"/",r.installPath().replace("v1.7.1","v1.7.2"),r.installPath().replace("/123/","/124/"),r.installPath().replace("/v1","/%761"),r.installPath().replace("a".repeat(64),"b".repeat(64))})ok(!r.matchesInstallPath(path));
+        for(String path:new String[]{null,"/BloquePub.apk","/v1.7.1/"+"a".repeat(64)+"/123/BloquePub.apk",r.installPath().replace("/update/","/other/"),r.installPath()+"?x=1",r.installPath()+"/",r.installPath().replace("v1.7.1","v1.7.2"),r.installPath().replace("/123/","/124/"),r.installPath().replace("/v1","/%761"),r.installPath().replace("a".repeat(64),"b".repeat(64))})ok(!r.matchesInstallPath(path));
         ok(!release("sha256:"+"b".repeat(64),123).matchesInstallPath(r.installPath()));
         ok(!release(DIGEST,124).matchesInstallPath(r.installPath()));
         ok(!r.same(release("sha256:" + "b".repeat(64), 123))); ok(!r.same(release(DIGEST, 124)));

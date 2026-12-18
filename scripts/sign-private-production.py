@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Operator-only signing of the independently pinned unsigned private candidate.
+Never uploads, installs, publishes, or accepts passwords on the command line.
+"""
+import argparse
+import getpass
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import importlib.util
+ROOT=Path(__file__).resolve().parents[1]
+def load(name):
+    s=importlib.util.spec_from_file_location(name,ROOT/'scripts'/f'{name}.py')
+    m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
+
+def sign(a, passwords=None):
+    if os.environ.get('CI') or os.environ.get('GITHUB_ACTIONS') or os.environ.get('BP_KEYSTORE'):
+        raise ValueError('local operator only; no CI or release environment')
+    key=a.keystore.resolve();out=a.output.resolve()
+    if not a.consent_local_signing or not key.is_file() or a.keystore.is_symlink() or ROOT in key.parents:
+        raise ValueError('dedicated operator keystore outside checkout and explicit consent required')
+    if out.exists() or not out.parent.is_dir() or ROOT in out.parents or out==ROOT:
+        raise ValueError('new output directory outside checkout required')
+    if not re.fullmatch(r'[A-Za-z0-9_.-]{1,80}',a.alias): raise ValueError('invalid key alias')
+    if not re.fullmatch(r'[0-9a-f]{64}',a.cert_sha256) or not re.fullmatch(r'[0-9a-f]{64}',a.apk_sha256):
+        raise ValueError('independently recorded SHA-256 pins required')
+    verifier=load('verify-final-apk')
+    payload=load('resign-j3-official-phone-apk').payload
+    sdk=a.sdk.resolve()
+    signer=sdk/'build-tools'/'35.0.0'/('apksigner.bat' if os.name=='nt' else 'apksigner')
+    if not signer.is_file(): raise ValueError('SDK build-tools 35.0.0 required')
+    with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
+        work=Path(tmp);source=work/'unsigned.apk';candidate=work/'Pepouz-2.0.0-candidat-prive.apk'
+        with a.apk.open('rb') as f:raw=f.read(5*1024*1024+1)
+        if not 0<len(raw)<5*1024*1024 or verifier.digest(raw)!=a.apk_sha256:raise ValueError('unsigned APK identity mismatch')
+        source.write_bytes(raw)
+        verifier.inspect_unsigned(source,sdk,a.psl,'2.0.0',36,a.apk_sha256)
+        if passwords is None:
+            passwords=(getpass.getpass('Mot de passe du keystore : '),
+                       getpass.getpass('Mot de passe de la cle (entree si identique) : '))
+        store,private=passwords
+        if not store: raise ValueError('empty keystore password')
+        # Only the local signer subprocess receives the two transient values.
+        env=dict(os.environ,PEPOUZ_PRIVATE_STORE=store,PEPOUZ_PRIVATE_KEY=private or store)
+        try:
+            subprocess.run([str(signer),'sign','--ks',str(key),'--ks-key-alias',a.alias,
+                '--ks-pass','env:PEPOUZ_PRIVATE_STORE','--key-pass','env:PEPOUZ_PRIVATE_KEY',
+                '--v1-signing-enabled','false','--v2-signing-enabled','true','--v3-signing-enabled','true',
+                '--out',str(candidate),str(source)],env=env,check=True,timeout=120)
+        finally:
+            env.pop('PEPOUZ_PRIVATE_STORE',None);env.pop('PEPOUZ_PRIVATE_KEY',None)
+        if payload(source)!=payload(candidate): raise ValueError('APK payload changed during signing')
+        pin=verifier.digest(candidate.read_bytes())
+        report=verifier.verify(candidate,sdk,a.psl,'2.0.0',36,a.cert_sha256,pin)
+        report.update(source_unsigned_sha256=a.apk_sha256,payload_unchanged=True,private_candidate=True,operational_approval=False)
+        out.mkdir()
+        try:
+            shutil.copyfile(candidate,out/candidate.name)
+            (out/'verification.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n',encoding='utf-8')
+        except BaseException:
+            shutil.rmtree(out);raise
+    return report
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    for name in ('apk','sdk','psl','keystore','output'):p.add_argument('--'+name,type=Path,required=True)
+    for name in ('apk-sha256','cert-sha256','alias'):p.add_argument('--'+name,required=True)
+    p.add_argument('--consent-local-signing',action='store_true',required=True)
+    a=p.parse_args()
+    try:sign(a)
+    except (ValueError,OSError,KeyError,subprocess.SubprocessError) as e:
+        p.exit(1,'Signature locale refusee ou interrompue ; aucun APK livre.\n')
+    print('Candidat prive signe et controle. Aucune publication.')
+if __name__=='__main__':main()

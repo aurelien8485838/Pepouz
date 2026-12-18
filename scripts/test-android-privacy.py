@@ -50,7 +50,7 @@ def check_manifest(manifest, allow_boot=False, center_in_main=True):
     assert p.get(A+'authorities') == '${applicationId}.apk'
     assert p.get(A+'grantUriPermissions') == 'false'
     assert set(p.attrib) == {A+k for k in ('name','authorities','exported','grantUriPermissions')}
-    assert [(g.tag,g.attrib) for g in p] == [('grant-uri-permission',{A+'path':'/BloquePub.apk'})]
+    assert [(g.tag,g.attrib) for g in p] == [('grant-uri-permission',{A+'pathPrefix':'/update/'})]
     assert not list(p[0])
 
 

@@ -20,7 +20,7 @@
         </receiver>
         <service android:name=".RefreshJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/>
         <provider android:name=".ApkProvider" android:authorities="${applicationId}.apk" android:exported="false" android:grantUriPermissions="false">
-            <grant-uri-permission android:path="/BloquePub.apk"/>
+            <grant-uri-permission android:pathPrefix="/update/"/>
         </provider>
     </application>
 </manifest>

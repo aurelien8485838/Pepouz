@@ -34,7 +34,7 @@ final class UpdatePolicy {
             this.version = version; this.digest = digest; this.size = size;
         }
         String url() { return BASE + "v" + version + "/" + NAME; }
-        String installPath() { return "/v" + version + "/" + digest + "/" + size + "/" + NAME; }
+        String installPath() { return "/update/v" + version + "/" + digest + "/" + size + "/" + NAME; }
         boolean matchesInstallPath(String path) { return installPath().equals(path); }
         String receipt() { return version + "\n" + digest + "\n" + size + "\n"; }
         boolean same(Release other) { return other != null && receipt().equals(other.receipt()); }

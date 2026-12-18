@@ -2,6 +2,7 @@
 """Verify exact reviewed preview assets in a locally compiled APK; no publication."""
 import argparse
 import hashlib
+import importlib.util
 import json
 import re
 from pathlib import Path
@@ -60,6 +61,11 @@ def verify_lean(apk, badging, tree):
         values=re.findall(r"(?m)^\s*A: android:"+attr+r"\([^)]*\)=\(type 0x12\)(0x[0-9a-fA-F]+)\s*$",tree)
         if len(values)>1 or (not values and (attr in ("allowBackup","usesCleartextTraffic") or re.search(r"android:"+attr+r"\(",tree))) or any(int(v,16)!=0 for v in values):
             raise ValueError("Unsafe lean manifest: "+attr)
+    # Same merged-manifest security contract as production, with the distinct
+    # lean application ID for the private APK provider authority.
+    spec=importlib.util.spec_from_file_location('final_apk_review',Path(__file__).with_name('verify-final-apk.py'))
+    review=importlib.util.module_from_spec(spec);spec.loader.exec_module(review)
+    review.manifest_surface(badging,tree,application_id=packages[0])
     with zipfile.ZipFile(apk) as z:
         dex=[z.read(n) for n in z.namelist() if re.fullmatch(r"classes\d*\.dex",n)]
         markers=(b"PEPOUZE TEST REPORT v2",b"bp-memory-foreground",b"bp-memory-background",b"endurance-report.txt",b"PEPOUZ_OFFICIAL_ADS_FRESH_PASS",b"PEPOUZ_OFFICIAL_ADS_RENEWAL_PASS")

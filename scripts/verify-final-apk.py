@@ -29,8 +29,81 @@ def load(name):
 
 def digest(data): return hashlib.sha256(data).hexdigest()
 
-def identity(badging, tree, signature, version, code, cert):
-    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+",version) or not 1<=code<=2100000000 or not re.fullmatch(r"[0-9a-f]{64}",cert):
+# Independent release surface contract, reviewed against app/src/main/AndroidManifest.xml.
+PERMISSIONS = frozenset('android.permission.'+p for p in (
+    'INTERNET','ACCESS_NETWORK_STATE','FOREGROUND_SERVICE','FOREGROUND_SERVICE_SPECIAL_USE',
+    'POST_NOTIFICATIONS','RECEIVE_BOOT_COMPLETED','REQUEST_INSTALL_PACKAGES'))
+COMPONENTS = {
+    ('activity','MainActivity'):(True,None),
+    ('service','DnsVpn'):(True,'android.permission.BIND_VPN_SERVICE'),
+    ('service','RefreshJob'):(True,'android.permission.BIND_JOB_SERVICE'),
+    ('receiver','BootReceiver'):(False,None),
+    ('provider','ApkProvider'):(False,None),
+}
+
+def manifest_surface(badging, tree, application_id=PACKAGE):
+    # aapt badging returns the permissions of the merged binary manifest.
+    # Require the exact reviewed surface; missing permissions are regressions too.
+    permissions=re.findall(r"(?m)^uses-permission(?:-sdk-23)?: name='([^']+)'",badging)
+    if len(permissions)!=len(PERMISSIONS) or set(permissions)!=PERMISSIONS:
+        raise ValueError("Unexpected or missing manifest permissions")
+    for label,expected in (('sdkVersion','26'),('targetSdkVersion','35')):
+        if re.findall(r"(?m)^"+label+r":'([^']+)'",badging)!=[expected]:
+            raise ValueError("Unexpected Android SDK floor or target")
+    # Parse direct attributes on each component, not nested intent-filter
+    # attributes. Component names may be relative or fully qualified.
+    nodes=[]
+    stack=[]
+    for line in tree.splitlines():
+        element=re.match(r"^( *)E: ([^ ]+)(?: |$)",line)
+        attr=re.match(r"^( +)A: android:([A-Za-z]+)\([^)]*\)=(.*)$",line)
+        if element:
+            depth=len(element[1])
+            while stack and stack[-1][0]>=depth: stack.pop()
+            node=(depth,element[2],{},stack[-1][1] if stack else None)
+            nodes.append(node);stack.append(node)
+        elif attr and stack:
+            name=attr[2]; values=stack[-1][2]
+            if name in values: raise ValueError("Duplicate manifest attribute")
+            values[name]=attr[3]
+    def string(attrs,name):
+        if name not in attrs: return None
+        m=re.fullmatch(r'"([^"]+)"(?: \(Raw: "[^"]+"\))?',attrs[name])
+        if not m: raise ValueError("Ambiguous manifest string: "+name)
+        return m[1]
+    def boolean(attrs,name):
+        m=re.fullmatch(r'\(type 0x12\)0x([0-9a-fA-F]+)',attrs.get(name,''))
+        if not m or int(m[1],16) not in (0,1,0xffffffff):
+            raise ValueError("Explicit manifest boolean required: "+name)
+        return bool(int(m[1],16))
+    applications=[n for n in nodes if n[1]=='application' and n[3]=='manifest']
+    if len(applications)!=1: raise ValueError("Unexpected application declaration")
+    if 'permission' in applications[0][2]: raise ValueError("Unexpected application permission")
+    actual={}
+    for _,kind,attrs,parent in nodes:
+        if kind not in ('activity','activity-alias','service','receiver','provider'): continue
+        if parent!='application': raise ValueError("Unexpected component nesting")
+        name=string(attrs,'name')
+        if not name: raise ValueError("Missing component name")
+        if name.startswith('.'): name=PACKAGE+name
+        elif '.' not in name: name=PACKAGE+'.'+name
+        if not name.startswith(PACKAGE+'.'): raise ValueError("Unexpected component namespace")
+        component=(kind,name[len(PACKAGE)+1:])
+        if component in actual: raise ValueError("Duplicate manifest component")
+        actual[component]=(boolean(attrs,'exported'),string(attrs,'permission'))
+        if component==('provider','ApkProvider'):
+            if (string(attrs,'authorities')!=application_id+'.apk' or boolean(attrs,'grantUriPermissions')
+                    or any(p in attrs for p in ('readPermission','writePermission'))):
+                raise ValueError("Unexpected APK provider access")
+    if actual!=COMPONENTS: raise ValueError("Unexpected or unprotected Android component")
+    grants=[attrs for _,kind,attrs,parent in nodes if kind=='grant-uri-permission' and parent=='provider']
+    if len(grants)!=1 or set(grants[0])!={'pathPrefix'} or string(grants[0],'pathPrefix')!='/update/':
+        raise ValueError("Unexpected APK URI grant scope")
+    if any(kind=='path-permission' for _,kind,_,_ in nodes):
+        raise ValueError("Unexpected APK path permission")
+
+def manifest_identity(badging, tree, version, code):
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+",version) or not 1<=code<=2100000000:
         raise ValueError("Invalid independent expectations")
     lines=re.findall(r"(?m)^package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'(?:\s|$)",badging)
     if lines!=[(PACKAGE,str(code),version)]: raise ValueError("Final package/version mismatch")
@@ -41,6 +114,11 @@ def identity(badging, tree, signature, version, code, cert):
         # Default Android debuggable/testOnly false; allowBackup/cleartext must be explicit false.
         if len(values)>1 or (not values and (attr in ('allowBackup','usesCleartextTraffic') or re.search(r'android:'+attr+r'\(',tree))) or any(int(v,16)!=0 for v in values):
             raise ValueError("Unsafe or ambiguous manifest attribute: "+attr)
+    manifest_surface(badging,tree)
+
+def identity(badging, tree, signature, version, code, cert):
+    manifest_identity(badging,tree,version,code)
+    if not re.fullmatch(r"[0-9a-f]{64}",cert): raise ValueError("Invalid independent certificate pin")
     pins=re.findall(r"(?m)^Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]{64})\s*$",signature)
     if [p.lower() for p in pins]!=[cert]: raise ValueError("Unexpected APK signer")
     if not re.search(r"(?m)^Verified using v[23](?:\.1)? scheme .*: true\s*$",signature): raise ValueError("APK v2/v3 signature required")
@@ -60,6 +138,35 @@ def contents(z, pins=G3):
     dex=[z.read(n) for n in names if re.fullmatch(r'classes\d*\.dex',n)]
     if not dex or any(marker in d for d in dex for marker in MARKERS): raise ValueError("Development code in final binary")
     return data
+
+def inspect_unsigned(apk,sdk,psl,version,code,expected_hash):
+    """Same package/assets/architecture checks before local signing; no signer claim."""
+    import os
+    if not re.fullmatch(r'[0-9a-f]{64}',expected_hash): raise ValueError('Expected independent APK SHA-256 required')
+    with tempfile.TemporaryDirectory(prefix='pepouz-private-unsigned-') as tmp:
+        root=Path(tmp);snapshot=root/'candidate.apk'
+        with Path(apk).open('rb') as f: data=f.read(5*1024*1024+1)
+        if not 0<len(data)<5*1024*1024 or digest(data)!=expected_hash: raise ValueError('APK size or identity mismatch')
+        snapshot.write_bytes(data);load('check-tcp-apk').check(snapshot)
+        tools=Path(sdk)/'build-tools'/'35.0.0'
+        def tool(name,*args):
+            suffix=('.bat' if name=='apksigner' else '.exe') if os.name=='nt' else ''
+            return subprocess.check_output([str(tools/(name+suffix)),*args],text=True,timeout=60)
+        manifest_identity(tool('aapt','dump','badging',str(snapshot)),tool('aapt','dump','xmltree',str(snapshot),'AndroidManifest.xml'),version,code)
+        tool('zipalign','-c','-P','16','4',str(snapshot))
+        with zipfile.ZipFile(snapshot) as z:
+            files=contents(z)
+            if any(re.fullmatch(r'META-INF/(?:[^/]+\.(?:RSA|DSA|EC|SF)|SIG-[^/]+|MANIFEST\.MF)',n,re.I) for n in z.namelist()):
+                raise ValueError('Unexpected APK signature entry')
+            if b'APK Sig Block 42' in data: raise ValueError('Unexpected APK signing block')
+        for name,raw in files.items(): (root/name).write_bytes(raw)
+        review=load('verify-filter-bundle').verify_ads_only((root/'signed-advertising-manifest.txt',root/'signed-advertising-domains.txt',ROOT/'docs/codex/anchors/ads-public.pem','adaway',2,KEY,G3['signed-advertising-domains.txt']),Path(psl),PSL,time.time_ns()//1000000)['advertising']
+        if review['sequence']!=3 or review['der_sha256']!=G3['signed-advertising-public.der']: raise ValueError('Unexpected signed generation or key')
+        return {'schema':'pepouz-private-production-unsigned-v1','apk_sha256':expected_hash,'apk_bytes':len(data),
+                'package':PACKAGE,'version':version,'version_code':code,'signed_ads':review,
+                'unsigned_binary_checks':'passed','apk_signature_verified':False,
+                'runtime_qualification':False,'publication_authorized':False,'operational_approval':False}
+
 
 def verify(apk,sdk,psl,version,code,cert,expected_hash):
     if not re.fullmatch(r'[0-9a-f]{64}',expected_hash): raise ValueError('Expected independent APK SHA-256 required')

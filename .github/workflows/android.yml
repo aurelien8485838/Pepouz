@@ -88,6 +88,8 @@ jobs:
         run: python3 scripts/test-prepare-j3-official-generation.py
       - name: Validate independent final APK checks offline
         run: python3 scripts/test-verify-final-apk.py
+      - name: Validate private production candidate isolation offline
+        run: python3 scripts/test-private-production.py
       - name: Validate isolated lean qualification checks offline
         run: python3 scripts/test-lean-qualification.py
       - name: Validate exact lean physical measurement pack offline
@@ -502,6 +504,73 @@ jobs:
       # CI616 private G2 qualification APK retrieved; one-shot encrypted transfer retired.
       # CI658 private optimized G3 APK retrieved and verified; one-shot encrypted transfer retired.
       # CI664 private lean G3 APK retrieved and verified; one-shot encrypted transfer retired.
+      - name: Build private unsigned production candidate once
+        if: github.ref == 'refs/heads/codex/jalon-2-recette' && github.event_name == 'push' && github.event.head_commit.message == 'Build private unsigned production candidate once'
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          mkdir "$work/source" "$work/delivery"
+          git archive HEAD | tar -xf - -C "$work/source"
+          cp -a app/src/main/jniLibs "$work/source/app/src/main/"
+          cp app/src/main/assets/RUST-NOTICES.txt "$work/source/app/src/main/assets/"
+          psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
+          python3 scripts/prepare-private-production.py --source "$work/source" --psl "$psl" --allow-network --consent-private-candidate
+          gradle --project-dir "$work/source" --no-daemon --no-build-cache --no-configuration-cache --dependency-verification strict --console=plain :app:lintRelease :app:assembleRelease -PpepouzPrivateProduction=true
+          apk="$work/source/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$apk"
+          python3 - "$apk" "$psl" "$work/delivery" <<'PYCODE'
+          import hashlib, importlib.util, json, os, pathlib, shutil, sys
+          apk,psl,out=map(pathlib.Path,sys.argv[1:])
+          spec=importlib.util.spec_from_file_location('verifier','scripts/verify-final-apk.py')
+          m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+          pin=hashlib.sha256(apk.read_bytes()).hexdigest()
+          r=m.inspect_unsigned(apk,pathlib.Path(os.environ['ANDROID_HOME']),psl,'2.0.0',36,pin)
+          r['checkout_commit']=os.environ['GITHUB_SHA']
+          (out/'verification.json').write_text(json.dumps(r,sort_keys=True,indent=2)+'\n')
+          shutil.copyfile(apk,out/'Pepouz-2.0.0-candidat-prive-unsigned.apk')
+          print('PEPOUZ_PRIVATE_UNSIGNED_BINARY_PASS sha256='+pin)
+          PYCODE
+          cp "$work/source/PRIVATE-CANDIDATE.json" "$work/delivery/"
+          # Encrypt only with a one-use transport public certificate. No APK signing key in CI.
+          cat > "$work/recipient.crt" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIEPTCCAqWgAwIBAgIUeZDl+9EzWamRW8S+ziTWpl53uEIwDQYJKoZIhvcNAQEL
+          BQAwLjEsMCoGA1UEAwwjUGVwb3V6IHVuc2lnbmVkIGNhbmRpZGF0ZSB0cmFuc3Bv
+          cnQwHhcNMjYxMjE4MTI0OTMzWhcNMjYxMjI1MTI0OTMzWjAuMSwwKgYDVQQDDCNQ
+          ZXBvdXogdW5zaWduZWQgY2FuZGlkYXRlIHRyYW5zcG9ydDCCAaIwDQYJKoZIhvcN
+          AQEBBQADggGPADCCAYoCggGBAJWNtiHI/GjKh1GzfebzFXalJuTQ/jSkbKJ2CrXG
+          qmel7CAJDHtw5YpiXL1n94vIcnKC74JGjl41fjrfWAi62vOeRB0KTpMLfSSGcF7+
+          cmIlCeO1Z3jFwhkGWXo9E7IznxHY9zkaZp7LhihHx15S/7k2CG6MASQUK1B9K5ae
+          ZB/Zyl1AEbDTDF8lY4JTYoe7HyJVbgG/2Uti/sBm/jm3IfMD/NnS7XZ9oumd+mZ2
+          qIr4sQQvceCNVhu+3Ogv1aUJVB0kkvrMNeH7R/BWTY2G5Z3kVNRuTmIW/DQ9nVc1
+          cnNIUt7evk7vc99ylY4XoDMp18r2YxxxOCD2zoRxppvnKvF1HcK23X9DMD8ZBEip
+          ypeR4Lts3nYcDDVZomhqlgAfxmvJ+4Zn4wK9BzLQdyEdG47xoy5L0hSu5e2gjMkX
+          we07EVdx+6858nYbRtXtpzeKcfRGf1hUPX58SLYuhxOMcXF8odDsRjRDgdvbnYL5
+          tTMy5yPLl4ToQ6ETJ/QVLFOU9QIDAQABo1MwUTAdBgNVHQ4EFgQURSYlIBPJ1tPF
+          zoR9P9KNj1PmgZkwHwYDVR0jBBgwFoAURSYlIBPJ1tPFzoR9P9KNj1PmgZkwDwYD
+          VR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAYEAkksAF2E9js1nVkIsSUZE
+          8HX4L+UwCMDjRbKP66/MO7bXa00wzgDt9JSBp1DsahfJ284VKHr0cwO6yGT33ER8
+          zoAn2f8rf5ZK0PKVU5e3WsVEJS6tCAyFX8bEOszkbJY5auN68VFCXIhjCa9aWpzq
+          iZSVb8W7KSsSKvrMWP3hqjubZBXzF4ifutfrXFk0Zue6CUQK8uqgjymiQSZfEdzc
+          5phKfdVynE6/Fr/n88TebgJXN2AEeZpjXIK+Ob3pRn7bLOuIIDGJYQ7KiIbEjN6p
+          5Isu/kvgFJ5MRM46DY0cfSa2KApNNQqHWLJWPoa+rn8ADuW18nwP7ajcz6Poy3a3
+          +OOyHlZ11ckM1y7opnIBex1jPPWTgPk5LXQsaFJtCmHRLrKKzzxvLnMvL7hkRgqH
+          h3tALqmkS78JePyhbwb+keYBhJaG+QylAq5Lsi57HKEXSokWVj0Y2EsqUIIjjtlB
+          FIHKQFgGkAEOmczxzZAJRqz9TIcteCGiu7apZFt683Mh
+          -----END CERTIFICATE-----
+          CERT
+          (cd "$work/delivery" && zip -q "$work/delivery.zip" *)
+          openssl cms -encrypt -binary -aes-256-gcm -in "$work/delivery.zip" -outform DER -out private-production-unsigned.cms -recip "$work/recipient.crt" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
+          echo PEPOUZ_PRIVATE_UNSIGNED_ENCRYPTED_PASS
+      - name: Transfer private unsigned candidate encrypted only
+        if: github.ref == 'refs/heads/codex/jalon-2-recette' && github.event_name == 'push' && github.event.head_commit.message == 'Build private unsigned production candidate once'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Pepouz-private-production-unsigned-encrypted
+          path: private-production-unsigned.cms
+          if-no-files-found: error
+          retention-days: 5
       - name: Export real corpus qualification identity only
         if: github.ref == 'refs/heads/codex/jalon-2-recette'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
