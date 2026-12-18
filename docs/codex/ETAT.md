@@ -1,3 +1,9 @@
+## 18 décembre 2026 — CI679 validée, candidat privé CI680 livré
+
+- CI679 run 50351097808 commit 44fc73484895fbde156986c4e3be558bd2af9cbb : neuf jobs obligatoires réussis, deux ignorés ; recettes H4 standard/protégée 32 PASS chacune, quatre phases Ads 20 PASS chacune, 24 contrôles live Ads VPN, échelle et corpus réel qualifiés sur CI.
+- CI680 run 50353644960 commit 1ac7d9dfd2bc1eec3f46e4a559b90d2fc83bc9aa : même code Android, candidat 0.9.0 code 37 fr.bloquepub.app construit, transfert chiffré vérifié et déchiffré, contrôles binaires réussis. APK non signé 2384991 octets SHA256 14969ebf07745d4d0f379cc5bd64f362c35c210c7b023f21e9bd458fa78d61cf. G3 6538 domaines, quatre ABI. ZIP signature et recette livré en privé ; retrait du déclenchement ponctuel. CI680 recette DoH à constater séparément.
+- Gel du code Android avant Filter Lab ; signature officielle locale, recette physique 0.9.0, endurance 24 h et renouvellement G3 avant expiration le 1 janvier 2027 à 08:20:48 Paris encore nécessaires. Pas d'admission opérationnelle ni de publication.
+
 ## 18 décembre 2026 — CI678 réussie et recette 0.9.0 consolidée
 
 - CI678 run 50347558390 commit 87e3d9dc27ab40bf381d598e69507249acd51851 : neuf jobs obligatoires réussis, deux ignorés. Outil local 0.9.0, liaison au candidat signé et unsigned exact, contrôle du propriétaire VPN, 36 DNS consentis, PSS PID exact, observations visuelles et reprise manuelle, rapport unique. 21 tests collecteur, 3 propriétaire, 8 recette, 6 reviewer, 6 binaire, 32 CI, 9 dépendances réussis localement. Aucun changement du code Android ou de l’APK ; signature physique différée par PO, aucun déploiement. Voir docs/branding/V2.9/RECETTE-PRIVEE-0.9.0.md.
