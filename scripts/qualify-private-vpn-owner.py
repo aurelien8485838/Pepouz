@@ -50,9 +50,10 @@ def current_network_count(text):
         t=re.search(r'\bTransports?:\s*([A-Z_]+(?:[&|][A-Z_]+)*)',caps[1])
         if t and 'VPN' in re.split(r'[&|]',t[1]):count+=1
     return count if lines else None
-def sample(dev):
+def sample(dev, expected_apk=APK):
+    if not re.fullmatch(r"[0-9a-f]{64}",expected_apk):raise ValueError("INVALID_APK_PIN")
     dev.require_physical()
-    if dev.installed_apk_hash(PKG)!=APK:raise ValueError('EXACT_APK_MISMATCH')
+    if dev.installed_apk_hash(PKG)!=expected_apk:raise ValueError('EXACT_APK_MISMATCH')
     user=dev.adb('shell','am','get-current-user')
     if not re.fullmatch(r'\d+',user):raise ValueError('CURRENT_USER_UNAVAILABLE')
     result={'manager':{'verified':None,'reason':'DUMP_UNAVAILABLE'},'vpn_network_count':None}
@@ -66,7 +67,7 @@ def sample(dev):
     # Positive proof requires both independent system report views.
     v=result['manager']['verified']
     result['vpn_owner_observation']=False if v is False else (True if v is True and result['vpn_network_count']==1 else None)
-    if dev.installed_apk_hash(PKG)!=APK:raise ValueError('APK_CHANGED')
+    if dev.installed_apk_hash(PKG)!=expected_apk:raise ValueError('APK_CHANGED')
     return result
 def run(dev,out,confirm=input):
     report={'schema':'pepouz-ci669-vpn-owner-recovery-v1','apk_sha256':APK,'status':'INCOMPLETE','operational_approval':False,'publication_authorized':False}

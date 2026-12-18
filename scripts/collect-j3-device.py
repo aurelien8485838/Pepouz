@@ -141,7 +141,15 @@ def collect(package, samples, interval, expected_sha256, extended=False):
                 first_pid = pid
             elif first_pid != pid:
                 raise RuntimeError("Application restarted during observations")
-        memory = adb("shell", "dumpsys", "meminfo", package)
+        # Extended admission evidence must describe the exact sampled process,
+        # not an OEM-dependent package-wide aggregation of multiple processes.
+        memory = adb("shell", "dumpsys", "meminfo", pid if extended else package)
+        if extended:
+            headers = re.findall(r"(?m)^\s*\*\* MEMINFO in pid (\d+) \[([^\]]+)\] \*\*\s*$", memory)
+            if headers != [(pid, package)]:
+                raise RuntimeError("PSS process header unavailable or ambiguous")
+            if adb("shell", "pidof", package) != pid:
+                raise RuntimeError("Application restarted during observation")
         observations.append(pss(memory))
         if extended:
             categories.append(pss_categories(memory))

@@ -1,3 +1,7 @@
+## 18 décembre 2026 — CI678 réussie et recette 0.9.0 consolidée
+
+- CI678 run 50347558390 commit 87e3d9dc27ab40bf381d598e69507249acd51851 : neuf jobs obligatoires réussis, deux ignorés. Outil local 0.9.0, liaison au candidat signé et unsigned exact, contrôle du propriétaire VPN, 36 DNS consentis, PSS PID exact, observations visuelles et reprise manuelle, rapport unique. 21 tests collecteur, 3 propriétaire, 8 recette, 6 reviewer, 6 binaire, 32 CI, 9 dépendances réussis localement. Aucun changement du code Android ou de l’APK ; signature physique différée par PO, aucun déploiement. Voir docs/branding/V2.9/RECETTE-PRIVEE-0.9.0.md.
+
 ## 18 décembre 2026 — stabilisation après CI675, signature reportée
 
 - CI675 run 50343514478 finalement réussi sur les neuf jobs obligatoires ; release et candidat checksums ignorés. Base a34a40d32b2ddaf02caf38a3a75f15d1416bbd18. Cinq divergences de confidentialité historique résolues par mutualisation des assertions actuelles et contrôles négatifs renforcés. Réessai filtre sans fermeture du VPN lorsque le tunnel est sain, état indéterminé cohérent, agrégat unique et formatage des compteurs conditionnel. 37 tests autonomes, 59 étendus (37 partagés), 117 UI, 32 CI, 9 chaîne réussis ; branding/supply-chain réussis. CI Android à déclencher ; signature et qualification physique reportées par PO, pas de publication. Voir docs/branding/V2.9/REVUE-CI675-20261218.md.

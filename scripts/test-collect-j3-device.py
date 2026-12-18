@@ -105,7 +105,7 @@ class CollectorTests(unittest.TestCase):
 
     def test_extended(self):
         battery="level: 90\nscale: 100\nstatus: 2"
-        with patch.object(m,"require_physical"),patch.object(m,"installed_apk_hash",return_value=HASH),patch.object(m,"adb",side_effect=["35","arm64-v8a","versionCode=42",battery,"123","TOTAL PSS: 20000"," 4.5% 123/"+PKG+": 4% user",battery,"123"]):
+        with patch.object(m,"require_physical"),patch.object(m,"installed_apk_hash",return_value=HASH),patch.object(m,"adb",side_effect=["35","arm64-v8a","versionCode=42",battery,"123",f"** MEMINFO in pid 123 [{PKG}] **\nTOTAL PSS: 20000","123"," 4.5% 123/"+PKG+": 4% user",battery,"123"]):
             result=m.collect(PKG,1,1,HASH,True)
         self.assertEqual(result["schema"],"pepouz-j3-device-v3")
         self.assertEqual(result["extended"]["cpu_percent_samples"],[4.5])
@@ -114,15 +114,24 @@ class CollectorTests(unittest.TestCase):
         self.assertIn("battery impact",result["unverified"])
 
     def test_extended_categories_same_dump(self):
-        with patch.object(m,"require_physical"),patch.object(m,"installed_apk_hash",return_value=HASH),patch.object(m,"adb",side_effect=["35","arm64-v8a","versionCode=42","unknown","123",self.SUMMARY,"unknown","unknown","123"]):
+        with patch.object(m,"require_physical"),patch.object(m,"installed_apk_hash",return_value=HASH),patch.object(m,"adb",side_effect=["35","arm64-v8a","versionCode=42","unknown","123",f"** MEMINFO in pid 123 [{PKG}] **\n"+self.SUMMARY,"123","unknown","unknown","123"]):
             result=m.collect(PKG,1,1,HASH,True)
         self.assertEqual(result["pss_kib"],[1930])
         self.assertEqual(result["extended"]["pss_category_kib_samples"][0]["native_heap"],300)
 
     def test_extended_restart(self):
-        with patch.object(m,"require_physical"),patch.object(m,"installed_apk_hash",return_value=HASH),patch.object(m,"adb",side_effect=["35","arm64-v8a","versionCode=42","unknown","123","TOTAL PSS: 20000","unknown","unknown","456"]):
+        with patch.object(m,"require_physical"),patch.object(m,"installed_apk_hash",return_value=HASH),patch.object(m,"adb",side_effect=["35","arm64-v8a","versionCode=42","unknown","123",f"** MEMINFO in pid 123 [{PKG}] **\nTOTAL PSS: 20000","456"]):
             with self.assertRaisesRegex(RuntimeError,"restarted"):
                 m.collect(PKG,1,1,HASH,True)
+
+    def test_extended_rejects_wrong_or_aggregate_process_header(self):
+        for dump in ('TOTAL PSS: 20000', '** MEMINFO in pid 456 ['+PKG+'] **\nTOTAL PSS: 20000',
+                     '** MEMINFO in pid 123 [other.package] **\nTOTAL PSS: 20000',
+                     ('** MEMINFO in pid 123 ['+PKG+'] **\n')*2+'TOTAL PSS: 20000'):
+            with self.subTest(dump=dump), patch.object(m,"require_physical"), patch.object(m,"installed_apk_hash",return_value=HASH), patch.object(m,"adb",side_effect=["35","arm64-v8a","versionCode=42","unknown","123",dump]) as a:
+                with self.assertRaisesRegex(RuntimeError,"process header"):
+                    m.collect(PKG,1,1,HASH,True)
+                a.assert_any_call("shell","dumpsys","meminfo","123")
 
     def test_optional_unavailable(self):
         with patch.object(m,"adb",side_effect=RuntimeError("unavailable")):
