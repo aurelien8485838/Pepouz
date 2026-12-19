@@ -190,6 +190,18 @@ def tick(host_db, journal_db, independent_pins, rehearsal_signer, *, clock_ms=No
     return _receipt(plan,independent_pins,receipt)
 
 
+def tick_delegated(host_db, journal_db, independent_pins, key_supplier, *, clock_ms, **inputs):
+    """Run the full local renewal with the bounded delegated signing adapter.
+
+    Still a disposable local image; no hosting API, production credential or
+    publication authorization is provided by this entry point.
+    """
+    def signer(plan):
+        wire,_=renewal.sign_reserved(journal_db,plan,key_supplier,clock_ms=clock_ms,**inputs)
+        return wire
+    return tick(host_db,journal_db,independent_pins,signer,clock_ms=clock_ms,**inputs)
+
+
 def _receipt(plan,previous_pins,receipt):
     return {"schema":"pepouz.filterlab.renewal-cycle.rehearsal.v1","family":plan["family"],
             "sequence":plan["sequence"],"previous_snapshot_sha256":_identity(previous_pins),

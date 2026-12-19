@@ -1,3 +1,7 @@
+## 19 décembre 2026 — signature renouvellement déléguée raccordée, qualification uniquement
+
+- CI Android716 et FL50 réussies (Linux/Windows). Raccordement `sign_reserved` / `tick_delegated` : réserve immuable authentifiée, fournisseur de clé sélectionné par famille, dérivation de l'empreinte DER avant signature, rejet racine/peer et droits POSIX non privés, revalidation après attente du fournisseur et après signature, activation atomique locale. Pas de clé racine privée ni copie de fichier clé, clé PEM de test dédiée ; ACL et immutabilité du chemin sous responsabilité de l'hôte. 20 tests ciblés RSA jetables réussis, dont 5 nouvelles régressions. Aucun accès aux clés de production, aucun déploiement, aucune modification de main ou de la mémoire privée. La qualification CI exacte et la transition effective Android/serveur vers une délégation approuvée restent nécessaires.
+
 ## 19 décembre 2026 — contrôle temporel de bout en bout, renouvellement et promotion G4
 
 - Renouvellement Ads/Security en répétition locale : horloge monotone relative ou horloge injectée, refus avant signature si temps incohérent, revalidation après signature et juste avant commit SQLite ; expiration pendant la signature ou l’écriture annule l’activation atomique et conserve la réservation. 15 tests RSA jetables réussis, dont 3 régressions.

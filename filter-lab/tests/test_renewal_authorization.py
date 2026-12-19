@@ -5,6 +5,7 @@ import sqlite3
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
 import renewal_authorization as m
@@ -240,6 +241,66 @@ class RenewalTest(unittest.TestCase):
         host.execute("UPDATE rehearsal_static_files SET content=? WHERE name='signed-advertising-domains.txt'",(b"tamper",))
         with self.assertRaises(ValueError):cycle.tick(host,self.db,pins,lambda p:self.fail("corrupt signer reached"),**a)
         self.assertFalse(host.in_transaction)
+
+    def test_delegated_signer_end_to_end_both_families(self):
+        host,files,pins,a,sec=self.hosted_fixture()
+        requests=[]
+        def key_supplier(family,der):
+            requests.append((family,der))
+            self.assertEqual(der,trust.identity(self.public[family],trust.digest(self.public[family]))[1])
+            return self.private[family]
+        one=cycle.tick_delegated(host,self.db,pins,key_supplier,clock_ms=lambda:NOW,**a)
+        two=cycle.tick_delegated(host,self.db,one["files_sha256"],key_supplier,clock_ms=lambda:NOW,**sec)
+        self.assertEqual([x[0] for x in requests],["advertising","security"])
+        image=cycle.observe(host,two["files_sha256"])
+        self.assertNotEqual(image["signed-advertising-manifest.txt"],files["signed-advertising-manifest.txt"])
+        self.assertNotEqual(image["signed-security-manifest.txt"],files["signed-security-manifest.txt"])
+        self.assertFalse(two["publication_authorized"])
+
+    def test_delegated_signer_rejects_root_and_peer_before_signing(self):
+        host,files,pins,a,_=self.hosted_fixture()
+        for wrong in ("root","security"):
+            with mock.patch.object(trust,"sign_reviewed_family",side_effect=AssertionError("wrong key signed")):
+                with self.assertRaisesRegex(ValueError,"key identity mismatch"):
+                    cycle.tick_delegated(host,self.db,pins,lambda f,d:self.private[wrong],clock_ms=lambda:NOW,**a)
+            self.assertEqual(cycle.observe(host,pins),files)
+        result=cycle.tick_delegated(host,self.db,pins,lambda f,d:self.private[f],clock_ms=lambda:NOW,**a)
+        self.assertEqual(result["sequence"],3)
+
+    def test_delegated_signer_no_key_access_for_unapproved_request(self):
+        host,files,pins,a,_=self.hosted_fixture()
+        no_key=lambda f,d:self.fail("invalid request reached key supplier")
+        for changed in (dict(a,body=b"changed.test\\n"),dict(a,authorization_pin="0"*64),
+                        dict(a,now_ms=NOW+DAY)):
+            with self.assertRaises((ValueError,subprocess.SubprocessError)):
+                cycle.tick_delegated(host,self.db,pins,no_key,clock_ms=lambda:changed["now_ms"],**changed)
+        plan=m.reserve(self.db,**a)
+        with self.assertRaisesRegex(ValueError,"missing immutable"):
+            m.sign_reserved(self.db,dict(plan,sequence=4),no_key,clock_ms=lambda:NOW,**a)
+        self.assertEqual(cycle.observe(host,pins),files)
+
+    @unittest.skipIf(sys.platform=="win32","POSIX mode check; Windows ACL is an operator boundary")
+    def test_delegated_signer_refuses_world_readable_key(self):
+        host,files,pins,a,_=self.hosted_fixture()
+        with tempfile.TemporaryDirectory() as work:
+            key=pathlib.Path(work)/"test.key"
+            key.write_bytes(self.private["advertising"].read_bytes())
+            key.chmod(0o644)
+            with mock.patch.object(trust,"sign_reviewed_family",side_effect=AssertionError("unprotected key used")):
+                with self.assertRaisesRegex(ValueError,"protected regular file"):
+                    cycle.tick_delegated(host,self.db,pins,lambda f,d:key,clock_ms=lambda:NOW,**a)
+        self.assertEqual(cycle.observe(host,pins),files)
+
+    def test_delegated_signer_expiry_while_obtaining_key(self):
+        host,files,pins,a,_=self.hosted_fixture()
+        clock=[NOW]
+        def supplier(family,der):
+            clock[0]=NOW+DAY
+            return self.private[family]
+        with mock.patch.object(trust,"sign_reviewed_family",side_effect=AssertionError("expired key used")):
+            with self.assertRaises((ValueError,subprocess.SubprocessError)):
+                cycle.tick_delegated(host,self.db,pins,supplier,clock_ms=lambda:clock[0],**a)
+        self.assertEqual(cycle.observe(host,pins),files)
 
     def test_signing_delay_cannot_activate_expired_predecessor(self):
         host,files,pins,a,_=self.hosted_fixture()

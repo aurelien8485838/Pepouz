@@ -6,6 +6,8 @@ the currently authenticated family delegation. No production authorization
 is inferred by this module; every result remains qualification-only.
 """
 import json
+import os
+import stat
 from pathlib import Path
 import subprocess
 import tempfile
@@ -172,6 +174,78 @@ def review_signed(db, plan, signed_manifest, **inputs):
                 prefix+"-manifest.txt":trust.digest(signed_manifest),
                 prefix+"-ATTRIBUTION.txt":plan["attribution_sha256"]},
             "operational_approval":False,"publication_authorized":False}
+
+
+def sign_reserved(db, plan, key_supplier, *, clock_ms, **inputs):
+    """Sign only an existing authenticated unchanged-content reservation.
+
+    The caller supplies one protected, unattended delegated key path, never a
+    root secret. A key supplier is not called before all public checks pass.
+    The key must be immutable for the operation and isolated from other writers.
+    No publication or operational approval follows from this local signature.
+    """
+    if not callable(key_supplier) or not callable(clock_ms):
+        raise ValueError("delegated key supplier and clock required")
+    if type(plan) is not dict or not isinstance(plan.get("family"),str) or plan["family"] not in WINDOW:
+        raise ValueError("invalid signing reservation")
+    family=plan["family"]
+    row=db.execute("SELECT sequence,plan FROM unchanged_renewal WHERE family=?",(family,)).fetchone()
+    if not row or row[0]!=plan.get("sequence") or row[1]!=trust.canonical(plan):
+        raise ValueError("missing immutable signing reservation")
+    latest=inputs.get("now_ms")
+    if not trust.number(latest):
+        raise ValueError("invalid observation time")
+    def fresh():
+        nonlocal latest
+        now=clock_ms()
+        if not trust.number(now) or now<latest:
+            raise ValueError("invalid or backwards signing clock")
+        latest=now
+        checked=dict(inputs,now_ms=now)
+        if reserve(db,**checked)!=plan:
+            raise ValueError("signing reservation changed")
+        return checked
+    checked=fresh()
+    expected_der=trust.identity(checked["family_keys"][family],
+                                trust.digest(checked["family_keys"][family]))[1]
+    # The supplier receives only the authenticated family and expected public
+    # fingerprint, not arbitrary signing bytes or the offline root key.
+    supplied=key_supplier(family,expected_der)
+    checked=fresh()  # A slow secret provider may have consumed the authorization window.
+    key=Path(supplied).resolve(strict=True)
+    identity=key.stat()
+    if (not stat.S_ISREG(identity.st_mode) or not 0<identity.st_size<=16384
+            or (os.name!="nt" and identity.st_mode & 0o077)):
+        raise ValueError("delegated key must be a protected regular file")
+    # Refuse wrong/peer/root keys before producing any signature. Empty
+    # passphrase mode is deliberately noninteractive; encrypted keys need a
+    # different operator-approved adapter rather than a secret in argv/env.
+    with key.open("rb") as stream:
+        header=stream.read(4096)
+    if (not header.startswith((b"-----BEGIN PRIVATE KEY-----",b"-----BEGIN RSA PRIVATE KEY-----"))
+            or b"ENCRYPTED" in header):
+        raise ValueError("unattended delegated PEM required")
+    del header
+    try:
+        derived=subprocess.run(["openssl","pkey","-in",str(key),"-passin","pass:",
+                                "-pubout","-outform","DER"],check=True,capture_output=True,timeout=15).stdout
+    except (OSError,subprocess.SubprocessError):
+        raise ValueError("delegated key unavailable or not unattended") from None
+    if not 0<len(derived)<=1024 or trust.digest(derived)!=expected_der:
+        raise ValueError("delegated key identity mismatch")
+    checked=fresh()
+    def file_id(s):
+        return (s.st_dev,s.st_ino,s.st_mode,s.st_size,s.st_mtime_ns,s.st_ctime_ns)
+    if file_id(key.stat())!=file_id(identity):
+        raise ValueError("delegated key changed before signing")
+    wire,_=trust.sign_reviewed_family(checked["policy_document"],checked["policy_signature"],
+        checked["root_key"],checked["root_pin"],checked["checkpoint"],checked["family_keys"],
+        checked["now_ms"],family=family,body=checked["body"],reviewed_body_sha256=plan["body_sha256"],
+        sequence=plan["sequence"],expires_ms=plan["expires_ms"],external_floor=plan["predecessor_sequence"],
+        private_key=key,psl=checked["psl"],psl_hash=checked["psl_hash"])
+    # The signature is never returned if authority expired or changed during signing.
+    receipt=review_signed(db,plan,wire,**fresh())
+    return wire,receipt
 
 
 def stage_snapshot(db, plan, signed_manifest, previous_files, previous_pins, **inputs):
