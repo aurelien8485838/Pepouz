@@ -220,7 +220,10 @@ def evaluate(family,candidate,validation,development,policy,psl,psl_hash,at,prev
     plan['independence_candidate']=independent
     plan['independent_minimum_shortfall']=plan['minimum_shortfall'].copy() if independent else None
     comparison=None if old is None else dict(previous_sha256=oldreport['sha256'],added_exact=len(typed-old),removed_exact=len(old-typed),changes=changes)
-    gates=dict(no_conflicts=not any(conflicts.values()),no_critical_fp=not critical,independence_candidate=independent,
+    # A previously blocked, still-current positive label must not become
+    # unblocked silently, even when aggregate statistical targets still pass.
+    positive_regressions=sum(x['label']=='positive' and x['before'] and not x['after'] for x in changes)
+    gates=dict(no_positive_regression=positive_regressions==0,no_conflicts=not any(conflicts.values()),no_critical_fp=not critical,independence_candidate=independent,
                representativeness_attested=policy['representativeness_attested'],comparison_available=old is not None or policy['initial_candidate'],
                statistical_bounds=all(m['passed'] for m in metrics.values()),
                current_positive_labels=current_labels)
@@ -228,7 +231,7 @@ def evaluate(family,candidate,validation,development,policy,psl,psl_hash,at,prev
                 validation_sha256=r.digest(validation),development_sha256=r.digest(development),policy_sha256=r.digest(r.canonical(policy).encode()),
                 review_reference=policy['review_reference'],confusion=counts,categories=categories,metrics=metrics,overlap=overlap,repeated_groups=repeats,
                 validation_rows=len(val),development_rows=len(dev),observation_range=[min(x['observed_at'] for x in val),max(x['observed_at'] for x in val)],
-                validation_freshness=freshness_report,sample_plan=plan,conflicts=conflicts,critical_false_positives=critical,comparison=comparison,gates=gates,quality_candidate=all(gates.values()),
+                validation_freshness=freshness_report,sample_plan=plan,conflicts=conflicts,critical_false_positives=critical,comparison=comparison,positive_regressions=positive_regressions,gates=gates,quality_candidate=all(gates.values()),
                 protocol='provisional_one_sided_exact_95_independent_only',approval='not_granted',admissible=False,publication='forbidden')
 
 

@@ -126,6 +126,14 @@ class Review(unittest.TestCase):
         self.assertEqual(r["status"],"FORMAT_LIMIT_EXCEEDED")
         self.assertIsNone(r["projected_sha256"])
 
+    def test_empty_interpreted_source_not_complete_comparison(self):
+        base=m.HEADER+b"e:old.example.com\n"
+        valid=b"||ads.example.com^\n"
+        for raw in (b"! header only\n",b"||path.example.com/banner\n"):
+            for dns,mobile in ((raw,valid),(valid,raw)):
+                with self.assertRaisesRegex(ValueError,"empty interpreted Ads source"):
+                    self.selective(base,dns,mobile)
+
     def test_selective_strict_baseline(self):
         with self.assertRaises(ValueError):
             self.selective(m.HEADER+b"e:old.example.com\ne:old.example.com\n",b"!comment",b"!comment")

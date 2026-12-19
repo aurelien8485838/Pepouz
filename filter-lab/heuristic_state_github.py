@@ -79,7 +79,7 @@ class Asset:
 
 def target_check(client):
     repo=client.repo();release=client.release()
-    if repo.get("full_name")!=REPO or repo.get("private") is not True or repo.get("visibility")!="private" or repo.get("fork") is not False:
+    if repo.get("full_name")!=REPO or repo.get("private") is not True or repo.get("visibility")!="private" or repo.get("fork") is not False or repo.get("has_pages") is not False or repo.get("archived") is not False or repo.get("disabled") is not False:
         raise ValueError("private dedicated target required")
     if release.get("id")!=client.release_id or release.get("draft") is not True or release.get("tag_name")!=TAG or release.get("published_at") is not None:
         raise ValueError("unpublished dedicated draft required")

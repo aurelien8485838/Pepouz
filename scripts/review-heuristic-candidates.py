@@ -229,6 +229,12 @@ def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, urlhau
     reference = {d for _, d in typed}
     d, a, off_d, _, ud = ad.parse_rules(dns)
     m, b, off_m, _, um = ad.parse_rules(mobile)
+    # Header-only or wholly unsupported source is not a successful acquisition.
+    # Check before applying cross-source disables; a legitimate intersection
+    # can be empty, but an upstream file with zero interpreted declarations
+    # cannot attest the absence of earlier observations.
+    if not d or not m:
+        raise ValueError("empty interpreted Ads source")
     disabled = off_d | off_m
     d -= disabled; m -= disabled
     cert_report, phishing = q.parse_domains(cert, max_domains=CERT_LIMIT)
@@ -409,6 +415,8 @@ def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, urlhau
             if urlhaus is None and malware is None:raise ValueError("incomplete")
             history=lifecycle.open_private(local_history)
             report["private_history"]=lifecycle.update(history,full_private_population,source_context,at,complete=True)
+        except lifecycle.PopulationCollapse:
+            report["private_history"]={"status":"HISTORY_NOT_UPDATED","failure_category":"POPULATION_COLLAPSE","operational_approval":False,"publication_authorized":False}
         except (ValueError,OSError,sqlite3.Error,TypeError):
             report["private_history"]={"status":"HISTORY_NOT_UPDATED","operational_approval":False,"publication_authorized":False}
         finally:
@@ -417,6 +425,8 @@ def discover(base, dns, mobile, cert, psl, pin, ranking, *, malware=None, urlhau
         try:
             if urlhaus is None and malware is None:raise ValueError("incomplete")
             report["remote_history"]=remote_history(full_private_population,source_context,at)
+        except lifecycle.PopulationCollapse:
+            report["remote_history"]={"status":"REMOTE_HISTORY_NOT_UPDATED","failure_category":"POPULATION_COLLAPSE","operational_approval":False,"publication_authorized":False}
         except (ValueError,OSError,sqlite3.Error,TypeError,subprocess.SubprocessError):
             report["remote_history"]={"status":"REMOTE_HISTORY_NOT_UPDATED","operational_approval":False,"publication_authorized":False}
     return report, body

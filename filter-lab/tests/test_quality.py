@@ -113,6 +113,24 @@ class QualityTest(unittest.TestCase):
         self.val=corpus([('a.test','positive'),('A.test','negative')]); self.assertRaises(ValueError,self.evaluate)
     def test_previous(self):
         self.policy['initial_candidate']=False; self.assertFalse(self.evaluate()['gates']['comparison_available']); x=self.evaluate(b'b.test\n'); self.assertEqual(len(x['comparison']['changes']),2)
+    def test_positive_regression_even_with_high_statistical_quality(self):
+        names=[(f'a{i}.test','positive') for i in range(500)]
+        negatives=[(f'b{i}.test','negative') for i in range(3000)]
+        self.val=corpus(names+negatives)
+        previous=''.join(n+'\n' for n,_ in names).encode()
+        self.candidate=''.join(n+'\n' for n,_ in names[1:]).encode()
+        self.policy['initial_candidate']=False
+        result=self.evaluate(previous)
+        self.assertTrue(result['gates']['statistical_bounds'])
+        self.assertEqual(result['positive_regressions'],1)
+        self.assertFalse(result['gates']['no_positive_regression'])
+        self.assertFalse(result['quality_candidate'])
+    def test_remove_negative_false_positive_is_not_regression(self):
+        self.policy['initial_candidate']=False
+        result=self.evaluate(b'a.test\nb.test\n')
+        self.assertEqual(result['positive_regressions'],0)
+        self.assertTrue(result['gates']['no_positive_regression'])
+        self.assertEqual(result['confusion']['fp'],0)
     def test_attestation(self):
         self.policy['representativeness_attested']=False; self.assertFalse(self.evaluate()['gates']['representativeness_attested'])
     def test_digest(self): self.assertRaises(ValueError,q.checked,self.psl,'0'*64,100000)

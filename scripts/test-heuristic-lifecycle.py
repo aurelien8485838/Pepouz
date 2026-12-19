@@ -87,6 +87,24 @@ class Lifecycle(unittest.TestCase):
         self.update([row()],0)
         with self.assertRaises(ValueError):self.update([],6,fresh("urlhaus-online",at(-30)))
         self.assertEqual(h.status(self.db,at(6))["observed_not_expired"],1)
+    def test_population_collapse_rolls_back_all_cohorts(self):
+        initial=[row(f"security-{i}.example.org") for i in range(2000)]
+        initial += [row("ads.example.org",family="advertising")]
+        self.update(initial,0)
+        before=self.db.execute("SELECT * FROM candidates ORDER BY domain").fetchall()
+        before_meta=self.db.execute("SELECT * FROM meta").fetchall()
+        # 1000 lost exactly, even though a distinct cohort increases.
+        changed=initial[:1000]+[row(f"ads-{i}.example.org",family="advertising") for i in range(1001)]
+        with self.assertRaises(h.PopulationCollapse):
+            self.update(changed,6)
+        self.assertEqual(self.db.execute("SELECT * FROM candidates ORDER BY domain").fetchall(),before)
+        self.assertEqual(self.db.execute("SELECT * FROM meta").fetchall(),before_meta)
+        self.assertEqual(self.update(initial,6)["population"],2001)
+    def test_population_moderate_withdrawal_still_tracked(self):
+        initial=[row(f"security-{i}.example.org") for i in range(2000)]
+        self.update(initial,0)
+        result=self.update(initial[:1001],6)
+        self.assertEqual(result["transitions"]["withdrawn_from_observed_population"],999)
     def test_retention_and_absent(self):
         self.update([row()],0);self.update([],6)
         self.assertEqual(h.status(self.db,at(6))["absent"],1)

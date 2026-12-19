@@ -230,6 +230,10 @@ def compare(base, dns, mobile, psl, pin, *, popular=None):
     audit_dns, audit_mobile = {}, {}
     d, a, off_dns, u, x = parse_rules(dns, audit=audit_dns)
     m, b, off_mobile, v, y = parse_rules(mobile, audit=audit_mobile)
+    # A nonempty HTTP body may contain only comments/unsupported rules.
+    # Do not present such acquisition as a successful comparison.
+    if not d or not m:
+        raise ValueError("empty interpreted Ads source")
     disabled = off_dns | off_mobile
     d -= disabled
     m -= disabled

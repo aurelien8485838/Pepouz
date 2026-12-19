@@ -1,3 +1,11 @@
+## 19 décembre 2026 — contre-audit Filter Lab et durcissement avant admission
+
+- Base CI23 ; 100 exigences revues (39 preuve technique, 53 partielle, 4 externe, 3 non démontrées en recherche avancée, 1 accord PO). Refus AdGuard vide, rollback sur effondrement individuel, refus régression positive même si métriques globales valides, cible privée sans Pages/archivage/désactivation. 506 tests qualification locaux + 41 contrôles CI/dépendances ; 160000 lignes synthétiques, 7021942 octets chiffrés, 8,29 s et RSS Python 86560 Kio. CI exacte à constater. Mémoire distante réelle, droits, corpus indépendants, renouvellement G4, recette Windows/Linux et accord final ouverts. Voir FILTER-LAB-CONTRE-AUDIT-20261219.md. Autorisation PO : push branche qualification uniquement, aucun changement Android, fusion main ou publication.
+
+## 19 décembre 2026 — préparation du provisionnement privé Filter Lab
+
+- CI23 (50429471478, 047c706c18fdf671b7f103fb73466b04aa8a7d02) vérifiée verte ; planification main épinglée à ce commit. Outil opérateur de provisionnement Free en lecture seule par défaut, --apply explicite, dépôt dédié privé, Actions désactivées, brouillon vide non publié, aucun secret ni activation. 16 tests simulés réussis. Provisionnement réel bloqué faute de session administratrice ; dépôt d'état inaccessible via connecteur (404). Voir FILTER-LAB-PROVISION-20261219.md. Aucune modification Android, aucun push ou publication.
+
 ## 18 décembre 2026 — Filter Lab CI13 réussie, revue des exceptions affinée
 
 - CI13 (50389653431, 8ec35f2d1edd7ecb736b302069fe9023e8261e5c, artefact 17267828616 vérifié) : G3 HTTPS authentifiée, AdAway/attribution inchangés ; 619 ajouts directs communs + 3 contrôles historiques, 7160 règles exactes / 164030 octets, +12586 octets. 226 exceptions non résolues, 113 conflits de base ; revue seulement.

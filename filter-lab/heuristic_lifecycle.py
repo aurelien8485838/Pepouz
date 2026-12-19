@@ -19,6 +19,11 @@ import confidence as c
 SCHEMA="pepouz-heuristic-lifecycle-v1"
 MAX_ROWS=800_000
 RETENTION_SECONDS=30*24*3600
+# Conservative integrity alarm, not a statistical discovery threshold.
+# A major shrink must never erase the chronological observation baseline.
+COLLAPSE_MIN_LOSS=1000
+class PopulationCollapse(ValueError):
+    pass
 SOURCE_IDS={"adguard-dns","adguard-mobile","cert-polska","ut1-malware","urlhaus-online"}
 SOURCE_GROUPS={"adguard-dns":"adguard-composite","adguard-mobile":"adguard-composite",
                "cert-polska":"cert-polska-warning-list","ut1-malware":"ut1-lineage-unresolved",
@@ -178,6 +183,9 @@ def update(db,rows,sources,at,*,complete):
     try:
         old=db.execute("SELECT last_slot,last_second FROM meta WHERE id=1").fetchone()
         if old is not None and (slot<=old[0] or now<=old[1]):raise ValueError("replay or non-increasing slot")
+        previous_counts=dict(((family,scope),n) for family,scope,n in
+            db.execute("SELECT family,scope,count(*) FROM candidates WHERE present=1 GROUP BY family,scope"))
+        current_counts=Counter()
         # Absent rows expire from memory after fixed retention; never return
         # them to a present state based on stale evidence alone.
         db.execute("DELETE FROM candidates WHERE last_seen<=?",(now-RETENTION_SECONDS,))
@@ -185,6 +193,7 @@ def update(db,rows,sources,at,*,complete):
         n=0
         for row in rows:
             x=evaluate(row,sources,now);key=x["key"];n+=1
+            current_counts[key[1:]]+=1
             if n>MAX_ROWS:raise ValueError("population limit")
             db.execute("INSERT INTO current VALUES (?,?,?)",key)
             before=db.execute("SELECT first_seen,last_seen,last_slot,consecutive,appearances,evidence,evidence_changed,present,ttl FROM candidates WHERE domain=? AND family=? AND scope=?",key).fetchone()
@@ -200,6 +209,12 @@ def update(db,rows,sources,at,*,complete):
                 result["source_snapshot_or_row_changed" if prior!=x["evidence"] else "identical_source_snapshot_and_row"]+=1
             db.execute("""INSERT OR REPLACE INTO candidates VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                        (*key,x["hint"],first,now,slot,consecutive,appearances,x["evidence"],changed,x["ttl"],1,x["state"]))
+        # Also catches syntactically valid but truncated upstream snapshots.
+        # Compare cohorts separately; a Security increase cannot mask an Ads loss.
+        for cohort,previous in previous_counts.items():
+            current=current_counts[cohort]
+            if previous-current>=COLLAPSE_MIN_LOSS and current*2<=previous:
+                raise PopulationCollapse("research population collapse; last history retained")
         result["withdrawn_from_observed_population"]=db.execute("""UPDATE candidates SET present=0,state='ABSENT_REVIEW_ONLY'
             WHERE present=1 AND NOT EXISTS (SELECT 1 FROM current c WHERE c.domain=candidates.domain AND c.family=candidates.family AND c.scope=candidates.scope)""").rowcount
         total=db.execute("SELECT count(*) FROM candidates").fetchone()[0]

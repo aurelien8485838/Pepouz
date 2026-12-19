@@ -183,6 +183,19 @@ class Discovery(unittest.TestCase):
         for bad in (self.archive(b"one.example.org\n","../malware/domains"),
                     self.archive(b"",symlink=True),self.archive(b"x","malware/urls"),b"bad"):
             with self.assertRaises(ValueError): h.malware_archive(bad)
+    def test_header_only_or_unsupported_ads_source_refused(self):
+        for raw in (b"! Header only\n",b"||example.org/path\n"):
+            for field in ("dns","mobile"):
+                with self.subTest(field=field,raw=raw):
+                    with self.assertRaisesRegex(ValueError,"empty interpreted Ads source"):
+                        self.run_discovery(**{field:raw})
+    def test_remote_population_collapse_public_reason_only(self):
+        def refuse(*args):
+            raise h.lifecycle.PopulationCollapse("private.example.org")
+        raw=b"! Title: Online Malicious URL Blocklist (AdGuard Home)\n||payload.malware-example.org^\n"
+        report,_=self.run_discovery(urlhaus=raw,remote_history=refuse)
+        self.assertEqual(report["remote_history"]["failure_category"],"POPULATION_COLLAPSE")
+        self.assertNotIn("private.example.org",json.dumps(report))
     def test_malformed_cert_refused(self):
         with self.assertRaises(ValueError): self.run_discovery(cert=b"https://malformed.example.org/path\n")
     def test_local_export_exclusive_and_not_ci(self):

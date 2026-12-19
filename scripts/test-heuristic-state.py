@@ -24,8 +24,8 @@ def rows():
 class Fake:
     release_id=42
     def __init__(self):
-        self.items=[];self.blobs={};self.next=1;self.private=True;self.draft=True;self.fail_delete=False;self.fail_verify=False;self.deleted=[]
-    def repo(self):return {"full_name":g.REPO,"private":self.private,"visibility":"private" if self.private else "public","fork":False}
+        self.items=[];self.blobs={};self.next=1;self.private=True;self.draft=True;self.pages=False;self.archived=False;self.disabled=False;self.fail_delete=False;self.fail_verify=False;self.deleted=[]
+    def repo(self):return {"full_name":g.REPO,"private":self.private,"visibility":"private" if self.private else "public","fork":False,"has_pages":self.pages,"archived":self.archived,"disabled":self.disabled}
     def release(self):return {"id":42,"draft":self.draft,"tag_name":g.TAG,"published_at":None}
     def assets(self):return list(self.items)
     def upload(self,name,blob):
@@ -79,6 +79,20 @@ class State(unittest.TestCase):
             c=Fake();setattr(c,attr,False)
             with self.assertRaises(ValueError):self.advance(c,0,True)
             self.assertFalse(c.items)
+    def test_pages_archived_or_disabled_target_refused(self):
+        for attr in ("pages","archived","disabled"):
+            c=Fake();setattr(c,attr,True)
+            with self.assertRaises(ValueError):self.advance(c,0,True)
+            self.assertFalse(c.items)
+    def test_remote_collapse_no_upload_or_deletion(self):
+        c=Fake()
+        corpus=[dict(rows()[0],domain=f"state-{i}.example.org") for i in range(2000)]
+        g.advance(c,KEY,corpus,sources(),at(0),complete=True,minimum_slot=0,bootstrap=True)
+        before=list(c.items)
+        with self.assertRaises(life.PopulationCollapse):
+            g.advance(c,KEY,corpus[:1000],sources(),at(6),complete=True,minimum_slot=slot(0))
+        self.assertEqual(c.items,before)
+        self.assertFalse(c.deleted)
     def test_interruption_recovery(self):
         c=Fake();self.advance(c,0,True);self.advance(c,6)
         c.fail_delete=True
