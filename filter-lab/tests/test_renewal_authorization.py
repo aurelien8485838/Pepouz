@@ -10,6 +10,8 @@ from unittest import mock
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
 import renewal_authorization as m
 import renewal_cycle as cycle
+import renewal_package as package
+import zipfile
 import trust_policy as trust
 import recovery
 
@@ -355,6 +357,107 @@ class RenewalTest(unittest.TestCase):
         with self.assertRaises(ValueError):cycle.connect(path)
         with closing(sqlite3.connect(path)) as db:
             self.assertEqual(db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall(),[("unrelated",)])
+
+    def test_private_package_restart_and_both_families(self):
+        _,files,pins,a,sec=self.hosted_fixture()
+        with tempfile.TemporaryDirectory() as work:
+            folder=pathlib.Path(work)
+            journal_path=folder/"journal.sqlite"
+            output=folder/"ads.zip"
+            with closing(sqlite3.connect(journal_path,isolation_level=None)) as db:
+                report=package.stage(db,output,files,pins,lambda f,d:self.private[f],
+                                     clock_ms=lambda:NOW,**a)
+            self.assertFalse(report["publication_authorized"])
+            new=package._read_archive(output,files)
+            self.assertEqual(set(new),set(files)|{package.RECEIPT})
+            new.pop(package.RECEIPT)
+            self.assertEqual([n for n in files if files[n]!=new[n]],["signed-advertising-manifest.txt"])
+            with closing(sqlite3.connect(journal_path,isolation_level=None)) as db:
+                no_key=lambda f,d:self.fail("reopened package must not request key")
+                self.assertEqual(package.stage(db,output,files,pins,no_key,
+                                               clock_ms=lambda:NOW,**a),report)
+                result=package.stage(db,folder/"security.zip",new,report["stage"]["files_sha256"],
+                                     lambda f,d:self.private[f],clock_ms=lambda:NOW,**sec)
+                self.assertTrue(result["stage"]["peer_preserved"])
+                self.assertFalse(result["publication_authorized"])
+            self.assertFalse(list(folder.glob(".renewal-*")))
+
+    def test_private_package_rejects_bad_snapshot_and_archive_without_key(self):
+        _,files,pins,a,_=self.hosted_fixture()
+        with tempfile.TemporaryDirectory() as work:
+            output=pathlib.Path(work)/"ads.zip"
+            no_key=lambda f,d:self.fail("unvalidated snapshot reached key")
+            with self.assertRaises(ValueError):
+                package.stage(self.db,output,files,dict(pins,_headers="0"*64),no_key,
+                              clock_ms=lambda:NOW,**a)
+            self.assertFalse(output.exists())
+            package.stage(self.db,output,files,pins,lambda f,d:self.private[f],
+                          clock_ms=lambda:NOW,**a)
+            # Archive entry injection and damaged receipt are both rejected.
+            with zipfile.ZipFile(output,"a") as z:
+                z.writestr("private.key",b"fixture")
+            damaged=output.read_bytes()
+            with self.assertRaises(ValueError):
+                package.stage(self.db,output,files,pins,no_key,clock_ms=lambda:NOW,**a)
+            self.assertEqual(output.read_bytes(),damaged)
+            with self.assertRaises(ValueError):
+                package.stage(self.db,output,files,pins,no_key,clock_ms=lambda:NOW+DAY,**a)
+
+    def test_private_package_atomic_failure_and_retry(self):
+        _,files,pins,a,_=self.hosted_fixture()
+        with tempfile.TemporaryDirectory() as work:
+            output=pathlib.Path(work)/"ads.zip"
+            with mock.patch.object(package.os,"link",side_effect=OSError("disk fault")):
+                with self.assertRaises(OSError):
+                    package.stage(self.db,output,files,pins,lambda f,d:self.private[f],
+                                  clock_ms=lambda:NOW,**a)
+            self.assertFalse(output.exists())
+            self.assertEqual(list(pathlib.Path(work).glob(".renewal-*")),[])
+            self.assertEqual(package.stage(self.db,output,files,pins,lambda f,d:self.private[f],
+                                           clock_ms=lambda:NOW,**a)["plan"]["sequence"],3)
+
+    def test_private_package_operator_entrypoint(self):
+        _,files,pins,a,_=self.hosted_fixture()
+        import contextlib,io
+        with tempfile.TemporaryDirectory() as work:
+            folder=pathlib.Path(work)
+            review=folder/"review";review.mkdir()
+            snapshot=folder/"snapshot";snapshot.mkdir()
+            for name,data in files.items():(snapshot/name).write_bytes(data)
+            for name,data in (("policy.json",a["policy_document"]),("policy.sig",a["policy_signature"]),
+                              ("root-public.pem",a["root_key"]),("authorization.json",a["authorization"]),
+                              ("authorization.sig",a["authorization_signature"]),
+                              ("public_suffix_list.dat",self.psl.read_bytes())):
+                (review/name).write_bytes(data)
+            for family,key in a["family_keys"].items():(review/(family+"-public.pem")).write_bytes(key)
+            independent=trust.canonical({"schema":"pepouz.filterlab.renewal-input.v1","family":"advertising",
+                "accepted_sequence":a["accepted_sequence"],"root_sha256":a["root_pin"],
+                "policy_epoch":a["checkpoint"][0],"policy_sha256":a["checkpoint"][1],
+                "authorization_sha256":a["authorization_pin"],"psl_sha256":a["psl_hash"],
+                "snapshot_sha256":pins})
+            record=folder/"pins.json";record.write_bytes(independent)
+            output=folder/"private.zip";journal=folder/"private.sqlite"
+            argv=["--review-dir",str(review),"--snapshot-dir",str(snapshot),"--pins",str(record),
+                  "--journal",str(journal),"--output",str(output),"--delegated-key",str(self.private["advertising"]),
+                  "--family","advertising","--authorize-local-delegated-signature","--pins-sha256"]
+            with mock.patch("time.time_ns",return_value=NOW*1000000),contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(package.main(argv+["0"*64]),1)
+                self.assertFalse(journal.exists())
+                self.assertEqual(package.main(argv+[trust.digest(independent)]),0)
+                self.assertTrue(output.exists())
+                # Retry works even if the private key is no longer available.
+                argv[argv.index("--delegated-key")+1]=str(folder/"missing")
+                self.assertEqual(package.main(argv+[trust.digest(independent)]),0)
+
+    def test_private_package_never_writes_private_memory_database(self):
+        _,files,pins,a,_=self.hosted_fixture()
+        self.db.execute("CREATE TABLE unrelated_memory (id INTEGER)")
+        with tempfile.TemporaryDirectory() as work:
+            with self.assertRaisesRegex(ValueError,"dedicated private renewal journal"):
+                package.stage(self.db,pathlib.Path(work)/"ads.zip",files,pins,
+                              lambda f,d:self.fail("unrelated journal reached key"),clock_ms=lambda:NOW,**a)
+        self.assertEqual(self.db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall(),
+                         [("unrelated_memory",)])
 
     def test_security_duration_limit_and_deterministic_recovery(self):
         a=self.args("security",old_expiry=NOW+DAY-1)
