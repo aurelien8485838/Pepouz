@@ -145,7 +145,7 @@
     <string name="ui_protection_apps_help">Les applications sélectionnées ne bénéficieront plus du blocage publicitaire ni de la protection contre les menaces de Pépouz’.</string>
     <string name="ui_protection_settings_failed">Impossible d’ouvrir les réglages VPN. Ouvrez les paramètres Android.</string>
     <string name="ui_protection_pause_title">Mettre la protection en pause ?</string>
-    <string name="ui_protection_pause_detail">Votre protection sera interrompue pendant 5 minutes, puis reprendra automatiquement si Android le permet. Internet peut être interrompu si le blocage hors VPN est activé.</string>
+    <string name="ui_protection_pause_detail">Choisissez la durée de la pause. La protection reprendra automatiquement si Android le permet. Internet peut être interrompu si le blocage hors VPN est activé.</string>
     <string name="ui_advanced_settings">Outils avancés</string>
     <string name="ui_advanced_protection">Options de protection</string>
     <string name="ui_advanced_activity">Activité et diagnostics</string>
@@ -291,7 +291,7 @@
     <string name="ui_security_exceptions_pending">Exceptions enregistrées, mais application non confirmée. Une actualisation des filtres peut rétablir la situation.</string>
     <string name="ui_security_exceptions_write_failed">Enregistrement des exceptions non confirmé. Vérifiez la liste avant de réessayer.</string>
     <string name="ui_pause_active">Pépouz’ est en pause</string>
-    <string name="ui_pause_resume_detail">Votre protection est temporairement interrompue. Elle reprend automatiquement après 5 minutes si Android le permet.</string>
+    <string name="ui_pause_resume_detail">Votre protection est temporairement interrompue. Elle reprend automatiquement à la fin de la durée choisie si Android le permet.</string>
     <string name="ui_resume_now">Réactiver la protection</string>
     <string name="ui_stop_durable">Désactiver la protection</string>
     <string name="ui_stop_durable_title">Désactiver la protection ?</string>
