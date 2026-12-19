@@ -1,3 +1,7 @@
+## 19 décembre 2026 — contrôle du snapshot public réel G3 avant renouvellement
+
+- Qualification HTTPS en lecture seule : manifeste, corps, attribution et notice de modification G3 épinglés indépendamment au workflow de livraison autorisé. Double lecture du manifeste pour refuser une transition pendant la collecte ; vérification cryptographique, taille, anti-retour, en-têtes no-store/nosniff, limites HTTP conservés. Une qualification sans preuve des notices ou stabilité du manifeste ne peut plus autoriser la revue G4. 13 tests moniteur, 17 transport, 32 CI, 9 dépendances et tests RSA/préflight réussis localement. CI réelle à constater ; aucun déploiement, aucune signature, aucune modification de main ou de l'APK installé. Cette observation n'est pas une garantie d'atomicité du service distant.
+
 ## 19 décembre 2026 — reprise après perte de reçu d’activation (simulateur)
 
 - Le cycle local sait récupérer un reçu perdu après commit atomique, sans rappeler le signataire ni réécrire l’image. Reconstruction du prédécesseur complet selon les pins indépendants, validation de la réservation immuable et de la signature réelle ; refus si prédécesseur/autorisation expirés, image concurrente ou incohérente. 12 tests ciblés réussis dont réouverture des deux DB persistantes. Réception à chaud limitée à la fenêtre d’autorisation ; aucune activation distante. Aucun accès aux clés officielles ni à la mémoire privée.

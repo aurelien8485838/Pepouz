@@ -18,12 +18,18 @@ class Connection:
     def close(self): self.closed=True
 
 class ProbeTest(unittest.TestCase):
-    def check(self,status=200,headers=None,data=b'abc',limit=3,short=False):
+    def check(self,status=200,headers=None,data=b'abc',limit=3,short=False,nosniff=False):
         c=Connection(Response(status,headers if headers is not None else [('Cache-Control','no-store')],data))
-        try: return p.fetch('https://example.test/feed',limit,lambda *a,**kw:c,allow_short_cache=short)
+        try: return p.fetch('https://example.test/feed',limit,lambda *a,**kw:c,allow_short_cache=short,require_nosniff=nosniff)
         finally: self.assertTrue(c.closed)
     def test_valid(self): self.assertEqual(self.check(),b'abc')
     def test_zero_age(self): self.assertEqual(self.check(headers=[('Cache-Control','no-store'),('Age','00'),('Content-Length','3')]),b'abc')
+    def test_required_nosniff(self):
+        headers=[('Cache-Control','no-store'),('X-Content-Type-Options','nosniff')]
+        self.assertEqual(self.check(headers=headers,nosniff=True),b'abc')
+        for bad in (headers[:1],headers[:1]+[('X-Content-Type-Options','wrong')],
+                    headers+[('x-content-type-options','nosniff')]):
+            with self.assertRaises(ValueError): self.check(headers=bad,nosniff=True)
     def test_redirect(self):
         with self.assertRaises(ValueError): self.check(status=302)
     def test_stale(self):

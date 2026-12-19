@@ -50,7 +50,7 @@ def cache_policy(cache, allow_short_cache=False):
         raise ValueError('conflicting cache policy')
 
 
-def fetch(url, limit, connect=http.client.HTTPSConnection, *, allow_short_cache=False):
+def fetch(url, limit, connect=http.client.HTTPSConnection, *, allow_short_cache=False, require_nosniff=False):
     host, path = endpoint(url)
     c = connect(host, 443, timeout=7, context=ssl.create_default_context())
     try:
@@ -68,6 +68,8 @@ def fetch(url, limit, connect=http.client.HTTPSConnection, *, allow_short_cache=
         encoding = single('content-encoding')
         length = single('content-length')
         cache = single('cache-control')
+        if require_nosniff and (single('x-content-type-options') or '').lower() != 'nosniff':
+            raise ValueError('missing or invalid nosniff header')
         if age is not None and not re.fullmatch('0+', age):
             raise ValueError('stale or invalid age')
         if encoding not in (None, 'identity'):

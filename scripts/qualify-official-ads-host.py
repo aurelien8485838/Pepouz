@@ -22,6 +22,35 @@ BODY = "89884d23414c56418ebc2701b2503fa3875d808ccd68aa72831a456c57c7fb3c"
 # Only G3 is monitored until the next generation receives independent review.
 G3_EXPIRY = 1798788048995
 RENEWAL_WINDOW_MS = 7 * 86400000
+# Independent references from the authorized G3 deployment workflow.
+G3_NOTICES = {
+    "ATTRIBUTION.txt": "46d6408668a2af79659a16b55b83b68bf5cd0d8aebfdb532a7d84539eea1e301",
+    "PEPOUZE-CHANGES.txt": "91947e3e550f7fc14141ba3b96b5bdf28f66d7bb8f59368c15202de0008aa5c1",
+}
+
+def read_snapshot(generation, fetch):
+    """Bounded public observation, not an atomic hosting/deployment claim."""
+    if generation not in MANIFESTS:
+        raise ValueError("unreviewed official generation")
+    manifest = "signed-advertising-manifest.txt"
+    body_name = "signed-advertising-domains.txt"
+    pins = {manifest:MANIFESTS[generation], body_name:BODY}
+    if generation==3:
+        pins.update(G3_NOTICES)
+    limits = {manifest:2048,body_name:4194304,
+              "ATTRIBUTION.txt":65536,"PEPOUZE-CHANGES.txt":65536}
+    files={}
+    for name,pin in pins.items():
+        data=fetch(BASE+name,limits[name])
+        if type(data) is not bytes or not 0<len(data)<=limits[name] or hashlib.sha256(data).hexdigest()!=pin:
+            raise ValueError("reviewed static file mismatch: "+name)
+        files[name]=data
+    # A generation change while reading cannot be treated as a coherent snapshot.
+    second=fetch(BASE+manifest,limits[manifest])
+    if second!=files[manifest]:
+        raise ValueError("manifest changed during snapshot observation")
+    return files,pins
+
 
 def load():
     spec = importlib.util.spec_from_file_location("probe", ROOT / "scripts/probe-security-host.py")
@@ -37,7 +66,7 @@ def qualify(report, *, generation=3, fetch=None):
     if report.exists():
         raise ValueError("report already exists")
     m = load()
-    fetch = m.fetch if fetch is None else fetch
+    fetch = (lambda url,limit: m.fetch(url,limit,require_nosniff=True)) if fetch is None else fetch
     public = ROOT / "docs/codex/anchors/ads-public.pem"
     def digest(data):
         return hashlib.sha256(data).hexdigest()
@@ -45,12 +74,9 @@ def qualify(report, *, generation=3, fetch=None):
         raise ValueError("reviewed public anchor mismatch")
     with tempfile.TemporaryDirectory(prefix="pepouz-official-host-") as tmp:
         root = Path(tmp)
-        envelope = fetch(BASE + "signed-advertising-manifest.txt", 2048)
-        if digest(envelope) != manifest_pin:
-            raise ValueError("reviewed generation manifest mismatch")
-        body = fetch(BASE + "signed-advertising-domains.txt", 4194304)
-        if digest(body) != BODY:
-            raise ValueError("reviewed generation body mismatch")
+        files,pins = read_snapshot(generation,fetch)
+        envelope=files["signed-advertising-manifest.txt"]
+        body=files["signed-advertising-domains.txt"]
         manifest_path = root / "manifest"
         body_path = root / "body"
         manifest_path.write_bytes(envelope)
@@ -79,6 +105,7 @@ def qualify(report, *, generation=3, fetch=None):
             "checked_ms": now, "sequence": sequence, "expires_ms": expires,
             "body_bytes": size, "manifest_sha256": manifest_pin, "body_sha256": BODY,
             "public_key_sha256": KEY, "signature_verified": True,
+            "observed_files_sha256": pins, "manifest_stable_during_read": True,
             "non_advancing_generation_rejected": True, "tampered_body_rejected": True,
             "android_renewal_verified": False, "production_admission": False,
         }
@@ -143,7 +170,10 @@ def predecessor_verified(checked):
     return (isinstance(checked,dict) and checked.get("signature_verified") is True
             and checked.get("sequence")==3 and checked.get("expires_ms")==G3_EXPIRY
             and checked.get("manifest_sha256")==MANIFESTS[3]
-            and checked.get("body_sha256")==BODY and checked.get("public_key_sha256")==KEY)
+            and checked.get("body_sha256")==BODY and checked.get("public_key_sha256")==KEY
+            and checked.get("manifest_stable_during_read") is True
+            and checked.get("observed_files_sha256")=={"signed-advertising-manifest.txt":MANIFESTS[3],
+                "signed-advertising-domains.txt":BODY,**G3_NOTICES})
 
 
 def renewal_readiness(candidate_report, checked, now):
