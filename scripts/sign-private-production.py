@@ -34,11 +34,11 @@ def sign(a, passwords=None):
     signer=sdk/'build-tools'/'35.0.0'/('apksigner.bat' if os.name=='nt' else 'apksigner')
     if not signer.is_file(): raise ValueError('SDK build-tools 35.0.0 required')
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
-        work=Path(tmp);source=work/'unsigned.apk';candidate=work/'Pepouz-0.9.0-candidat-prive.apk'
+        work=Path(tmp);source=work/'unsigned.apk';candidate=work/'Pepouz-0.9.1-candidat-prive.apk'
         with a.apk.open('rb') as f:raw=f.read(5*1024*1024+1)
         if not 0<len(raw)<5*1024*1024 or verifier.digest(raw)!=a.apk_sha256:raise ValueError('unsigned APK identity mismatch')
         source.write_bytes(raw)
-        verifier.inspect_unsigned(source,sdk,a.psl,'0.9.0',37,a.apk_sha256)
+        verifier.inspect_unsigned(source,sdk,a.psl,'0.9.1',38,a.apk_sha256)
         if passwords is None:
             passwords=(getpass.getpass('Mot de passe du keystore : '),
                        getpass.getpass('Mot de passe de la cle (entree si identique) : '))
@@ -55,7 +55,7 @@ def sign(a, passwords=None):
             env.pop('PEPOUZ_PRIVATE_STORE',None);env.pop('PEPOUZ_PRIVATE_KEY',None)
         if payload(source)!=payload(candidate): raise ValueError('APK payload changed during signing')
         pin=verifier.digest(candidate.read_bytes())
-        report=verifier.verify(candidate,sdk,a.psl,'0.9.0',37,a.cert_sha256,pin)
+        report=verifier.verify(candidate,sdk,a.psl,'0.9.1',38,a.cert_sha256,pin)
         report.update(source_unsigned_sha256=a.apk_sha256,payload_unchanged=True,private_candidate=True,operational_approval=False)
         out.mkdir()
         try:

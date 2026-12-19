@@ -13,7 +13,7 @@ class Tests(unittest.TestCase):
             args=types.SimpleNamespace(unsigned_apk=u,signed_apk=a,verification=r,expected_unsigned_sha256=up,sdk=root,psl=root)
             verifier=types.SimpleNamespace(inspect_unsigned=lambda *x:{'signed_ads':ads},verify=lambda *x:final)
             self.assertTrue(m.verify_local(args,verifier,lambda p:{'same':'hash'})['local_binary_reverified'])
-            for k,v in [('source_unsigned_sha256','0'*64),('signer_sha256','0'*64),('version_code',36),('publication_authorized',True),('payload_unchanged',False),('apk_bytes',True),('signed_ads',{'sequence':2})]:
+            for k,v in [('source_unsigned_sha256','0'*64),('signer_sha256','0'*64),('version_code',37),('version','0.9.0'),('version_code',36),('publication_authorized',True),('payload_unchanged',False),('apk_bytes',True),('signed_ads',{'sequence':2})]:
                 r.write_text(json.dumps(dict(review,**{k:v})))
                 with self.subTest(k=k),self.assertRaises(m.Refused):m.verify_local(args,verifier,lambda p:{'same':'hash'})
             r.write_text(json.dumps(review));
@@ -47,7 +47,7 @@ class Tests(unittest.TestCase):
         d=types.SimpleNamespace(installed_apk_hash=lambda _: '0'*64,adb=lambda *a:self.fail('unexpected ADB mutation'))
         with self.assertRaisesRegex(m.Refused,'PROBE_MISSING_OR_DIFFERENT'):m.smoke(d,lambda:{}, {})
     def test_recipe_aggregate_pass_not_release_approval(self):
-        d=types.SimpleNamespace(collect=lambda *a:{'version_code':37,'apk_sha256':PIN,'pss_kib':[40000]*5,'extended':{'process_continuity_at_samples':True}})
+        d=types.SimpleNamespace(collect=lambda *a:{'version_code':38,'apk_sha256':PIN,'pss_kib':[40000]*5,'extended':{'process_continuity_at_samples':True}})
         values=iter([1000,1001,1002,1003,1004,1005,1006,1007,1008,1009,60,61,62,63])
         def snap(*a):return {'uptime_seconds':next(values),'vpn_owner_observation':True,'always_on_matches_candidate':True}
         counter=iter(['1'*32,'2'*32,'3'*32])

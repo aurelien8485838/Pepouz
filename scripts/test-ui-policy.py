@@ -389,8 +389,8 @@ class UiPolicy(unittest.TestCase):
             path=ET.parse(RES/'drawable'/('ic_pepouze_notify_'+state+'.xml')).getroot().find('path')
             self.assertTrue(path.get(ns+'pathData').startswith('M12,2 L21,6'))
             self.assertEqual(path.get(ns+'fillColor'),'#FFFFFFFF')
-        self.assertIn('versionCode 37', (ROOT/'app/build.gradle').read_text())
-        self.assertIn("VERSION, CODE = '0.9.0', 37", (ROOT/'scripts/prepare-private-production.py').read_text())
+        self.assertIn('versionCode 38', (ROOT/'app/build.gradle').read_text())
+        self.assertIn("VERSION, CODE = '0.9.1', 38", (ROOT/'scripts/prepare-private-production.py').read_text())
 
     def test_brand_visible_text_and_notification_ids(self):
         for name in ('MainActivity','TestCenterActivity','SecurityDiagnosticActivity','Notifications','CyberSelfTest','DeviceSecurityCheck','AppPermissionCheck','MemoryProbe','EnduranceLog'):

@@ -100,7 +100,7 @@ jobs:
         run: python3 scripts/test-qualify-private-vpn-owner.py
       - name: Validate consolidated private physical evidence reviewer offline
         run: python3 scripts/test-review-ci669-physical.py
-      - name: Validate 0.9.0 exact signed private physical recipe offline
+      - name: Validate 0.9.1 exact signed private physical recipe offline
         run: python3 scripts/test-qualify-private-candidate.py
       - name: Validate partial probe diagnosis offline
         run: python3 scripts/test-diagnose-j4-lean-smoke.py
@@ -514,6 +514,42 @@ jobs:
       # CI669 private unsigned production candidate retrieved and verified; one-shot encrypted transfer retired.
       # CI675 private unsigned 0.9.0 candidate retrieved and verified; one-shot encrypted transfer retired.
       # CI680 stabilized 0.9.0 private unsigned candidate received and verified; one-shot encrypted transfer retired.
+      - name: Build and verify 0.9.1 private unsigned candidate (no export)
+        if: github.ref == 'refs/heads/codex/jalon-2-recette' && github.event_name == 'push' && github.event.head_commit.message == 'Build consolidated Pepouz 0.9.1 private unsigned candidate once'
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          mkdir "$work/source"
+          git archive HEAD | tar -xf - -C "$work/source"
+          cp -a app/src/main/jniLibs "$work/source/app/src/main/"
+          cp app/src/main/assets/RUST-NOTICES.txt "$work/source/app/src/main/assets/"
+          psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
+          python3 scripts/prepare-private-production.py --source "$work/source" --psl "$psl" --allow-network --consent-private-candidate
+          gradle --project-dir "$work/source" --no-daemon --no-build-cache --no-configuration-cache --dependency-verification strict --console=plain :app:lintRelease :app:assembleRelease -PpepouzPrivateProduction=true
+          apk="$work/source/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$apk"
+          python3 - "$apk" "$psl" <<'PYCODE'
+          import hashlib, importlib.util, json, os, pathlib, sys
+          apk,psl=map(pathlib.Path,sys.argv[1:])
+          spec=importlib.util.spec_from_file_location('verifier','scripts/verify-final-apk.py')
+          m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+          pin=hashlib.sha256(apk.read_bytes()).hexdigest()
+          r=m.inspect_unsigned(apk,pathlib.Path(os.environ['ANDROID_HOME']),psl,'0.9.1',38,pin)
+          r['checkout_commit']=os.environ['GITHUB_SHA']
+          r['apk_exported']=False
+          r['signing_performed']=False
+          pathlib.Path('private-candidate-binary-review.json').write_text(json.dumps(r,sort_keys=True,indent=2)+'\n')
+          print('PEPOUZ_PRIVATE_UNSIGNED_BINARY_PASS sha256='+pin)
+          PYCODE
+      - name: Retain unsigned candidate public verification only
+        if: github.ref == 'refs/heads/codex/jalon-2-recette' && github.event_name == 'push' && github.event.head_commit.message == 'Build consolidated Pepouz 0.9.1 private unsigned candidate once'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Pepouze-private-candidate-binary-review
+          path: private-candidate-binary-review.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Export real corpus qualification identity only
         if: github.ref == 'refs/heads/codex/jalon-2-recette'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

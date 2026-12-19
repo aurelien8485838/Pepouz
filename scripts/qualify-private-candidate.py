@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""One private 0.9.0 physical recipe. No install, VPN change, reboot or upload commands."""
+"""One private 0.9.1 physical recipe. No install, VPN change, reboot or upload commands."""
 import argparse, datetime, hashlib, importlib.util, json, pathlib, re, secrets, statistics, subprocess, tempfile, time, zipfile
 ROOT=pathlib.Path(__file__).resolve().parent
-PKG='fr.bloquepub.app'; VERSION='0.9.0'; CODE=37
+PKG='fr.bloquepub.app'; VERSION='0.9.1'; CODE=38
 CERT='86e64eee08e3ba5995f2f0fe715cf6c5fd93129e7f12916c12af080dd581e0ed'
 PROBE='fr.pepouz.recette'; PROBE_SHA='3515c846851cc28b2ab2cdfdc9faa3680175f9df7b8c070db5dfb0fb8a7b573e'
 EXPECTED={(s,t,n) for s in ('10.231.0.2','fd42:4250::2') for t in ('TCP','UDP') for n in ('example.com','malware.testcategory.com','googleads.g.doubleclick.net')}
@@ -122,7 +122,7 @@ def report_status(r):
     return 'REPORTED_SHORT_RECIPE_PASS'
 
 def recipe(dev,owner,identity,confirm=input):
-    report={'schema':'pepouz-private-0.9.0-physical-v2',**identity,'status':'INCOMPLETE_OR_FAIL','operational_approval':False,'publication_authorized':False,'probe_sha256':PROBE_SHA,'dns':[],'memory':[],'visual':{},'unverified':['24h endurance and comparative battery','incremental DNS overhead','multi-device compatibility','continuous VPN ownership','independent visual and network-mode verification']}
+    report={'schema':'pepouz-private-0.9.1-physical-v2',**identity,'status':'INCOMPLETE_OR_FAIL','operational_approval':False,'publication_authorized':False,'probe_sha256':PROBE_SHA,'dns':[],'memory':[],'visual':{},'unverified':['24h endurance and comparative battery','incremental DNS overhead','multi-device compatibility','continuous VPN ownership','independent visual and network-mode verification']}
     yes=lambda prompt:confirm(prompt+' ? OUI : ').strip().upper()=='OUI'
     stage='CONSENT'
     try:
@@ -133,7 +133,7 @@ def recipe(dev,owner,identity,confirm=input):
             stage='DNS_'+network
             if not yes('Reseau '+network+' selectionne manuellement, deux protections actives, accord pour 12 requetes DNS fixes'):continue
             row={'network':network,'operator_declared_network':True,'status':'INCOMPLETE'};report['dns'].append(row);smoke(dev,observe,row)
-        for phase,threshold,prompt in (('foreground',100,'Pépouz 0.9.0 ouvert a l ecran, protections actives'),('background-vpn',75,'Accueil Android, Pépouz non ferme, protections actives')):
+        for phase,threshold,prompt in (('foreground',100,'Pépouz 0.9.1 ouvert a l ecran, protections actives'),('background-vpn',75,'Accueil Android, Pépouz non ferme, protections actives')):
             stage='PSS_'+phase
             if not yes(prompt):continue
             row={'phase':phase,'operator_declared_phase':True,'phase_independently_verified':False,'before':observe()};report['memory'].append(row)
@@ -166,7 +166,7 @@ def main():
     try:identity=verify_local(a)
     except (ValueError,RuntimeError,OSError,TypeError,KeyError,zipfile.BadZipFile,subprocess.SubprocessError) as e:p.exit(1,'Verification locale refusee : '+type(e).__name__+'\n')
     out=pathlib.Path.home()/'Pepouz-Rapports-Final';out.mkdir(exist_ok=True)
-    dest=out/('Recette-0.9.0-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')+'.json')
+    dest=out/('Recette-0.9.1-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')+'.json')
     r=recipe(load('collect-j3-device'),load('qualify-private-vpn-owner'),identity)
     with dest.open('x',encoding='utf-8') as f:json.dump(r,f,indent=2,sort_keys=True);f.write('\n')
     print('Rapport a transmettre :',dest);print('Etat :',r['status']);print('Verifie que la cyberprotection reste active. Aucune modification automatique du VPN.')

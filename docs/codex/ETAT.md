@@ -1,3 +1,7 @@
+## Candidat privé consolidé 0.9.1 (code 38) — qualification uniquement
+
+- Version expérimentale 0.9.1-experimental et source isolée production 0.9.1 code 38 ; ancien 0.9.0 code 37 conservé par son commit CI680. Scripts opérateur et recette corrélés à identité stricte, refus de réutiliser un rapport code 37. Compteur, protections et mise à jour autonome intégrés. Construction ponctuelle en CI sur message exact : APK unsigned effacé après vérification, seul rapport binaire sans APK exporté. Tests locaux : 3 isolation, 8 recette, 118 UI, 32 CI, 9 dépendances, 60 confidentialité, branding. Pas de signature ni publication, aucune modification du téléphone ou de la mémoire privée. La livraison privée chiffrée, signature locale autorisée et qualification physique restent distinctes.
+
 ## Autonomie Android — qualification
 
 - Ads : tâche persistante 6 h ; Security : tâche persistante 1 h uniquement si profil signé Security approuvé, sans requête Ads dans ce job. Rattrapage des contrôles anciens au redémarrage. Cadences cibles non garanties par Android. Pas de flux Security local approuvé dans le profil courant : protection DNS distante inchangée. Tests hôte RulesSignedMaintenance (124 assertions), RefreshPlan (162), transport, stockage, publication atomique, confidentialité. Aucune signature, installation, publication ou modification de main.
