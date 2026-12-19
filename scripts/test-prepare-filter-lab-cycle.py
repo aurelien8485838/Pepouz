@@ -147,8 +147,14 @@ class CycleTest(unittest.TestCase):
             if "AdGuardSDNSFilter" in url: return b"||ads.newsite.com^\n||ads.observed.com/banner\n"
             if "Mobile" in url: return b"||metrics.newsite.com^\n"
             self.fail("unexpected request")
-        r=m.cycle(self.psl,self.report,pin=self.pin,fetch=fetch,adguard=True,popular=True,heuristic=True)
+        captured=[]
+        def remote_history(rows,sources,at):
+            captured.extend(rows)
+            return {"status":"REMOTE_RESEARCH_HISTORY_UPDATED","count":len(rows),"publication_authorized":False}
+        r=m.cycle(self.psl,self.report,pin=self.pin,fetch=fetch,adguard=True,popular=True,heuristic=True,remote_history=remote_history)
         h=r["heuristic_discovery"]
+        self.assertEqual(len(captured),5)
+        self.assertEqual(h["remote_history"]["count"],5)
         self.assertEqual(h["status"],"REVIEW_ONLY")
         self.assertTrue(h["malware_source_review_complete"])
         self.assertEqual(h["sources"]["active_malware_source"],"urlhaus-online")

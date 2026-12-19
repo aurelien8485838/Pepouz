@@ -109,4 +109,42 @@ class State(unittest.TestCase):
         c=Fake();self.advance(c,0,True);r=self.advance(c,0)
         self.assertEqual(r["status"],"REMOTE_RESEARCH_HISTORY_ALREADY_UPDATED");self.assertEqual(len(c.items),1)
 
+    def test_exact_checkpoint_and_interrupted_descendant(self):
+        c=Fake();a=self.advance(c,0,True)
+        b=g.advance(c,KEY,rows(),sources(),at(6),complete=True,minimum_slot=slot(0),checkpoint_sha256=a["encrypted_sha256"])
+        self.assertTrue(b["independent_rollback_anchor_verified"])
+        # If publishing the report failed, anchor is still A. Preserve A and
+        # report B first, rather than deleting the only known anchor.
+        recovered=g.advance(c,KEY,rows(),sources(),at(12),complete=True,minimum_slot=slot(0),checkpoint_sha256=a["encrypted_sha256"])
+        self.assertEqual(recovered["status"],"REMOTE_RESEARCH_HISTORY_RECOVERED")
+        self.assertEqual(recovered["slot"],slot(6))
+        self.assertEqual(len(c.items),2);self.assertEqual(c.deleted,[])
+        nxt=g.advance(c,KEY,rows(),sources(),at(18),complete=True,minimum_slot=slot(6),checkpoint_sha256=b["encrypted_sha256"])
+        self.assertEqual(nxt["slot"],slot(18));self.assertEqual(c.deleted,[1])
+    def test_checkpoint_mismatch_refused_without_write(self):
+        c=Fake();self.advance(c,0,True)
+        with self.assertRaises(ValueError):
+            g.advance(c,KEY,rows(),sources(),at(6),complete=True,minimum_slot=slot(0),checkpoint_sha256="b"*64)
+        self.assertEqual(len(c.items),1);self.assertFalse(c.deleted)
+    def test_authenticated_parent_mismatch_is_refused(self):
+        c=Fake();a=self.advance(c,0,True)
+        life.update(self.db,rows(),sources(),at(6),complete=True)
+        sealed,_=s.pack(self.db,KEY,parent_sha256="b"*64)
+        sha=hashlib.sha256(sealed).hexdigest();c.upload(f"history-{slot(6)}-{sha}.bin",sealed)
+        with self.assertRaises(ValueError):
+            g.advance(c,KEY,rows(),sources(),at(12),complete=True,minimum_slot=slot(0),checkpoint_sha256=a["encrypted_sha256"])
+        self.assertFalse(c.deleted);self.assertEqual(len(c.items),2)
+
+    def test_population_roundtrip(self):
+        # Scale qualification with non-routable synthetic names (no DNS).
+        n=10000
+        db=sqlite3.connect(":memory:",isolation_level=None);self.addCleanup(db.close)
+        db.executescript(life.DDL)
+        corpus=[dict(rows()[0],domain=f"state-{i}.example.org") for i in range(n)]
+        life.update(db,corpus,sources(),at(0),complete=True)
+        sealed,_=s.pack(db,KEY)
+        restored,h=s.restore(sealed,KEY,minimum_slot=slot(0),maximum_slot=slot(0));self.addCleanup(restored.close)
+        self.assertEqual(h["rows"],n)
+        self.assertEqual(restored.execute("SELECT * FROM candidates ORDER BY domain").fetchall(),db.execute("SELECT * FROM candidates ORDER BY domain").fetchall())
+
 if __name__=="__main__":unittest.main(verbosity=2)

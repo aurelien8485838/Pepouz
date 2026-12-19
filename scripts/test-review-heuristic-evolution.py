@@ -99,4 +99,28 @@ class Evolution(unittest.TestCase):
         self.assertEqual(r["status"],"HISTORY_UNAVAILABLE")
         self.assertFalse(r["publication_authorized"])
 
+    def test_automatic_checkpoint(self):
+        report=fixture()
+        h={"schema":"pepouz-private-remote-history-v1","status":"REMOTE_RESEARCH_HISTORY_UPDATED",
+           "slot":83223,"encrypted_sha256":H,"operational_approval":False,"publication_authorized":False,"signing_performed":False}
+        report["heuristic_discovery"]["remote_history"]=h
+        run={"id":123,"head_branch":"main","head_sha":J,"conclusion":"success","head_repository":{"full_name":e.REPO},"event":"schedule"}
+        art={"id":456,"name":"Filter-Lab-review","expired":False,"workflow_run":{"id":123,"head_branch":"main","head_sha":J}}
+        def fetch(path):
+            raw=archive(report);art.update(size_in_bytes=len(raw),digest="sha256:"+hashlib.sha256(raw).hexdigest())
+            if "/workflows/" in path:return data({"workflow_runs":[run]})
+            if "/runs/123/artifacts" in path:return data({"artifacts":[art]})
+            if path.endswith("/456/zip"):return raw
+            self.fail(path)
+        self.assertEqual(e.checkpoint(999,83224,fetch),{"slot":83223,"sha256":H,"run":123})
+        with self.assertRaises(ValueError):e.checkpoint(999,83248,fetch)
+        h.update(status="REMOTE_RESEARCH_HISTORY_RECOVERED",slot=83222)
+        self.assertEqual(e.checkpoint(999,83224,fetch)["slot"],83222)
+        h["publication_authorized"]=True
+        with self.assertRaises(ValueError):e.checkpoint(999,83224,fetch)
+        h["publication_authorized"]=False;art["workflow_run"]["head_sha"]=H
+        with self.assertRaises(ValueError):e.checkpoint(999,83224,fetch)
+        art["workflow_run"]["head_sha"]=J;run["event"]="push"
+        with self.assertRaises(ValueError):e.checkpoint(999,83224,fetch)
+
 if __name__=="__main__":unittest.main(verbosity=2)

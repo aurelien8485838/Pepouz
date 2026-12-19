@@ -107,7 +107,7 @@ def read(client,a,key,minimum_slot,maximum_slot):
     if header["slot"]!=a.slot:db.close();raise ValueError("asset slot")
     return db,header
 
-def advance(client,key,rows,sources,at,*,complete,minimum_slot,bootstrap=False):
+def advance(client,key,rows,sources,at,*,complete,minimum_slot,bootstrap=False,checkpoint_sha256=None):
     """Single-writer operation. Keep two verified generations; do not silently
     fall back to an older generation after corruption, or bootstrap on miss.
     A concurrent writer is detected before cleanup; no atomic server CAS.
@@ -115,9 +115,21 @@ def advance(client,key,rows,sources,at,*,complete,minimum_slot,bootstrap=False):
     if complete is not True:raise ValueError("complete acquisition required")
     now=life.stamp(at);slot=now//21600
     state.integer(minimum_slot,0,slot)
+    if checkpoint_sha256 is not None and (not isinstance(checkpoint_sha256,str) or not re.fullmatch(r"[a-f0-9]{64}",checkpoint_sha256) or bootstrap or minimum_slot==0):
+        raise ValueError("independent checkpoint")
     before=inventory(client)
     if before:
         if bootstrap:raise ValueError("refuse bootstrap over history")
+        # A previous successful scheduled artifact anchors the exact ciphertext.
+        # Allow at most one authenticated descendant after interrupted reporting.
+        if checkpoint_sha256 is not None:
+            matching=[a for a in before if a.slot==minimum_slot and a.sha==checkpoint_sha256]
+            if len(matching)!=1 or matching[0] not in before[-2:]:
+                raise ValueError("checkpoint absent or changed")
+            anchored,_=read(client,matching[0],key,minimum_slot,minimum_slot);anchored.close()
+            if matching[0]!=before[-1]:
+                descendant,h=read(client,before[-1],key,minimum_slot+1,slot);descendant.close()
+                if h["parent_sha256"]!=checkpoint_sha256:raise ValueError("checkpoint ancestry")
         # A previous interruption after upload may leave three. Authenticate
         # both survivors before removing only the oldest. Never roll back.
         if len(before)==3:
@@ -128,21 +140,22 @@ def advance(client,key,rows,sources,at,*,complete,minimum_slot,bootstrap=False):
             if inventory(client)!=before[1:]:raise ValueError("recovery cleanup verification")
             before=before[1:]
         db,header=read(client,before[-1],key,minimum_slot,slot)
-        if header["slot"]==slot:
+        recovered=checkpoint_sha256 is not None and before[-1].sha!=checkpoint_sha256
+        if header["slot"]==slot or recovered:
             db.close()
-            return {"schema":"pepouz-private-remote-history-v1","status":"REMOTE_RESEARCH_HISTORY_ALREADY_UPDATED",
-                "slot":slot,"encrypted_sha256":before[-1].sha,"encrypted_bytes":before[-1].size,
+            return {"schema":"pepouz-private-remote-history-v1","status":"REMOTE_RESEARCH_HISTORY_RECOVERED" if recovered and header["slot"]!=slot else "REMOTE_RESEARCH_HISTORY_ALREADY_UPDATED",
+                "slot":header["slot"],"encrypted_sha256":before[-1].sha,"encrypted_bytes":before[-1].size,
                 "previous_slot":before[-2].slot if len(before)==2 else None,
                 "operational_approval":False,"publication_authorized":False,"signing_performed":False,
-                "independent_rollback_anchor_verified":False}
+                "independent_rollback_anchor_verified":checkpoint_sha256 is not None}
     else:
         if bootstrap is not True or minimum_slot!=0:raise ValueError("explicit initial bootstrap required")
         import sqlite3
-        db=sqlite3.connect(":memory:",isolation_level=None);db.executescript(life.DDL)
+        db=sqlite3.connect(":memory:",isolation_level=None);db.execute("PRAGMA temp_store=MEMORY");db.execute("PRAGMA trusted_schema=OFF");db.executescript(life.DDL)
     try:
         # Lifecycle validates clocks and complete population in one transaction.
         result=life.update(db,rows,sources,at,complete=True)
-        sealed,header=state.pack(db,key)
+        sealed,header=state.pack(db,key,parent_sha256=before[-1].sha if before else None)
     finally:db.close()
     if inventory(client)!=before:raise ValueError("remote state changed before upload")
     sha=hashlib.sha256(sealed).hexdigest()
@@ -162,4 +175,4 @@ def advance(client,key,rows,sources,at,*,complete,minimum_slot,bootstrap=False):
     return {"schema":"pepouz-private-remote-history-v1","status":"REMOTE_RESEARCH_HISTORY_UPDATED",
         "slot":slot,"encrypted_sha256":sha,"encrypted_bytes":len(sealed),"previous_slot":before[-1].slot if before else None,
         "lifecycle":result,"operational_approval":False,"publication_authorized":False,"signing_performed":False,
-        "independent_rollback_anchor_verified":False}
+        "independent_rollback_anchor_verified":checkpoint_sha256 is not None}

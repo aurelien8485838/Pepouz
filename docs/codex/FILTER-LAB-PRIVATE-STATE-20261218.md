@@ -38,10 +38,31 @@ filtre n'y est déposé. Aucun abonnement ou moyen de paiement supplémentaire.
    --state-bootstrap` avec les options habituelles, puis exécution suivante
    `--remote-state --state-minimum-slot N` où N est le dernier slot confirmé
    indépendamment. Ne pas réamorcer en cas de perte d'accès ou d'intégrité.
-5. Avant activation automatique: intégrer un ancrage indépendant durable des
-   générations, tester l'API réelle, configurer le seul rédacteur et vérifier
-   la confidentialité des rapports. Un plancher manuel n'est pas une preuve
-   indépendante de non-retour arrière. Pas de signature ni de distribution.
+5. Mode automatisé : après amorçage réussi sur main, `--state-auto-anchor`
+   vérifie l'artefact du dernier cycle réussi planifié ou manuel de main, son
+   SHA-256 et la provenance GitHub. Le digest de l'enveloppe chiffrée et le
+   slot forment l'ancre ; le nouveau backup authentifie le digest de son parent.
+   Un descendant non rapporté est réconcilié avant tout nouveau cycle.
+   L'ancre étant conservée dans un artefact de sept jours, une absence
+   d'historique de six jours déclenche l'arrêt sécurisé (pas d'amorçage implicite).
+   Un échec du premier amorçage après upload requiert une recette manuelle
+   avant reprise. Ce dispositif n'offre pas de protection contre la compromission
+   simultanée du compte GitHub principal et du stockage/clé.
+6. Avant activation réelle : tester l'API avec le dépôt dédié, configurer le
+   seul rédacteur, vérifier la confidentialité des rapports et les quotas.
+   Aucun secret ni publication dans la CI de qualification.
 
 Les limites de GitHub Free sont susceptibles de changer; aucun passage payant
 automatique n'est prévu. Ne jamais lancer d'Actions dans le dépôt d'état.
+
+Format logique v2 avant premier déploiement : liaison authentifiée avec la sauvegarde précédente. Sel PBKDF2 explicitement fixé pour compatibilité OpenSSL 3.0/3.1 et 3.2+.
+
+Le modèle `filter-lab-scheduled-private-state.yml` n'est pas un workflow actif.
+Après création de l'environnement GitHub **filter-lab-state** dans Pépouze
+(public), restreindre le déploiement à la branche main uniquement, sans
+approbation récurrente. Ensuite conserver les deux secrets dans cet environnement
+(et non au niveau global du dépôt), et placer l'identifiant du brouillon dans
+sa variable. La variable d'activation de dépôt doit être définie à true par le
+propriétaire après recette. Ne remplacer le workflow planifié que par un modèle
+référant un commit effectivement qualifié. Ne pas installer le modèle avant
+provisionnement : le workflow public courant reste opérationnel.

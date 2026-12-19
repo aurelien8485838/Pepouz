@@ -2,6 +2,7 @@
 """Authenticated encrypted, bounded logical backups of research history.
 No APK, filters, signing keys or Android state. No plaintext temporary files.
 """
+import functools
 import gzip
 import hashlib
 import hmac
@@ -35,15 +36,27 @@ def derive(key,label,nonce):
     if not isinstance(key,bytes) or len(key)!=32:raise ValueError("state key")
     return hmac.digest(key,MAGIC+label+nonce,"sha256")
 
+@functools.lru_cache(maxsize=1)
+def salt_option():
+    # OpenSSL 3.2+ changed the default salt length from 8 to 16.
+    # Older 3.x releases do not support -saltlen and default to 8.
+    r=subprocess.run(["openssl","enc","-help"],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10)
+    if b"-saltlen" in r.stdout+r.stderr:return ["-saltlen","8"]
+    v=subprocess.run(["openssl","version"],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=10,check=True)
+    if not re.match(rb"OpenSSL 3\.[01]\.",v.stdout):raise ValueError("unsupported OpenSSL salt semantics")
+    return []
+
 def cipher(data,key,nonce,decrypt=False):
     # Per-envelope randomly derived high-entropy passphrase; explicit 8-byte
     # salt for OpenSSL 3.x compatibility. HMAC authenticates ciphertext first.
     secret=derive(key,b"encryption:",nonce).hex()
     env=dict(os.environ)
     env.pop(KEY_NAME,None)
+    for k in ("PEPOUZ_STATE_TOKEN","GH_TOKEN","GITHUB_TOKEN","PEPOUZ_STATE_RELEASE_ID"):env.pop(k,None)
     env["PEPOUZ_EPHEMERAL_ENCRYPTION_PASS"]=secret
     args=["openssl","enc","-aes-256-cbc","-pbkdf2","-iter","200000","-md","sha256",
           "-S",nonce[:8].hex(),"-pass","env:PEPOUZ_EPHEMERAL_ENCRYPTION_PASS"]
+    args.extend(salt_option())
     if decrypt:args.append("-d")
     r=subprocess.run(args,input=data,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,env=env,timeout=90,check=True)
     return r.stdout
@@ -85,17 +98,19 @@ def row_valid(row,last_slot,last_second):
     if present==1 and ((scope=="url-observation-only")!=(state=="OBSERVATION_ONLY")):raise ValueError("observation scope")
 
 def header_valid(header):
-    if not isinstance(header,dict) or set(header)!={"schema","slot","second","rows"} or header["schema"]!="pepouz-private-history-logical-v1":raise ValueError("header")
+    if not isinstance(header,dict) or set(header)!={"schema","slot","second","rows","parent_sha256"} or header["schema"]!="pepouz-private-history-logical-v2":raise ValueError("header")
     slot=integer(header["slot"]);second=integer(header["second"]);count=integer(header["rows"],0,life.MAX_ROWS)
     if second//21600!=slot:raise ValueError("header slot")
+    parent=header["parent_sha256"]
+    if parent is not None and (not isinstance(parent,str) or not life.HEX.fullmatch(parent)):raise ValueError("parent digest")
     return slot,second,count
 
-def pack(db,key):
+def pack(db,key,*,parent_sha256=None):
     if db.in_transaction:raise ValueError("idle history required")
     meta=db.execute("SELECT last_slot,last_second FROM meta WHERE id=1").fetchone()
     if meta is None:raise ValueError("history missing")
     count=db.execute("SELECT count(*) FROM candidates").fetchone()[0]
-    header={"schema":"pepouz-private-history-logical-v1","slot":meta[0],"second":meta[1],"rows":count}
+    header={"schema":"pepouz-private-history-logical-v2","slot":meta[0],"second":meta[1],"rows":count,"parent_sha256":parent_sha256}
     slot,second,count=header_valid(header)
     buf=io.BytesIO();total=0;seen=0
     with gzip.GzipFile(fileobj=buf,mode="wb",mtime=0,compresslevel=5) as z:

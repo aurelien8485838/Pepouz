@@ -204,6 +204,45 @@ def previous(workflow,current_run,slot,fetch=api):
     return None,"PREVIOUS_SCHEMA_INCOMPATIBLE" if incompatible else "NO_PREVIOUS_SUCCESS",None
 
 
+def checkpoint(current_run, current_slot, fetch=api):
+    """Independent recent successful scheduled artifact anchors exact encrypted state.
+    No fallback to a guessed slot or an older artifact if the latest is unavailable.
+    A recovered interrupted write may have a slot older than its report.
+    """
+    if type(current_run) is not int or current_run<=0 or type(current_slot) is not int or current_slot<=0:
+        raise ValueError("checkpoint inputs")
+    endpoint=f"repos/{REPO}/actions"
+    runs=read_json(fetch(f"{endpoint}/workflows/filter-lab-scheduled.yml/runs?branch=main&status=success&per_page=5"))["workflow_runs"]
+    if not isinstance(runs,list) or len(runs)>5:raise ValueError("checkpoint runs")
+    for run in runs:
+        rid=run["id"]
+        if type(rid) is not int or rid<=0 or rid==current_run:continue
+        if run["head_branch"]!="main" or run["conclusion"]!="success" or run["head_repository"]["full_name"]!=REPO or run["event"] not in ("schedule","workflow_dispatch"):continue
+        arts=read_json(fetch(f"{endpoint}/runs/{rid}/artifacts?name=Filter-Lab-review&per_page=5"))["artifacts"]
+        if not isinstance(arts,list) or len(arts)>5:raise ValueError("checkpoint artifacts")
+        matching=[a for a in arts if a["name"]=="Filter-Lab-review" and a["expired"] is False]
+        if len(matching)!=1:raise ValueError("latest checkpoint artifact missing or ambiguous")
+        a=matching[0]; aid=a["id"]
+        if type(aid) is not int or aid<=0 or type(a["size_in_bytes"]) is not int or not 0<a["size_in_bytes"]<=MAX_ZIP:raise ValueError("checkpoint metadata")
+        link=a["workflow_run"]
+        if link["id"]!=rid or link["head_branch"]!="main" or link["head_sha"]!=run["head_sha"]:raise ValueError("checkpoint provenance")
+        expected=a.get("digest","")
+        if not isinstance(expected,str) or not expected.startswith("sha256:"):raise ValueError("checkpoint digest")
+        digest(expected[7:])
+        raw=fetch(f"{endpoint}/artifacts/{aid}/zip")
+        if len(raw)!=a["size_in_bytes"] or hashlib.sha256(raw).hexdigest()!=expected[7:]:raise ValueError("checkpoint hash")
+        report=archive_cycle(raw); observed=snapshot(report)["slot"]
+        h=report["heuristic_discovery"]["remote_history"]
+        if h["schema"]!="pepouz-private-remote-history-v1" or h["status"] not in ("REMOTE_RESEARCH_HISTORY_UPDATED","REMOTE_RESEARCH_HISTORY_ALREADY_UPDATED","REMOTE_RESEARCH_HISTORY_RECOVERED"):
+            raise ValueError("checkpoint status")
+        if any(h[k] is not False for k in ("operational_approval","publication_authorized","signing_performed")):raise ValueError("checkpoint approval")
+        slot=h["slot"]
+        if type(slot) is not int or not 0<slot<=observed<=current_slot or current_slot-slot>24:raise ValueError("checkpoint stale or future")
+        if h["status"]!="REMOTE_RESEARCH_HISTORY_RECOVERED" and slot!=observed:raise ValueError("checkpoint slot")
+        return {"slot":slot,"sha256":digest(h["encrypted_sha256"]),"run":rid}
+    raise ValueError("no prior checkpoint")
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--current",type=Path,required=True)

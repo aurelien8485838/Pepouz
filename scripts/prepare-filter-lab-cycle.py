@@ -9,6 +9,8 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import subprocess
+import zipfile
 
 PSL = "16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3"
 BASELINE = "89884d23414c56418ebc2701b2503fa3875d808ccd68aa72831a456c57c7fb3c"
@@ -159,14 +161,15 @@ def main():
     p.add_argument("--local-review", type=Path, help="Local-only research JSONL, outside any Git repository; not a filter")
     p.add_argument("--local-history", type=Path, help="Local-only private SQLite; outside Git, full research population; never a filter")
     p.add_argument("--remote-state",action="store_true",help="Explicit private GitHub draft state operation; never a filter")
+    p.add_argument("--state-auto-anchor",action="store_true",help="Require last successful trusted scheduled checkpoint")
     p.add_argument("--state-minimum-slot",type=int,help="Independent minimum state slot; 0 only for explicit bootstrap")
     p.add_argument("--state-bootstrap",action="store_true")
     args = p.parse_args()
     remote_history=None
     if args.remote_state:
-        if not args.heuristic_review or args.local_history is not None or args.state_minimum_slot is None:
-            p.error("remote state needs heuristic review and explicit minimum slot")
-        if (args.state_minimum_slot==0)!=args.state_bootstrap:
+        if not args.heuristic_review or args.local_history is not None or (args.state_minimum_slot is not None)==args.state_auto_anchor:
+            p.error("remote state needs heuristic review and exactly one anchor mode")
+        if (args.state_minimum_slot==0)!=args.state_bootstrap or args.state_auto_anchor and args.state_bootstrap:
             p.error("zero minimum slot allowed only for bootstrap")
         if os.environ.get("GITHUB_ACTIONS") and (os.environ.get("GITHUB_REPOSITORY")!="aurelien8485838/Pepouze" or os.environ.get("GITHUB_REF")!="refs/heads/main" or os.environ.get("GITHUB_EVENT_NAME") not in ("schedule","workflow_dispatch")):
             p.error("remote state restricted to trusted main schedule/dispatch")
@@ -174,12 +177,24 @@ def main():
             load()
             import heuristic_state as hs
             import heuristic_state_github as hg
-            key=hs.master(os.environ.get("PEPOUZ_FILTER_STATE_KEY"))
-            client=hg.GitHub(os.environ.get("PEPOUZ_STATE_TOKEN"),int(os.environ.get("PEPOUZ_STATE_RELEASE_ID","")))
-            remote_history=lambda rows,sources,at:hg.advance(client,key,rows,sources,at,complete=True,minimum_slot=args.state_minimum_slot,bootstrap=args.state_bootstrap)
+            key=hs.master(os.environ.pop("PEPOUZ_FILTER_STATE_KEY",None))
+            client=hg.GitHub(os.environ.pop("PEPOUZ_STATE_TOKEN",None),int(os.environ.pop("PEPOUZ_STATE_RELEASE_ID","")))
+            if args.state_auto_anchor:
+                if os.environ.get("GITHUB_ACTIONS")!="true":raise ValueError("automatic checkpoint requires trusted Actions")
+                es=importlib.util.spec_from_file_location("evolution",Path(__file__).with_name("review-heuristic-evolution.py"))
+                e=importlib.util.module_from_spec(es);es.loader.exec_module(e)
+                run_id=int(os.environ.get("GITHUB_RUN_ID",""))
+                def remote_history(rows,sources,at):
+                    try:
+                        checkpoint=e.checkpoint(run_id,hg.life.stamp(at)//21600)
+                        return hg.advance(client,key,rows,sources,at,complete=True,minimum_slot=checkpoint["slot"],checkpoint_sha256=checkpoint["sha256"])
+                    except (KeyError,AttributeError,zipfile.BadZipFile,subprocess.SubprocessError) as exc:
+                        raise ValueError("checkpoint unavailable") from None
+            else:
+                remote_history=lambda rows,sources,at:hg.advance(client,key,rows,sources,at,complete=True,minimum_slot=args.state_minimum_slot,bootstrap=args.state_bootstrap)
         except (ValueError,OSError,TypeError):
             p.exit(2,"Private remote state configuration refused.\n")
-    elif args.state_bootstrap or args.state_minimum_slot is not None:
+    elif args.state_bootstrap or args.state_minimum_slot is not None or args.state_auto_anchor:
         p.error("state options require --remote-state")
     report = public_cycle(args.psl, args.report, adguard=args.adguard_review, popular=args.popular_screen, heuristic=args.heuristic_review, local_review=args.local_review, local_history=args.local_history, remote_history=remote_history)
     if report.get("status") == "REFUSED":
@@ -194,7 +209,7 @@ def main():
     if args.local_history and report["heuristic_discovery"].get("private_history",{}).get("status")!="PRIVATE_HISTORY_UPDATED":
         print("Private history not updated; research report retained.")
         return 1
-    if args.remote_state and report["heuristic_discovery"].get("remote_history",{}).get("status") not in ("REMOTE_RESEARCH_HISTORY_UPDATED","REMOTE_RESEARCH_HISTORY_ALREADY_UPDATED"):
+    if args.remote_state and report["heuristic_discovery"].get("remote_history",{}).get("status") not in ("REMOTE_RESEARCH_HISTORY_UPDATED","REMOTE_RESEARCH_HISTORY_ALREADY_UPDATED","REMOTE_RESEARCH_HISTORY_RECOVERED"):
         print("Private remote state not updated; research report retained.")
         return 1
     print("PEPOUZ_FILTER_LAB_CYCLE_PASS")
