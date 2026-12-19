@@ -36,17 +36,19 @@ filtre n'y est déposé. Aucun abonnement ou moyen de paiement supplémentaire.
    Conserver la clé de chiffrement hors ligne : sa perte rend l'historique illisible.
 4. Recette réelle : amorçage explicite `--remote-state --state-minimum-slot 0
    --state-bootstrap` avec les options habituelles, puis exécution suivante
-   `--remote-state --state-minimum-slot N` où N est le dernier slot confirmé
-   indépendamment. Ne pas réamorcer en cas de perte d'accès ou d'intégrité.
+   `--remote-state --state-minimum-slot N --state-checkpoint-sha256 SHA`
+   où N et SHA sont le slot et le digest chiffré confirmés indépendamment. Ne pas réamorcer en cas de perte d'accès ou d'intégrité.
 5. Mode automatisé : après amorçage réussi sur main, `--state-auto-anchor`
-   vérifie l'artefact du dernier cycle réussi planifié ou manuel de main, son
-   SHA-256 et la provenance GitHub. Le digest de l'enveloppe chiffrée et le
+   vérifie l'artefact dédié du dernier cycle planifié ou manuel de main dont
+   l'acquisition et le checkpoint ont réussi, même si la surveillance indépendante
+   a échoué ensuite. Il vérifie la tentative, les étapes, le SHA-256 et la provenance GitHub. Le digest de l'enveloppe chiffrée et le
    slot forment l'ancre ; le nouveau backup authentifie le digest de son parent.
    Un descendant non rapporté est réconcilié avant tout nouveau cycle.
    L'ancre étant conservée dans un artefact de sept jours, une absence
    d'historique de six jours déclenche l'arrêt sécurisé (pas d'amorçage implicite).
    Un échec du premier amorçage après upload requiert une recette manuelle
-   avant reprise. Ce dispositif n'offre pas de protection contre la compromission
+   avant reprise, avec les deux valeurs indépendantes; le mode manuel recover
+   ne permet pas de choisir arbitrairement un slot sans digest. Ce dispositif n'offre pas de protection contre la compromission
    simultanée du compte GitHub principal et du stockage/clé.
 6. Avant activation réelle : tester l'API avec le dépôt dédié, configurer le
    seul rédacteur, vérifier la confidentialité des rapports et les quotas.

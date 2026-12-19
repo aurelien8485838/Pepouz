@@ -1,3 +1,7 @@
+## 19 décembre 2026 — reprise robuste de la mémoire privée
+
+- Base CI24 verte (50431266599, 637c76887d518a34e331187b79468103ec1e290c). Le modèle de planification reste inactif. Checkpoint dédié par tentative, contrôlé via étapes réussies même si la surveillance indépendante échoue ensuite; reprise manuelle limitée à un slot et digest indépendamment vérifiés. 12 tests évolution + 12 tests cycle réussis localement. Pas de modification main, d’activation, de signature ou de publication. Recette réelle après provisionnement privé et autorisation des secrets.
+
 ## 19 décembre 2026 — contre-audit Filter Lab et durcissement avant admission
 
 - Base CI23 ; 100 exigences revues (39 preuve technique, 53 partielle, 4 externe, 3 non démontrées en recherche avancée, 1 accord PO). Refus AdGuard vide, rollback sur effondrement individuel, refus régression positive même si métriques globales valides, cible privée sans Pages/archivage/désactivation. 506 tests qualification locaux + 41 contrôles CI/dépendances ; 160000 lignes synthétiques, 7021942 octets chiffrés, 8,29 s et RSS Python 86560 Kio. CI exacte à constater. Mémoire distante réelle, droits, corpus indépendants, renouvellement G4, recette Windows/Linux et accord final ouverts. Voir FILTER-LAB-CONTRE-AUDIT-20261219.md. Autorisation PO : push branche qualification uniquement, aucun changement Android, fusion main ou publication.

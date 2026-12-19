@@ -153,12 +153,13 @@ def read_json(raw):
     return json.loads(raw,object_pairs_hook=unique)
 
 
-def archive_cycle(raw):
+def archive_cycle(raw, *, checkpoint_only=False):
     if not 0<len(raw)<=MAX_ZIP:raise ValueError("archive size")
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         names=z.namelist()
         if len(set(names))!=len(names) or not set(names)<={"cycle.json","official-monitor.json","evolution.json"} or "cycle.json" not in names:
             raise ValueError("archive members")
+        if checkpoint_only and names!=["cycle.json"]:raise ValueError("checkpoint members")
         if any(x.file_size>MAX_JSON for x in z.infolist()):raise ValueError("archive expansion")
         return read_json(z.read("cycle.json"))
 
@@ -205,23 +206,43 @@ def previous(workflow,current_run,slot,fetch=api):
 
 
 def checkpoint(current_run, current_slot, fetch=api):
-    """Independent recent successful scheduled artifact anchors exact encrypted state.
+    """Independent completed acquisition checkpoint anchors exact encrypted state.
+    An unrelated later monitor failure cannot invalidate a successful checkpoint.
     No fallback to a guessed slot or an older artifact if the latest is unavailable.
     A recovered interrupted write may have a slot older than its report.
     """
     if type(current_run) is not int or current_run<=0 or type(current_slot) is not int or current_slot<=0:
         raise ValueError("checkpoint inputs")
     endpoint=f"repos/{REPO}/actions"
-    runs=read_json(fetch(f"{endpoint}/workflows/filter-lab-scheduled.yml/runs?branch=main&status=success&per_page=5"))["workflow_runs"]
+    runs=read_json(fetch(f"{endpoint}/workflows/filter-lab-scheduled.yml/runs?branch=main&status=completed&per_page=5"))["workflow_runs"]
     if not isinstance(runs,list) or len(runs)>5:raise ValueError("checkpoint runs")
     for run in runs:
         rid=run["id"]
         if type(rid) is not int or rid<=0 or rid==current_run:continue
-        if run["head_branch"]!="main" or run["conclusion"]!="success" or run["head_repository"]["full_name"]!=REPO or run["event"] not in ("schedule","workflow_dispatch"):continue
-        arts=read_json(fetch(f"{endpoint}/runs/{rid}/artifacts?name=Filter-Lab-review&per_page=5"))["artifacts"]
+        if run["head_branch"]!="main" or run["status"]!="completed" or run["head_repository"]["full_name"]!=REPO or run["event"] not in ("schedule","workflow_dispatch"):continue
+        attempt=run["run_attempt"]
+        if type(attempt) is not int or attempt<=0:raise ValueError("checkpoint attempt")
+        jobs=read_json(fetch(f"{endpoint}/runs/{rid}/attempts/{attempt}/jobs?per_page=5"))["jobs"]
+        if not isinstance(jobs,list) or len(jobs)>5:raise ValueError("checkpoint jobs")
+        review=[j for j in jobs if j["name"]=="review"]
+        if len(review)!=1:raise ValueError("checkpoint review job")
+        steps=review[0]["steps"]
+        if not isinstance(steps,list) or len(steps)>50:raise ValueError("checkpoint steps")
+        def succeeded(name):
+            chosen=[s for s in steps if s["name"]==name]
+            if len(chosen)>1:raise ValueError("checkpoint step ambiguous")
+            return bool(chosen and chosen[0]["conclusion"]=="success")
+        acquired=succeeded("Acquire and independently reconstruct candidate")
+        uploaded=succeeded("Upload private state checkpoint")
+        name=f"Filter-Lab-state-checkpoint-{attempt}"
+        arts=read_json(fetch(f"{endpoint}/runs/{rid}/artifacts?name={name}&per_page=5"))["artifacts"]
         if not isinstance(arts,list) or len(arts)>5:raise ValueError("checkpoint artifacts")
-        matching=[a for a in arts if a["name"]=="Filter-Lab-review" and a["expired"] is False]
-        if len(matching)!=1:raise ValueError("latest checkpoint artifact missing or ambiguous")
+        matching=[a for a in arts if a["name"]==name]
+        if not uploaded:
+            if matching:raise ValueError("unconfirmed checkpoint artifact")
+            continue
+        if not acquired or len(matching)!=1 or matching[0]["expired"] is not False:
+            raise ValueError("latest checkpoint artifact missing or ambiguous")
         a=matching[0]; aid=a["id"]
         if type(aid) is not int or aid<=0 or type(a["size_in_bytes"]) is not int or not 0<a["size_in_bytes"]<=MAX_ZIP:raise ValueError("checkpoint metadata")
         link=a["workflow_run"]
@@ -231,7 +252,7 @@ def checkpoint(current_run, current_slot, fetch=api):
         digest(expected[7:])
         raw=fetch(f"{endpoint}/artifacts/{aid}/zip")
         if len(raw)!=a["size_in_bytes"] or hashlib.sha256(raw).hexdigest()!=expected[7:]:raise ValueError("checkpoint hash")
-        report=archive_cycle(raw); observed=snapshot(report)["slot"]
+        report=archive_cycle(raw,checkpoint_only=True); observed=snapshot(report)["slot"]
         h=report["heuristic_discovery"]["remote_history"]
         if h["schema"]!="pepouz-private-remote-history-v1" or h["status"] not in ("REMOTE_RESEARCH_HISTORY_UPDATED","REMOTE_RESEARCH_HISTORY_ALREADY_UPDATED","REMOTE_RESEARCH_HISTORY_RECOVERED"):
             raise ValueError("checkpoint status")

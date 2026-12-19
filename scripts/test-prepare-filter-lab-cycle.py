@@ -82,6 +82,22 @@ class CycleTest(unittest.TestCase):
             m.cycle(self.psl, self.report, pin="0"*64, fetch=forbidden)
         self.assertFalse(self.report.exists())
 
+    def test_remote_manual_requires_exact_anchor_before_network(self):
+        import sys
+        base=["prepare", "--psl", str(self.psl), "--report", str(self.report),
+              "--allow-network", "--heuristic-review", "--remote-state"]
+        for extra in (
+            ["--state-minimum-slot", "123"],
+            ["--state-minimum-slot", "123", "--state-checkpoint-sha256", "z"*64],
+            ["--state-minimum-slot", "-1", "--state-checkpoint-sha256", "a"*64],
+            ["--state-minimum-slot", "0", "--state-bootstrap", "--state-checkpoint-sha256", "a"*64],
+            ["--state-auto-anchor", "--state-checkpoint-sha256", "a"*64],
+        ):
+            with self.subTest(extra=extra), patch.object(sys, "argv", base+extra), patch.object(m,"load") as load:
+                with self.assertRaises(SystemExit) as exc: m.main()
+                self.assertEqual(exc.exception.code,2)
+                load.assert_not_called()
+
     def test_selective_adguard_cycle_report_only(self):
         def fetch(url):
             if url == "https://adaway.org/hosts.txt":

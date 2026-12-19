@@ -104,15 +104,32 @@ class Evolution(unittest.TestCase):
         h={"schema":"pepouz-private-remote-history-v1","status":"REMOTE_RESEARCH_HISTORY_UPDATED",
            "slot":83223,"encrypted_sha256":H,"operational_approval":False,"publication_authorized":False,"signing_performed":False}
         report["heuristic_discovery"]["remote_history"]=h
-        run={"id":123,"head_branch":"main","head_sha":J,"conclusion":"success","head_repository":{"full_name":e.REPO},"event":"schedule"}
-        art={"id":456,"name":"Filter-Lab-review","expired":False,"workflow_run":{"id":123,"head_branch":"main","head_sha":J}}
+        run={"id":123,"head_branch":"main","head_sha":J,"status":"completed","run_attempt":2,"conclusion":"success","head_repository":{"full_name":e.REPO},"event":"schedule"}
+        art={"id":456,"name":"Filter-Lab-state-checkpoint-2","expired":False,"workflow_run":{"id":123,"head_branch":"main","head_sha":J}}
+        steps=[{"name":"Acquire and independently reconstruct candidate","conclusion":"success"},{"name":"Upload private state checkpoint","conclusion":"success"}]
+        artifacts=[art]
         def fetch(path):
             raw=archive(report);art.update(size_in_bytes=len(raw),digest="sha256:"+hashlib.sha256(raw).hexdigest())
             if "/workflows/" in path:return data({"workflow_runs":[run]})
-            if "/runs/123/artifacts" in path:return data({"artifacts":[art]})
+            if "/attempts/2/jobs" in path:return data({"jobs":[{"name":"review","steps":steps}]})
+            if "/runs/123/artifacts" in path:return data({"artifacts":artifacts})
             if path.endswith("/456/zip"):return raw
             self.fail(path)
         self.assertEqual(e.checkpoint(999,83224,fetch),{"slot":83223,"sha256":H,"run":123})
+        run["conclusion"]="failure" # later monitor failure must not invalidate checkpoint
+        self.assertEqual(e.checkpoint(999,83224,fetch)["slot"],83223)
+        artifacts.clear()
+        with self.assertRaises(ValueError):e.checkpoint(999,83224,fetch)
+        artifacts.append(art)
+        steps[1]["conclusion"]="failure"
+        with self.assertRaises(ValueError):e.checkpoint(999,83224,fetch)
+        steps[1]["conclusion"]="success"
+        steps[0]["conclusion"]="failure"
+        with self.assertRaises(ValueError):e.checkpoint(999,83224,fetch)
+        steps[0]["conclusion"]="success"
+        art["expired"]=True
+        with self.assertRaises(ValueError):e.checkpoint(999,83224,fetch)
+        art["expired"]=False
         with self.assertRaises(ValueError):e.checkpoint(999,83248,fetch)
         h.update(status="REMOTE_RESEARCH_HISTORY_RECOVERED",slot=83222)
         self.assertEqual(e.checkpoint(999,83224,fetch)["slot"],83222)

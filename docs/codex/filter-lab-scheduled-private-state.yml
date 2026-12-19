@@ -5,10 +5,18 @@ on:
   workflow_dispatch:
     inputs:
       state_mode:
-        description: "Normal or explicit first bootstrap (empty draft only)"
+        description: "Normal, explicit first bootstrap, or independently anchored recovery"
         type: choice
-        options: [normal, bootstrap]
+        options: [normal, bootstrap, recover]
         default: normal
+      state_slot:
+        description: "Independent positive six-hour state slot (recover only)"
+        type: string
+        default: ""
+      state_sha256:
+        description: "Independent encrypted backup SHA-256 (recover only)"
+        type: string
+        default: ""
 permissions:
   contents: read
   actions: read
@@ -47,12 +55,15 @@ jobs:
           python3 scripts/test-evaluate-heuristic-candidates.py
           python3 scripts/test-monitor-official-ads.py
       - name: Acquire and independently reconstruct candidate
+        id: acquire
         env:
           GH_TOKEN: ${{ github.token }}
           PEPOUZ_FILTER_STATE_KEY: ${{ secrets.PEPOUZ_FILTER_STATE_KEY }}
           PEPOUZ_STATE_TOKEN: ${{ secrets.PEPOUZ_STATE_TOKEN }}
           PEPOUZ_STATE_RELEASE_ID: ${{ vars.PEPOUZ_STATE_RELEASE_ID }}
           STATE_MODE: ${{ inputs.state_mode }}
+          STATE_SLOT: ${{ inputs.state_slot }}
+          STATE_SHA256: ${{ inputs.state_sha256 }}
         run: |
           set -euo pipefail
           psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
@@ -61,8 +72,18 @@ jobs:
           state_args=(--remote-state --state-auto-anchor)
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$STATE_MODE" == bootstrap ]]; then
             state_args=(--remote-state --state-minimum-slot 0 --state-bootstrap)
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$STATE_MODE" == recover ]]; then
+            state_args=(--remote-state --state-minimum-slot "$STATE_SLOT" --state-checkpoint-sha256 "$STATE_SHA256")
           fi
           python3 scripts/prepare-filter-lab-cycle.py --psl "$psl" --report review/cycle.json --allow-network --adguard-review --popular-screen --heuristic-review "${state_args[@]}"
+      - name: Upload private state checkpoint
+        if: ${{ !cancelled() && steps.acquire.outcome == 'success' }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Filter-Lab-state-checkpoint-${{ github.run_attempt }}
+          path: review/cycle.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Compare aggregate populations with previous successful cycle
         if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
         env:

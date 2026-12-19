@@ -7,6 +7,7 @@ import http.client
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import tempfile
 import subprocess
@@ -161,8 +162,9 @@ def main():
     p.add_argument("--local-review", type=Path, help="Local-only research JSONL, outside any Git repository; not a filter")
     p.add_argument("--local-history", type=Path, help="Local-only private SQLite; outside Git, full research population; never a filter")
     p.add_argument("--remote-state",action="store_true",help="Explicit private GitHub draft state operation; never a filter")
-    p.add_argument("--state-auto-anchor",action="store_true",help="Require last successful trusted scheduled checkpoint")
+    p.add_argument("--state-auto-anchor",action="store_true",help="Require last trusted completed acquisition checkpoint")
     p.add_argument("--state-minimum-slot",type=int,help="Independent minimum state slot; 0 only for explicit bootstrap")
+    p.add_argument("--state-checkpoint-sha256",help="Independent encrypted backup SHA-256 for manual recovery")
     p.add_argument("--state-bootstrap",action="store_true")
     args = p.parse_args()
     remote_history=None
@@ -171,6 +173,13 @@ def main():
             p.error("remote state needs heuristic review and exactly one anchor mode")
         if (args.state_minimum_slot==0)!=args.state_bootstrap or args.state_auto_anchor and args.state_bootstrap:
             p.error("zero minimum slot allowed only for bootstrap")
+        if not args.state_auto_anchor and not args.state_bootstrap:
+            if args.state_minimum_slot<=0 or not re.fullmatch(r"[0-9a-f]{64}",args.state_checkpoint_sha256 or ""):
+                p.error("manual recovery requires positive slot and exact independent SHA-256")
+        elif args.state_checkpoint_sha256 is not None:
+            p.error("manual checkpoint hash forbidden for auto anchor or bootstrap")
+        if os.environ.get("GITHUB_ACTIONS") and not args.state_auto_anchor and os.environ.get("GITHUB_EVENT_NAME")!="workflow_dispatch":
+            p.error("manual state modes require workflow dispatch")
         if os.environ.get("GITHUB_ACTIONS") and (os.environ.get("GITHUB_REPOSITORY")!="aurelien8485838/Pepouze" or os.environ.get("GITHUB_REF")!="refs/heads/main" or os.environ.get("GITHUB_EVENT_NAME") not in ("schedule","workflow_dispatch")):
             p.error("remote state restricted to trusted main schedule/dispatch")
         try:
@@ -191,10 +200,10 @@ def main():
                     except (KeyError,AttributeError,zipfile.BadZipFile,subprocess.SubprocessError) as exc:
                         raise ValueError("checkpoint unavailable") from None
             else:
-                remote_history=lambda rows,sources,at:hg.advance(client,key,rows,sources,at,complete=True,minimum_slot=args.state_minimum_slot,bootstrap=args.state_bootstrap)
+                remote_history=lambda rows,sources,at:hg.advance(client,key,rows,sources,at,complete=True,minimum_slot=args.state_minimum_slot,bootstrap=args.state_bootstrap,checkpoint_sha256=args.state_checkpoint_sha256)
         except (ValueError,OSError,TypeError):
             p.exit(2,"Private remote state configuration refused.\n")
-    elif args.state_bootstrap or args.state_minimum_slot is not None or args.state_auto_anchor:
+    elif args.state_bootstrap or args.state_minimum_slot is not None or args.state_auto_anchor or args.state_checkpoint_sha256 is not None:
         p.error("state options require --remote-state")
     report = public_cycle(args.psl, args.report, adguard=args.adguard_review, popular=args.popular_screen, heuristic=args.heuristic_review, local_review=args.local_review, local_history=args.local_history, remote_history=remote_history)
     if report.get("status") == "REFUSED":
