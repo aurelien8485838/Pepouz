@@ -619,10 +619,10 @@ class UiPolicy(unittest.TestCase):
         self.assertEqual(positions,sorted(positions))
     def test_status_announcement_only_when_changed(self):
         s=source('MainActivity')
-        self.assertEqual(s.count('ACCESSIBILITY_LIVE_REGION_POLITE'),11)
+        self.assertEqual(s.count('ACCESSIBILITY_LIVE_REGION_POLITE'),12)
         self.assertIn('appExclusionStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE)',s)
         self.assertIn('if(exceptionStatus.getVisibility()!=exceptionVisibility)',s)
-        for view in ('protectionTitle','protectionSecurity','securityCommandStatus','advertisingStatus','homeAdvertisingStatus'):
+        for view in ('protectionTitle','protectionSecurity','securityCommandStatus','advertisingStatus','homeAdvertisingStatus','homeRefreshStatus'):
             self.assertIn(view+'.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE)',s)
             self.assertIn('setIfChanged('+view+',',s)
         self.assertIn('securityStatus.setAccessibilityLiveRegion',s)
