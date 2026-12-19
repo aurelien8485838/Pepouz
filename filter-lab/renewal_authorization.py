@@ -1,0 +1,174 @@
+"""Bounded unchanged-feed renewal reservation, no signing or deployment.
+
+An offline root signs a separate, independently pinned finite authorization.
+The online worker can only prepare the exact reviewed body and notice under
+the currently authenticated family delegation. No production authorization
+is inferred by this module; every result remains qualification-only.
+"""
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+
+import recovery
+import trust_policy as trust
+
+DAY = 86400000
+WINDOW = {"advertising": 7*DAY, "security": DAY}
+MAX_DURATION = {"advertising": 30*DAY, "security": 7*DAY}
+FIELDS = {"schema","family","policy_sha256","source","key_sha256","body_sha256",
+          "attribution_sha256","psl_sha256","issued_ms","expires_ms","minimum_sequence","maximum_sequence","rights_reviewed"}
+
+
+def _verify_authorization(document, signature, pin, root_key, root_pin, policy,
+                         checkpoint, now_ms):
+    """Authenticate exact authorization bytes, independent of the worker."""
+    if (type(document) is not bytes or not 0<len(document)<=8192
+            or not trust.hexhash(pin) or trust.digest(document)!=pin
+            or type(signature) is not bytes or not 256<=len(signature)<=512):
+        raise ValueError("authorization identity")
+    trust.identity(root_key,root_pin)
+    with tempfile.TemporaryDirectory(prefix="pepouz-renewal-auth-") as work:
+        root,sig,msg=(Path(work)/name for name in ("public","signature","document"))
+        root.write_bytes(root_key);sig.write_bytes(signature);msg.write_bytes(document)
+        if subprocess.run(["openssl","dgst","-sha256","-verify",str(root),"-signature",str(sig),str(msg)],
+                          capture_output=True,timeout=15).returncode:
+            raise ValueError("authorization signature")
+    a=json.loads(document)
+    if type(a) is not dict or set(a)!=FIELDS or trust.canonical(a)!=document:
+        raise ValueError("authorization schema")
+    family=a["family"]
+    if (a["schema"]!="pepouz.filterlab.unchanged-renewal.authorization.v1"
+            or not isinstance(family,str) or family not in WINDOW or a["policy_sha256"]!=checkpoint[1]
+            or a["rights_reviewed"] is not True):
+        raise ValueError("authorization policy")
+    entry=policy["families"][family]
+    if a["source"]!=entry["source"] or a["key_sha256"]!=entry["key_sha256"]:
+        raise ValueError("authorization family key or source")
+    if any(not trust.hexhash(a[k]) for k in ("body_sha256","attribution_sha256","psl_sha256")):
+        raise ValueError("authorization review pins")
+    if (not all(trust.number(a[k]) for k in ("issued_ms","expires_ms","minimum_sequence","maximum_sequence"))
+            or not trust.number(now_ms)
+            or not policy["issued_ms"]<=a["issued_ms"]<=now_ms<a["expires_ms"]<=policy["expires_ms"]
+            or not entry["floor"]<a["minimum_sequence"]<=a["maximum_sequence"]):
+        raise ValueError("authorization bounds or expiry")
+    return a
+
+
+def reserve(db, *, policy_document, policy_signature, root_key, root_pin,
+            checkpoint, family_keys, authorization, authorization_signature,
+            authorization_pin, predecessor, predecessor_pin, accepted_sequence,
+            body, attribution, psl, psl_hash, now_ms):
+    """Reserve an immutable next-generation plan after authenticating the predecessor.
+
+    The independent accepted sequence and manifest pin must come from an external
+    trusted record. The local journal can only raise, never lower, the floor.
+    A retry of the identical request returns the same reservation; a conflicting
+    request for the same predecessor refuses rather than producing a competing
+    signature. A changed/expired body or authorization requires new review.
+    """
+    if db.in_transaction or not trust.number(accepted_sequence,1) or accepted_sequence>=trust.MAX:
+        raise ValueError("invalid accepted floor or journal")
+    policy=trust.verify(policy_document,policy_signature,root_key,root_pin,checkpoint,family_keys,now_ms)
+    a=_verify_authorization(authorization,authorization_signature,authorization_pin,
+                           root_key,root_pin,policy,checkpoint,now_ms)
+    family=a["family"]
+    if (type(body) is not bytes or not 0<len(body)<=4194304 or trust.digest(body)!=a["body_sha256"]
+            or type(attribution) is not bytes or not 0<len(attribution)<=65536
+            or trust.digest(attribution)!=a["attribution_sha256"] or psl_hash!=a["psl_sha256"]):
+        raise ValueError("changed review inputs")
+    if (type(predecessor) is not bytes or not 0<len(predecessor)<=2048
+            or not trust.hexhash(predecessor_pin) or trust.digest(predecessor)!=predecessor_pin):
+        raise ValueError("predecessor identity")
+    # Verify both the actual signed predecessor and body against independently
+    # pinned trust. Only the selected family is read; the peer need not be fresh.
+    pins={f:(family_keys[f],e["source"],e["key_sha256"],a["body_sha256"])
+          for f,e in policy["families"].items()}
+    old=recovery._single(family,(predecessor,body),pins,psl,psl_hash,now_ms,accepted_sequence-1)
+    if old["sequence"]!=accepted_sequence or old["sequence"]<=policy["families"][family]["floor"]:
+        raise ValueError("predecessor sequence")
+    if old["expires_ms"]-now_ms>WINDOW[family]:
+        raise ValueError("renewal not due")
+    # Deterministic expiry: identical authenticated predecessor + authorization
+    # produce identical canonical bytes even if a worker retries at a later time.
+    # Subtract the entire renewal window so the maximum lifetime holds at its start.
+    expires_ms=min(old["expires_ms"]+MAX_DURATION[family]-WINDOW[family],
+                   a["expires_ms"],policy["expires_ms"])
+    if (not trust.number(expires_ms) or not old["expires_ms"]<expires_ms
+            <=now_ms+MAX_DURATION[family]):
+        raise ValueError("renewal expiry")
+    sequence=accepted_sequence+1
+    if not a["minimum_sequence"]<=sequence<=a["maximum_sequence"]:
+        raise ValueError("authorization sequence exhausted")
+    requested=trust.signing_preflight(policy_document,policy_signature,root_key,root_pin,
+        checkpoint,family_keys,now_ms,family=family,source=a["source"],sequence=sequence,
+        expires_ms=expires_ms,external_floor=accepted_sequence,body=body,
+        reviewed_body_sha256=a["body_sha256"])
+    plan={"schema":"pepouz.filterlab.unchanged-renewal.plan.v1","family":family,
+          "source":a["source"],"sequence":sequence,"expires_ms":expires_ms,
+          "predecessor_sequence":accepted_sequence,"predecessor_sha256":predecessor_pin,
+          "policy_sha256":checkpoint[1],"authorization_sha256":authorization_pin,
+          "body_sha256":a["body_sha256"],"attribution_sha256":a["attribution_sha256"],
+          "psl_sha256":psl_hash,"canonical_sha256":requested["canonical_sha256"],
+          "signature":"forbidden","publication":"forbidden","operational_approval":False}
+    encoded=trust.canonical(plan)
+    db.execute("CREATE TABLE IF NOT EXISTS unchanged_renewal (family TEXT PRIMARY KEY,sequence INTEGER NOT NULL,plan BLOB NOT NULL)")
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        row=db.execute("SELECT sequence,plan FROM unchanged_renewal WHERE family=?",(family,)).fetchone()
+        if row:
+            if type(row[0]) is not int or row[0]>sequence:
+                raise ValueError("reservation rollback")
+            if row[0]==sequence:
+                if row[1]!=encoded:
+                    raise ValueError("conflicting reservation")
+                db.commit()
+                return plan
+        db.execute("INSERT INTO unchanged_renewal VALUES (?,?,?) ON CONFLICT(family) DO UPDATE SET sequence=excluded.sequence,plan=excluded.plan",
+                   (family,sequence,encoded))
+        db.commit()
+    except BaseException:
+        db.rollback()
+        raise
+    return plan
+
+
+def review_signed(db, plan, signed_manifest, **inputs):
+    """Review a worker's signed response against the prior immutable reservation.
+
+    No private signing input is accepted and nothing is published. Only a
+    verified response yields a static-file digest receipt. The predecessor
+    and authorization must still be valid at the time of this check.
+    """
+    if type(plan) is not dict or plan.get("family") not in WINDOW:
+        raise ValueError("invalid reservation")
+    encoded=trust.canonical(plan)
+    row=db.execute("SELECT sequence,plan FROM unchanged_renewal WHERE family=?",
+                   (plan["family"],)).fetchone()
+    if not row or row[0]!=plan.get("sequence") or row[1]!=encoded:
+        raise ValueError("missing immutable reservation")
+    if (inputs.get("authorization_pin")!=plan.get("authorization_sha256")
+            or inputs.get("predecessor_pin")!=plan.get("predecessor_sha256")
+            or inputs.get("accepted_sequence")!=plan.get("predecessor_sequence")):
+        raise ValueError("reservation inputs changed")
+    if reserve(db,**inputs)!=plan:
+        raise ValueError("reservation inputs changed")
+    if (type(signed_manifest) is not bytes or not 0<len(signed_manifest)<=2048
+            or trust.digest(b"\n".join(signed_manifest.split(b"\n")[:6])+b"\n")!=plan["canonical_sha256"]):
+        raise ValueError("signed response differs from plan")
+    policy=trust.verify(inputs["policy_document"],inputs["policy_signature"],inputs["root_key"],
+                        inputs["root_pin"],inputs["checkpoint"],inputs["family_keys"],inputs["now_ms"])
+    pins={f:(inputs["family_keys"][f],e["source"],e["key_sha256"],plan["body_sha256"])
+          for f,e in policy["families"].items()}
+    family=plan["family"]
+    result=recovery._single(family,(signed_manifest,inputs["body"]),pins,inputs["psl"],
+                            inputs["psl_hash"],inputs["now_ms"],plan["predecessor_sequence"])
+    if (result["sequence"],result["expires_ms"])!=(plan["sequence"],plan["expires_ms"]):
+        raise ValueError("response generation differs")
+    prefix="signed-"+family
+    return {"schema":"pepouz.filterlab.unchanged-renewal.receipt.v1","family":family,
+            "reservation_sha256":trust.digest(encoded),"verified":result,
+            "hosting_files_sha256":{prefix+"-domains.txt":plan["body_sha256"],
+                prefix+"-manifest.txt":trust.digest(signed_manifest),
+                prefix+"-ATTRIBUTION.txt":plan["attribution_sha256"]},
+            "operational_approval":False,"publication_authorized":False}

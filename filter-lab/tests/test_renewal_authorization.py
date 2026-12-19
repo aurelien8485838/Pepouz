@@ -1,0 +1,130 @@
+from contextlib import closing
+import sys
+import pathlib
+import sqlite3
+import subprocess
+import tempfile
+import unittest
+
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
+import renewal_authorization as m
+import trust_policy as trust
+import recovery
+
+NOW=1796659200000
+DAY=m.DAY
+
+class RenewalTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp=tempfile.TemporaryDirectory();cls.addClassCleanup(tmp.cleanup)
+        cls.root=pathlib.Path(tmp.name)
+        cls.private={};cls.public={}
+        for name in ("root","advertising","security"):
+            key=cls.root/(name+".key");pub=cls.root/(name+".pub")
+            subprocess.run(["openssl","genpkey","-algorithm","RSA","-pkeyopt","rsa_keygen_bits:2048","-out",str(key)],check=True,capture_output=True,timeout=60)
+            subprocess.run(["openssl","pkey","-in",str(key),"-pubout","-out",str(pub)],check=True,capture_output=True,timeout=15)
+            cls.private[name]=key;cls.public[name]=pub.read_bytes()
+        cls.psl=cls.root/"psl";cls.psl.write_text("// ===BEGIN ICANN DOMAINS===\ncom\norg\nnet\n*.ck\n// ===END ICANN DOMAINS===\n// ===BEGIN PRIVATE DOMAINS===\nexample.com\n// ===END PRIVATE DOMAINS===\n")
+        cls.ph=trust.digest(cls.psl.read_bytes())
+        cls.body=b"bad.test\n";cls.notice=b"Synthetic license fixture only\n"
+
+    def setUp(self):
+        self.db=sqlite3.connect(":memory:",isolation_level=None);self.addCleanup(self.db.close)
+        self.policy={"schema":"pepouz.filterlab.trust.rehearsal.v1","epoch":1,"issued_ms":NOW-2*DAY,
+                     "expires_ms":NOW+40*DAY,"previous_sha256":None,"families":{},"revoked":[]}
+        for f in recovery.FAMILIES:
+            pin=trust.digest(self.public[f])
+            self.policy["families"][f]={"key_sha256":pin,"modulus_id":trust.identity(self.public[f],pin)[0],
+                                        "floor":1,"source":"rehearsal-"+f}
+        self.doc=trust.canonical(self.policy);self.sig=self.sign(self.doc)
+        self.checkpoint=(1,trust.digest(self.doc));self.keys={f:self.public[f] for f in recovery.FAMILIES}
+    def sign(self,doc,name="root"):
+        return subprocess.run(["openssl","dgst","-sha256","-sign",str(self.private[name])],input=doc,check=True,capture_output=True,timeout=15).stdout
+    def wire(self,f,seq,expiry):
+        c=f"pepouze.{f}-feed.v1\nrehearsal-{f}\n{seq}\n{expiry}\n{len(self.body)}\n{trust.digest(self.body)}\n".encode()
+        return c+self.sign(c,f).hex().encode()+b"\n"
+    def args(self,f="advertising",seq=2,old_expiry=NOW+DAY,**approval_changes):
+        a={"schema":"pepouz.filterlab.unchanged-renewal.authorization.v1","family":f,
+           "policy_sha256":self.checkpoint[1],"source":"rehearsal-"+f,
+           "key_sha256":trust.digest(self.public[f]),"body_sha256":trust.digest(self.body),
+           "attribution_sha256":trust.digest(self.notice),"psl_sha256":self.ph,"issued_ms":NOW-DAY,
+           "expires_ms":NOW+40*DAY,"minimum_sequence":3,"maximum_sequence":9,"rights_reviewed":True}
+        a.update(approval_changes);doc=trust.canonical(a);pred=self.wire(f,seq,old_expiry)
+        return dict(policy_document=self.doc,policy_signature=self.sig,root_key=self.public["root"],
+                    root_pin=trust.digest(self.public["root"]),checkpoint=self.checkpoint,family_keys=self.keys,
+                    authorization=doc,authorization_signature=self.sign(doc),authorization_pin=trust.digest(doc),
+                    predecessor=pred,predecessor_pin=trust.digest(pred),accepted_sequence=seq,
+                    body=self.body,attribution=self.notice,psl=self.psl,psl_hash=self.ph,now_ms=NOW)
+    def test_signed_roundtrip_and_idempotent_reservation(self):
+        args=self.args()
+        p=m.reserve(self.db,**args)
+        self.assertEqual(p["sequence"],3)
+        self.assertEqual(m.reserve(self.db,**dict(args,now_ms=NOW+1000)),p)
+        self.assertEqual(p["signature"],"forbidden");self.assertFalse(p["operational_approval"])
+        wire,report=trust.sign_reviewed_family(self.doc,self.sig,self.public["root"],args["root_pin"],
+            self.checkpoint,self.keys,NOW,family="advertising",body=self.body,
+            reviewed_body_sha256=p["body_sha256"],sequence=p["sequence"],expires_ms=p["expires_ms"],
+            external_floor=2,private_key=self.private["advertising"],psl=self.psl,psl_hash=self.ph)
+        self.assertEqual(report["verified"]["sequence"],3)
+        receipt=m.review_signed(self.db,p,wire,**args)
+        self.assertEqual(receipt["verified"]["sequence"],3)
+        self.assertFalse(receipt["publication_authorized"])
+        self.assertEqual(receipt["hosting_files_sha256"]["signed-advertising-manifest.txt"],trust.digest(wire))
+        with self.assertRaises((ValueError,subprocess.SubprocessError)):
+            m.review_signed(self.db,p,wire[:-2]+(b"0" if wire[-2:-1]!=b"0" else b"1")+b"\n",**args)
+        with self.assertRaises(ValueError):m.review_signed(self.db,dict(p,sequence=4),wire,**args)
+        # Deliver only after the receipt, into a disposable local retention database.
+        retained=recovery.connect(":memory:");self.addCleanup(retained.close)
+        reviewed=dict.fromkeys(recovery.FAMILIES,trust.digest(self.body))
+        for pair in ((args["predecessor"],self.body),(wire,self.body)):
+            trust.apply("retain",retained,"advertising",self.doc,self.sig,self.public["root"],
+                args["root_pin"],self.checkpoint,self.keys,reviewed,self.psl,self.ph,NOW,pair)
+        self.assertEqual(trust.apply("recover",retained,"advertising",self.doc,self.sig,self.public["root"],
+            args["root_pin"],self.checkpoint,self.keys,reviewed,self.psl,self.ph,NOW)["families"]["advertising"]["sequence"],3)
+        self.assertEqual(trust.digest(b"\n".join(wire.split(b"\n")[:6])+b"\n"),p["canonical_sha256"])
+        new=self.args(seq=3,old_expiry=p["expires_ms"])
+        new.update(predecessor=wire,predecessor_pin=trust.digest(wire),now_ms=NOW+18*DAY)
+        self.assertEqual(m.reserve(self.db,**new)["sequence"],4)
+        with self.assertRaisesRegex(ValueError,"rollback"):m.reserve(self.db,**args)
+    def test_conflict_after_process_restart(self):
+        path=self.root/"journal.sqlite"
+        args=self.args()
+        with closing(sqlite3.connect(path,isolation_level=None)) as db:
+            first=m.reserve(db,**args)
+        with closing(sqlite3.connect(path,isolation_level=None)) as db:
+            self.assertEqual(m.reserve(db,**args),first)
+            with self.assertRaisesRegex(ValueError,"conflicting"):m.reserve(db,**self.args(expires_ms=NOW+6*DAY))
+            self.assertEqual(m.reserve(db,**args),first)
+    def test_independent_security_and_ads(self):
+        a=self.args("advertising");s=self.args("security",old_expiry=NOW+DAY-1)
+        with self.assertRaises(ValueError):m.reserve(self.db,**dict(s,body=b"changed.test\n"))
+        self.assertEqual(m.reserve(self.db,**a)["sequence"],3)
+        self.assertEqual(m.reserve(self.db,**s)["sequence"],3)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM unchanged_renewal").fetchone()[0],2)
+    def test_reject_modified_inputs_signature_and_predecessor(self):
+        a=self.args()
+        for change in (dict(authorization_signature=b"x"*256),dict(authorization_pin="0"*64),
+            dict(body=b"changed.test\n"),dict(attribution=b"changed"),dict(psl_hash="0"*64),
+            dict(predecessor_pin="0"*64),dict(accepted_sequence=1),dict(accepted_sequence=3),
+            dict(now_ms=NOW+DAY)):
+            with self.subTest(change=list(change)),self.assertRaises((ValueError,subprocess.SubprocessError)):
+                m.reserve(self.db,**dict(a,**change))
+        self.assertEqual(m.reserve(self.db,**a)["sequence"],3)
+    def test_expired_or_exhausted_authorization_and_wrong_family(self):
+        for changes in (dict(expires_ms=NOW),dict(minimum_sequence=4),dict(maximum_sequence=2),
+                        dict(source="different"),dict(key_sha256=trust.digest(self.public["security"])),
+                        dict(policy_sha256="0"*64),dict(issued_ms=NOW+1),dict(minimum_sequence=True),dict(rights_reviewed=False)):
+            with self.subTest(changes=changes),self.assertRaises(ValueError):m.reserve(self.db,**self.args(**changes))
+        with self.assertRaisesRegex(ValueError,"not due"):
+            m.reserve(self.db,**self.args(old_expiry=NOW+8*DAY))
+        with self.assertRaises((ValueError,subprocess.SubprocessError)):
+            m.reserve(self.db,**self.args(old_expiry=NOW))
+    def test_security_duration_limit_and_deterministic_recovery(self):
+        a=self.args("security",old_expiry=NOW+DAY-1)
+        p=m.reserve(self.db,**a)
+        self.assertLessEqual(p["expires_ms"]-NOW,7*DAY)
+        other=sqlite3.connect(":memory:",isolation_level=None);self.addCleanup(other.close)
+        self.assertEqual(m.reserve(other,**dict(a,now_ms=NOW+1000)),p)
+        with self.assertRaisesRegex(ValueError,"expiry"):
+            m.reserve(other,**self.args("security",old_expiry=NOW+DAY-1,expires_ms=NOW+1))

@@ -1,3 +1,7 @@
+## Renouvellement à contenu constant sous autorisation bornée — qualification
+
+- Autorisation racine signée séparément et épinglée, liée à la politique, la famille, la source, la clé déléguée, corps, attribution, PSL, droits examinés, séquences min/max et échéance. Réservation de génération transactionnelle par famille, expiration déterministe, reprise idempotente et refus des conflits. Prédécesseur authentifié et empreinte/séquence externes obligatoires. Reçu de contrôle signé sans clé privée, lié aux trois empreintes de distribution. Refus de prolonger une liste expirée ou modifiée. Six nouveaux tests RSA jetables dont rétention locale et reprise ; 376 tests de laboratoire réussis, CI réelle à constater. CI37 précédente vérifiée : G3 VERIFIED, G4 WAIT_SIGNING_WINDOW, CERT 131830 et URLhaus 645 domaines observés, pas d'admission Security. Voir FILTER-LAB-RENOUVELLEMENT-DELEGUE.md. Aucun changement de main, de mémoire privée, de production ou de droits d'écriture. La voie G3 actuelle utilise l'ancre directe : la délégation future n'est pas activée.
+
 ## Autonomie Filter Lab — qualification
 
 - Préflight G4 commun : empreintes du prédécesseur G3 (manifest, corps et ancre), données agrégées public-services par pays et neuf témoins publicitaires (six groupes, au moins 8/9). Refus explicite si incomplet ou régression. Aucun élargissement de corpus.
