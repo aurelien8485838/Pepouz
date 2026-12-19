@@ -716,7 +716,9 @@ class UiPolicy(unittest.TestCase):
     def test_protection_confirmation_and_native_consent(self):
         main=source('MainActivity')
         s=main.split('private void toggleVpn()',1)[1].split('private boolean deliverChoice()',1)[0]
-        self.assertLess(s.index('ui_protection_pause_detail'),s.index('AutoStart.pause(this)'))
+        self.assertLess(s.index('ui_protection_pause_title'),s.index('AutoStart.pause(this,minutes)'))
+        self.assertIn('new int[]{5,15,30,60}',s)
+        self.assertIn('setItems(new String[]',s)
         self.assertIn('if(!protectionActionAvailable()||!(DnsVpn.active||DnsVpn.recovering))return;',s)
         self.assertIn('if(permission==null){startVpn();return;}',s)
         self.assertLess(s.index('ui_protection_permission_detail'),s.index('startActivityForResult(current,10)'))
