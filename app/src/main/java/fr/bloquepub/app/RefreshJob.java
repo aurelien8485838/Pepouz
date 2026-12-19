@@ -67,7 +67,9 @@ public final class RefreshJob extends JobService {
             boolean fail=false;
             // Signed mode must never fall back to the unsigned historical download.
             if(id==SECURITY){
-                if(!Rules.maintainSigned(this,false,SecurityFeedManifest.Family.SECURITY))fail=true;
+                try{
+                    if(!Rules.maintainSigned(this,false,SecurityFeedManifest.Family.SECURITY))fail=true;
+                }catch(RuntimeException unavailable){fail=true;}
             }else if(checksSigned(id)){
                 try{
                     // Initialize even when overlap suppresses a legacy download. The
@@ -89,7 +91,8 @@ public final class RefreshJob extends JobService {
             RuleParser.checkInterrupted();
             if(checksApp(id)){String outcome;
                 try{outcome=Updates.check(this);}catch(Exception e){fail=true;outcome="Mise à jour indisponible ou non vérifiée.";}
-                if(!Thread.currentThread().isInterrupted())getSharedPreferences("bp",0).edit().putString("apk_status",outcome).apply();
+                if(!Thread.currentThread().isInterrupted())try{getSharedPreferences("bp",0).edit().putString("apk_status",outcome).apply();}
+                catch(RuntimeException unavailable){fail=true;}
             }
             RuleParser.checkInterrupted();
 
