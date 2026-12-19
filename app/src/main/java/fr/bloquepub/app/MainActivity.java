@@ -636,6 +636,12 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             homePause.setImageResource(running?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play);
         }
         String manualStatus=prefs.getString("refresh_status","");
+        if("Vérification terminée".equals(manualStatus)||manualStatus.startsWith("Vérification incomplète")){
+            String filterResult=prefs.getString("filter_status","");
+            String appResult=prefs.getString("apk_status","");
+            if(!filterResult.isEmpty())manualStatus+="\n"+filterResult;
+            if(!appResult.isEmpty())manualStatus+="\n"+appResult;
+        }
         setIfChanged(homeRefreshStatus,manualStatus);
         homeRefreshStatus.setVisibility(manualStatus.isEmpty()?View.GONE:View.VISIBLE);
         TcpHealth.State tcp=DnsVpn.tcpHealth.state();
