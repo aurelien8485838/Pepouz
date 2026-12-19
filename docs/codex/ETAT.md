@@ -1,3 +1,7 @@
+## Candidat privé 0.9.1 — réception vérifiée, transfert retiré
+
+- CI695 : compilation et transfert chiffré réussis, APK reçu et vérifié indépendamment ; SHA-256 4e1c7a032272cc89f7c79a006e1a7e0953e4fdc1aca719bae53eaedad88dc88e identique à CI694 (2 385 207 octets, code 38, 4 ABI). Archive privée livrée SHA-256 c62d80d2ac310eac167056094d0cfbfbe93e65c5820e2a4f01a2c33b325fea42 ; clé temporaire de transport supprimée. Le workflow ponctuel est retiré. La conclusion globale CI695 est encore en cours au moment de ce commit. Aucun APK en clair sur GitHub, aucune signature APK, installation, publication ou modification de main. Recette physique et autorisation de signature restent nécessaires.
+
 ## Candidat privé 0.9.1 — transfert chiffré ponctuel
 
 - CI693 et CI694 réussies intégralement. Binaire de vérification CI694 (2 385 207 octets, non signé, SHA-256 4e1c7a032272cc89f7c79a006e1a7e0953e4fdc1aca719bae53eaedad88dc88e, code 38, G3 6538 domaines, 4 ABI). Aucun APK exporté dans cette CI. Transfert ponctuel suivant : même code applicatif, reconstruit en CI, contrôle binaire avant chiffrement AES-256-GCM/CMS et certificat de transport RSA-OAEP éphémère ; empreinte APK recalculée par CI. Une seule condition message/branche/push, rétention 1 jour, aucun APK en clair ou clé de signature officielle en CI. 32 tests CI, 9 dépendances et 3 isolation réussis ; chiffrement/déchiffrement synthétique réussi. Réception à constater. Aucune signature, installation, publication ou modification de main.
