@@ -131,7 +131,7 @@ def require_journals(db,registry_db):
         raise ValueError('separate registry and sequence journal required')
 
 
-def reserve(db, bundle, digest, family, source, floor, now, expires, *, registry_db, _auto_cap=None, _expected_plan=None):
+def reserve(db, bundle, digest, family, source, floor, now, expires, *, registry_db, _auto_cap=None, _expected_plan=None, _maximum_sequence=MAX_SEQUENCE):
     """Reserve a rehearsal sequence, or recover the exact pending automatic plan.
 
     An independent floor acknowledges previous activation. Until then, a live
@@ -140,6 +140,7 @@ def reserve(db, bundle, digest, family, source, floor, now, expires, *, registry
     """
     if not isinstance(source,str) or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,63}',source): raise ValueError('source')
     if type(floor)!=int or not 0<=floor<MAX_SEQUENCE: raise ValueError('floor')
+    if type(_maximum_sequence)!=int or not floor<_maximum_sequence<=MAX_SEQUENCE: raise ValueError('sequence authorization bounds')
     m=inspect(bundle,digest,family,now,expires)
     require_journals(db,registry_db)
     if _auto_cap is not None and r.stamp(expires)>r.stamp(_auto_cap):
@@ -181,13 +182,14 @@ def reserve(db, bundle, digest, family, source, floor, now, expires, *, registry
                         old.get('source')!=source or r.stamp(old['expires_at'])>r.stamp(expires) or
                         old!=make_plan(row[0],old['prepared_at'],old['expires_at'])):
                         raise ValueError('competing automatic plan')
+                    if old['sequence']>_maximum_sequence: raise ValueError('sequence authorization exhausted')
                     db.commit()
                     return old
             if _expected_plan is not None:
                 raise ValueError('automatic reservation no longer live')
             db.execute('DELETE FROM automatic_signing_plans WHERE family=?',(family,))
         seq=max(floor,row[0] if row else 0)+1
-        if seq>MAX_SEQUENCE: raise ValueError('sequence exhausted')
+        if seq>_maximum_sequence: raise ValueError('sequence authorization exhausted')
         plan=make_plan(seq,now,expires)
         db.execute('INSERT INTO rehearsal_sequences VALUES (?,?) ON CONFLICT(family) DO UPDATE SET sequence=excluded.sequence',(family,seq))
         if _auto_cap is not None:
@@ -197,7 +199,7 @@ def reserve(db, bundle, digest, family, source, floor, now, expires, *, registry
     except BaseException:
         db.rollback(); raise
 
-def reserve_auto(db, bundle, digest, family, source, floor, now, maximum_expiry, *, registry_db, _expected_plan=None):
+def reserve_auto(db, bundle, digest, family, source, floor, now, maximum_expiry, *, registry_db, _expected_plan=None, _maximum_sequence=MAX_SEQUENCE):
     """Select an expiry bounded by all current evidence and an external cap.
 
     The caller supplies the independent authority deadline; it is a ceiling,
@@ -244,7 +246,7 @@ def reserve_auto(db, bundle, digest, family, source, floor, now, maximum_expiry,
         if end<=started: raise ValueError('no safe automatic validity interval')
         # reserve repeats full bundle verification and current registry checks
         # at both timestamps before it writes a sequence. Same frozen snapshot.
-        return reserve(db,bundle,digest,family,source,floor,now,stamp(end),registry_db=snapshot,_auto_cap=maximum_expiry,_expected_plan=_expected_plan)
+        return reserve(db,bundle,digest,family,source,floor,now,stamp(end),registry_db=snapshot,_auto_cap=maximum_expiry,_expected_plan=_expected_plan,_maximum_sequence=_maximum_sequence)
     finally:
         snapshot.close()
 

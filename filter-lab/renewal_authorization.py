@@ -176,6 +176,39 @@ def review_signed(db, plan, signed_manifest, **inputs):
             "operational_approval":False,"publication_authorized":False}
 
 
+def protected_key(supplied, expected_der):
+    """Check a protected unattended key against its authorized public identity."""
+    key=Path(supplied).resolve(strict=True)
+    identity=key.stat()
+    if (not stat.S_ISREG(identity.st_mode) or not 0<identity.st_size<=16384
+            or (os.name!="nt" and identity.st_mode & 0o077)):
+        raise ValueError("delegated key must be a protected regular file")
+    # Refuse wrong/peer/root keys before producing any signature. Empty
+    # passphrase mode is deliberately noninteractive; encrypted keys need a
+    # different operator-approved adapter rather than a secret in argv/env.
+    with key.open("rb") as stream:
+        header=stream.read(4096)
+    if (not header.startswith((b"-----BEGIN PRIVATE KEY-----",b"-----BEGIN RSA PRIVATE KEY-----"))
+            or b"ENCRYPTED" in header):
+        raise ValueError("unattended delegated PEM required")
+    del header
+    try:
+        derived=subprocess.run(["openssl","pkey","-in",str(key),"-passin","pass:",
+                                "-pubout","-outform","DER"],check=True,capture_output=True,timeout=15).stdout
+    except (OSError,subprocess.SubprocessError):
+        raise ValueError("delegated key unavailable or not unattended") from None
+    if not 0<len(derived)<=1024 or trust.digest(derived)!=expected_der:
+        raise ValueError("delegated key identity mismatch")
+    return key,identity
+
+
+def assert_key_unchanged(key, identity):
+    def file_id(s):
+        return (s.st_dev,s.st_ino,s.st_mode,s.st_size,s.st_mtime_ns,s.st_ctime_ns)
+    if file_id(key.stat())!=file_id(identity):
+        raise ValueError("delegated key changed before signing")
+
+
 def sign_reserved(db, plan, key_supplier, *, clock_ms, **inputs):
     """Sign only an existing authenticated unchanged-content reservation.
 
@@ -212,32 +245,9 @@ def sign_reserved(db, plan, key_supplier, *, clock_ms, **inputs):
     # fingerprint, not arbitrary signing bytes or the offline root key.
     supplied=key_supplier(family,expected_der)
     checked=fresh()  # A slow secret provider may have consumed the authorization window.
-    key=Path(supplied).resolve(strict=True)
-    identity=key.stat()
-    if (not stat.S_ISREG(identity.st_mode) or not 0<identity.st_size<=16384
-            or (os.name!="nt" and identity.st_mode & 0o077)):
-        raise ValueError("delegated key must be a protected regular file")
-    # Refuse wrong/peer/root keys before producing any signature. Empty
-    # passphrase mode is deliberately noninteractive; encrypted keys need a
-    # different operator-approved adapter rather than a secret in argv/env.
-    with key.open("rb") as stream:
-        header=stream.read(4096)
-    if (not header.startswith((b"-----BEGIN PRIVATE KEY-----",b"-----BEGIN RSA PRIVATE KEY-----"))
-            or b"ENCRYPTED" in header):
-        raise ValueError("unattended delegated PEM required")
-    del header
-    try:
-        derived=subprocess.run(["openssl","pkey","-in",str(key),"-passin","pass:",
-                                "-pubout","-outform","DER"],check=True,capture_output=True,timeout=15).stdout
-    except (OSError,subprocess.SubprocessError):
-        raise ValueError("delegated key unavailable or not unattended") from None
-    if not 0<len(derived)<=1024 or trust.digest(derived)!=expected_der:
-        raise ValueError("delegated key identity mismatch")
+    key,identity=protected_key(supplied,expected_der)
     checked=fresh()
-    def file_id(s):
-        return (s.st_dev,s.st_ino,s.st_mode,s.st_size,s.st_mtime_ns,s.st_ctime_ns)
-    if file_id(key.stat())!=file_id(identity):
-        raise ValueError("delegated key changed before signing")
+    assert_key_unchanged(key,identity)
     wire,_=trust.sign_reviewed_family(checked["policy_document"],checked["policy_signature"],
         checked["root_key"],checked["root_pin"],checked["checkpoint"],checked["family_keys"],
         checked["now_ms"],family=family,body=checked["body"],reviewed_body_sha256=plan["body_sha256"],
