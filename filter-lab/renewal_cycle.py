@@ -4,6 +4,7 @@ No network, deployment client, root secret or production signer is built in.
 Only a caller-provided rehearsal signing function can return a manifest. The
 SQLite image is a local simulator, not the live host or the private memory DB.
 """
+import json
 import sqlite3
 
 import renewal_authorization as renewal
@@ -136,7 +137,23 @@ def tick(host_db, journal_db, independent_pins, rehearsal_signer, **inputs):
     if first and first==second:
         raise ValueError("separate rehearsal journal required")
     previous=observe(host_db,independent_pins)
+    # This first parse is only an early rejection gate, never authorization.
+    # reserve() independently authenticates the complete canonical document.
+    raw=inputs.get("authorization")
+    if type(raw) is not bytes or not 0<len(raw)<=8192:
+        raise ValueError("invalid authorization input")
+    candidate=json.loads(raw)
+    family=candidate.get("family") if type(candidate) is dict else None
+    if not isinstance(family,str) or family not in renewal.WINDOW:
+        raise ValueError("invalid renewal family")
+    prefix="signed-"+family
+    if (previous.get(prefix+"-manifest.txt")!=inputs.get("predecessor")
+            or previous.get(prefix+"-domains.txt")!=inputs.get("body")
+            or previous.get(prefix+"-ATTRIBUTION.txt")!=inputs.get("attribution")):
+        raise ValueError("predecessor differs from hosted snapshot")
     plan=renewal.reserve(journal_db,**inputs)
+    if plan["family"]!=family:
+        raise ValueError("inconsistent authenticated family")
     signed=rehearsal_signer(dict(plan))
     files,receipt=renewal.stage_snapshot(journal_db,plan,signed,previous,independent_pins,**inputs)
     _activate(host_db,independent_pins,files,receipt["files_sha256"])

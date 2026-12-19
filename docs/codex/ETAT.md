@@ -1,3 +1,7 @@
+## CI41 verte ; contrôle avant signature de recette renforcé
+
+- CI41 50507268755, Linux et Windows réussis ; archive publique vérifiée e9ebbd7aac347f9899bf0fb93adece06b29580b3645eeded386e96409c760972, G3 VERIFIED, G4 WAIT_SIGNING_WINDOW, évolution COMPARED sans alerte. 381 tests locaux réussis. Revue supplémentaire : le cycle compare le manifeste, corps et attribution du prédécesseur demandé avec le snapshot réellement observé avant réservation et appel au signataire de recette. Refus explicite d'un prédécesseur ancien même si l'empreinte du snapshot actuel est correcte ; aucun contact avec le signataire. 11 tests ciblés réussis. Pas d'activation réelle ni d'écriture dans la mémoire privée.
+
 ## Chaîne de renouvellement automatique — simulation atomique complète
 
 - CI40 intégralement réussie : archive vérifiée eb7f5bf319973bc43dfc8959868331a6493dd1d7a28be18b881564a06999cfd5, évolution COMPARED sans alerte, G3 VERIFIED, G4 WAIT_SIGNING_WINDOW, CERT 131826 et URLhaus 645 domaines observés. Ajout du cycle automatique local reservation → signataire de recette → contrôle de signature → staging → CAS SQLite complet ; refus des snapshots périmés et bases non dédiées, échec au milieu d'une écriture annulé, reprise après interruption, concurrence préférant la génération déjà valide. Onze tests ciblés réussis. CI réelle à constater. Aucune activation Cloudflare, signature ou clé de production, aucun changement de main ou mémoire privée.

@@ -182,6 +182,9 @@ class RenewalTest(unittest.TestCase):
         self.assertEqual([n for n in after if after[n]!=files[n]],["signed-advertising-manifest.txt"])
         self.assertTrue(result["local_atomic_activation"]);self.assertFalse(result["publication_authorized"])
         with self.assertRaises(ValueError):cycle.tick(host,self.db,pins,lambda p:self.fail("stale signer reached"),**sec)
+        with self.assertRaisesRegex(ValueError,"predecessor differs"):
+            cycle.tick(host,self.db,result["files_sha256"],lambda p:self.fail("stale predecessor reached signer"),**a)
+
         result2=cycle.tick(host,self.db,result["files_sha256"],self.sign_plan,**sec)
         final=cycle.observe(host,result2["files_sha256"])
         self.assertEqual([n for n in final if final[n]!=after[n]],["signed-security-manifest.txt"])
