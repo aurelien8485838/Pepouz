@@ -24,6 +24,54 @@ SOURCES={
 LABEL=re.compile(rb"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
 SERVICE_LABEL=re.compile(rb"[a-z0-9_-]{1,63}")
 
+# Evidence is provider documentation of specific endpoint use, NOT a proof
+# of exclusive advertising use, traffic prevalence, or DNS-blocking safety.
+# Chosen from the documentation, not selected for matches in the candidates.
+DOCUMENTED_AD_ENDPOINTS={
+    "google_ad_serving":(
+        "https://developers.google.com/publisher-ads-audits/reference/audits/loads-ad-tag-over-https",
+        (b"pagead2.googlesyndication.com",b"googletagservices.com",b"securepubads.g.doubleclick.net")),
+    "google_ad_requests":(
+        "https://support.google.com/admanager/answer/4359047?hl=en",
+        (b"googleads.g.doubleclick.net",)),
+    "microsoft_ad_measurement":(
+        "https://help.ads.microsoft.com/apex/index/3/en/56686",
+        (b"bat.bing.com",)),
+    "tiktok_ad_measurement":(
+        "https://ads.tiktok.com/resources/help/article/tiktok-rudderstack-eapi-implementation-guide?lang=en",
+        (b"analytics.tiktok.com",)),
+    "linkedin_ad_measurement":(
+        "https://business.linkedin.com/content/dam/lem/business/en/advertise/ads/targeting/linkedIn-matched-audiences-final.pdf#page=13",
+        (b"snap.licdn.com",b"px.ads.linkedin.com")),
+    "snapchat_ad_measurement":(
+        "https://businesshelp.snapchat.com/articles/en_US/Knowledge/pixel-bigcommerce",
+        (b"sc-static.net",)),
+}
+
+
+def documented_ad_screen(base, additions, roots, remaining):
+    """Fixed, independently sourced spot checks; no endpoint contacted."""
+    results={}
+    for group,(reference,items) in DOCUMENTED_AD_ENDPOINTS.items():
+        names=set(items)
+        baseline=names & base
+        overlay=names & (base|additions) if additions is not None else None
+        suffix={n for n in names if n in remaining or covered(n,roots)} if roots is not None else None
+        results[group]={"reference":reference,"controls":len(names),"baseline_matches":len(baseline),
+                        "selective_exact_matches":None if overlay is None else len(overlay),
+                        "hypothetical_suffix_matches":None if suffix is None else len(suffix)}
+    def total(key):
+        values=[r[key] for r in results.values()]
+        return None if any(v is None for v in values) else sum(values)
+    return {"schema":"pepouz-independent-documented-ad-endpoints-v1",
+            "source_reviewed_on":"2026-12-19","groups":results,"controls":total("controls"),
+            "baseline_matches":total("baseline_matches"),"selective_exact_matches":total("selective_exact_matches"),
+            "hypothetical_suffix_matches":total("hypothetical_suffix_matches"),
+            "network_requests_to_endpoints":0,"representativeness_attested":False,
+            "exclusive_ad_use_attested":False,"global_recall_estimated":False,
+            "operational_approval":False,"publication_authorized":False}
+
+
 
 def parse(raw, source, *, minimum=None):
     """Only registered host names; discard all owner/contact fields immediately."""

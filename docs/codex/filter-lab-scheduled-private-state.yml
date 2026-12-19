@@ -140,6 +140,9 @@ jobs:
                       lines.append(f"- Popularity screen: {a['popular_screen']['status']}")
                       g=a.get("public_services_screen",{})
                       lines.append(f"- Independent public-service controls: {g.get('registered_controls',0)}; baseline hits: {g.get('baseline_matches',0)}; status: {g.get('status','UNAVAILABLE')}")
+                      d=a.get("documented_ad_screen",{})
+                      if d:
+                          lines.append(f"- Documented advertising endpoints: {d['baseline_matches']}/{d['controls']} baseline; exact projection: {d['selective_exact_matches']}/{d['controls']}")
                       if not g.get("baseline_screen_passed"):
                           print("::warning::Independent public-service baseline screen incomplete or conflicting")
                       if a["popular_screen"]["status"] == "UNAVAILABLE":

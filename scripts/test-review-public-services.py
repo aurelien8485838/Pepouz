@@ -51,6 +51,23 @@ class PublicControls(unittest.TestCase):
                 m.parse(raw,"us_gov",minimum=1)
         with self.assertRaises(ValueError):
             m.parse(US,"us_gov")
+    def test_documented_ad_endpoints_are_fixed_and_exact(self):
+        r=m.documented_ad_screen({b"bat.bing.com",b"doubleclick.net"},{b"analytics.tiktok.com"},
+            {b"doubleclick.net"},{b"bat.bing.com"})
+        self.assertEqual(r["controls"],9)
+        self.assertEqual(r["baseline_matches"],1)
+        self.assertEqual(r["selective_exact_matches"],2)
+        self.assertEqual(r["hypothetical_suffix_matches"],3)
+        self.assertEqual(r["network_requests_to_endpoints"],0)
+        self.assertFalse(r["global_recall_estimated"])
+        self.assertFalse(r["exclusive_ad_use_attested"])
+        self.assertFalse(r["operational_approval"])
+        self.assertFalse(r["publication_authorized"])
+        self.assertEqual(sum(r["controls"] for r in r["groups"].values()),9)
+        r=m.documented_ad_screen(set(),None,None,None)
+        self.assertIsNone(r["selective_exact_matches"])
+        self.assertIsNone(r["hypothetical_suffix_matches"])
+
     def test_order_independent_domain_pin(self):
         lines=US.splitlines()
         a,stats=m.parse(US,"us_gov",minimum=1)

@@ -299,6 +299,10 @@ def compare(base, dns, mobile, psl, pin, *, popular=None, public_services_fetch=
         public_screen["baseline_sha256"]=report["baseline_sha256"]
         public_screen["selective_exact_sha256"]=selective["projected_sha256"]
         report["public_services_screen"]=public_screen
+        report["documented_ad_screen"]=controls.documented_ad_screen(exact,
+            proposed if selective["status"]=="REVIEW_ONLY" else None,
+            roots if report["within_signed_limits"] else None,
+            remaining if report["within_signed_limits"] else None)
     if popular is not None:
         mod = importlib.util.spec_from_file_location("popular", Path(__file__).with_name("review-popular-domains.py"))
         screen = importlib.util.module_from_spec(mod)

@@ -237,6 +237,11 @@ def main():
         for name,stats in g.get("sources",{}).items():
             print("Public-service controls:",name,stats["status"],"domains:",stats.get("unique_domains",0),
                   "baseline matches:",stats.get("baseline_matches"),"exact additions matches:",stats.get("selective_exact_addition_matches"))
+        a=report.get("adguard",{}).get("documented_ad_screen",{})
+        if a:
+            print("Documented ad endpoints:",a["controls"],"baseline matches:",a["baseline_matches"],
+                  "selective exact matches:",a["selective_exact_matches"],
+                  "hypothetical suffix matches:",a["hypothetical_suffix_matches"])
     print("PEPOUZ_FILTER_LAB_CYCLE_PASS")
     print("Review required:", report["review_required"])
 

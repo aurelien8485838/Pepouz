@@ -129,6 +129,8 @@ class CycleTest(unittest.TestCase):
         self.assertFalse(a["selective_exact_screen_passed"])
         self.assertEqual(a["sources"]["us_gov"]["selective_exact_addition_matches"],1)
         self.assertEqual(a["baseline_sha256"],r["candidate_sha256"])
+        self.assertEqual(r["adguard"]["documented_ad_screen"]["controls"],9)
+        self.assertEqual(r["adguard"]["documented_ad_screen"]["baseline_matches"],0)
         self.assertNotIn("org0.gov",self.report.read_text())
         self.assertNotIn("private@example.test",self.report.read_text())
         self.assertFalse(r["publication_authorized"])
