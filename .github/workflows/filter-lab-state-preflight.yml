@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: ccdfdf3b80058b1625fb81e2f4f6758cb15fc37d
+          ref: 29c73a098092c85821894da96aa4d6d8918098ba
           persist-credentials: false
       - name: Verify empty private draft without writes
         env:
