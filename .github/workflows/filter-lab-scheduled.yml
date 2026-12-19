@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: 9b88a9997903b6af8ec49ad1f2a872312846e0e7 # qualified CI21
+          ref: 047c706c18fdf671b7f103fb73466b04aa8a7d02 # qualified CI23
           persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
@@ -32,6 +32,7 @@ jobs:
           python3 scripts/test-review-popular-domains.py
           python3 scripts/test-review-heuristic-candidates.py
           python3 scripts/test-heuristic-lifecycle.py
+          python3 scripts/test-heuristic-state.py
           python3 scripts/test-review-heuristic-evolution.py
           python3 scripts/test-evaluate-heuristic-candidates.py
           python3 scripts/test-monitor-official-ads.py
