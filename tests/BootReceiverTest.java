@@ -13,6 +13,7 @@ public final class BootReceiverTest {
         boolean fail, throwWrite;
         public String getString(String k,String d){return (String)map.getOrDefault(k,d);}
         public boolean getBoolean(String k,boolean d){return (Boolean)map.getOrDefault(k,d);}
+        public long getLong(String k,long d){return (Long)map.getOrDefault(k,d);}
         public Editor edit(){return new Editor(){
             final Map<String,Object> updates=new HashMap<>();
             public Editor putString(String k,String v){updates.put(k,v);return this;}
@@ -79,7 +80,7 @@ public final class BootReceiverTest {
         ok(AutoStart.pauseAt(d,wall,elapsed));ok(AutoStart.remember(d,false));ok(!AutoStart.hasPause(d));
         ok(!AutoStart.canResume(d));ok(AutoStart.remainingAt(d,wall,elapsed)==0);ok(!AutoStart.pauseAt(d,wall,elapsed));
         processRestart();ok(!AutoStart.canResume(d));
-        ok(AutoStart.remember(d,true));d.boot.fail=true;ok(!AutoStart.pauseAt(d,wall,elapsed));ok(!AutoStart.canResume(d));
+        ok(AutoStart.remember(d,true));d.boot.fail=true;ok(!AutoStart.pauseAt(d,wall,elapsed));ok(AutoStart.canResume(d));ok(!AutoStart.hasPause(d));
         d.boot.fail=false;ok(AutoStart.remember(d,true));d.boot.map.put("pause_until","corrupt");processRestart();
         ok(!AutoStart.hasPause(d));ok(AutoStart.remainingAt(d,wall,elapsed)==0);
         // Alarm wakeups do not refresh lists or bypass an explicit stop/authorization.
@@ -98,6 +99,16 @@ public final class BootReceiverTest {
         ok(AutoStart.remember(d,true));
         // Existing boolean-only preferences migrate without forcing a pause.
         d.boot.map.remove("pause_until");processRestart();ok(AutoStart.requested(d));ok(AutoStart.remainingAt(d,wall,elapsed)==0);
+        for(long duration:new long[]{300_000,900_000,1_800_000,3_600_000}){
+            ok(AutoStart.pauseAt(d,wall,elapsed,duration));
+            ok(AutoStart.remainingAt(d,wall,elapsed)==duration);
+            processRestart();ok(AutoStart.remainingAt(d,wall+60_000,100)==duration-60_000);
+            processRestart();ok(AutoStart.remainingAt(d,wall-60_000,100)==duration);
+            ok(AutoStart.finishPause(d));
+        }
+        ok(!AutoStart.pauseAt(d,wall,elapsed,0));
+        ok(!AutoStart.pauseAt(d,wall,elapsed,3_600_001));
+        ok(!AutoStart.hasPause(d));
         System.out.println("BootReceiver: "+assertions+" assertions OK (host Android doubles)");
     }
 }
