@@ -702,7 +702,11 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         boolean securityExceptionsApplied=actualSecurity.index.hasSecurityExceptions();
         if(both&&securityExceptionsApplied)description=excludedApps?R.string.ui_security_and_app_exceptions_active:R.string.ui_security_exceptions_active;
         else if(both&&excludedApps)description=R.string.brand_active_detail;
-        setIfChanged(status,title);setIfChanged(statusDetail,description);
+        setIfChanged(status,title);
+        if(temporaryPause){
+            long minutes=Math.max(1,(AutoStart.remaining(this)+59_999L)/60_000L);
+            setIfChanged(statusDetail,"Reprise automatique prévue dans "+minutes+(minutes==1?" minute":" minutes")+", si Android le permet.");
+        }else setIfChanged(statusDetail,description);
         int detailVisibility=View.VISIBLE;
         if(statusDetail.getVisibility()!=detailVisibility)statusDetail.setVisibility(detailVisibility);
         if(protectionTitle!=null){setIfChanged(protectionTitle,title);setIfChanged(protectionDetail,description);}
