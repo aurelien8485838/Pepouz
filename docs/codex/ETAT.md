@@ -1,3 +1,7 @@
+## 19 décembre 2026 — contrôle privé réel réussi et préparation de l'amorçage
+
+- CI29 verte (50436794700, d1c2ec296584eae5fdb10034cecd1fdc514709d2), transport diagnostiqué : troisième précontrôle HTTP 401. Jeton renouvelé et secret remplacé par le PO, sans lecture des valeurs. Quatrième précontrôle 50475942283 réussi, EMPTY_READ_ONLY : cible privée et brouillon vide confirmés, format de clé accepté. Nouveau routage testé du workflow planifié : surveillance publique maintenue quand activation absente; amorçage et qualification explicites possibles sur main; aucun secret dans le cycle public. Pas encore d'écriture ni activation automatique.
+
 ## 19 décembre 2026 — localisation du refus d'accès réel
 
 - CI28 verte (50436488032, 29c73a098092c85821894da96aa4d6d8918098ba). Précontrôle main repointé sur CI28 (c5328c68b5556627ad4ad2683e17ca115853666a), run 50436641443 refusé en REPOSITORY_READ : contexte et format des secrets acceptés, accès API au dépôt non démontré. Métadonnées du jeton vérifiées dans GitHub : dépôt dédié uniquement, Contents lecture/écriture et metadata lecture, expiration 19/03/2027. Diagnostic de transport fermé HTTP 401/403/404/429/autre ou réseau, aucun corps ni URL ni clé affichés. Pas d'écriture sur le dépôt privé ni activation.

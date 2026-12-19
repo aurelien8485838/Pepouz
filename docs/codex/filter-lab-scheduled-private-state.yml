@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       state_mode:
-        description: "Normal, explicit first bootstrap, or independently anchored recovery"
+        description: "Normal, explicit bootstrap, anchored qualification, or recovery"
         type: choice
-        options: [normal, bootstrap, recover]
+        options: [normal, bootstrap, qualify, recover]
         default: normal
       state_slot:
         description: "Independent positive six-hour state slot (recover only)"
@@ -26,7 +26,7 @@ concurrency:
 jobs:
   review:
     # Install only AFTER creating and restricting this environment to main.
-    if: ${{ github.ref == 'refs/heads/main' && vars.PEPOUZ_REMOTE_STATE_ENABLED == 'true' }}
+    if: ${{ github.repository == 'aurelien8485838/Pepouze' && github.ref == 'refs/heads/main' }}
     environment: filter-lab-state
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -54,14 +54,31 @@ jobs:
           python3 scripts/test-review-heuristic-evolution.py
           python3 scripts/test-evaluate-heuristic-candidates.py
           python3 scripts/test-monitor-official-ads.py
+      - name: Select review mode without secrets
+        id: mode
+        env:
+          REMOTE_ENABLED: ${{ vars.PEPOUZ_REMOTE_STATE_ENABLED }}
+          STATE_MODE: ${{ inputs.state_mode }}
+          STATE_SLOT: ${{ inputs.state_slot }}
+          STATE_SHA256: ${{ inputs.state_sha256 }}
+        run: python3 scripts/route-filter-lab-state.py
+      - name: Acquire and reconstruct candidate (public review)
+        if: ${{ steps.mode.outputs.mode == 'public' }}
+        run: |
+          set -euo pipefail
+          psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
+          test -f "$psl"
+          mkdir -p review
+          python3 scripts/prepare-filter-lab-cycle.py --psl "$psl" --report review/cycle.json --allow-network --adguard-review --popular-screen --heuristic-review
       - name: Acquire and independently reconstruct candidate
         id: acquire
+        if: ${{ steps.mode.outputs.mode == 'auto' || steps.mode.outputs.mode == 'bootstrap' || steps.mode.outputs.mode == 'recover' }}
         env:
           GH_TOKEN: ${{ github.token }}
           PEPOUZ_FILTER_STATE_KEY: ${{ secrets.PEPOUZ_FILTER_STATE_KEY }}
           PEPOUZ_STATE_TOKEN: ${{ secrets.PEPOUZ_STATE_TOKEN }}
           PEPOUZ_STATE_RELEASE_ID: ${{ vars.PEPOUZ_STATE_RELEASE_ID }}
-          STATE_MODE: ${{ inputs.state_mode }}
+          STATE_MODE: ${{ steps.mode.outputs.mode }}
           STATE_SLOT: ${{ inputs.state_slot }}
           STATE_SHA256: ${{ inputs.state_sha256 }}
         run: |
@@ -70,11 +87,12 @@ jobs:
           test -f "$psl"
           mkdir -p review
           state_args=(--remote-state --state-auto-anchor)
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$STATE_MODE" == bootstrap ]]; then
-            state_args=(--remote-state --state-minimum-slot 0 --state-bootstrap)
-          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$STATE_MODE" == recover ]]; then
-            state_args=(--remote-state --state-minimum-slot "$STATE_SLOT" --state-checkpoint-sha256 "$STATE_SHA256")
-          fi
+          case "$STATE_MODE" in
+            auto) ;;
+            bootstrap) state_args=(--remote-state --state-minimum-slot 0 --state-bootstrap) ;;
+            recover) state_args=(--remote-state --state-minimum-slot "$STATE_SLOT" --state-checkpoint-sha256 "$STATE_SHA256") ;;
+            *) exit 2 ;;
+          esac
           python3 scripts/prepare-filter-lab-cycle.py --psl "$psl" --report review/cycle.json --allow-network --adguard-review --popular-screen --heuristic-review "${state_args[@]}"
       - name: Upload private state checkpoint
         if: ${{ !cancelled() && steps.acquire.outcome == 'success' }}
@@ -130,6 +148,11 @@ jobs:
                           print("::warning::Malware corpus review unavailable:", h["sources"]["urlhaus_online"]["failure_category"])
                   elif h:
                       lines.append("- Heuristic research refused.")
+                  private = h.get("remote_history", {})
+                  if private:
+                      lines.append(f"- Private history: {private.get('status', 'REFUSED')}")
+                      if private.get("status") in ("REMOTE_RESEARCH_HISTORY_UPDATED", "REMOTE_RESEARCH_HISTORY_ALREADY_UPDATED", "REMOTE_RESEARCH_HISTORY_RECOVERED"):
+                          lines.append(f"- Encrypted generation: slot {private['slot']}; {private['encrypted_bytes']} bytes; independent anchor: {private['independent_rollback_anchor_verified']}")
           else:
               lines.append("- Candidate report missing.")
           p = Path("review/official-monitor.json")

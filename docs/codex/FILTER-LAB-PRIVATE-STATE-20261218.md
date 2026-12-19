@@ -122,3 +122,15 @@ des deux secrets acceptés, mais pas de preuve que le jeton enregistré
 fonctionne. Le jeton créé est limité au dépôt dédié, Contents lecture/écriture
 et Metadata lecture, valable jusqu'au 19/03/2027. Le diagnostic HTTP distingue
 401, 403, 404, 429, autre et erreur réseau, sans exposer de corps ou URL.
+
+Troisième précontrôle : HTTP 401. Rotation du jeton par le PO, remplacement
+du secret d'environnement, quatrième précontrôle 50475942283 réussi
+(EMPTY_READ_ONLY). L'accès au brouillon privé et format de clé sont vérifiés;
+aucune preuve d'écriture à ce stade. Le nouveau modèle planifié maintient
+la revue publique quand PEPOUZ_REMOTE_STATE_ENABLED est absent/false.
+Sur main, mode manuel bootstrap (interdit après activation), puis qualify
+(ancre automatique et nouvelle lecture) et recover (slot/digest explicites)
+sont possibles sans activer la planification privée. Le mode normal respecte
+la variable; une fois les preuves réelles admises, true active le stockage
+automatique sur la cadence existante. Les secrets ne sont transmis qu'à
+l'étape privée; le checkpoint n'est produit qu'après succès de cette étape.

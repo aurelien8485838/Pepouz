@@ -192,5 +192,41 @@ class CycleTest(unittest.TestCase):
         self.assertFalse(r["publication_authorized"])
         self.assertFalse(r["adguard"]["selective_exact"]["candidate_ready_for_signature"])
 
+
+class StateRoutingTest(unittest.TestCase):
+    def setUp(self):
+        spec=importlib.util.spec_from_file_location("route",Path(__file__).with_name("route-filter-lab-state.py"))
+        self.route=importlib.util.module_from_spec(spec);spec.loader.exec_module(self.route)
+        self.env={"GITHUB_ACTIONS":"true","GITHUB_REPOSITORY":"aurelien8485838/Pepouze",
+                  "GITHUB_REF":"refs/heads/main","GITHUB_WORKFLOW_REF":"aurelien8485838/Pepouze/.github/workflows/filter-lab-scheduled.yml@refs/heads/main"}
+    def run_route(self,**kwargs):return self.route.route(dict(self.env,**kwargs))
+    def test_schedule_preserves_public_without_activation(self):
+        for enabled,expected in (("","public"),("false","public"),("true","auto")):
+            self.assertEqual(self.run_route(GITHUB_EVENT_NAME="schedule",REMOTE_ENABLED=enabled),expected)
+    def test_manual_qualification_before_activation(self):
+        for mode,expected in (("normal","public"),("bootstrap","bootstrap"),("qualify","auto"),("recover","recover")):
+            kw={"STATE_SLOT":"123","STATE_SHA256":"a"*64} if mode=="recover" else {}
+            self.assertEqual(self.run_route(GITHUB_EVENT_NAME="workflow_dispatch",STATE_MODE=mode,**kw),expected)
+    def test_no_bootstrap_after_activation_and_no_implicit_recovery(self):
+        for opts in ({"STATE_MODE":"bootstrap","REMOTE_ENABLED":"true"},
+                     {"STATE_MODE":"recover"},{"STATE_MODE":"recover","STATE_SLOT":"0","STATE_SHA256":"a"*64},
+                     {"STATE_MODE":"normal","STATE_SLOT":"1"},{"STATE_MODE":"qualify","STATE_SHA256":"a"*64},
+                     {"STATE_MODE":"normal","REMOTE_ENABLED":"yes"}):
+            with self.assertRaises(ValueError):self.run_route(GITHUB_EVENT_NAME="workflow_dispatch",**opts)
+    def test_refuse_untrusted_schedule_or_workflow(self):
+        for opts in ({"GITHUB_EVENT_NAME":"push"},{"GITHUB_EVENT_NAME":"schedule","STATE_MODE":"bootstrap"},
+                     {"GITHUB_EVENT_NAME":"schedule","GITHUB_REF":"refs/heads/test"},
+                     {"GITHUB_EVENT_NAME":"schedule","GITHUB_WORKFLOW_REF":"untrusted"},
+                     {"GITHUB_EVENT_NAME":"schedule","GITHUB_REPOSITORY":"other/repo"}):
+            with self.assertRaises(ValueError):self.run_route(**opts)
+    def test_template_separate_public_and_private_and_checkpoint(self):
+        template=(Path(__file__).resolve().parents[1]/"docs/codex/filter-lab-scheduled-private-state.yml").read_text()
+        public=template.split("      - name: Acquire and reconstruct candidate (public review)",1)[1].split("      - name: Acquire and independently reconstruct candidate",1)[0]
+        self.assertIn("steps.mode.outputs.mode == 'public'",public)
+        self.assertNotIn("secrets.",public);self.assertNotIn("--remote-state",public)
+        self.assertIn("steps.acquire.outcome == 'success'",template)
+        self.assertIn("Filter-Lab-state-checkpoint-${{ github.run_attempt }}",template)
+        self.assertIn("cancel-in-progress: false",template)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
