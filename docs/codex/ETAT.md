@@ -1,3 +1,8 @@
+## Autonomie Filter Lab — qualification
+
+- Préflight G4 commun : empreintes du prédécesseur G3 (manifest, corps et ancre), données agrégées public-services par pays et neuf témoins publicitaires (six groupes, au moins 8/9). Refus explicite si incomplet ou régression. Aucun élargissement de corpus.
+- Contrôle indépendant CERT Polska et URLhaus dérivé : transport borné existant, preuves agrégées uniquement, panne isolée et reprise ; modèle horaire inactif dans docs/codex. Qualification CI sans secret ; pas de publication, signature, admission Security ni accès à la mémoire privée. Le renouvellement signé de production nécessite toujours l'autorisation séparée ; les droits et la confiance du corpus Security ne sont pas établis. Tests locaux : 370 unittest, 20 cycle, 11 monitor Ads.
+
 ## 19 décembre 2026 — préqualification G4 avec contrôle de continuité
 
 - Nouveau verdict G4 dans le cycle : empreintes source/corps/attribution, nombre de règles et PSL épinglés, reconstruction, contrôle public indépendant lié au corps exact et couverture témoin Ads. Refus explicite si preuve absente, corps changé, conflit ou G3 expirée ; fenêtre séparée. Même verdict favorable = revue opérateur obligatoire et acquisition locale fraîche. Aucune promotion AdGuard/heuristique, signature ou publication automatique.

@@ -21,7 +21,7 @@ class MonitorTest(unittest.TestCase):
     def run_monitor(self, remaining, reject=False):
         now = m.G3_EXPIRY - remaining
         qualified = {"checked_ms": now, "expires_ms": m.G3_EXPIRY,
-                     "sequence": 3, "signature_verified": True}
+                     "sequence": 3, "signature_verified": True, "manifest_sha256":m.MANIFESTS[3], "body_sha256":m.BODY,"public_key_sha256":m.KEY}
         opts = {"side_effect": ValueError("refused")} if reject else {"return_value": qualified}
         with patch.object(m, "qualify", **opts) as q:
             report = m.monitor(self.path, clock=lambda: now)
@@ -45,6 +45,9 @@ class MonitorTest(unittest.TestCase):
             "baseline_sha256":ref.BODY,"registered_controls":11000,"baseline_matches":0,"baseline_screen_passed":True,
             "sources":{"us_gov":{"status":"SCREENED","unique_domains":10000,"baseline_matches":0},
                        "uk_gov":{"status":"SCREENED","unique_domains":1000,"baseline_matches":0}}}}
+        c["adguard"]["documented_ad_screen"]={"schema":"pepouz-independent-documented-ad-endpoints-v1",
+            "controls":9,"baseline_matches":8,"network_requests_to_endpoints":0,
+            "groups":{k:{"controls":v,"baseline_matches":v-(k=="snapchat_ad_measurement")} for k,v in m.AD_GROUPS.items()}}
         p=self.path.with_name("cycle.json");p.write_text(json.dumps(dict(c,**changes)),encoding="utf-8")
         return p
 
@@ -52,7 +55,7 @@ class MonitorTest(unittest.TestCase):
         for remaining,expected in ((m.RENEWAL_WINDOW_MS+1,"WAIT_SIGNING_WINDOW"),
                                    (m.RENEWAL_WINDOW_MS,"LOCAL_REVIEW_REQUIRED")):
             now=m.G3_EXPIRY-remaining
-            q=dict(sequence=3,expires_ms=m.G3_EXPIRY,signature_verified=True,checked_ms=now)
+            q=dict(sequence=3,expires_ms=m.G3_EXPIRY,signature_verified=True,manifest_sha256=m.MANIFESTS[3],body_sha256=m.BODY,public_key_sha256=m.KEY,checked_ms=now)
             with self.subTest(remaining=remaining):
                 if self.path.exists():self.path.unlink()
                 with patch.object(m,"qualify",return_value=q):
@@ -64,13 +67,13 @@ class MonitorTest(unittest.TestCase):
 
     def test_changed_source_even_if_body_is_identical(self):
         now=m.G3_EXPIRY-1000
-        q=dict(sequence=3,expires_ms=m.G3_EXPIRY,signature_verified=True)
+        q=dict(sequence=3,expires_ms=m.G3_EXPIRY,signature_verified=True,manifest_sha256=m.MANIFESTS[3],body_sha256=m.BODY,public_key_sha256=m.KEY)
         for field in ("source_sha256","candidate_sha256","attribution_sha256"):
             self.assertEqual(m.renewal_readiness(self.candidate(now,**{field:"0"*64}),q,now)["status"],"SOURCE_CHANGED_REVIEW_REQUIRED")
 
     def test_preflight_invalid_or_stale_is_not_ready(self):
         now=m.G3_EXPIRY-1000
-        q=dict(sequence=3,expires_ms=m.G3_EXPIRY,signature_verified=True)
+        q=dict(sequence=3,expires_ms=m.G3_EXPIRY,signature_verified=True,manifest_sha256=m.MANIFESTS[3],body_sha256=m.BODY,public_key_sha256=m.KEY)
         for changes in ({"psl_sha256":"0"*64},{"candidate_domains":True},{"publication_authorized":True},
                         {"collected_utc":"2020-01-01T00:00:00+00:00"},{"collected_utc":"2090-01-01T00:00:00+00:00"},
                         {"schema":"other"},{"source_sha256":"not-a-pin"},{"offline_reconstruction_verified":False}):
@@ -81,7 +84,7 @@ class MonitorTest(unittest.TestCase):
 
     def test_readiness_public_service_gate(self):
         now=m.G3_EXPIRY-1000
-        q=dict(sequence=3,expires_ms=m.G3_EXPIRY,signature_verified=True)
+        q=dict(sequence=3,expires_ms=m.G3_EXPIRY,signature_verified=True,manifest_sha256=m.MANIFESTS[3],body_sha256=m.BODY,public_key_sha256=m.KEY)
         p=self.candidate(now,adguard={})
         self.assertEqual(m.renewal_readiness(p,q,now)["status"],"PUBLIC_SERVICE_SCREEN_UNAVAILABLE")
         p=self.candidate(now);c=json.loads(p.read_text())
@@ -92,6 +95,18 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(m.renewal_readiness(p,q,now)["status"],"PUBLIC_SERVICE_CONFLICT")
         r["baseline_sha256"]="0"*64;p.write_text(json.dumps(c))
         self.assertEqual(m.renewal_readiness(p,q,now)["status"],"PUBLIC_SERVICE_SCREEN_UNAVAILABLE")
+
+    def test_witness_and_predecessor_fail_closed(self):
+        now=m.G3_EXPIRY-1000
+        q=dict(sequence=3,expires_ms=m.G3_EXPIRY,signature_verified=True,manifest_sha256=m.MANIFESTS[3],body_sha256=m.BODY,public_key_sha256=m.KEY)
+        for pin in ("manifest_sha256","body_sha256","public_key_sha256"):
+            self.assertEqual(m.renewal_readiness(self.candidate(now),dict(q,**{pin:"0"*64}),now)["status"],"PREDECESSOR_UNVERIFIED")
+        for field,value in (("schema","wrong"),("baseline_matches",9),("controls",True),("groups",{}),("network_requests_to_endpoints",1)):
+            p=self.candidate(now);c=json.loads(p.read_text());c["adguard"]["documented_ad_screen"][field]=value;p.write_text(json.dumps(c))
+            self.assertEqual(m.renewal_readiness(p,q,now)["status"],"DOCUMENTED_AD_SCREEN_UNAVAILABLE")
+        p=self.candidate(now);c=json.loads(p.read_text());r=c["adguard"]["documented_ad_screen"]
+        r["groups"]["google_ad_serving"]["baseline_matches"]=2;r["baseline_matches"]=7;p.write_text(json.dumps(c))
+        self.assertEqual(m.renewal_readiness(p,q,now)["status"],"DOCUMENTED_AD_COVERAGE_REGRESSION")
 
     def test_before_window(self):
         r = self.run_monitor(m.RENEWAL_WINDOW_MS + 1)

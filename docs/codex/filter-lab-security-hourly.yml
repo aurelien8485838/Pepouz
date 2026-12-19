@@ -1,0 +1,30 @@
+# INACTIVE template: do not copy into .github/workflows without approval.
+# Public aggregate review only. No signing key, deployment token or private state.
+name: Filter Lab Security source availability
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: filter-lab-security-monitor
+  cancel-in-progress: false
+jobs:
+  security-monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: |
+          mkdir -p review
+          python3 scripts/monitor-security-sources.py --allow-network --report review/security-sources.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: ${{ !cancelled() }}
+        with:
+          name: Security-source-monitor
+          path: review/security-sources.json
+          retention-days: 1
+          if-no-files-found: error

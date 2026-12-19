@@ -8,6 +8,7 @@ on:
       - 'scripts/prepare-filter-lab-cycle.py'
       - 'scripts/qualify-official-ads-host.py'
       - 'scripts/test-monitor-official-ads.py'
+      - 'scripts/monitor-security-sources.py'
       - 'scripts/qualify-g4-local.py'
       - 'scripts/prepare-j3-renewal.py'
       - 'scripts/test-prepare-j3-offline-delivery.py'
@@ -95,6 +96,12 @@ jobs:
           set -euo pipefail
           mkdir -p review
           python3 scripts/qualify-official-ads-host.py --monitor --report review/official-monitor.json --allow-network --candidate-report review/cycle.json
+      - name: Observe Security sources independently (review only)
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          mkdir -p review
+          python3 scripts/monitor-security-sources.py --allow-network --report review/security-sources.json
       - name: Summarize qualification without raw data
         if: ${{ !cancelled() }}
         run: |
@@ -150,6 +157,10 @@ jobs:
           if p.exists():
               r = json.loads(p.read_text())
               lines.append(f"- Evolution: {r['status']}; drift alerts: {len(r['alerts'])}")
+          p = Path("review/security-sources.json")
+          if p.exists():
+              r = json.loads(p.read_text())
+              lines.append(f"- Security source observation: {r['status']}")
           lines.append("- No signing, admission or publication.")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
               f.write("\n".join(lines) + "\n")
@@ -162,6 +173,7 @@ jobs:
             review/cycle.json
             review/official-monitor.json
             review/evolution.json
+            review/security-sources.json
           if-no-files-found: error
           retention-days: 7
 

@@ -116,9 +116,15 @@ class CycleTest(unittest.TestCase):
                 "attribution_sha256":m.ATTRIBUTION,"candidate_domains":6538,"psl_sha256":m.PSL,
                 "offline_reconstruction_verified":True}
         self.assertEqual(m.renewal_preflight(report)["status"],"REVIEW_REQUIRED")
-        report["adguard"]={"public_services_screen":{"status":"SCREENED","baseline_screen_passed":True,
-            "registered_controls":25190,"baseline_matches":0,"baseline_sha256":m.BASELINE},
-            "documented_ad_screen":{"controls":9,"baseline_matches":8}}
+        report["adguard"]={"public_services_screen":{"schema":"pepouz-independent-public-services-v1","status":"SCREENED","baseline_screen_passed":True,
+            "registered_controls":25190,"baseline_matches":0,"baseline_sha256":m.BASELINE,
+            "sources":{"us_gov":{"status":"SCREENED","unique_domains":22000,"baseline_matches":0},
+                       "uk_gov":{"status":"SCREENED","unique_domains":3190,"baseline_matches":0}}},
+            "documented_ad_screen":{"schema":"pepouz-independent-documented-ad-endpoints-v1",
+                "controls":9,"baseline_matches":8,"network_requests_to_endpoints":0,
+                "groups":{k:{"controls":v,"baseline_matches":v-(k=="snapchat_ad_measurement")} for k,v in
+                    {"google_ad_serving":3,"google_ad_requests":1,"microsoft_ad_measurement":1,
+                     "tiktok_ad_measurement":1,"linkedin_ad_measurement":2,"snapchat_ad_measurement":1}.items()}}}
         self.assertEqual(m.renewal_preflight(report)["status"],"WINDOW_NOT_OPEN")
         report["collected_utc"]="2026-12-26T12:00:00+00:00"
         result=m.renewal_preflight(report)

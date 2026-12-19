@@ -27,14 +27,11 @@ def renewal_preflight(report):
     unchanged = (report["source_sha256"], report["candidate_sha256"],
                  report["attribution_sha256"], report["candidate_domains"], report["psl_sha256"]) == (
                      SOURCE_BASELINE, BASELINE, ATTRIBUTION, 6538, PSL)
-    ad = report.get("adguard", {})
-    public = ad.get("public_services_screen", {})
-    witnesses = ad.get("documented_ad_screen", {})
-    # Refuse incomplete or mismatched evidence even when totals appear favourable.
-    public_ok = (public.get("status") == "SCREENED" and public.get("baseline_screen_passed") is True
-                 and public.get("baseline_matches") == 0 and public.get("registered_controls", 0) >= 11000
-                 and public.get("baseline_sha256") == report["candidate_sha256"])
-    witness_ok = (witnesses.get("controls") == 9 and witnesses.get("baseline_matches", 0) >= 8)
+    # Use the same evidence gates as the independent host monitor.
+    spec=importlib.util.spec_from_file_location("renewal_evidence",Path(__file__).with_name("qualify-official-ads-host.py"))
+    gate=importlib.util.module_from_spec(spec);spec.loader.exec_module(gate)
+    public_ok=gate.public_service_status(report) is None
+    witness_ok=gate.documented_ad_status(report) is None
     reasons = []
     if not unchanged: reasons.append("BASELINE_CHANGED_OR_UNPINNED")
     if report.get("offline_reconstruction_verified") is not True: reasons.append("RECONSTRUCTION_UNVERIFIED")

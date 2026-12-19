@@ -110,6 +110,42 @@ def public_service_status(candidate):
     return "PUBLIC_SERVICE_CONFLICT" if hits else None
 
 
+AD_GROUPS = {"google_ad_serving":3, "google_ad_requests":1,
+             "microsoft_ad_measurement":1, "tiktok_ad_measurement":1,
+             "linkedin_ad_measurement":2, "snapchat_ad_measurement":1}
+
+def documented_ad_status(candidate):
+    """Check all independent witness groups, not just a favourable total."""
+    ad = candidate.get("adguard", {})
+    r = ad.get("documented_ad_screen", {}) if isinstance(ad, dict) else {}
+    if (not isinstance(r, dict) or r.get("schema")!="pepouz-independent-documented-ad-endpoints-v1"
+            or type(r.get("controls")) is not int or r["controls"]!=9
+            or type(r.get("baseline_matches")) is not int
+            or type(r.get("network_requests_to_endpoints")) is not int
+            or r["network_requests_to_endpoints"]!=0):
+        return "DOCUMENTED_AD_SCREEN_UNAVAILABLE"
+    groups = r.get("groups")
+    if not isinstance(groups, dict) or set(groups)!=set(AD_GROUPS):
+        return "DOCUMENTED_AD_SCREEN_UNAVAILABLE"
+    hits = 0
+    for name,n in AD_GROUPS.items():
+        g=groups[name]
+        if (not isinstance(g,dict) or type(g.get("controls")) is not int or g["controls"]!=n
+                or type(g.get("baseline_matches")) is not int or not 0<=g["baseline_matches"]<=n):
+            return "DOCUMENTED_AD_SCREEN_UNAVAILABLE"
+        hits+=g["baseline_matches"]
+    if r["baseline_matches"]!=hits:
+        return "DOCUMENTED_AD_SCREEN_UNAVAILABLE"
+    return "DOCUMENTED_AD_COVERAGE_REGRESSION" if hits<8 else None
+
+
+def predecessor_verified(checked):
+    return (isinstance(checked,dict) and checked.get("signature_verified") is True
+            and checked.get("sequence")==3 and checked.get("expires_ms")==G3_EXPIRY
+            and checked.get("manifest_sha256")==MANIFESTS[3]
+            and checked.get("body_sha256")==BODY and checked.get("public_key_sha256")==KEY)
+
+
 def renewal_readiness(candidate_report, checked, now):
     """Public aggregate G4 preflight; never a signing or rights authorization."""
     spec = importlib.util.spec_from_file_location("g4_reference", ROOT/"scripts/qualify-g4-local.py")
@@ -145,10 +181,12 @@ def renewal_readiness(candidate_report, checked, now):
             state="SOURCE_CHANGED_REVIEW_REQUIRED"
         elif now>=G3_EXPIRY:
             state="REFERENCE_EXPIRED"
-        elif not checked or checked.get("signature_verified") is not True or checked.get("sequence")!=3 or checked.get("expires_ms")!=G3_EXPIRY:
+        elif not predecessor_verified(checked):
             state="PREDECESSOR_UNVERIFIED"
         elif public_service_status(c) is not None:
             state=public_service_status(c)
+        elif documented_ad_status(c) is not None:
+            state=documented_ad_status(c)
         elif not ref.signing_window(now):
             state="WAIT_SIGNING_WINDOW"
         else:
@@ -179,8 +217,7 @@ def monitor(report, *, fetch=None, clock=None, candidate_report=None):
         except (ValueError, OSError, http.client.HTTPException, subprocess.SubprocessError):
             failure = "HOST_QUALIFICATION_REFUSED"
     if checked is not None:
-        if (checked.get("sequence") != 3 or checked.get("signature_verified") is not True
-                or checked.get("expires_ms") != G3_EXPIRY):
+        if not predecessor_verified(checked):
             checked = None
             failure = "REFERENCE_MISMATCH"
         else:
