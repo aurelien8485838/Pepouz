@@ -1,0 +1,26 @@
+# Manual read-only preflight authorized by repository owner; no scheduled activation.
+name: "Filter Lab — contrôle privé initial en lecture seule"
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: filter-lab-review
+  cancel-in-progress: false
+jobs:
+  preflight:
+    if: ${{ github.repository == 'aurelien8485838/Pepouze' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
+    environment: filter-lab-state
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ccdfdf3b80058b1625fb81e2f4f6758cb15fc37d
+          persist-credentials: false
+      - name: Verify empty private draft without writes
+        env:
+          PEPOUZ_FILTER_STATE_KEY: ${{ secrets.PEPOUZ_FILTER_STATE_KEY }}
+          PEPOUZ_STATE_TOKEN: ${{ secrets.PEPOUZ_STATE_TOKEN }}
+          PEPOUZ_STATE_RELEASE_ID: ${{ vars.PEPOUZ_STATE_RELEASE_ID }}
+        run: python3 scripts/preflight-filter-lab-state.py
