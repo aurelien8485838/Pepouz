@@ -71,6 +71,25 @@ class RenewalTest(unittest.TestCase):
         self.assertEqual(receipt["verified"]["sequence"],3)
         self.assertFalse(receipt["publication_authorized"])
         self.assertEqual(receipt["hosting_files_sha256"]["signed-advertising-manifest.txt"],trust.digest(wire))
+        files={"_headers":b"/*\n  Cache-Control: no-store\n  X-Content-Type-Options: nosniff\n",
+               "signed-advertising-manifest.txt":args["predecessor"],"signed-advertising-domains.txt":self.body,
+               "signed-advertising-ATTRIBUTION.txt":self.notice,
+               "signed-security-manifest.txt":self.wire("security",2,NOW+DAY),
+               "signed-security-domains.txt":self.body,"signed-security-ATTRIBUTION.txt":self.notice}
+        pins={n:trust.digest(b) for n,b in files.items()}
+        updated,stage=m.stage_snapshot(self.db,p,wire,files,pins,**args)
+        self.assertEqual(set(updated),set(files))
+        self.assertEqual([n for n in updated if updated[n]!=files[n]],["signed-advertising-manifest.txt"])
+        self.assertTrue(stage["peer_preserved"]);self.assertFalse(stage["publication_authorized"])
+        self.assertFalse(stage["peer_freshness_verified"])
+        for bad in (dict(files,**{"signed-security-domains.txt":b"tampered"}),dict(files,**{"private.key":b"no"}),
+                    {k:v for k,v in files.items() if k!="signed-security-manifest.txt"}):
+            with self.assertRaises(ValueError):m.stage_snapshot(self.db,p,wire,bad,pins,**args)
+        ads_only={k:v for k,v in files.items() if not k.startswith("signed-security-")}
+        out,ads_stage=m.stage_snapshot(self.db,p,wire,ads_only,{n:trust.digest(b) for n,b in ads_only.items()},**args)
+        self.assertEqual(set(out),set(ads_only))
+        self.assertFalse(ads_stage["peer_present"]);self.assertIsNone(ads_stage["peer_preserved"])
+
         with self.assertRaises((ValueError,subprocess.SubprocessError)):
             m.review_signed(self.db,p,wire[:-2]+(b"0" if wire[-2:-1]!=b"0" else b"1")+b"\n",**args)
         with self.assertRaises(ValueError):m.review_signed(self.db,dict(p,sequence=4),wire,**args)
@@ -102,6 +121,20 @@ class RenewalTest(unittest.TestCase):
         self.assertEqual(m.reserve(self.db,**a)["sequence"],3)
         self.assertEqual(m.reserve(self.db,**s)["sequence"],3)
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM unchanged_renewal").fetchone()[0],2)
+        plan=m.reserve(self.db,**s)
+        wire=self.wire("security",plan["sequence"],plan["expires_ms"])
+        files={"_headers":b"/*\n  Cache-Control: no-store\n  X-Content-Type-Options: nosniff\n",
+               "signed-security-manifest.txt":s["predecessor"],"signed-security-domains.txt":self.body,
+               "signed-security-ATTRIBUTION.txt":self.notice,
+               "signed-advertising-manifest.txt":a["predecessor"],"signed-advertising-domains.txt":self.body,
+               "signed-advertising-ATTRIBUTION.txt":self.notice}
+        out,report=m.stage_snapshot(self.db,plan,wire,files,{n:trust.digest(b) for n,b in files.items()},**s)
+        self.assertEqual([n for n in out if out[n]!=files[n]],["signed-security-manifest.txt"])
+        self.assertTrue(report["peer_preserved"])
+        security_only={k:v for k,v in files.items() if not k.startswith("signed-advertising-")}
+        with self.assertRaises(ValueError):
+            m.stage_snapshot(self.db,plan,wire,security_only,{n:trust.digest(b) for n,b in security_only.items()},**s)
+
     def test_reject_modified_inputs_signature_and_predecessor(self):
         a=self.args()
         for change in (dict(authorization_signature=b"x"*256),dict(authorization_pin="0"*64),

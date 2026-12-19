@@ -172,3 +172,52 @@ def review_signed(db, plan, signed_manifest, **inputs):
                 prefix+"-manifest.txt":trust.digest(signed_manifest),
                 prefix+"-ATTRIBUTION.txt":plan["attribution_sha256"]},
             "operational_approval":False,"publication_authorized":False}
+
+
+def stage_snapshot(db, plan, signed_manifest, previous_files, previous_pins, **inputs):
+    """Assemble a complete future static snapshot; never write/upload anything.
+
+    All existing files must match independent pins. Only the selected manifest
+    may change in this unchanged-content route. The peer is preserved exactly,
+    but its signature freshness is not asserted by this function.
+    """
+    if type(previous_files) is not dict or type(previous_pins) is not dict:
+        raise ValueError("invalid static inventory")
+    family=plan.get("family") if type(plan) is dict else None
+    if not isinstance(family,str) or family not in WINDOW:
+        raise ValueError("invalid staging family")
+    headers=b"/*\n  Cache-Control: no-store\n  X-Content-Type-Options: nosniff\n"
+    def names(f):
+        return {"signed-"+f+"-"+suffix:limit for suffix,limit in
+                (("manifest.txt",2048),("domains.txt",4194304),("ATTRIBUTION.txt",65536))}
+    required={"_headers":len(headers),**names(family)}
+    peer=next(f for f in WINDOW if f!=family)
+    # Both families are expected when both delegated local profiles are active.
+    # An Ads-only snapshot may omit Security, never the other way around.
+    if family=="security" or set(previous_files)&set(names(peer)):
+        required.update(names(peer))
+    if set(previous_files)!=set(required) or set(previous_pins)!=set(required):
+        raise ValueError("unexpected or incomplete hosting inventory")
+    for name,limit in required.items():
+        data=previous_files[name]
+        if (type(data) is not bytes or not 0<len(data)<=limit
+                or not trust.hexhash(previous_pins[name]) or trust.digest(data)!=previous_pins[name]):
+            raise ValueError("static predecessor differs from independent pins")
+    if previous_files["_headers"]!=headers:
+        raise ValueError("unexpected hosting headers")
+    prefix="signed-"+family
+    if (previous_files[prefix+"-manifest.txt"]!=inputs.get("predecessor")
+            or previous_files[prefix+"-domains.txt"]!=inputs.get("body")
+            or previous_files[prefix+"-ATTRIBUTION.txt"]!=inputs.get("attribution")):
+        raise ValueError("static predecessor differs from renewal inputs")
+    receipt=review_signed(db,plan,signed_manifest,**inputs)
+    updated=dict(previous_files)
+    updated[prefix+"-manifest.txt"]=signed_manifest
+    if any(trust.digest(updated[name])!=pin for name,pin in receipt["hosting_files_sha256"].items()):
+        raise ValueError("staged generation differs from receipt")
+    return updated,{"schema":"pepouz.filterlab.unchanged-renewal.static-snapshot.v1",
+        "family":family,"receipt_sha256":trust.digest(trust.canonical(receipt)),
+        "previous_files_sha256":dict(previous_pins),"files_sha256":{n:trust.digest(b) for n,b in updated.items()},
+        "peer_present":set(names(peer))<=set(updated),
+        "peer_preserved":all(updated[n]==previous_files[n] for n in names(peer)) if set(names(peer))<=set(updated) else None,
+        "peer_freshness_verified":False,"operational_approval":False,"publication_authorized":False}
