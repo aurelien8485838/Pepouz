@@ -80,6 +80,9 @@ class Evolution(unittest.TestCase):
         r=e.compare(b);self.assertEqual(r["status"],"CURRENT_REFUSED");self.assertNotIn("secret-injected",str(r))
     def test_zip_and_duplicate_json_refused(self):
         self.assertEqual(e.archive_cycle(archive(fixture())),fixture())
+        self.assertEqual(e.archive_cycle(archive(fixture(),"security-sources.json")),fixture())
+        with self.assertRaises(ValueError):e.archive_cycle(archive(fixture(),"security-sources.json"),checkpoint_only=True)
+        with self.assertRaises(ValueError):e.archive_cycle(archive(fixture(),"unexpected.json"))
         with self.assertRaises(ValueError):e.archive_cycle(archive(fixture(),"../bad"))
         with self.assertRaises(ValueError):e.read_json(b'{"x":1,"x":2}')
     def test_previous_bound_artifact(self):
