@@ -57,3 +57,38 @@ class SigningPlanTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'validation label expiry'): self.reserve()
         self.assertIsNone(self.db.execute("SELECT 1 FROM sqlite_master WHERE name='rehearsal_sequences'").fetchone())
         self.assertEqual(self.reserve(expires='2026-12-08T11:59:59Z')['sequence'],11)
+
+    def test_auto_expiry_respects_source_age_rights_validation_and_cap(self):
+        def automatic(**changes):
+            args=dict(registry_db=self.registry.db,bundle=self.bundle,digest=r.digest(self.bundle),
+                      family='advertising',source='test-only',floor=10,now=fixtures.NOW,
+                      maximum_expiry='2027-01-30T12:00:00Z')
+            args.update(changes)
+            return s.reserve_auto(self.db,**args)
+        self.make_bundle(max_age_hours=12)
+        plan=automatic()
+        self.assertEqual(plan['expires_at'],'2026-12-07T22:59:59Z')
+        self.assertEqual(automatic(maximum_expiry='2026-12-07T12:15:00Z')['expires_at'],'2026-12-07T12:15:00Z')
+        self.make_bundle(rights_expiry='2026-12-07T15:00:00Z')
+        self.assertEqual(automatic()['expires_at'],'2026-12-07T14:59:59Z')
+        self.make_bundle(oldest='2026-11-08T12:00:00Z')
+        self.assertEqual(automatic()['expires_at'],'2026-12-08T11:59:59Z')
+
+    def test_auto_expiry_no_sequence_on_revocation_or_exhaustion(self):
+        args=dict(registry_db=self.registry.db,bundle=self.bundle,digest=r.digest(self.bundle),
+                  family='advertising',source='test-only',floor=10,now=fixtures.NOW,
+                  maximum_expiry='2026-12-07T14:00:00Z')
+        with self.assertRaises(ValueError):
+            s.reserve_auto(self.db,**dict(args,maximum_expiry=fixtures.NOW))
+        r.disable(self.registry.db,'s2',fixtures.NOW)
+        with self.assertRaises(ValueError):s.reserve_auto(self.db,**args)
+        self.assertIsNone(self.db.execute("SELECT 1 FROM sqlite_master WHERE name='rehearsal_sequences'").fetchone())
+
+    def test_refuse_unrelated_database_and_corrupt_sequence(self):
+        self.db.execute("CREATE TABLE private_state (id INTEGER)")
+        with self.assertRaisesRegex(ValueError,'dedicated sequence journal'):self.reserve()
+        self.assertEqual(self.db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall(),[('private_state',)])
+        self.db.execute("DROP TABLE private_state")
+        self.reserve()
+        self.db.execute("UPDATE rehearsal_sequences SET sequence=-1")
+        with self.assertRaisesRegex(ValueError,'invalid persisted sequence'):self.reserve()

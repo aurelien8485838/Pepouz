@@ -60,7 +60,7 @@ class FullChainTest(unittest.TestCase):
                     self.assertEqual(quality['confusion'],dict(tp=npos,fp=0,tn=nneg,fn=0)); self.assertTrue(all(x['passed'] for x in quality['metrics'].values()))
                     counts[family]=quality['confusion']
                 sequences=sqlite3.connect(':memory:',isolation_level=None); self.addCleanup(sequences.close)
-                plan=s.reserve(sequences,bundle,r.digest(bundle),family,'rehearsal-only',10,NOW,'2026-12-07T18:00:00Z',registry_db=f.db)
+                plan=(s.reserve_auto if family=='security' else s.reserve)(sequences,bundle,r.digest(bundle),family,'rehearsal-only',10,NOW,'2026-12-07T18:00:00Z',registry_db=f.db)
                 inputs[family]=(bundle,plan,f.db,10)
             result=crypto.rehearse(inputs,f.psl,f.ph,NOW)
             self.assertFalse(result['operational_approval']); self.assertEqual(result['publication'],'forbidden')

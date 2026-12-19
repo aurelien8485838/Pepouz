@@ -119,17 +119,30 @@ def recheck(registry_db, bundle, family, now, expires):
         snapshot.close()
 
 
+def require_journals(db,registry_db):
+    if registry_db is db or registry_db.in_transaction or db.in_transaction:
+        raise ValueError('separate idle registry required')
+    tables={row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if tables not in (set(),{'rehearsal_sequences'}):
+        raise ValueError('dedicated sequence journal required')
+    first=db.execute('PRAGMA database_list').fetchone()[2]
+    second=registry_db.execute('PRAGMA database_list').fetchone()[2]
+    if first and second and Path(first).samefile(second):
+        raise ValueError('separate registry and sequence journal required')
+
+
 def reserve(db, bundle, digest, family, source, floor, now, expires, *, registry_db):
     """Reserve rehearsal-only sequence; external floor must be supplied every time."""
     if not isinstance(source,str) or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,63}',source): raise ValueError('source')
     if type(floor)!=int or not 0<=floor<MAX_SEQUENCE: raise ValueError('floor')
     m=inspect(bundle,digest,family,now,expires)
-    if registry_db is db or registry_db.in_transaction: raise ValueError('separate idle registry required')
+    require_journals(db,registry_db)
     if recheck(registry_db, bundle, family, now, expires) != m['selection_sha256']: raise ValueError('selection binding')
     db.execute('CREATE TABLE IF NOT EXISTS rehearsal_sequences (family TEXT PRIMARY KEY, sequence INTEGER NOT NULL)')
     db.execute('BEGIN IMMEDIATE')
     try:
         row=db.execute('SELECT sequence FROM rehearsal_sequences WHERE family=?',(family,)).fetchone()
+        if row and (type(row[0]) is not int or not 0<=row[0]<=MAX_SEQUENCE): raise ValueError('invalid persisted sequence')
         seq=max(floor,row[0] if row else 0)+1
         if seq>MAX_SEQUENCE: raise ValueError('sequence exhausted')
         expiry=int(r.stamp(expires).timestamp())*1000
@@ -140,9 +153,61 @@ def reserve(db, bundle, digest, family, source, floor, now, expires, *, registry
     except BaseException:
         db.rollback(); raise
 
+def reserve_auto(db, bundle, digest, family, source, floor, now, maximum_expiry, *, registry_db):
+    """Select an expiry bounded by all current evidence and an external cap.
+
+    The caller supplies the independent authority deadline; it is a ceiling,
+    not a grant. No key is requested and no sequence is consumed if a safe
+    strictly positive validity interval cannot be established.
+    """
+    require_journals(db,registry_db)
+    started=r.stamp(now)
+    cap=r.stamp(maximum_expiry)
+    if cap<=started or family not in q.LIMITS:
+        raise ValueError('invalid automatic expiry cap')
+    def stamp(t): return t.strftime('%Y-%m-%dT%H:%M:%SZ')
+    # Authenticate the whole bundle before deriving anything from its report.
+    inspect(bundle,digest,family,now,stamp(started+timedelta(seconds=1)))
+    with zipfile.ZipFile(io.BytesIO(bundle)) as z:
+        quality=decode(z.read('quality.json'))
+        evidence=decode(z.read('evidence.json'))
+    end=min(cap,started+timedelta(days=30 if family=='advertising' else 7))
+    second=timedelta(seconds=1)
+    for category,summary in quality['validation_freshness'].items():
+        if category!='legitimate':
+            end=min(end,r.stamp(summary['oldest'])+timedelta(hours=c.HOURS[category])-second)
+    snapshot=sqlite3.connect(':memory:',isolation_level=None);snapshot.row_factory=sqlite3.Row
+    try:
+        registry_db.backup(snapshot)
+        configs={}
+        for decision in evidence:
+            pair=decision['independent_pair_candidate']
+            for entry in decision['evidence']:
+                if entry['id'] not in pair: continue
+                seq=entry['observation']
+                if seq not in configs:
+                    row,cfg,report=c.observation(snapshot,seq,historical=True)
+                    if not c.eligible(snapshot,row,cfg,report,now):
+                        raise ValueError('current evidence no longer qualifies')
+                    configs[seq]=(cfg,report)
+                cfg,report=configs[seq]
+                collected=r.stamp(entry['collected_at'])
+                if entry['collected_at']!=report['collected_at_declared']:
+                    raise ValueError('observation time mismatch')
+                end=min(end,collected+timedelta(hours=decision['category_review_hours'])-second,
+                        collected+timedelta(hours=cfg['max_age_hours'])-second,
+                        r.stamp(cfg['rights']['expires_at'])-second)
+        if end<=started: raise ValueError('no safe automatic validity interval')
+        # reserve repeats full bundle verification and current registry checks
+        # at both timestamps before it writes a sequence. Same frozen snapshot.
+        return reserve(db,bundle,digest,family,source,floor,now,stamp(end),registry_db=snapshot)
+    finally:
+        snapshot.close()
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--db',type=Path,required=True); p.add_argument('--registry',type=Path,required=True); p.add_argument('--bundle',type=Path,required=True); p.add_argument('--sha256',required=True); p.add_argument('--family',choices=q.LIMITS,required=True); p.add_argument('--source',required=True); p.add_argument('--floor',type=int,required=True); p.add_argument('--expires',required=True)
+    p.add_argument('--db',type=Path,required=True); p.add_argument('--registry',type=Path,required=True); p.add_argument('--bundle',type=Path,required=True); p.add_argument('--sha256',required=True); p.add_argument('--family',choices=q.LIMITS,required=True); p.add_argument('--source',required=True); p.add_argument('--floor',type=int,required=True); p.add_argument('--expires',required=True); p.add_argument('--auto-expiry',action='store_true',help='treat --expires as independent upper bound')
     a=p.parse_args()
     try:
         with a.bundle.open('rb') as f: bundle=f.read(sum(LIMITS.values())+65537)
@@ -151,7 +216,7 @@ def main():
         current=sqlite3.connect(a.registry.resolve().as_uri()+'?mode=ro',uri=True)
         try:
             db=sqlite3.connect(a.db,isolation_level=None)
-            try: plan=reserve(db,bundle,a.sha256,a.family,a.source,a.floor,r.now_stamp(),a.expires,registry_db=current)
+            try: plan=(reserve_auto if a.auto_expiry else reserve)(db,bundle,a.sha256,a.family,a.source,a.floor,r.now_stamp(),a.expires,registry_db=current)
             finally: db.close()
         finally: current.close()
         print(r.canonical(plan))
