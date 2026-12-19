@@ -1,3 +1,7 @@
+## 19 décembre 2026 — réception du candidat privé 0.9.2
+
+- CI720 (`e4e2ab1`) et CI721 (`837906f`) intégralement réussies ; CI52 Filter Lab (`cd792d8`) Linux et Windows réussie. Candidat privé 0.9.2/code 39 non signé, 2 385 235 octets ; SHA256 `7470e4d367f36579fd0faf8d2cb9813f88fd343fe60dbfd29ecc2239da4ac232`. Contrôle local des deux digests d'artefacts CI, déchiffrement CMS authentifié, identité du rapport séparé, contenu APK, ancre et 6538 règles Ads G3, quatre ABI, absence de signature. Archive privée contrôlée : SHA256 `f64f579166650e0941fa9b524da344eae98d56eea1382efe99ec3209e29abb98` ; clé de transport éphémère supprimée. Transfert ponctuel retiré ; aucun changement applicatif, signature officielle, installation ou publication. Recette physique, renouvellement réel et admission finale restent distincts.
+
 ## 19 décembre 2026 — transfert candidat 0.9.2 consolidé
 
 - Construction privée ponctuelle strictement limitée à la branche de qualification et au message exact du commit : code 39, signature absente, contrôle binaire G3 et 4 ABI, export du seul rapport public et du ZIP chiffré CMS AES-256-GCM / RSA-OAEP SHA-256 avec certificat de transport éphémère. Vérification YAML/Bash, 32 tests de politique CI, politique chaîne logistique et aller-retour chiffré local sur fixture réussis. CI720 du code de maintenance est encore en cours ; la construction et le transfert ne constituent pas une recette physique. Aucune clé de production, installation ou publication ; durée de rétention de l'artefact chiffré : un jour.
