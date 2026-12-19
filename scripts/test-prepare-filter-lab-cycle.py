@@ -109,6 +109,30 @@ class CycleTest(unittest.TestCase):
                 self.assertEqual(exc.exception.code,2)
                 load.assert_not_called()
 
+    def test_g4_preflight_refuses_missing_mismatched_and_expired_evidence(self):
+        import datetime
+        report={"collected_utc":"2026-12-19T12:00:00+00:00",
+                "source_sha256":m.SOURCE_BASELINE,"candidate_sha256":m.BASELINE,
+                "attribution_sha256":m.ATTRIBUTION,"candidate_domains":6538,"psl_sha256":m.PSL,
+                "offline_reconstruction_verified":True}
+        self.assertEqual(m.renewal_preflight(report)["status"],"REVIEW_REQUIRED")
+        report["adguard"]={"public_services_screen":{"status":"SCREENED","baseline_screen_passed":True,
+            "registered_controls":25190,"baseline_matches":0,"baseline_sha256":m.BASELINE},
+            "documented_ad_screen":{"controls":9,"baseline_matches":8}}
+        self.assertEqual(m.renewal_preflight(report)["status"],"WINDOW_NOT_OPEN")
+        report["collected_utc"]="2026-12-26T12:00:00+00:00"
+        result=m.renewal_preflight(report)
+        self.assertEqual(result["status"],"OPERATOR_REVIEW_REQUIRED")
+        self.assertFalse(result["signature_authorized"])
+        self.assertFalse(result["publication_authorized"])
+        report["adguard"]["public_services_screen"]["baseline_sha256"]="0"*64
+        self.assertEqual(m.renewal_preflight(report)["status"],"REVIEW_REQUIRED")
+        report["adguard"]["public_services_screen"]["baseline_sha256"]=m.BASELINE
+        report["collected_utc"]="2027-01-02T00:00:00+00:00"
+        self.assertIn("G3_EXPIRED",m.renewal_preflight(report)["reasons"])
+        report["candidate_domains"]=6539
+        self.assertIn("BASELINE_CHANGED_OR_UNPINNED",m.renewal_preflight(report)["reasons"])
+
     def test_public_services_independent_screen(self):
         us=b"Domain name,Domain type,Organization name,Security contact email\n"+b"".join(
             f"org{i}.gov,City,Fixture,private@example.test\n".encode() for i in range(10000))
