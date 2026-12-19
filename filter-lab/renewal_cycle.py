@@ -157,7 +157,51 @@ def tick(host_db, journal_db, independent_pins, rehearsal_signer, **inputs):
     signed=rehearsal_signer(dict(plan))
     files,receipt=renewal.stage_snapshot(journal_db,plan,signed,previous,independent_pins,**inputs)
     _activate(host_db,independent_pins,files,receipt["files_sha256"])
+    return _receipt(plan,independent_pins,receipt)
+
+
+def _receipt(plan,previous_pins,receipt):
     return {"schema":"pepouz.filterlab.renewal-cycle.rehearsal.v1","family":plan["family"],
-            "sequence":plan["sequence"],"previous_snapshot_sha256":_identity(independent_pins),
+            "sequence":plan["sequence"],"previous_snapshot_sha256":_identity(previous_pins),
             "snapshot_sha256":_identity(receipt["files_sha256"]),"files_sha256":receipt["files_sha256"],
             "local_atomic_activation":True,"operational_approval":False,"publication_authorized":False}
+
+
+def recover_activated(host_db,journal_db,previous_pins,plan,**inputs):
+    """Recover a lost acknowledgement after a local CAS, never deploy/sign.
+
+    The caller retains independent pins for the preceding complete image and
+    the immutable reservation. Reconstruct that image from the currently
+    observed image and the independently pinned preceding manifest. Reverify
+    the reservation, authorization, exact changed manifest and signature.
+    A concurrent peer update, unauthenticated predecessor, expired authority
+    or incomplete activation is refused; never derive trust from the DB head.
+    """
+    if host_db is journal_db or host_db.in_transaction or journal_db.in_transaction:
+        raise ValueError("separate idle rehearsal databases required")
+    if type(plan) is not dict or not isinstance(plan.get("family"),str) or plan["family"] not in renewal.WINDOW:
+        raise ValueError("invalid recovery plan")
+    first=host_db.execute("PRAGMA database_list").fetchone()[2]
+    second=journal_db.execute("PRAGMA database_list").fetchone()[2]
+    if first and first==second:
+        raise ValueError("separate rehearsal journal required")
+    name="signed-"+plan["family"]+"-manifest.txt"
+    host_db.execute("BEGIN")
+    try:
+        current,current_pins=_read(host_db)
+        predecessor=inputs.get("predecessor")
+        if (name not in current or type(predecessor) is not bytes
+                or current[name]==predecessor):
+            raise ValueError("no activated successor")
+        previous=dict(current)
+        previous[name]=predecessor
+        if _inventory(previous)!=previous_pins:
+            raise ValueError("reconstructed predecessor differs from independent pins")
+        staged,receipt=renewal.stage_snapshot(journal_db,plan,current[name],previous,previous_pins,**inputs)
+        if staged!=current or receipt["files_sha256"]!=current_pins:
+            raise ValueError("activated successor differs from authenticated stage")
+        host_db.commit()
+    except BaseException:
+        host_db.rollback()
+        raise
+    return _receipt(plan,previous_pins,receipt)

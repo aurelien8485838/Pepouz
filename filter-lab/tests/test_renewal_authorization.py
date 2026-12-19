@@ -189,6 +189,34 @@ class RenewalTest(unittest.TestCase):
         final=cycle.observe(host,result2["files_sha256"])
         self.assertEqual([n for n in final if final[n]!=after[n]],["signed-security-manifest.txt"])
 
+    def test_recover_lost_activation_acknowledgement(self):
+        _,files,pins,a,sec=self.hosted_fixture()
+        with tempfile.TemporaryDirectory() as work:
+            host_path=pathlib.Path(work)/"host.sqlite"
+            journal_path=pathlib.Path(work)/"journal.sqlite"
+            with closing(cycle.connect(host_path)) as host, closing(sqlite3.connect(journal_path,isolation_level=None)) as journal:
+                cycle.initialize(host,files,pins)
+                plan=m.reserve(journal,**a)
+                with self.assertRaisesRegex(ValueError,"no activated successor"):
+                    cycle.recover_activated(host,journal,pins,plan,**a)
+                result=cycle.tick(host,journal,pins,self.sign_plan,**a)
+            # Process dies after CAS but before saving the receipt externally.
+            with closing(cycle.connect(host_path)) as host, closing(sqlite3.connect(journal_path,isolation_level=None)) as journal:
+                self.assertEqual(cycle.recover_activated(host,journal,pins,plan,**a),result)
+                self.assertEqual(cycle.recover_activated(host,journal,pins,plan,**a),result)
+                with self.assertRaises(ValueError):
+                    cycle.recover_activated(host,journal,dict(pins,_headers="0"*64),plan,**a)
+                with self.assertRaises(ValueError):
+                    cycle.recover_activated(host,journal,pins,dict(plan,sequence=4),**a)
+                with self.assertRaises((ValueError,subprocess.SubprocessError)):
+                    cycle.recover_activated(host,journal,pins,plan,**dict(a,now_ms=NOW+DAY))
+                other=cycle.tick(host,journal,result["files_sha256"],self.sign_plan,**sec)
+                with self.assertRaisesRegex(ValueError,"reconstructed predecessor"):
+                    cycle.recover_activated(host,journal,pins,plan,**a)
+                self.assertEqual(cycle.observe(host,other["files_sha256"])["signed-advertising-manifest.txt"],
+                                 self.sign_plan(plan))
+                self.assertFalse(host.in_transaction)
+
     def test_atomic_cycle_concurrent_peer_update(self):
         host,files,pins,a,sec=self.hosted_fixture()
         peer=sqlite3.connect(":memory:",isolation_level=None);self.addCleanup(peer.close)

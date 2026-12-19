@@ -1,3 +1,7 @@
+## 19 décembre 2026 — reprise après perte de reçu d’activation (simulateur)
+
+- Le cycle local sait récupérer un reçu perdu après commit atomique, sans rappeler le signataire ni réécrire l’image. Reconstruction du prédécesseur complet selon les pins indépendants, validation de la réservation immuable et de la signature réelle ; refus si prédécesseur/autorisation expirés, image concurrente ou incohérente. 12 tests ciblés réussis dont réouverture des deux DB persistantes. Réception à chaud limitée à la fenêtre d’autorisation ; aucune activation distante. Aucun accès aux clés officielles ni à la mémoire privée.
+
 ## 19 décembre 2026 — non-régression Windows de la vérification signée
 
 - Le contrôle CRLF déjà présent sur cette branche est couvert par simulation exclusive de stdout OpenSSL RSA (LF/CRLF), vérification RSA réelle, rejet de signatures modifiées, sortie ambiguë, clés hors taille. Tests locaux réussis ; CI42 réussie et nouvelle CI à constater. Aucun changement de production ni accès mémoire privée.
