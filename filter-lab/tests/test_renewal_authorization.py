@@ -241,6 +241,39 @@ class RenewalTest(unittest.TestCase):
         with self.assertRaises(ValueError):cycle.tick(host,self.db,pins,lambda p:self.fail("corrupt signer reached"),**a)
         self.assertFalse(host.in_transaction)
 
+    def test_signing_delay_cannot_activate_expired_predecessor(self):
+        host,files,pins,a,_=self.hosted_fixture()
+        clock=[NOW]
+        def late(plan):
+            clock[0]=NOW+DAY
+            return self.sign_plan(plan)
+        with self.assertRaisesRegex(ValueError,"expired during cycle"):
+            cycle.tick(host,self.db,pins,late,clock_ms=lambda:clock[0],**a)
+        self.assertEqual(cycle.observe(host,pins),files)
+        self.assertFalse(host.in_transaction)
+        # At the same expired time, retry is refused before signing; the
+        # immutable reservation remains available for reconciliation.
+        with self.assertRaises((ValueError,subprocess.SubprocessError)):
+            cycle.tick(host,self.db,pins,lambda p:self.fail("expired retry reached signer"),
+                       clock_ms=lambda:clock[0],**a)
+        self.assertEqual(self.db.execute("SELECT sequence FROM unchanged_renewal").fetchone()[0],3)
+
+    def test_expiry_during_transaction_rolls_back_full_image(self):
+        host,files,pins,a,_=self.hosted_fixture()
+        # Checks: reservation, before signer, after signer, before SQLite commit.
+        readings=iter([NOW,NOW,NOW,NOW+DAY])
+        with self.assertRaisesRegex(ValueError,"expired during cycle"):
+            cycle.tick(host,self.db,pins,self.sign_plan,clock_ms=lambda:next(readings),**a)
+        self.assertEqual(cycle.observe(host,pins),files)
+        self.assertFalse(host.in_transaction)
+
+    def test_backwards_clock_refused_without_signing(self):
+        host,files,pins,a,_=self.hosted_fixture()
+        with self.assertRaisesRegex(ValueError,"clock moved backwards"):
+            cycle.tick(host,self.db,pins,lambda p:self.fail("signer must not be called"),
+                       clock_ms=lambda:NOW-1,**a)
+        self.assertEqual(cycle.observe(host,pins),files)
+
     def test_atomic_cycle_mid_write_failure_rolls_back(self):
         host,files,pins,a,_=self.hosted_fixture()
         host.execute("CREATE TRIGGER fail_write BEFORE INSERT ON rehearsal_static_files WHEN new.name='signed-security-domains.txt' BEGIN SELECT RAISE(ABORT,'fixture fault'); END")

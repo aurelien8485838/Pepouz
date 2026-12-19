@@ -57,7 +57,7 @@ def asset_key(encoded):
     return result[:32]
 
 def promotion(observe, expected_inventory, *, consent, token_supplier, attempt,
-              call=api, key=asset_key, sleep=time.sleep):
+              call=api, key=asset_key, sleep=time.sleep, clock_ms=lambda:time.time_ns()//1000000):
     """Observe -> authorize exact inventory -> stage assets -> re-observe -> one POST -> readback.
     External concurrent writers cannot be atomically excluded by this API.
     A durable attempt record prevents ambiguous POST retries on this operator host.
@@ -76,6 +76,11 @@ def promotion(observe, expected_inventory, *, consent, token_supplier, attempt,
         raise ValueError("preflight refused")
     if consent is not True:
         return {"status":"QUALIFICATION_ONLY","deployment_performed":False,"public_readback_verified":False}
+    def check_window():
+        now=clock_ms()
+        if type(now) is not int or not pre.host.G3_EXPIRY-7*pre.DAY<=now<pre.host.G3_EXPIRY:
+            raise ValueError("activation window closed before deployment")
+    check_window()
     attempt=Path(attempt)
     if attempt.exists() or attempt.is_symlink() or not attempt.parent.is_dir():
         raise ValueError("prior or invalid attempt record; reconcile before retrying")
@@ -128,6 +133,21 @@ def promotion(observe, expected_inventory, *, consent, token_supplier, attempt,
         json.dump({"schema":"pepouz-g4-deployment-attempt-v1","inventory_sha256":expected_inventory,
                    "status":"POST_MAY_HAVE_OCCURRED"},f,sort_keys=True)
         f.flush();os.fsync(f.fileno())
+    # On POSIX, persist the directory entry as well as file content before POST.
+    if os.name!="nt":
+        fd=os.open(attempt.parent,os.O_RDONLY|getattr(os,"O_DIRECTORY",0))
+        try:os.fsync(fd)
+        finally:os.close(fd)
+    # After recording the attempt, recheck the complete public predecessor and
+    # the wall clock. A failure keeps the record and prevents blind retries.
+    final,third=observe()
+    if final!=files or third["target_files_sha256"]!=pins or third.get("signature_verified") is not True:
+        raise ValueError("candidate changed before deployment")
+    if third["status"]=="ALREADY_PRESENT":
+        return {"status":"ALREADY_PRESENT","deployment_performed":False,"public_readback_verified":True}
+    if third["status"]!="READY_FOR_SEPARATE_REVIEW" or third["observed_files_sha256"]!=receipt["observed_files_sha256"]:
+        raise ValueError("host changed before deployment")
+    check_window()
     try:
         result=call(PROJECT+"/deployments",token,payload,"multipart/form-data; boundary="+boundary)
         deployment_id=result.get("id") if type(result) is dict else None

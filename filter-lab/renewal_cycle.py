@@ -6,6 +6,7 @@ SQLite image is a local simulator, not the live host or the private memory DB.
 """
 import json
 import sqlite3
+import time
 
 import renewal_authorization as renewal
 import trust_policy as trust
@@ -98,7 +99,7 @@ def observe(db, independent_pins):
         raise
 
 
-def _activate(db, expected_pins, files, new_pins):
+def _activate(db, expected_pins, files, new_pins, check_deadline):
     """CAS complete local image in one transaction. Stale writers cannot win."""
     if _inventory(files)!=new_pins or db.in_transaction:
         raise ValueError("invalid staged image")
@@ -114,13 +115,15 @@ def _activate(db, expected_pins, files, new_pins):
         _,stored=_read(db)
         if stored!=new_pins:
             raise ValueError("staged readback mismatch")
+        # Lock acquisition and disk writes can take time; check while rollback is still possible.
+        check_deadline()
         db.commit()
     except BaseException:
         db.rollback()
         raise
 
 
-def tick(host_db, journal_db, independent_pins, rehearsal_signer, **inputs):
+def tick(host_db, journal_db, independent_pins, rehearsal_signer, *, clock_ms=None, **inputs):
     """Reserve -> sign fixture -> reverify -> CAS local image.
 
     A failed signer or invalid signature leaves the old image untouched. The
@@ -136,6 +139,22 @@ def tick(host_db, journal_db, independent_pins, rehearsal_signer, **inputs):
     first,second=database_path(host_db),database_path(journal_db)
     if first and first==second:
         raise ValueError("separate rehearsal journal required")
+    # Default to monotonic elapsed time relative to the independently supplied
+    # observation time, including on synthetic fixtures. A live adapter may
+    # supply a trusted wall clock, but cannot move the observation backwards.
+    start=inputs.get('now_ms')
+    if not trust.number(start) or (clock_ms is not None and not callable(clock_ms)):
+        raise ValueError('invalid renewal clock')
+    monotonic_start=time.monotonic_ns()
+    latest=start
+    def now():
+        nonlocal latest
+        elapsed=max(0,(time.monotonic_ns()-monotonic_start)//1000000)
+        value=start+elapsed if clock_ms is None else clock_ms()
+        if not trust.number(value) or value<latest:
+            raise ValueError('renewal clock moved backwards or invalid')
+        latest=value
+        return value
     previous=observe(host_db,independent_pins)
     # This first parse is only an early rejection gate, never authorization.
     # reserve() independently authenticates the complete canonical document.
@@ -151,12 +170,23 @@ def tick(host_db, journal_db, independent_pins, rehearsal_signer, **inputs):
             or previous.get(prefix+"-domains.txt")!=inputs.get("body")
             or previous.get(prefix+"-ATTRIBUTION.txt")!=inputs.get("attribution")):
         raise ValueError("predecessor differs from hosted snapshot")
-    plan=renewal.reserve(journal_db,**inputs)
+    # Revalidate against fresh time before requesting a signature.
+    plan=renewal.reserve(journal_db,**dict(inputs,now_ms=now()))
     if plan["family"]!=family:
         raise ValueError("inconsistent authenticated family")
+    # The predecessor is authenticated by reserve, and its validity ends
+    # earlier than the authorized successor. Never activate after that bound.
+    deadline=int(inputs["predecessor"].split(b"\n")[3])
+    def check_deadline():
+        current=now()
+        if current>=deadline:
+            raise ValueError("renewal predecessor expired during cycle")
+        return current
+    check_deadline()
     signed=rehearsal_signer(dict(plan))
-    files,receipt=renewal.stage_snapshot(journal_db,plan,signed,previous,independent_pins,**inputs)
-    _activate(host_db,independent_pins,files,receipt["files_sha256"])
+    files,receipt=renewal.stage_snapshot(journal_db,plan,signed,previous,independent_pins,
+                                         **dict(inputs,now_ms=check_deadline()))
+    _activate(host_db,independent_pins,files,receipt["files_sha256"],check_deadline)
     return _receipt(plan,independent_pins,receipt)
 
 

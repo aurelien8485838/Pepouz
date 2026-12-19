@@ -16,7 +16,7 @@ class DeployTest(unittest.TestCase):
         self.pins={n:m.pre.digest(b) for n,b in self.files.items()}
         self.pin=m.inventory_id(self.pins)
         self.status="READY_FOR_SEPARATE_REVIEW"
-        self.calls=[];self.token_reads=0;self.unknown=False;self.race=False;self.abort=False
+        self.calls=[];self.token_reads=0;self.unknown=False;self.race=False;self.abort=False;self.now=m.pre.host.G3_EXPIRY-1000
     def observe(self):
         return self.files,dict(status=self.status,target_files_sha256=self.pins,
                               observed_files_sha256={"manifest":"g3"},signature_verified=True)
@@ -39,7 +39,7 @@ class DeployTest(unittest.TestCase):
     def run_promotion(self,consent=True,pin=None):
         return m.promotion(self.observe,self.pin if pin is None else pin,consent=consent,
                            token_supplier=self.supplier,attempt=self.attempt,call=self.api,
-                           key=lambda b:hashlib.sha256(b).hexdigest()[:32],sleep=lambda n:None)
+                           key=lambda b:hashlib.sha256(b).hexdigest()[:32],sleep=lambda n:None,clock_ms=lambda:self.now)
     def test_default_and_already_no_credential_access(self):
         self.assertEqual(self.run_promotion(False)["status"],"QUALIFICATION_ONLY")
         self.status="ALREADY_PRESENT"
@@ -62,6 +62,39 @@ class DeployTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):self.run_promotion()
         with self.assertRaises(ValueError):self.run_promotion()
         self.assertEqual(self.calls.count(m.PROJECT+"/deployments"),1)
+    def test_window_closed_before_credential_access(self):
+        for now in (m.pre.host.G3_EXPIRY-7*m.pre.DAY-1,m.pre.host.G3_EXPIRY):
+            self.now=now
+            with self.assertRaisesRegex(ValueError,"activation window closed"):
+                self.run_promotion()
+        self.assertEqual(self.token_reads,0)
+        self.assertEqual(self.calls,[])
+        self.assertFalse(self.attempt.exists())
+
+    def test_expiry_after_attempt_prevents_post(self):
+        original=self.observe
+        def delayed():
+            if self.attempt.exists():
+                self.now=m.pre.host.G3_EXPIRY
+            return original()
+        self.observe=delayed
+        with self.assertRaisesRegex(ValueError,"activation window closed"):
+            self.run_promotion()
+        self.assertTrue(self.attempt.exists())
+        self.assertNotIn(m.PROJECT+"/deployments",self.calls)
+
+    def test_host_race_after_attempt_prevents_post(self):
+        original=self.observe
+        def raced():
+            files,receipt=original()
+            if self.attempt.exists():receipt["observed_files_sha256"]={"manifest":"changed"}
+            return files,receipt
+        self.observe=raced
+        with self.assertRaisesRegex(ValueError,"host changed before deployment"):
+            self.run_promotion()
+        self.assertTrue(self.attempt.exists())
+        self.assertNotIn(m.PROJECT+"/deployments",self.calls)
+
     def test_scoped_upload_and_manifest(self):
         calls=[]
         def api(path,token,body=None,content_type=None):
@@ -79,7 +112,7 @@ class DeployTest(unittest.TestCase):
                 self.assertIn(b'filename="_headers"',body)
             return self.api(path,token,body,content_type)
         result=m.promotion(self.observe,self.pin,consent=True,token_supplier=self.supplier,
-            attempt=self.attempt,call=api,key=lambda b:hashlib.sha256(b).hexdigest()[:32],sleep=lambda n:None)
+            attempt=self.attempt,call=api,key=lambda b:hashlib.sha256(b).hexdigest()[:32],sleep=lambda n:None,clock_ms=lambda:self.now)
         self.assertTrue(result["public_readback_verified"])
         for path,token in calls:
             self.assertEqual(token,"fixture-scoped-upload-token" if path in m.ASSETS else "fixture-account-token")
