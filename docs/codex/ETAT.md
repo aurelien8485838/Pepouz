@@ -1,3 +1,7 @@
+## 19 décembre 2026 — non-régression Windows de la vérification signée
+
+- Le contrôle CRLF déjà présent sur cette branche est couvert par simulation exclusive de stdout OpenSSL RSA (LF/CRLF), vérification RSA réelle, rejet de signatures modifiées, sortie ambiguë, clés hors taille. Tests locaux réussis ; CI42 réussie et nouvelle CI à constater. Aucun changement de production ni accès mémoire privée.
+
 ## CI41 verte ; contrôle avant signature de recette renforcé
 
 - CI41 50507268755, Linux et Windows réussis ; archive publique vérifiée e9ebbd7aac347f9899bf0fb93adece06b29580b3645eeded386e96409c760972, G3 VERIFIED, G4 WAIT_SIGNING_WINDOW, évolution COMPARED sans alerte. 381 tests locaux réussis. Revue supplémentaire : le cycle compare le manifeste, corps et attribution du prédécesseur demandé avec le snapshot réellement observé avant réservation et appel au signataire de recette. Refus explicite d'un prédécesseur ancien même si l'empreinte du snapshot actuel est correcte ; aucun contact avec le signataire. 11 tests ciblés réussis. Pas d'activation réelle ni d'écriture dans la mémoire privée.

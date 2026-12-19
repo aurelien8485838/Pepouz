@@ -4,6 +4,7 @@ import pathlib
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 spec=importlib.util.spec_from_file_location('verifier',pathlib.Path(__file__).with_name('verify-security-distribution.py'))
 v=importlib.util.module_from_spec(spec); spec.loader.exec_module(v)
@@ -22,6 +23,31 @@ class DistributionTest(unittest.TestCase):
             def check(source='synthetic',floor=1,now=100,anchor=digest):
                 return v.verify(manifest,feed,pub,source,floor,now,anchor)
             self.assertEqual(check(),(2,200,13))
+            # Real RSA checks remain active; simulate only stdout line endings
+            # from the Windows/Linux openssl rsa -modulus subprocess.
+            original_run=subprocess.run
+            modulus=original_run(['openssl','rsa','-pubin','-in',str(pub),'-modulus','-noout'],
+                                 check=True,stdout=subprocess.PIPE).stdout.rstrip(b'\r\n')
+            def with_modulus(output):
+                def run(args,*a,**kw):
+                    if args[:2]==['openssl','rsa'] and '-modulus' in args:
+                        return subprocess.CompletedProcess(args,0,stdout=output)
+                    return original_run(args,*a,**kw)
+                return mock.patch.object(v.subprocess,'run',side_effect=run)
+            for ending in (b'\n',b'\r\n'):
+                with self.subTest(eol=ending),with_modulus(modulus+ending):
+                    self.assertEqual(check(),(2,200,13))
+                    manifest.write_bytes(wire.replace(b'\n200\n',b'\n201\n'))
+                    try:
+                        with self.assertRaises(subprocess.CalledProcessError): check()
+                    finally:
+                        manifest.write_bytes(wire)
+            for bad_modulus in (modulus,modulus+b'\r',modulus+b'\n\n',
+                                modulus+b'\r\nextra\n',b'Modulus=ZZ\n',
+                                b'Modulus='+b'F'*256+b'\r\n',
+                                b'Modulus='+b'F'*1025+b'\n'):
+                with self.subTest(modulus_format=bad_modulus[-16:]),with_modulus(bad_modulus):
+                    with self.assertRaisesRegex(ValueError,'unsupported RSA key'): check()
             original=pub.read_bytes()
             lf=original.replace(b'\r\n',b'\n')
             crlf=lf.replace(b'\n',b'\r\n')
