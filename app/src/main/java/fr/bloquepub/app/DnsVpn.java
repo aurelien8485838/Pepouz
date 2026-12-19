@@ -223,10 +223,16 @@ public final class DnsVpn extends VpnService {
         else if(message==R.string.experimental_no_filter_title||message==R.string.error_title){title=R.string.error_title;body=R.string.notification_incident_message;}
         else if(notificationIcon(message)==R.drawable.ic_pepouze_notify_warning){title=R.string.ui_filters_partial;body=R.string.notification_limited_message;}
         else title=R.string.tcp_starting;
-        return new Notification.Builder(this,"vpn").setOnlyAlertOnce(true).setSmallIcon(notificationIcon(message))
+        Notification.Builder builder=new Notification.Builder(this,"vpn").setOnlyAlertOnce(true).setSmallIcon(notificationIcon(message))
                 .setContentTitle(getString(title)).setContentText(getString(body))
                 .setStyle(new Notification.BigTextStyle().bigText(getString(body))).setOngoing(true)
-                .setContentIntent(Notifications.main(this)).build();
+                .setContentIntent(Notifications.main(this));
+        if(message==R.string.ui_pause_active){
+            builder.addAction(new Notification.Action.Builder(null,getString(R.string.ui_tab_home),Notifications.main(this)).build());
+        }else if(active||recovering){
+            builder.addAction(new Notification.Action.Builder(null,getString(R.string.ui_home_shortcuts),Notifications.main(this)).build());
+        }
+        return builder.build();
     }
     private void tcpReady(long token,TcpHealth health,int family){
         health.ready(family);MAIN.post(()->{if(generation==token&&active&&health.state()==TcpHealth.State.READY)refreshTunnelNotification();});
