@@ -219,6 +219,56 @@ class State(unittest.TestCase):
         self.assertNotIn(secret,stdout.getvalue());self.assertNotIn(KEY.hex(),stdout.getvalue())
         self.assertFalse(c.items)
 
+
+    def preflight_module(self):
+        import importlib.util
+        spec=importlib.util.spec_from_file_location("preflight",Path(__file__).with_name("preflight-filter-lab-state.py"))
+        module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        env={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"workflow_dispatch",
+             "GITHUB_REPOSITORY":module.REPO,"GITHUB_REF":"refs/heads/main",
+             "GITHUB_WORKFLOW_REF":module.WORKFLOW,"PEPOUZ_FILTER_STATE_KEY":KEY.hex(),
+             "PEPOUZ_STATE_TOKEN":"github_pat_"+"synthetic"*4,
+             "PEPOUZ_STATE_RELEASE_ID":str(g.RELEASE_ID)}
+        return module,env
+    def test_preflight_trusted_manual_main_only(self):
+        m,env=self.preflight_module()
+        for key in ("GITHUB_ACTIONS","GITHUB_EVENT_NAME","GITHUB_REPOSITORY","GITHUB_REF","GITHUB_WORKFLOW_REF",
+                    "PEPOUZ_FILTER_STATE_KEY","PEPOUZ_STATE_RELEASE_ID"):
+            with patch.object(m,"ReadOnlyGitHub") as client:
+                with self.assertRaises(ValueError):m.check(dict(env,**{key:"invalid"}))
+                client.assert_not_called()
+    def test_preflight_empty_only_and_no_writes(self):
+        m,env=self.preflight_module();c=Fake()
+        with patch.object(m,"ReadOnlyGitHub",return_value=c),patch.object(c,"upload",side_effect=AssertionError("write")),patch.object(c,"delete",side_effect=AssertionError("delete")):
+            m.check(env)
+            c.items=[{"name":"unexpected"}]
+            with self.assertRaises(ValueError):m.check(env)
+            c.items=[];c.private=False
+            with self.assertRaises(ValueError):m.check(env)
+        c=Fake();self.advance(c,0,True)
+        with patch.object(m,"ReadOnlyGitHub",return_value=c),patch.object(c,"download",side_effect=AssertionError("read existing ciphertext")):
+            with self.assertRaises(ValueError):m.check(env)
+        c=Fake()
+        with patch.object(m,"ReadOnlyGitHub",return_value=c),patch.object(c,"assets",side_effect=[[],[{"name":"new"}]]):
+            with self.assertRaises(ValueError):m.check(env)
+    def test_preflight_readonly_transport(self):
+        m,env=self.preflight_module();c=m.ReadOnlyGitHub(env["PEPOUZ_STATE_TOKEN"],g.RELEASE_ID)
+        with patch.object(g.GitHub,"request",return_value=b"{}") as request:
+            self.assertEqual(c.request("GET",g.API),b"{}")
+            for method in ("POST","DELETE","PATCH","PUT"):
+                with self.assertRaises(ValueError):c.request(method,g.API)
+            self.assertEqual(request.call_count,1)
+    def test_preflight_redacts_error_and_success(self):
+        import contextlib,io
+        m,env=self.preflight_module();out=io.StringIO();err=io.StringIO()
+        with patch.dict(m.os.environ,env,clear=True),patch.object(m,"ReadOnlyGitHub",return_value=Fake()),contextlib.redirect_stdout(out),contextlib.redirect_stderr(err):
+            self.assertEqual(m.main(),0)
+        self.assertIn("EMPTY_READ_ONLY",out.getvalue())
+        with patch.dict(m.os.environ,env,clear=True),patch.object(m,"ReadOnlyGitHub",side_effect=ValueError(env["PEPOUZ_STATE_TOKEN"])),contextlib.redirect_stdout(out),contextlib.redirect_stderr(err):
+            self.assertEqual(m.main(),2)
+        for key in ("PEPOUZ_STATE_TOKEN","PEPOUZ_FILTER_STATE_KEY"):
+            self.assertNotIn(env[key],out.getvalue()+err.getvalue())
+
     def test_population_roundtrip(self):
         # Scale qualification with non-routable synthetic names (no DNS).
         n=10000

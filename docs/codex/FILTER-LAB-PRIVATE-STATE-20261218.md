@@ -91,3 +91,22 @@ sa variable. La variable d'activation de dépôt doit être définie à true par
 propriétaire après recette. Ne remplacer le workflow planifié que par un modèle
 référant un commit effectivement qualifié. Ne pas installer le modèle avant
 provisionnement : le workflow public courant reste opérationnel.
+
+## Pré-recette sans ordinateur
+Le jeton d'environnement PEPOUZ_STATE_TOKEN a été confirmé présent le
+19/12/2026, sans lecture de sa valeur. La clé reste à confirmer.
+Le modèle inactif `filter-lab-state-preflight.yml` permet au PO de lancer un
+contrôle manuel depuis le navigateur, **après autorisation distincte** de
+son installation sur main. Il est séparé du cycle planifié : aucun changement
+de planification, de filtre, ni activation du stockage.
+Le script refuse les autres dépôts, refs, événements et chemins de workflow,
+contrôle les variables de secrets sans les afficher, épingle le brouillon
+privé et exige deux inventaires vides consécutifs. Le transport refuse toute
+méthode autre que GET. Aucun téléchargement de sauvegarde existante, aucun
+upload, aucun effacement, aucune publication. La clé est seulement vérifiée
+syntaxiquement; sa génération aléatoire et sa conservation hors GitHub
+restent à la charge du PO. Le précontrôle ne prouve ni l'écriture réelle ni
+la restauration, qui exigent des recettes distinctes.
+Le workflow ne doit jamais être installé avant remplacement du placeholder
+par le SHA complet d'un commit qualifié; ses secrets ne sont accessibles
+qu'à son étape dédiée, dans l'environnement main déjà restreint.
