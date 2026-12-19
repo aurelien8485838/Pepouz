@@ -3,6 +3,20 @@ on:
   schedule:
     - cron: '23 */6 * * *'
   workflow_dispatch:
+    inputs:
+      state_mode:
+        description: "Normal, explicit bootstrap, anchored qualification, or recovery"
+        type: choice
+        options: [normal, bootstrap, qualify, recover]
+        default: normal
+      state_slot:
+        description: "Independent positive six-hour state slot (recover only)"
+        type: string
+        default: ""
+      state_sha256:
+        description: "Independent encrypted backup SHA-256 (recover only)"
+        type: string
+        default: ""
 permissions:
   contents: read
   actions: read
@@ -11,12 +25,15 @@ concurrency:
   cancel-in-progress: false
 jobs:
   review:
+    # Install only AFTER creating and restricting this environment to main.
+    if: ${{ github.repository == 'aurelien8485838/Pepouze' && github.ref == 'refs/heads/main' }}
+    environment: filter-lab-state
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: 047c706c18fdf671b7f103fb73466b04aa8a7d02 # qualified CI23
+          ref: b57de88401dfae4631fc863ccad9f057d0bcd335 # qualified CI30
           persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
@@ -33,16 +50,58 @@ jobs:
           python3 scripts/test-review-heuristic-candidates.py
           python3 scripts/test-heuristic-lifecycle.py
           python3 scripts/test-heuristic-state.py
+          python3 scripts/test-provision-filter-lab-state.py
           python3 scripts/test-review-heuristic-evolution.py
           python3 scripts/test-evaluate-heuristic-candidates.py
           python3 scripts/test-monitor-official-ads.py
-      - name: Acquire and independently reconstruct candidate
+      - name: Select review mode without secrets
+        id: mode
+        env:
+          REMOTE_ENABLED: ${{ vars.PEPOUZ_REMOTE_STATE_ENABLED }}
+          STATE_MODE: ${{ inputs.state_mode }}
+          STATE_SLOT: ${{ inputs.state_slot }}
+          STATE_SHA256: ${{ inputs.state_sha256 }}
+        run: python3 scripts/route-filter-lab-state.py
+      - name: Acquire and reconstruct candidate (public review)
+        if: ${{ steps.mode.outputs.mode == 'public' }}
         run: |
           set -euo pipefail
           psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
           test -f "$psl"
           mkdir -p review
           python3 scripts/prepare-filter-lab-cycle.py --psl "$psl" --report review/cycle.json --allow-network --adguard-review --popular-screen --heuristic-review
+      - name: Acquire and independently reconstruct candidate
+        id: acquire
+        if: ${{ steps.mode.outputs.mode == 'auto' || steps.mode.outputs.mode == 'bootstrap' || steps.mode.outputs.mode == 'recover' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PEPOUZ_FILTER_STATE_KEY: ${{ secrets.PEPOUZ_FILTER_STATE_KEY }}
+          PEPOUZ_STATE_TOKEN: ${{ secrets.PEPOUZ_STATE_TOKEN }}
+          PEPOUZ_STATE_RELEASE_ID: ${{ vars.PEPOUZ_STATE_RELEASE_ID }}
+          STATE_MODE: ${{ steps.mode.outputs.mode }}
+          STATE_SLOT: ${{ inputs.state_slot }}
+          STATE_SHA256: ${{ inputs.state_sha256 }}
+        run: |
+          set -euo pipefail
+          psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
+          test -f "$psl"
+          mkdir -p review
+          state_args=(--remote-state --state-auto-anchor)
+          case "$STATE_MODE" in
+            auto) ;;
+            bootstrap) state_args=(--remote-state --state-minimum-slot 0 --state-bootstrap) ;;
+            recover) state_args=(--remote-state --state-minimum-slot "$STATE_SLOT" --state-checkpoint-sha256 "$STATE_SHA256") ;;
+            *) exit 2 ;;
+          esac
+          python3 scripts/prepare-filter-lab-cycle.py --psl "$psl" --report review/cycle.json --allow-network --adguard-review --popular-screen --heuristic-review "${state_args[@]}"
+      - name: Upload private state checkpoint
+        if: ${{ !cancelled() && steps.acquire.outcome == 'success' }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Filter-Lab-state-checkpoint-${{ github.run_attempt }}
+          path: review/cycle.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Compare aggregate populations with previous successful cycle
         if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
         env:
@@ -89,6 +148,11 @@ jobs:
                           print("::warning::Malware corpus review unavailable:", h["sources"]["urlhaus_online"]["failure_category"])
                   elif h:
                       lines.append("- Heuristic research refused.")
+                  private = h.get("remote_history", {})
+                  if private:
+                      lines.append(f"- Private history: {private.get('status', 'REFUSED')}")
+                      if private.get("status") in ("REMOTE_RESEARCH_HISTORY_UPDATED", "REMOTE_RESEARCH_HISTORY_ALREADY_UPDATED", "REMOTE_RESEARCH_HISTORY_RECOVERED"):
+                          lines.append(f"- Encrypted generation: slot {private['slot']}; {private['encrypted_bytes']} bytes; independent anchor: {private['independent_rollback_anchor_verified']}")
           else:
               lines.append("- Candidate report missing.")
           p = Path("review/official-monitor.json")
