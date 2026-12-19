@@ -33,7 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: 203a67f1773e6c1c8e9d8caa82a14f394c59ecad # qualified CI33 Linux and Windows
+          ref: eef9fab69d282938d28dcd3de1d9e97b6a2e18d7 # qualified CI35 Linux and Windows
           persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
@@ -48,6 +48,7 @@ jobs:
           python3 scripts/test-prepare-filter-lab-cycle.py
           python3 scripts/test-review-adguard-ads.py
           python3 scripts/test-review-popular-domains.py
+          python3 scripts/test-review-public-services.py
           python3 scripts/test-review-heuristic-candidates.py
           python3 scripts/test-heuristic-lifecycle.py
           python3 scripts/test-heuristic-state.py
@@ -71,7 +72,7 @@ jobs:
           psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
           test -f "$psl"
           mkdir -p review
-          python3 scripts/prepare-filter-lab-cycle.py --psl "$psl" --report review/cycle.json --allow-network --adguard-review --popular-screen --heuristic-review
+          python3 scripts/prepare-filter-lab-cycle.py --psl "$psl" --report review/cycle.json --allow-network --adguard-review --popular-screen --heuristic-review --public-services-screen
       - name: Acquire and independently reconstruct candidate
         id: acquire
         if: ${{ steps.mode.outputs.mode == 'auto' || steps.mode.outputs.mode == 'bootstrap' || steps.mode.outputs.mode == 'recover' }}
@@ -95,7 +96,7 @@ jobs:
             recover) state_args=(--remote-state --state-minimum-slot "$STATE_SLOT" --state-checkpoint-sha256 "$STATE_SHA256") ;;
             *) exit 2 ;;
           esac
-          python3 scripts/prepare-filter-lab-cycle.py --psl "$psl" --report review/cycle.json --allow-network --adguard-review --popular-screen --heuristic-review "${state_args[@]}"
+          python3 scripts/prepare-filter-lab-cycle.py --psl "$psl" --report review/cycle.json --allow-network --adguard-review --popular-screen --heuristic-review --public-services-screen "${state_args[@]}"
       - name: Upload private state checkpoint
         if: ${{ !cancelled() && steps.acquire.outcome == 'success' }}
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
@@ -137,6 +138,13 @@ jobs:
                       lines.append(f"- Proposed exact additions: {a['selective_exact']['proposed_additions']}")
                       lines.append(f"- Unresolved exceptions: {a['unresolved_exceptions']}")
                       lines.append(f"- Popularity screen: {a['popular_screen']['status']}")
+                      g=a.get("public_services_screen",{})
+                      lines.append(f"- Independent public-service controls: {g.get('registered_controls',0)}; baseline hits: {g.get('baseline_matches',0)}; status: {g.get('status','UNAVAILABLE')}")
+                      d=a.get("documented_ad_screen",{})
+                      if d:
+                          lines.append(f"- Documented advertising endpoints: {d['baseline_matches']}/{d['controls']} baseline; exact projection: {d['selective_exact_matches']}/{d['controls']}")
+                      if not g.get("baseline_screen_passed"):
+                          print("::warning::Independent public-service baseline screen incomplete or conflicting")
                       if a["popular_screen"]["status"] == "UNAVAILABLE":
                           print("::warning::Ranking unavailable:", a["popular_screen"]["failure_category"])
                   h = r.get("heuristic_discovery", {})
