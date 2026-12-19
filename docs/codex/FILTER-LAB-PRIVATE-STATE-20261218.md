@@ -134,3 +134,16 @@ sont possibles sans activer la planification privée. Le mode normal respecte
 la variable; une fois les preuves réelles admises, true active le stockage
 automatique sur la cadence existante. Les secrets ne sont transmis qu'à
 l'étape privée; le checkpoint n'est produit qu'après succès de cette étape.
+
+## Mise en service technique de la mémoire — 19/12/2026
+CI30 réussie, 525 tests. Amorçage réel réussi : 50476305004;
+checkpoint 17305112109. Recette ancrée suivante réussie : 50476454244,
+checkpoint 17305475758, statut REMOTE_RESEARCH_HISTORY_ALREADY_UPDATED,
+slot 83225, 7839318 octets chiffrés, ancre indépendante vérifiée.
+Brouillon privé toujours non publié, un asset vérifié. Variable de dépôt
+PEPOUZ_REMOTE_STATE_ENABLED=true créée et vérifiée après les recettes.
+La cadence publique de six heures est conservée et inclut désormais la
+mémoire privée. La prochaine génération distincte et la rétention réelle
+restent à constater à échéance; les tests simulés ne les remplacent pas.
+Jeton à renouveler avant le 19/03/2027, sans changer la clé. Aucun filtre
+admis, signé ou publié. Aucun secret enregistré dans ce document.
