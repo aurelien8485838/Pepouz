@@ -17,7 +17,9 @@ class Refused(ValueError):
                      "CONTEXT_WORKFLOW","KEY_MISSING","KEY_FORMAT","RELEASE_ID",
                      "TOKEN_MISSING","TOKEN_FORMAT","REPOSITORY_READ","DRAFT_READ",
                      "ASSETS_READ","REPOSITORY_IDENTITY","DRAFT_IDENTITY",
-                     "INVENTORY_INVALID","DRAFT_NOT_EMPTY","UNEXPECTED"))
+                     "INVENTORY_INVALID","DRAFT_NOT_EMPTY","UNEXPECTED")) | frozenset(
+                        stage+"_"+reason for stage in ("REPOSITORY","DRAFT","ASSETS")
+                        for reason in ("HTTP_401","HTTP_403","HTTP_404","HTTP_429","HTTP_OTHER","NETWORK"))
     def __init__(self,code):
         super().__init__(code if code in self.CODES else "UNEXPECTED")
 
@@ -26,15 +28,17 @@ class ReadOnlyGitHub(remote.GitHub):
         if method!="GET":
             raise ValueError("read-only preflight")
         return super().request(method,url,**kwargs)
-    def repo(self):
-        try:return super().repo()
-        except (ValueError,TypeError,KeyError,OSError):raise Refused("REPOSITORY_READ") from None
-    def release(self):
-        try:return super().release()
-        except (ValueError,TypeError,KeyError,OSError):raise Refused("DRAFT_READ") from None
-    def assets(self):
-        try:return super().assets()
-        except (ValueError,TypeError,KeyError,OSError):raise Refused("ASSETS_READ") from None
+    def _read(self,stage,method):
+        try:return method()
+        except remote.HttpRefused as exc:
+            code=str(exc.status) if exc.status in remote.HttpRefused.CODES else "OTHER"
+            raise Refused(stage+"_HTTP_"+code) from None
+        except OSError:raise Refused(stage+"_NETWORK") from None
+        except (ValueError,TypeError,KeyError):raise Refused(stage+"_READ") from None
+    def repo(self):return self._read("REPOSITORY",super().repo)
+    def release(self):return self._read("DRAFT",super().release)
+    def assets(self):return self._read("ASSETS",super().assets)
+
 
 def check(env):
     required={"GITHUB_ACTIONS":("true","CONTEXT_ACTIONS"),

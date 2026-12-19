@@ -116,3 +116,9 @@ Les deux secrets apparaissent masqués dans les logs ; aucune valeur n'a été
 lue. La nouvelle version fournit exclusivement des codes de refus fermés,
 distinguant contexte, présence/format, accès dépôt/brouillon/inventaire,
 identité et inventaire non vide. Aucun message d'exception ni secret ne sort.
+
+Second précontrôle réel (50436641443) : REPOSITORY_READ. Format et présence
+des deux secrets acceptés, mais pas de preuve que le jeton enregistré
+fonctionne. Le jeton créé est limité au dépôt dédié, Contents lecture/écriture
+et Metadata lecture, valable jusqu'au 19/03/2027. Le diagnostic HTTP distingue
+401, 403, 404, 429, autre et erreur réseau, sans exposer de corps ou URL.

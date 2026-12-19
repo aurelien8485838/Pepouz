@@ -290,6 +290,21 @@ class State(unittest.TestCase):
                 with self.assertRaisesRegex(m.Refused,"^"+code+"$"):getattr(c,method)()
         self.assertEqual(str(m.Refused(env["PEPOUZ_STATE_TOKEN"])),"UNEXPECTED")
 
+    def test_preflight_sanitized_http_and_network_classes(self):
+        import io,urllib.error
+        m,env=self.preflight_module()
+        c=m.ReadOnlyGitHub(env["PEPOUZ_STATE_TOKEN"],g.RELEASE_ID)
+        for status in (401,403,404,429,500):
+            code=str(status) if status in g.HttpRefused.CODES else "OTHER"
+            body=io.BytesIO(b"private server response")
+            error=urllib.error.HTTPError(g.API,status,"private server message",{},body)
+            with patch.object(c.opener,"open",side_effect=error):
+                with self.assertRaisesRegex(m.Refused,"^REPOSITORY_HTTP_"+code+"$"):c.repo()
+            self.assertTrue(body.closed)
+        with patch.object(c.opener,"open",side_effect=urllib.error.URLError("private network error")):
+            with self.assertRaisesRegex(m.Refused,"^REPOSITORY_NETWORK$"):c.repo()
+        self.assertEqual(g.HttpRefused(200).status,0)
+
     def test_population_roundtrip(self):
         # Scale qualification with non-routable synthetic names (no DNS).
         n=10000

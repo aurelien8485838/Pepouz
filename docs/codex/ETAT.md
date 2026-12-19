@@ -1,3 +1,7 @@
+## 19 décembre 2026 — localisation du refus d'accès réel
+
+- CI28 verte (50436488032, 29c73a098092c85821894da96aa4d6d8918098ba). Précontrôle main repointé sur CI28 (c5328c68b5556627ad4ad2683e17ca115853666a), run 50436641443 refusé en REPOSITORY_READ : contexte et format des secrets acceptés, accès API au dépôt non démontré. Métadonnées du jeton vérifiées dans GitHub : dépôt dédié uniquement, Contents lecture/écriture et metadata lecture, expiration 19/03/2027. Diagnostic de transport fermé HTTP 401/403/404/429/autre ou réseau, aucun corps ni URL ni clé affichés. Pas d'écriture sur le dépôt privé ni activation.
+
 ## 19 décembre 2026 — première pré-recette réelle du stockage
 
 - CI27 verte (50435807717, ccdfdf3b80058b1625fb81e2f4f6758cb15fc37d), 518 tests et G3 vérifiée. Le PO a confirmé l'enregistrement de la clé et autorisé la poursuite du développement. Workflow manuel seul installé sur main (1c9eaaf8b81e5e8a4bef5691df452b4519772676), run 50436312251 refusé sans écriture ; les deux secrets apparaissent masqués et la variable du brouillon est correcte, sans lecture des valeurs. Le diagnostic par codes fermés distingue maintenant contexte, format, accès, identité et inventaire sans exposer de valeur. Nouvelle CI à constater. La planification existante et Android restent intacts.

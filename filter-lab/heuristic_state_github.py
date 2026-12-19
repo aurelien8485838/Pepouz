@@ -26,6 +26,13 @@ REDIRECT_HOSTS={"release-assets.githubusercontent.com","objects.githubuserconten
 NAME=re.compile(r"history-(\d{1,12})-([a-f0-9]{64})\.bin")
 MAX_META=256*1024
 
+class HttpRefused(ValueError):
+    """Report only a bounded status class; never retain response text or URL."""
+    CODES=frozenset((401,403,404,429))
+    def __init__(self,status):
+        self.status=status if type(status) is int and status in self.CODES else 0
+        super().__init__("GitHub HTTP request refused")
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):return None
 
@@ -46,8 +53,8 @@ class GitHub:
             response=self.opener.open(req,timeout=45)
         except urllib.error.HTTPError as ex:
             if not (redirect and method=="GET" and ex.code==302):
-                ex.close()
-                raise ValueError("GitHub request refused") from None
+                status=ex.code;ex.close()
+                raise HttpRefused(status) from None
             location=ex.headers.get("Location","");ex.close()
             target=urllib.parse.urlsplit(location)
             if target.scheme!="https" or target.netloc not in REDIRECT_HOSTS or target.fragment or not target.path:raise ValueError("download redirect refused")
