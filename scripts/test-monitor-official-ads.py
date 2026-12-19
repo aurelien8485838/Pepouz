@@ -41,6 +41,10 @@ class MonitorTest(unittest.TestCase):
                candidate_domains=6538,offline_reconstruction_verified=True,
                signing_performed=False,publication_authorized=False,
                collected_utc=datetime.datetime.fromtimestamp((now-1000)/1000,datetime.timezone.utc).isoformat())
+        c["adguard"]={"public_services_screen":{"schema":"pepouz-independent-public-services-v1","status":"SCREENED",
+            "baseline_sha256":ref.BODY,"registered_controls":11000,"baseline_matches":0,"baseline_screen_passed":True,
+            "sources":{"us_gov":{"status":"SCREENED","unique_domains":10000,"baseline_matches":0},
+                       "uk_gov":{"status":"SCREENED","unique_domains":1000,"baseline_matches":0}}}}
         p=self.path.with_name("cycle.json");p.write_text(json.dumps(dict(c,**changes)),encoding="utf-8")
         return p
 
@@ -74,6 +78,20 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(m.renewal_readiness(self.candidate(now),None,now)["status"],"PREDECESSOR_UNVERIFIED")
         self.assertEqual(m.renewal_readiness(self.path,None,now)["status"],"CANDIDATE_UNAVAILABLE")
         self.assertEqual(m.renewal_readiness(self.candidate(m.G3_EXPIRY),None,m.G3_EXPIRY)["status"],"REFERENCE_EXPIRED")
+
+    def test_readiness_public_service_gate(self):
+        now=m.G3_EXPIRY-1000
+        q=dict(sequence=3,expires_ms=m.G3_EXPIRY,signature_verified=True)
+        p=self.candidate(now,adguard={})
+        self.assertEqual(m.renewal_readiness(p,q,now)["status"],"PUBLIC_SERVICE_SCREEN_UNAVAILABLE")
+        p=self.candidate(now);c=json.loads(p.read_text())
+        r=c["adguard"]["public_services_screen"]
+        r.update(baseline_matches=1,baseline_screen_passed=False)
+        r["sources"]["us_gov"]["baseline_matches"]=1
+        p.write_text(json.dumps(c))
+        self.assertEqual(m.renewal_readiness(p,q,now)["status"],"PUBLIC_SERVICE_CONFLICT")
+        r["baseline_sha256"]="0"*64;p.write_text(json.dumps(c))
+        self.assertEqual(m.renewal_readiness(p,q,now)["status"],"PUBLIC_SERVICE_SCREEN_UNAVAILABLE")
 
     def test_before_window(self):
         r = self.run_monitor(m.RENEWAL_WINDOW_MS + 1)

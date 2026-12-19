@@ -23,12 +23,14 @@ def load():
     spec.loader.exec_module(module)
     return module
 
-def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heuristic=False, local_review=None, local_history=None, remote_history=None):
+def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heuristic=False, public_services=False, local_review=None, local_history=None, remote_history=None):
     """Report only hashes and counts; raw candidate stays in temporary workspace."""
     if heuristic and not (adguard and popular):
         raise ValueError("discovery requires AdGuard and independent popularity review")
     if (local_review is not None or local_history is not None or remote_history is not None) and not heuristic:
         raise ValueError("local review requires discovery")
+    if public_services and not adguard:
+        raise ValueError("public-services screen requires AdGuard review")
     if popular and not adguard:
         raise ValueError("popularity screen requires AdGuard review")
     output = Path(output)
@@ -91,7 +93,11 @@ def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heu
                     ranking = None
             base_body = (candidate / "candidate.txt").read_bytes()
             dns_body, mobile_body = get(extension.DNS), get(extension.MOBILE)
-            report["adguard"] = extension.compare(base_body, dns_body, mobile_body, psl, pin, popular=ranking)
+            public_fetch=None
+            if public_services:
+                public_fetch=(lambda url,limit:m.download(url,max_bytes=limit,seconds=30)) if fetch is None else (lambda url,limit:fetch(url))
+            report["adguard"] = extension.compare(base_body, dns_body, mobile_body, psl, pin,
+                popular=ranking,public_services_fetch=public_fetch)
             if heuristic:
                 hs = importlib.util.spec_from_file_location("heuristic", Path(__file__).with_name("review-heuristic-candidates.py"))
                 h = importlib.util.module_from_spec(hs); hs.loader.exec_module(h)
@@ -162,6 +168,7 @@ def main():
     p.add_argument("--allow-network", action="store_true", required=True)
     p.add_argument("--adguard-review", action="store_true")
     p.add_argument("--popular-screen", action="store_true")
+    p.add_argument("--public-services-screen", action="store_true")
     p.add_argument("--heuristic-review", action="store_true")
     p.add_argument("--local-review", type=Path, help="Local-only research JSONL, outside any Git repository; not a filter")
     p.add_argument("--local-history", type=Path, help="Local-only private SQLite; outside Git, full research population; never a filter")
@@ -209,7 +216,7 @@ def main():
             p.exit(2,"Private remote state configuration refused.\n")
     elif args.state_bootstrap or args.state_minimum_slot is not None or args.state_auto_anchor or args.state_checkpoint_sha256 is not None:
         p.error("state options require --remote-state")
-    report = public_cycle(args.psl, args.report, adguard=args.adguard_review, popular=args.popular_screen, heuristic=args.heuristic_review, local_review=args.local_review, local_history=args.local_history, remote_history=remote_history)
+    report = public_cycle(args.psl, args.report, adguard=args.adguard_review, popular=args.popular_screen, heuristic=args.heuristic_review, public_services=args.public_services_screen, local_review=args.local_review, local_history=args.local_history, remote_history=remote_history)
     if report.get("status") == "REFUSED":
         print("Filter Lab acquisition or reconstruction refused; sanitized report retained.")
         return 1
@@ -225,6 +232,11 @@ def main():
     if args.remote_state and report["heuristic_discovery"].get("remote_history",{}).get("status") not in ("REMOTE_RESEARCH_HISTORY_UPDATED","REMOTE_RESEARCH_HISTORY_ALREADY_UPDATED","REMOTE_RESEARCH_HISTORY_RECOVERED"):
         print("Private remote state not updated; research report retained.")
         return 1
+    if args.public_services_screen:
+        g=report.get("adguard",{}).get("public_services_screen",{})
+        for name,stats in g.get("sources",{}).items():
+            print("Public-service controls:",name,stats["status"],"domains:",stats.get("unique_domains",0),
+                  "baseline matches:",stats.get("baseline_matches"),"exact additions matches:",stats.get("selective_exact_addition_matches"))
     print("PEPOUZ_FILTER_LAB_CYCLE_PASS")
     print("Review required:", report["review_required"])
 

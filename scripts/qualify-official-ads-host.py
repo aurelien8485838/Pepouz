@@ -87,6 +87,29 @@ def qualify(report, *, generation=3, fetch=None):
             f.write("\n")
     return result
 
+def public_service_status(candidate):
+    """Verify aggregate screen binding; no implied full-corpus attestation."""
+    a=candidate.get("adguard",{})
+    r=a.get("public_services_screen",{}) if isinstance(a,dict) else {}
+    if not isinstance(r,dict) or r.get("schema")!="pepouz-independent-public-services-v1" or r.get("status")!="SCREENED" or r.get("baseline_sha256")!=candidate.get("candidate_sha256"):
+        return "PUBLIC_SERVICE_SCREEN_UNAVAILABLE"
+    sources=r.get("sources")
+    if not isinstance(sources,dict) or set(sources)!={"us_gov","uk_gov"}:
+        return "PUBLIC_SERVICE_SCREEN_UNAVAILABLE"
+    counts=hits=0
+    for name,minimum in (("us_gov",10000),("uk_gov",1000)):
+        v=sources[name]
+        if not isinstance(v,dict) or v.get("status")!="SCREENED":
+            return "PUBLIC_SERVICE_SCREEN_UNAVAILABLE"
+        n,k=v.get("unique_domains"),v.get("baseline_matches")
+        if type(n) is not int or type(k) is not int or not minimum<=n<=50000 or not 0<=k<=n:
+            return "PUBLIC_SERVICE_SCREEN_UNAVAILABLE"
+        counts+=n;hits+=k
+    if r.get("registered_controls")!=counts or r.get("baseline_matches")!=hits or r.get("baseline_screen_passed") is not (hits==0):
+        return "PUBLIC_SERVICE_SCREEN_UNAVAILABLE"
+    return "PUBLIC_SERVICE_CONFLICT" if hits else None
+
+
 def renewal_readiness(candidate_report, checked, now):
     """Public aggregate G4 preflight; never a signing or rights authorization."""
     spec = importlib.util.spec_from_file_location("g4_reference", ROOT/"scripts/qualify-g4-local.py")
@@ -124,6 +147,8 @@ def renewal_readiness(candidate_report, checked, now):
             state="REFERENCE_EXPIRED"
         elif not checked or checked.get("signature_verified") is not True or checked.get("sequence")!=3 or checked.get("expires_ms")!=G3_EXPIRY:
             state="PREDECESSOR_UNVERIFIED"
+        elif public_service_status(c) is not None:
+            state=public_service_status(c)
         elif not ref.signing_window(now):
             state="WAIT_SIGNING_WINDOW"
         else:

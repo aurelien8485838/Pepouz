@@ -109,6 +109,30 @@ class CycleTest(unittest.TestCase):
                 self.assertEqual(exc.exception.code,2)
                 load.assert_not_called()
 
+    def test_public_services_independent_screen(self):
+        us=b"Domain name,Domain type,Organization name,Security contact email\n"+b"".join(
+            f"org{i}.gov,City,Fixture,private@example.test\n".encode() for i in range(10000))
+        uk=b"Domain: Domain Name,Owner,Representing\n"+b"".join(
+            f"org{i}.gov.uk,A,A\n".encode() for i in range(1000))
+        def fetch(url):
+            if url=="https://adaway.org/hosts.txt":return self.raw
+            if url.startswith("https://raw.githubusercontent.com/cisagov/"):return us
+            if url.startswith("https://assets.publishing.service.gov.uk/"):return uk
+            if url in ("https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+                       "https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_11_Mobile/filter.txt"):
+                return b"||org0.gov^\n"
+            self.fail("unexpected network target")
+        r=m.cycle(self.psl,self.report,pin=self.pin,fetch=fetch,adguard=True,public_services=True)
+        a=r["adguard"]["public_services_screen"]
+        self.assertEqual(a["registered_controls"],11000)
+        self.assertTrue(a["baseline_screen_passed"])
+        self.assertFalse(a["selective_exact_screen_passed"])
+        self.assertEqual(a["sources"]["us_gov"]["selective_exact_addition_matches"],1)
+        self.assertEqual(a["baseline_sha256"],r["candidate_sha256"])
+        self.assertNotIn("org0.gov",self.report.read_text())
+        self.assertNotIn("private@example.test",self.report.read_text())
+        self.assertFalse(r["publication_authorized"])
+
     def test_selective_adguard_cycle_report_only(self):
         def fetch(url):
             if url == "https://adaway.org/hosts.txt":

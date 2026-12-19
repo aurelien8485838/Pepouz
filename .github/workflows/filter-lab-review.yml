@@ -17,6 +17,8 @@ on:
       - 'docs/codex/anchors/ads-public.pem'
       - 'scripts/review-adguard-ads.py'
       - 'scripts/review-popular-domains.py'
+      - 'scripts/review-public-services.py'
+      - 'scripts/test-review-public-services.py'
       - 'scripts/review-heuristic-candidates.py'
       - 'scripts/review-heuristic-evolution.py'
       - 'scripts/test-heuristic-lifecycle.py'
@@ -63,6 +65,7 @@ jobs:
           python3 scripts/test-prepare-filter-lab-cycle.py
           python3 scripts/test-review-adguard-ads.py
           python3 scripts/test-review-popular-domains.py
+          python3 scripts/test-review-public-services.py
           python3 scripts/test-review-heuristic-candidates.py
           python3 scripts/test-heuristic-lifecycle.py
           python3 scripts/test-heuristic-state.py
@@ -77,7 +80,7 @@ jobs:
           psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
           test -f "$psl"
           mkdir -p review
-          python3 scripts/prepare-filter-lab-cycle.py --psl "$psl" --report review/cycle.json --allow-network --adguard-review --popular-screen --heuristic-review
+          python3 scripts/prepare-filter-lab-cycle.py --psl "$psl" --report review/cycle.json --allow-network --adguard-review --popular-screen --heuristic-review --public-services-screen
       - name: Compare aggregate populations with previous successful cycle
         if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
         env:
@@ -111,6 +114,10 @@ jobs:
                       lines.append(f"- Proposed exact additions: {a['selective_exact']['proposed_additions']}")
                       lines.append(f"- Unresolved exceptions: {a['unresolved_exceptions']}")
                       lines.append(f"- Popularity screen: {a['popular_screen']['status']}")
+                      g=a.get("public_services_screen",{})
+                      lines.append(f"- Independent public-service controls: {g.get('registered_controls',0)}; baseline hits: {g.get('baseline_matches',0)}; status: {g.get('status','UNAVAILABLE')}")
+                      if not g.get("baseline_screen_passed"):
+                          print("::warning::Independent public-service baseline screen incomplete or conflicting")
                       if a["popular_screen"]["status"] == "UNAVAILABLE":
                           print("::warning::Ranking unavailable:", a["popular_screen"]["failure_category"])
                   h = r.get("heuristic_discovery", {})
@@ -181,6 +188,7 @@ jobs:
             'test-prepare-filter-lab-cycle.py',
             'test-review-adguard-ads.py',
             'test-review-popular-domains.py',
+            'test-review-public-services.py',
             'test-review-heuristic-candidates.py',
             'test-heuristic-lifecycle.py',
             'test-heuristic-state.py',

@@ -219,7 +219,7 @@ def exception_review(exact, dns, mobile, allow_dns, allow_mobile,
     }
 
 
-def compare(base, dns, mobile, psl, pin, *, popular=None):
+def compare(base, dns, mobile, psl, pin, *, popular=None, public_services_fetch=None):
     if not base.startswith(HEADER):
         raise ValueError("expected scoped baseline")
     _, typed = converter.qualify.parse_feed(base, "advertising")
@@ -286,6 +286,19 @@ def compare(base, dns, mobile, psl, pin, *, popular=None):
         "license_review_required":True,"false_positive_review_required":True,
         "operational_approval":False,"redistribution_authorized":False,
     }
+    if public_services_fetch is not None:
+        spec = importlib.util.spec_from_file_location("public_services",Path(__file__).with_name("review-public-services.py"))
+        controls=importlib.util.module_from_spec(spec);spec.loader.exec_module(controls)
+        _,shared,historical=selective_pool(exact,d,m,safe)
+        proposed=shared|historical
+        if len(proposed)!=selective["proposed_additions"]:
+            raise ValueError("public-service cohort mismatch")
+        public_screen=controls.screen(exact,proposed if selective["status"]=="REVIEW_ONLY" else None,
+            roots if report["within_signed_limits"] else None,remaining if report["within_signed_limits"] else None,
+            public_services_fetch)
+        public_screen["baseline_sha256"]=report["baseline_sha256"]
+        public_screen["selective_exact_sha256"]=selective["projected_sha256"]
+        report["public_services_screen"]=public_screen
     if popular is not None:
         mod = importlib.util.spec_from_file_location("popular", Path(__file__).with_name("review-popular-domains.py"))
         screen = importlib.util.module_from_spec(mod)
