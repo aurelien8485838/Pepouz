@@ -15,7 +15,11 @@ import heuristic_state as state
 import heuristic_lifecycle as life
 
 REPO="aurelien8485838/Pepouz-Filter-Lab-State"
+REPO_ID=1502781293
+RELEASE_ID=488713117
 TAG="filter-lab-state-v1"
+TITLE="Filter Lab encrypted state (unpublished)"
+BODY="Reserved for encrypted state backups. Never publish this draft."
 API="https://api.github.com"
 UPLOAD="https://uploads.github.com"
 REDIRECT_HOSTS={"release-assets.githubusercontent.com","objects.githubusercontent.com","github-releases.githubusercontent.com"}
@@ -28,7 +32,8 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 class GitHub:
     def __init__(self, token, release_id):
         if not isinstance(token,str) or not re.fullmatch(r"github_pat_[A-Za-z0-9_]{20,250}",token):raise ValueError("dedicated fine-grained token required")
-        self.token=token;self.release_id=state.integer(release_id,1,2**63-1)
+        if type(release_id) is not int or release_id!=RELEASE_ID:raise ValueError("qualified draft identity required")
+        self.token=token;self.release_id=release_id
         self.opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
     def request(self,method,url,*,data=None,accept="application/vnd.github+json",expected=(200,),limit=MAX_META,redirect=False):
         parsed=urllib.parse.urlsplit(url)
@@ -79,9 +84,9 @@ class Asset:
 
 def target_check(client):
     repo=client.repo();release=client.release()
-    if repo.get("full_name")!=REPO or repo.get("private") is not True or repo.get("visibility")!="private" or repo.get("fork") is not False or repo.get("has_pages") is not False or repo.get("archived") is not False or repo.get("disabled") is not False:
+    if repo.get("id")!=REPO_ID or repo.get("full_name")!=REPO or repo.get("private") is not True or repo.get("visibility")!="private" or repo.get("fork") is not False or repo.get("has_pages") is not False or repo.get("archived") is not False or repo.get("disabled") is not False:
         raise ValueError("private dedicated target required")
-    if release.get("id")!=client.release_id or release.get("draft") is not True or release.get("tag_name")!=TAG or release.get("published_at") is not None:
+    if client.release_id!=RELEASE_ID or release.get("id")!=RELEASE_ID or release.get("name")!=TITLE or release.get("body")!=BODY or release.get("prerelease") is not False or release.get("draft") is not True or release.get("tag_name")!=TAG or release.get("published_at") is not None:
         raise ValueError("unpublished dedicated draft required")
 
 def asset(raw):
@@ -107,6 +112,38 @@ def read(client,a,key,minimum_slot,maximum_slot):
     if header["slot"]!=a.slot:db.close();raise ValueError("asset slot")
     return db,header
 
+def inspect_history(client,key,at,*,anchor_slot=None,anchor_sha256=None):
+    """Read-only operator receipt; authenticate every retained version and ancestry.
+    A valid ciphertext alone is not independent proof of absence of rollback.
+    """
+    now=life.stamp(at)//21600
+    if (anchor_slot is None)!=(anchor_sha256 is None):
+        raise ValueError("both independent anchor fields required")
+    if anchor_slot is not None:
+        state.integer(anchor_slot,1,now)
+        if not isinstance(anchor_sha256,str) or not re.fullmatch(r"[a-f0-9]{64}",anchor_sha256):
+            raise ValueError("invalid anchor")
+    before=inventory(client)
+    if anchor_slot is not None and not any(a.slot==anchor_slot and a.sha==anchor_sha256 for a in before[-2:]):
+        raise ValueError("independent anchor missing")
+    result=[]
+    prev=None
+    for a in before:
+        db,h=read(client,a,key,0,now)
+        db.close()
+        if prev is not None and h["parent_sha256"]!=prev.sha:
+            raise ValueError("history ancestry")
+        result.append({"slot":a.slot,"sha256":a.sha,"bytes":a.size,"rows":h["rows"]})
+        prev=a
+    if inventory(client)!=before:raise ValueError("inventory changed during inspection")
+    status=("EMPTY_READ_ONLY" if not before else "INTERRUPTION_REVIEW_REQUIRED" if len(before)==3 else
+            "AUTHENTICATED_ANCHORED" if anchor_slot is not None else "AUTHENTICATED_UNANCHORED")
+    return {"schema":"pepouz-private-state-inspection-v1","status":status,"repository_id":REPO_ID,
+            "release_id":RELEASE_ID,"generations":result,"independent_anchor_present":anchor_slot is not None,
+            "writes_performed":False,"write_permission_verified":False,"operational_approval":False,
+            "publication_authorized":False,"signing_performed":False}
+
+
 def advance(client,key,rows,sources,at,*,complete,minimum_slot,bootstrap=False,checkpoint_sha256=None):
     """Single-writer operation. Keep two verified generations; do not silently
     fall back to an older generation after corruption, or bootstrap on miss.
@@ -115,6 +152,10 @@ def advance(client,key,rows,sources,at,*,complete,minimum_slot,bootstrap=False,c
     if complete is not True:raise ValueError("complete acquisition required")
     now=life.stamp(at);slot=now//21600
     state.integer(minimum_slot,0,slot)
+    if bootstrap is True:
+        if minimum_slot!=0 or checkpoint_sha256 is not None:raise ValueError("bootstrap anchor")
+    elif minimum_slot<=0 or checkpoint_sha256 is None:
+        raise ValueError("independent anchor required")
     if checkpoint_sha256 is not None and (not isinstance(checkpoint_sha256,str) or not re.fullmatch(r"[a-f0-9]{64}",checkpoint_sha256) or bootstrap or minimum_slot==0):
         raise ValueError("independent checkpoint")
     before=inventory(client)

@@ -22,11 +22,11 @@ def rows():
             "lineage_groups":["cert-polska-warning-list"],"signals":[],"priority":4,"category_hint":"phishing-warning",
             "status":"REVIEW_ONLY","operational_approval":False}]
 class Fake:
-    release_id=42
+    release_id=g.RELEASE_ID
     def __init__(self):
-        self.items=[];self.blobs={};self.next=1;self.private=True;self.draft=True;self.pages=False;self.archived=False;self.disabled=False;self.fail_delete=False;self.fail_verify=False;self.deleted=[]
-    def repo(self):return {"full_name":g.REPO,"private":self.private,"visibility":"private" if self.private else "public","fork":False,"has_pages":self.pages,"archived":self.archived,"disabled":self.disabled}
-    def release(self):return {"id":42,"draft":self.draft,"tag_name":g.TAG,"published_at":None}
+        self.items=[];self.blobs={};self.next=1;self.private=True;self.draft=True;self.pages=False;self.archived=False;self.disabled=False;self.fail_delete=False;self.fail_verify=False;self.deleted=[];self.repo_id=g.REPO_ID;self.draft_id=g.RELEASE_ID;self.anchor=None
+    def repo(self):return {"id":self.repo_id,"full_name":g.REPO,"private":self.private,"visibility":"private" if self.private else "public","fork":False,"has_pages":self.pages,"archived":self.archived,"disabled":self.disabled}
+    def release(self):return {"id":self.draft_id,"draft":self.draft,"tag_name":g.TAG,"name":g.TITLE,"body":g.BODY,"prerelease":False,"published_at":None}
     def assets(self):return list(self.items)
     def upload(self,name,blob):
         sha=hashlib.sha256(blob).hexdigest();x={"id":self.next,"name":name,"digest":"sha256:"+sha,"size":len(blob),"state":"uploaded"}
@@ -64,7 +64,12 @@ class State(unittest.TestCase):
         with self.assertRaises(ValueError):s.master("00"*32)
         self.assertEqual(s.master(KEY.hex()),KEY)
     def advance(self,client,h,bootstrap=False):
-        return g.advance(client,KEY,rows(),sources(),at(h),complete=True,minimum_slot=0 if bootstrap else slot(0),bootstrap=bootstrap)
+        anchor=client.anchor
+        result=g.advance(client,KEY,rows(),sources(),at(h),complete=True,
+                         minimum_slot=0 if bootstrap else anchor["slot"] if anchor else slot(0),
+                         bootstrap=bootstrap,checkpoint_sha256=None if bootstrap or not anchor else anchor["encrypted_sha256"])
+        client.anchor=result
+        return result
     def test_remote_two_generations(self):
         c=Fake();self.advance(c,0,True);self.advance(c,6);r=self.advance(c,12)
         self.assertEqual([x.slot for x in g.inventory(c)],[slot(6),slot(12)])
@@ -87,10 +92,10 @@ class State(unittest.TestCase):
     def test_remote_collapse_no_upload_or_deletion(self):
         c=Fake()
         corpus=[dict(rows()[0],domain=f"state-{i}.example.org") for i in range(2000)]
-        g.advance(c,KEY,corpus,sources(),at(0),complete=True,minimum_slot=0,bootstrap=True)
+        a=g.advance(c,KEY,corpus,sources(),at(0),complete=True,minimum_slot=0,bootstrap=True)
         before=list(c.items)
         with self.assertRaises(life.PopulationCollapse):
-            g.advance(c,KEY,corpus[:1000],sources(),at(6),complete=True,minimum_slot=slot(0))
+            g.advance(c,KEY,corpus[:1000],sources(),at(6),complete=True,minimum_slot=slot(0),checkpoint_sha256=a["encrypted_sha256"])
         self.assertEqual(c.items,before)
         self.assertFalse(c.deleted)
     def test_interruption_recovery(self):
@@ -148,6 +153,71 @@ class State(unittest.TestCase):
         with self.assertRaises(ValueError):
             g.advance(c,KEY,rows(),sources(),at(12),complete=True,minimum_slot=slot(0),checkpoint_sha256=a["encrypted_sha256"])
         self.assertFalse(c.deleted);self.assertEqual(len(c.items),2)
+
+    def test_actual_target_identity(self):
+        for attr in ("repo_id","draft_id"):
+            c=Fake();setattr(c,attr,1)
+            with self.assertRaises(ValueError):self.advance(c,0,True)
+            self.assertFalse(c.items)
+        with self.assertRaises(ValueError):g.GitHub("github_pat_"+"a"*32,42)
+    def test_backend_requires_anchor(self):
+        c=Fake();self.advance(c,0,True)
+        with self.assertRaises(ValueError):
+            g.advance(c,KEY,rows(),sources(),at(6),complete=True,minimum_slot=slot(0))
+        self.assertEqual(len(c.items),1)
+    def test_inspection_no_writes_and_no_claim_of_rollback_proof(self):
+        c=Fake()
+        with patch.object(c,"upload",side_effect=AssertionError("write")),patch.object(c,"delete",side_effect=AssertionError("delete")):
+            r=g.inspect_history(c,KEY,at(0))
+            self.assertEqual(r["status"],"EMPTY_READ_ONLY")
+            self.assertFalse(r["write_permission_verified"])
+        a=self.advance(c,0,True);b=self.advance(c,6)
+        before=list(c.items)
+        with patch.object(c,"upload",side_effect=AssertionError("write")),patch.object(c,"delete",side_effect=AssertionError("delete")):
+            r=g.inspect_history(c,KEY,at(6))
+            self.assertEqual(r["status"],"AUTHENTICATED_UNANCHORED")
+            self.assertFalse(r["independent_anchor_present"])
+            r=g.inspect_history(c,KEY,at(6),anchor_slot=a["slot"],anchor_sha256=a["encrypted_sha256"])
+            self.assertEqual(r["status"],"AUTHENTICATED_ANCHORED")
+            self.assertEqual(r["generations"][-1]["sha256"],b["encrypted_sha256"])
+            with self.assertRaises(ValueError):g.inspect_history(c,KEY,at(6),anchor_slot=a["slot"],anchor_sha256="b"*64)
+            with self.assertRaises(ValueError):g.inspect_history(c,bytes(reversed(KEY)),at(6))
+        self.assertEqual(c.items,before)
+    def test_inspection_rejects_bad_ancestry(self):
+        c=Fake();self.advance(c,0,True)
+        life.update(self.db,rows(),sources(),at(6),complete=True)
+        sealed,_=s.pack(self.db,KEY,parent_sha256="b"*64)
+        sha=hashlib.sha256(sealed).hexdigest();c.upload(f"history-{slot(6)}-{sha}.bin",sealed)
+        with self.assertRaises(ValueError):g.inspect_history(c,KEY,at(6))
+        self.assertFalse(c.deleted)
+    def test_inspection_interruption_read_only(self):
+        c=Fake();self.advance(c,0,True);a=self.advance(c,6)
+        c.fail_delete=True
+        with self.assertRaises(OSError):self.advance(c,12)
+        r=g.inspect_history(c,KEY,at(12),anchor_slot=a["slot"],anchor_sha256=a["encrypted_sha256"])
+        self.assertEqual(r["status"],"INTERRUPTION_REVIEW_REQUIRED")
+        self.assertEqual(len(c.items),3)
+        self.assertFalse(c.deleted)
+
+    def test_operator_inspection_refuses_noninteractive_and_ci(self):
+        import importlib.util
+        spec=importlib.util.spec_from_file_location("inspect_state",Path(__file__).with_name("inspect-filter-lab-state.py"))
+        operator=importlib.util.module_from_spec(spec);spec.loader.exec_module(operator)
+        for env,tty in (({},False),({"CI":"true"},True)):
+            with patch.dict(operator.os.environ,env,clear=True),patch.object(operator.sys.stdin,"isatty",return_value=tty),patch.object(operator.getpass,"getpass") as prompt:
+                with self.assertRaises(SystemExit) as exc:operator.main(["--allow-network"])
+                self.assertEqual(exc.exception.code,2);prompt.assert_not_called()
+    def test_operator_inspection_never_prints_credential(self):
+        import importlib.util,io,contextlib
+        spec=importlib.util.spec_from_file_location("inspect_state",Path(__file__).with_name("inspect-filter-lab-state.py"))
+        operator=importlib.util.module_from_spec(spec);spec.loader.exec_module(operator)
+        c=Fake();secret="github_pat_"+"synthetic"*4
+        stdout=io.StringIO()
+        with patch.dict(operator.os.environ,{},clear=True),patch.object(operator.sys.stdin,"isatty",return_value=True),patch.object(operator.getpass,"getpass",side_effect=[secret,KEY.hex()]),patch.object(operator.remote,"GitHub",return_value=c),contextlib.redirect_stdout(stdout):
+            self.assertEqual(operator.main(["--allow-network"]),0)
+        self.assertIn("EMPTY_READ_ONLY",stdout.getvalue())
+        self.assertNotIn(secret,stdout.getvalue());self.assertNotIn(KEY.hex(),stdout.getvalue())
+        self.assertFalse(c.items)
 
     def test_population_roundtrip(self):
         # Scale qualification with non-routable synthetic names (no DNS).

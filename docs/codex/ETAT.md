@@ -1,3 +1,7 @@
+## 19 décembre 2026 — infrastructure mémoire privée réelle et pré-recette
+
+- CI25 verte (50432589085, 3abd81d278c8ce2ec4274404e25030bd3e820251), 507 tests, collecte réelle, G3 vérifiée et zéro alerte d'évolution. Dépôt privé distinct créé (ID 1502781293), brouillon vide non publié ID 488713117, Actions désactivées, Pages inactif. Environnement filter-lab-state créé dans Pépouze (ID 31367001601), restriction exacte main et variable du brouillon, aucun secret ni activation. Cible réelle épinglée; ancre exacte obligatoire dans le backend; inspection locale sans écriture de l'inventaire, des sauvegardes authentifiées et de leur parenté. Tests de stockage locaux 26/26. Recette réseau avec jeton réel et clé encore à exécuter par opérateur; aucune publication, dépense ou fusion main.
+
 ## 19 décembre 2026 — reprise robuste de la mémoire privée
 
 - Base CI24 verte (50431266599, 637c76887d518a34e331187b79468103ec1e290c). Le modèle de planification reste inactif. Checkpoint dédié par tentative, contrôlé via étapes réussies même si la surveillance indépendante échoue ensuite; reprise manuelle limitée à un slot et digest indépendamment vérifiés. 12 tests évolution + 12 tests cycle réussis localement. Pas de modification main, d’activation, de signature ou de publication. Recette réelle après provisionnement privé et autorisation des secrets.

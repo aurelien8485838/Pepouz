@@ -24,14 +24,37 @@ filtre n'y est déposé. Aucun abonnement ou moyen de paiement supplémentaire.
 - L'option reste désactivée par défaut. Aucun accès réseau au dépôt privé
   pendant les tests de qualification.
 
+## Provisionnement réel — 19/12/2026
+- Dépôt privé réalisé et confirmé par GitHub : ID 1502781293.
+- Brouillon `filter-lab-state-v1` : ID 488713117, vide, strictement non publié.
+- GitHub Actions désactivées dans le dépôt d'état avec accord PO ; Pages inactif.
+- Pépouze principal : environnement `filter-lab-state` ID 31367001601 créé,
+  règle exacte de branche `main`, variable d'environnement
+  `PEPOUZ_STATE_RELEASE_ID=488713117`; aucun secret ni activation.
+- CI25 (50432589085, commit 3abd81d278c8ce2ec4274404e25030bd3e820251) :
+  507 tests et collecte réelle réussis, évolution sans alerte, G3 vérifiée.
+- La cible réelle est épinglée à ses deux identifiants numériques. Un déplacement,
+  une recréation ou une modification du brouillon requiert une nouvelle qualification.
+
 ## Configuration future (non activée)
-1. Créer le dépôt privé et le brouillon. Confirmer le plan gratuit; aucun
-   workflow n'est nécessaire dans ce dépôt.
+1. Dépôt et brouillon déjà créés, sans abonnement supplémentaire. Confirmer
+   le plan gratuit avant toute activation ; aucun workflow dans ce dépôt.
 2. Préparer localement une clé aléatoire indépendante de 32 octets (hexadécimal),
    un jeton GitHub fine-grained limité au dépôt dédié, Contents lecture/écriture,
    et l'identifiant numérique du brouillon. Ne jamais communiquer les clés,
    les jetons ou leur contenu dans une conversation.
-3. Injecter ces valeurs par un mécanisme de secrets approuvé par le propriétaire :
+3. Avant d'installer les secrets, exécuter localement dans un terminal
+   interactif `python scripts/inspect-filter-lab-state.py --allow-network`.
+   Le jeton et la clé sont demandés sans écho, jamais passés en argument.
+   Le contrôle effectue uniquement des lectures, confirme la cible et, après
+   amorçage, authentifie tous les fichiers, compte les lignes sans les exposer
+   et vérifie leur chaîne de parenté. Pour attester la présence d'une ancre
+   indépendante, ajouter `--anchor-slot N --anchor-sha256 SHA`. Le résultat
+   EMPTY_READ_ONLY ne prouve ni le droit d'écriture ni la restauration réelle.
+   AUTHENTICATED_UNANCHORED ou INTERRUPTION_REVIEW_REQUIRED ne sont pas un
+   feu vert. Conserver une copie de la clé hors ligne dans un gestionnaire
+   de mots de passe ou un support chiffré, jamais dans le dépôt ou le chat.
+   Injecter ces valeurs par un mécanisme de secrets approuvé par le propriétaire :
    `PEPOUZ_FILTER_STATE_KEY`, `PEPOUZ_STATE_TOKEN`, `PEPOUZ_STATE_RELEASE_ID`.
    Conserver la clé de chiffrement hors ligne : sa perte rend l'historique illisible.
 4. Recette réelle : amorçage explicite `--remote-state --state-minimum-slot 0
@@ -60,9 +83,9 @@ automatique n'est prévu. Ne jamais lancer d'Actions dans le dépôt d'état.
 Format logique v2 avant premier déploiement : liaison authentifiée avec la sauvegarde précédente. Sel PBKDF2 explicitement fixé pour compatibilité OpenSSL 3.0/3.1 et 3.2+.
 
 Le modèle `filter-lab-scheduled-private-state.yml` n'est pas un workflow actif.
-Après création de l'environnement GitHub **filter-lab-state** dans Pépouze
-(public), restreindre le déploiement à la branche main uniquement, sans
-approbation récurrente. Ensuite conserver les deux secrets dans cet environnement
+L'environnement GitHub **filter-lab-state** est créé dans Pépouze
+(public), restreint à la branche main uniquement, sans
+approbation récurrente. Conserver les deux secrets dans cet environnement
 (et non au niveau global du dépôt), et placer l'identifiant du brouillon dans
 sa variable. La variable d'activation de dépôt doit être définie à true par le
 propriétaire après recette. Ne remplacer le workflow planifié que par un modèle
