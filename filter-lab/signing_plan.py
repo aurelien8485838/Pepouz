@@ -123,7 +123,7 @@ def require_journals(db,registry_db):
     if registry_db is db or registry_db.in_transaction or db.in_transaction:
         raise ValueError('separate idle registry required')
     tables={row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    if tables not in (set(),{'rehearsal_sequences'}):
+    if tables not in (set(),{'rehearsal_sequences'},{'rehearsal_sequences','automatic_signing_plans'}):
         raise ValueError('dedicated sequence journal required')
     first=db.execute('PRAGMA database_list').fetchone()[2]
     second=registry_db.execute('PRAGMA database_list').fetchone()[2]
@@ -131,29 +131,73 @@ def require_journals(db,registry_db):
         raise ValueError('separate registry and sequence journal required')
 
 
-def reserve(db, bundle, digest, family, source, floor, now, expires, *, registry_db):
-    """Reserve rehearsal-only sequence; external floor must be supplied every time."""
+def reserve(db, bundle, digest, family, source, floor, now, expires, *, registry_db, _auto_cap=None, _expected_plan=None):
+    """Reserve a rehearsal sequence, or recover the exact pending automatic plan.
+
+    An independent floor acknowledges previous activation. Until then, a live
+    automatic reservation excludes competing requests, including manual ones.
+    Expired automatic plans can be superseded, never reused.
+    """
     if not isinstance(source,str) or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,63}',source): raise ValueError('source')
     if type(floor)!=int or not 0<=floor<MAX_SEQUENCE: raise ValueError('floor')
     m=inspect(bundle,digest,family,now,expires)
     require_journals(db,registry_db)
+    if _auto_cap is not None and r.stamp(expires)>r.stamp(_auto_cap):
+        raise ValueError('automatic expiry cap')
     if recheck(registry_db, bundle, family, now, expires) != m['selection_sha256']: raise ValueError('selection binding')
-    db.execute('CREATE TABLE IF NOT EXISTS rehearsal_sequences (family TEXT PRIMARY KEY, sequence INTEGER NOT NULL)')
+
+    def make_plan(seq, prepared, end):
+        expiry=int(r.stamp(end).timestamp())*1000
+        canonical=f"pepouze.{family}-feed.v1\n{source}\n{seq}\n{expiry}\n{m['body_bytes']}\n{m['body_sha256']}\n"
+        return dict(schema='pepouz.filterlab.signing.rehearsal.v1',family=family,sequence=seq,source=source,qualified_at=m['as_of'],prepared_at=prepared,expires_at=end,bundle_sha256=digest,canonical_sha256=r.digest(canonical.encode('ascii')),signature='forbidden',publication='forbidden',admissible=False)
+
     db.execute('BEGIN IMMEDIATE')
     try:
+        # DDL and sequence/plan changes share one transaction.
+        db.execute('CREATE TABLE IF NOT EXISTS rehearsal_sequences (family TEXT PRIMARY KEY, sequence INTEGER NOT NULL)')
+        db.execute('CREATE TABLE IF NOT EXISTS automatic_signing_plans (family TEXT PRIMARY KEY, floor INTEGER NOT NULL, cap TEXT NOT NULL, plan TEXT NOT NULL)')
         row=db.execute('SELECT sequence FROM rehearsal_sequences WHERE family=?',(family,)).fetchone()
         if row and (type(row[0]) is not int or not 0<=row[0]<=MAX_SEQUENCE): raise ValueError('invalid persisted sequence')
+        pending=db.execute('SELECT floor,cap,plan FROM automatic_signing_plans WHERE family=?',(family,)).fetchone()
+        if _expected_plan is not None and (not pending or tuple(pending)!=(floor,_auto_cap,r.canonical(_expected_plan))):
+            raise ValueError('automatic reservation changed')
+        if pending:
+            previous_floor,cap,encoded=pending
+            old=decode(encoded)
+            if (not row or type(previous_floor) is not int or not 0<=previous_floor<row[0] or
+                type(old.get('sequence')) is not int or old['sequence']!=row[0] or old.get('family')!=family or
+                encoded!=r.canonical(old) or old.get('signature')!='forbidden' or old.get('publication')!='forbidden' or
+                old.get('admissible') is not False or old.get('schema')!='pepouz.filterlab.signing.rehearsal.v1' or
+                not r.valid_hash(old.get('bundle_sha256')) or not r.valid_hash(old.get('canonical_sha256')) or
+                not r.stamp(old['prepared_at'])<r.stamp(old['expires_at'])<=r.stamp(cap)):
+                raise ValueError('invalid persisted automatic plan')
+            if floor<previous_floor or r.stamp(now)<r.stamp(old['prepared_at']):
+                raise ValueError('automatic journal rollback')
+            if floor<row[0]:
+                if _auto_cap is None:
+                    raise ValueError('unacknowledged automatic plan')
+                if r.stamp(now)<r.stamp(old['expires_at']):
+                    if (floor!=previous_floor or cap!=_auto_cap or old['bundle_sha256']!=digest or
+                        old.get('source')!=source or r.stamp(old['expires_at'])>r.stamp(expires) or
+                        old!=make_plan(row[0],old['prepared_at'],old['expires_at'])):
+                        raise ValueError('competing automatic plan')
+                    db.commit()
+                    return old
+            if _expected_plan is not None:
+                raise ValueError('automatic reservation no longer live')
+            db.execute('DELETE FROM automatic_signing_plans WHERE family=?',(family,))
         seq=max(floor,row[0] if row else 0)+1
         if seq>MAX_SEQUENCE: raise ValueError('sequence exhausted')
-        expiry=int(r.stamp(expires).timestamp())*1000
-        canonical=f"pepouze.{family}-feed.v1\n{source}\n{seq}\n{expiry}\n{m['body_bytes']}\n{m['body_sha256']}\n"
-        plan=dict(schema='pepouz.filterlab.signing.rehearsal.v1',family=family,sequence=seq,source=source,qualified_at=m['as_of'],prepared_at=now,expires_at=expires,bundle_sha256=digest,canonical_sha256=r.digest(canonical.encode('ascii')),signature='forbidden',publication='forbidden',admissible=False)
-        db.execute('INSERT INTO rehearsal_sequences VALUES (?,?) ON CONFLICT(family) DO UPDATE SET sequence=excluded.sequence',(family,seq)); db.commit()
+        plan=make_plan(seq,now,expires)
+        db.execute('INSERT INTO rehearsal_sequences VALUES (?,?) ON CONFLICT(family) DO UPDATE SET sequence=excluded.sequence',(family,seq))
+        if _auto_cap is not None:
+            db.execute('INSERT INTO automatic_signing_plans VALUES (?,?,?,?)',(family,floor,_auto_cap,r.canonical(plan)))
+        db.commit()
         return plan
     except BaseException:
         db.rollback(); raise
 
-def reserve_auto(db, bundle, digest, family, source, floor, now, maximum_expiry, *, registry_db):
+def reserve_auto(db, bundle, digest, family, source, floor, now, maximum_expiry, *, registry_db, _expected_plan=None):
     """Select an expiry bounded by all current evidence and an external cap.
 
     The caller supplies the independent authority deadline; it is a ceiling,
@@ -200,9 +244,31 @@ def reserve_auto(db, bundle, digest, family, source, floor, now, maximum_expiry,
         if end<=started: raise ValueError('no safe automatic validity interval')
         # reserve repeats full bundle verification and current registry checks
         # at both timestamps before it writes a sequence. Same frozen snapshot.
-        return reserve(db,bundle,digest,family,source,floor,now,stamp(end),registry_db=snapshot)
+        return reserve(db,bundle,digest,family,source,floor,now,stamp(end),registry_db=snapshot,_auto_cap=maximum_expiry,_expected_plan=_expected_plan)
     finally:
         snapshot.close()
+
+
+def verify_reserved(db, plan, bundle, digest, family, source, floor, now, maximum_expiry, *, registry_db):
+    """Key-free handoff guard: do not create or renew a missing reservation.
+
+    Revalidate the exact current reservation immediately before a downstream
+    signing authorization check. This does not grant signing authority.
+    """
+    require_journals(db,registry_db)
+    if (type(plan) is not dict or plan.get('family')!=family or
+        plan.get('bundle_sha256')!=digest or plan.get('source')!=source or
+        not r.stamp(plan['prepared_at'])<=r.stamp(now)<r.stamp(plan['expires_at'])):
+        raise ValueError('invalid or expired reserved plan')
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='automatic_signing_plans'").fetchone():
+        raise ValueError('missing exact automatic reservation')
+    row=db.execute('SELECT floor,cap,plan FROM automatic_signing_plans WHERE family=?',(family,)).fetchone()
+    if not row or tuple(row)!=(floor,maximum_expiry,r.canonical(plan)):
+        raise ValueError('missing exact automatic reservation')
+    checked=reserve_auto(db,bundle,digest,family,source,floor,now,maximum_expiry,registry_db=registry_db,_expected_plan=plan)
+    if checked!=plan:
+        raise ValueError('automatic reservation changed')
+    return checked
 
 
 def main():

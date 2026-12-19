@@ -1,4 +1,7 @@
-import io, sqlite3, unittest, zipfile
+import io, sqlite3, tempfile, unittest, zipfile
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from unittest.mock import patch
 import test_production as fixtures
 import signing_plan as s
@@ -58,21 +61,121 @@ class SigningPlanTest(unittest.TestCase):
         self.assertIsNone(self.db.execute("SELECT 1 FROM sqlite_master WHERE name='rehearsal_sequences'").fetchone())
         self.assertEqual(self.reserve(expires='2026-12-08T11:59:59Z')['sequence'],11)
 
+    def automatic(self, **changes):
+        args=dict(registry_db=self.registry.db,bundle=self.bundle,digest=r.digest(self.bundle),
+                  family='advertising',source='test-only',floor=10,now=fixtures.NOW,
+                  maximum_expiry='2027-01-30T12:00:00Z')
+        args.update(changes)
+        return s.reserve_auto(self.db,**args)
+
     def test_auto_expiry_respects_source_age_rights_validation_and_cap(self):
-        def automatic(**changes):
+        self.make_bundle(max_age_hours=12)
+        plan=self.automatic()
+        self.assertEqual(plan['expires_at'],'2026-12-07T22:59:59Z')
+        self.assertEqual(self.automatic(floor=plan['sequence'],maximum_expiry='2026-12-07T12:15:00Z')['expires_at'],'2026-12-07T12:15:00Z')
+        self.make_bundle(rights_expiry='2026-12-07T15:00:00Z')
+        self.assertEqual(self.automatic(floor=12)['expires_at'],'2026-12-07T14:59:59Z')
+        self.make_bundle(oldest='2026-11-08T12:00:00Z')
+        self.assertEqual(self.automatic(floor=13)['expires_at'],'2026-12-08T11:59:59Z')
+
+    def test_stable_restart_and_exclusion(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'journal.sqlite'
+            self.db=sqlite3.connect(path,isolation_level=None)
+            original=self.automatic()
+            self.db.close()
+            self.db=sqlite3.connect(path,isolation_level=None)
+            try:
+                self.assertEqual(self.automatic(now='2026-12-07T12:01:00Z'),original)
+                for change in (dict(floor=9),dict(source='different'),dict(maximum_expiry='2026-12-08T00:00:00Z')):
+                    with self.subTest(change=change),self.assertRaises(ValueError): self.automatic(**change)
+                with self.assertRaisesRegex(ValueError,'unacknowledged'): self.reserve()
+                self.assertEqual(self.db.execute('SELECT sequence FROM rehearsal_sequences').fetchone()[0],11)
+                # Independent acceptance is the only way to replace a live plan.
+                next_plan=self.automatic(floor=11,maximum_expiry='2026-12-08T00:00:00Z')
+                self.assertEqual(next_plan['sequence'],12)
+                with self.assertRaisesRegex(ValueError,'rollback'): self.automatic(floor=10)
+                self.assertEqual(self.automatic(floor=11,maximum_expiry='2026-12-08T00:00:00Z'),next_plan)
+            finally: self.db.close()
+
+    def test_concurrent_process_connections_reserve_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            journal=Path(tmp)/'journal.sqlite'
+            registry=Path(tmp)/'registry.sqlite'
+            target=sqlite3.connect(registry)
+            self.registry.db.backup(target)
+            target.close()
+            barrier=Barrier(2)
+            def run():
+                db=sqlite3.connect(journal,isolation_level=None)
+                current=sqlite3.connect(registry,isolation_level=None)
+                try:
+                    barrier.wait(timeout=5)
+                    return s.reserve_auto(db,self.bundle,r.digest(self.bundle),'advertising',
+                                          'test-only',10,fixtures.NOW,'2026-12-07T18:00:00Z',
+                                          registry_db=current)
+                finally:
+                    db.close(); current.close()
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                tasks=[pool.submit(run) for _ in range(2)]
+                first,second=[task.result(timeout=15) for task in tasks]
+            self.assertEqual(first,second)
+            self.assertEqual(first['sequence'],11)
+            db=sqlite3.connect(journal)
+            try:
+                self.assertEqual(db.execute('SELECT sequence FROM rehearsal_sequences').fetchall(),[(11,)])
+                self.assertEqual(db.execute('SELECT count(*) FROM automatic_signing_plans').fetchone()[0],1)
+            finally: db.close()
+
+    def test_automatic_expired_reservation_can_be_superseded(self):
+        first=self.automatic(maximum_expiry='2026-12-07T12:01:00Z')
+        with self.assertRaisesRegex(ValueError,'competing'): self.automatic()
+        second=self.automatic(now=first['expires_at'])
+        self.assertEqual(second['sequence'],first['sequence']+1)
+        self.assertEqual(self.automatic(now=first['expires_at']),second)
+
+    def test_automatic_rechecks_revoked_evidence_even_on_retry(self):
+        self.automatic()
+        r.disable(self.registry.db,'s2',fixtures.NOW)
+        with self.assertRaises(ValueError): self.automatic()
+        self.assertEqual(self.db.execute('SELECT sequence FROM rehearsal_sequences').fetchone()[0],11)
+
+    def test_corrupt_pending_plan_fails_closed(self):
+        self.automatic()
+        self.db.execute('UPDATE rehearsal_sequences SET sequence=12')
+        with self.assertRaisesRegex(ValueError,'invalid persisted automatic plan'): self.automatic()
+        self.assertEqual(self.db.execute('SELECT sequence FROM rehearsal_sequences').fetchone()[0],12)
+
+    def test_key_free_handoff_requires_exact_live_reservation(self):
+        plan=self.automatic()
+        def verify(**changes):
             args=dict(registry_db=self.registry.db,bundle=self.bundle,digest=r.digest(self.bundle),
                       family='advertising',source='test-only',floor=10,now=fixtures.NOW,
-                      maximum_expiry='2027-01-30T12:00:00Z')
+                      maximum_expiry='2027-01-30T12:00:00Z',plan=plan)
             args.update(changes)
-            return s.reserve_auto(self.db,**args)
-        self.make_bundle(max_age_hours=12)
-        plan=automatic()
-        self.assertEqual(plan['expires_at'],'2026-12-07T22:59:59Z')
-        self.assertEqual(automatic(maximum_expiry='2026-12-07T12:15:00Z')['expires_at'],'2026-12-07T12:15:00Z')
-        self.make_bundle(rights_expiry='2026-12-07T15:00:00Z')
-        self.assertEqual(automatic()['expires_at'],'2026-12-07T14:59:59Z')
-        self.make_bundle(oldest='2026-11-08T12:00:00Z')
-        self.assertEqual(automatic()['expires_at'],'2026-12-08T11:59:59Z')
+            return s.verify_reserved(self.db,**args)
+        self.assertEqual(verify(),plan)
+        for changes in (dict(plan=dict(plan,sequence=12)),dict(now=plan['expires_at']),
+                        dict(floor=11),dict(maximum_expiry='2026-12-08T00:00:00Z')):
+            with self.subTest(changes=changes),self.assertRaises(ValueError): verify(**changes)
+        self.assertEqual(self.db.execute('SELECT sequence FROM rehearsal_sequences').fetchone()[0],11)
+        r.disable(self.registry.db,'s2',fixtures.NOW)
+        with self.assertRaises(ValueError): verify()
+        self.assertEqual(self.db.execute('SELECT sequence FROM rehearsal_sequences').fetchone()[0],11)
+
+    def test_handoff_does_not_allocate_if_pending_disappears_during_recheck(self):
+        plan=self.automatic()
+        actual=s.recheck
+        def competing_writer(*args):
+            result=actual(*args)
+            self.db.execute('DELETE FROM automatic_signing_plans')
+            self.db.execute('UPDATE rehearsal_sequences SET sequence=12')
+            return result
+        with patch.object(s,'recheck',side_effect=competing_writer),self.assertRaisesRegex(ValueError,'reservation changed'):
+            s.verify_reserved(self.db,plan,self.bundle,r.digest(self.bundle),'advertising','test-only',
+                              10,fixtures.NOW,'2027-01-30T12:00:00Z',registry_db=self.registry.db)
+        self.assertEqual(self.db.execute('SELECT sequence FROM rehearsal_sequences').fetchone()[0],12)
+        self.assertEqual(self.db.execute('SELECT count(*) FROM automatic_signing_plans').fetchone()[0],0)
 
     def test_auto_expiry_no_sequence_on_revocation_or_exhaustion(self):
         args=dict(registry_db=self.registry.db,bundle=self.bundle,digest=r.digest(self.bundle),

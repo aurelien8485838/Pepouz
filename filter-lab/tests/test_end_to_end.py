@@ -34,6 +34,7 @@ class FullChainTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, ExitStack() as cleanup:
             root=Path(tmp); inputs={}; counts={}; f=fixtures.ConfidenceTest(); f.setUp(); self.addCleanup(f.doCleanups)
             cycles=cycle.connect(root/'cycle.sqlite'); cleanup.callback(cycles.close)
+            sequences=sqlite3.connect(root/'sequences.sqlite',isolation_level=None); cleanup.callback(sequences.close)
             for i,(family,category,npos,nneg) in enumerate((('advertising','sdk',300,3000),('security','phishing',3000,30000))):
                 positives=[f'{family}-p{j}.test' for j in range(npos)]; negatives=[f'{family}-n{j}.test' for j in range(nneg)]
                 for k in (1,2):
@@ -59,9 +60,11 @@ class FullChainTest(unittest.TestCase):
                     quality=json.loads(z.read('quality.json')); self.assertTrue(quality['quality_candidate']); self.assertFalse(quality['admissible'])
                     self.assertEqual(quality['confusion'],dict(tp=npos,fp=0,tn=nneg,fn=0)); self.assertTrue(all(x['passed'] for x in quality['metrics'].values()))
                     counts[family]=quality['confusion']
-                sequences=sqlite3.connect(':memory:',isolation_level=None); self.addCleanup(sequences.close)
-                plan=(s.reserve_auto if family=='security' else s.reserve)(sequences,bundle,r.digest(bundle),family,'rehearsal-only',10,NOW,'2026-12-07T18:00:00Z',registry_db=f.db)
-                inputs[family]=(bundle,plan,f.db,10)
+                cap='2026-12-07T18:00:00Z'
+                plan=s.reserve_auto(sequences,bundle,r.digest(bundle),family,'rehearsal-only',10,NOW,cap,registry_db=f.db)
+                self.assertEqual(plan['sequence'],11)
+                checked=s.verify_reserved(sequences,plan,bundle,r.digest(bundle),family,'rehearsal-only',10,NOW,cap,registry_db=f.db)
+                inputs[family]=(bundle,checked,f.db,10)
             result=crypto.rehearse(inputs,f.psl,f.ph,NOW)
             self.assertFalse(result['operational_approval']); self.assertEqual(result['publication'],'forbidden')
             self.assertNotEqual(result['families']['security']['der_sha256'],result['families']['advertising']['der_sha256'])
