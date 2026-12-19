@@ -1,6 +1,7 @@
 """Synthetic end-to-end gates with actual statistical evaluation and RSA verification.
 No claim of real corpus independence/representativeness or operational approval.
 """
+from contextlib import ExitStack
 import csv
 import io
 import json
@@ -30,9 +31,9 @@ def corpus(positive, negative, category):
 
 class FullChainTest(unittest.TestCase):
     def test_actual_quality_to_rsa_both_families(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, ExitStack() as cleanup:
             root=Path(tmp); inputs={}; counts={}; f=fixtures.ConfidenceTest(); f.setUp(); self.addCleanup(f.doCleanups)
-            cycles=cycle.connect(root/'cycle.sqlite'); self.addCleanup(cycles.close)
+            cycles=cycle.connect(root/'cycle.sqlite'); cleanup.callback(cycles.close)
             for i,(family,category,npos,nneg) in enumerate((('advertising','sdk',300,3000),('security','phishing',3000,30000))):
                 positives=[f'{family}-p{j}.test' for j in range(npos)]; negatives=[f'{family}-n{j}.test' for j in range(nneg)]
                 for k in (1,2):

@@ -22,6 +22,17 @@ class DistributionTest(unittest.TestCase):
             def check(source='synthetic',floor=1,now=100,anchor=digest):
                 return v.verify(manifest,feed,pub,source,floor,now,anchor)
             self.assertEqual(check(),(2,200,13))
+            original=pub.read_bytes()
+            lf=original.replace(b'\r\n',b'\n')
+            crlf=lf.replace(b'\n',b'\r\n')
+            for variant in (lf,crlf):
+                pub.write_bytes(variant)
+                pin=hashlib.sha256(variant).hexdigest()
+                self.assertEqual(check(anchor=pin),(2,200,13))
+                if variant != original:
+                    with self.assertRaisesRegex(ValueError,'unapproved public key bytes'):
+                        check()
+            pub.write_bytes(original)
             for args in ({'source':'other'},{'floor':2},{'now':200},{'anchor':'0'*64},{'now':-1}):
                 with self.subTest(args=args), self.assertRaises(ValueError): check(**args)
             for bad in (wire[:-1], wire+b'\n', wire.replace(b'\n2\n',b'\n02\n'),wire.replace(b'\n200\n',b'\n201\n'),wire[:-2]+(b'0' if wire[-2:-1]!=b'0' else b'1')+b'\n'):

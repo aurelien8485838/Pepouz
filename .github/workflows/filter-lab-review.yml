@@ -10,6 +10,7 @@ on:
       - 'scripts/test-monitor-official-ads.py'
       - 'scripts/probe-security-host.py'
       - 'scripts/verify-security-distribution.py'
+      - 'scripts/test-verify-security-distribution.py'
       - 'docs/codex/anchors/ads-public.pem'
       - 'scripts/review-adguard-ads.py'
       - 'scripts/review-popular-domains.py'
@@ -54,6 +55,7 @@ jobs:
         id: offline
         run: |
           python3 -m unittest discover -s filter-lab/tests
+          python3 scripts/test-verify-security-distribution.py
           python3 scripts/test-acquire-j3-adaway.py
           python3 scripts/test-prepare-filter-lab-cycle.py
           python3 scripts/test-review-adguard-ads.py
@@ -169,6 +171,7 @@ jobs:
           python -m unittest discover -s filter-lab/tests
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $scripts = @(
+            'test-verify-security-distribution.py',
             'test-acquire-j3-adaway.py',
             'test-prepare-filter-lab-cycle.py',
             'test-review-adguard-ads.py',
