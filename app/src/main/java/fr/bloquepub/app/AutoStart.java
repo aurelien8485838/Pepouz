@@ -23,7 +23,12 @@ final class AutoStart {
     }
     static synchronized boolean pauseAt(Context context,long wall,long elapsed){
         if(!requested(context))return false;
-        return save(context,true,wall+PAUSE_MS,elapsed+PAUSE_MS);
+        if(save(context,true,wall+PAUSE_MS,elapsed+PAUSE_MS))return true;
+        // A failed pause is not a request to disable an already authorized VPN.
+        inProcess=true;pendingPause=false;elapsedDeadline=0;
+        try{context.getSharedPreferences(FILE,0).edit().putBoolean(KEY,true).putString(PAUSE,"0").commit();}
+        catch(RuntimeException unavailable){/* keep confirmed activation in this process */}
+        return false;
     }
     private static boolean save(Context context,boolean enabled,long wallDeadline,long monotonicDeadline){
         inProcess=false;pendingPause=false;elapsedDeadline=-1;
