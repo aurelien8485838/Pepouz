@@ -1,3 +1,8 @@
+## 19 décembre 2026 — recette physique 0.9.1 et compatibilité Windows
+
+- Candidat CI695 signé sur le PC opérateur, rapport public cohérent (SHA256 signé f8d29b6218d14e57336bdd828b1b28df78b787d443641f6922bbf3800b01c279, code 38, payload inchangé) ; adb install -r Success, dumpsys versionName 0.9.1/versionCode 38. Rapport de recette fonctionnelle détaillé, endurance et distribution réelle restent à établir ; aucun verdict d'admission.
+- Défaut réel sur Windows OpenSSL 4.1 : stdout RSA CRLF refusé par regex LF. Portage de la vérification à octets épinglés depuis Filter Lab, contrôle RSA 2048–4096 et signature PKCS#1 conservés ; tests de sortie LF/CRLF, signatures modifiées et formats indésirables, suite réelle RSA locale réussie. Le PATH OpenSSL manquant a été corrigé sur le PC ; le code applicatif et APK signé ne changent pas. Pas de publication ni fusion main.
+
 ## Candidat privé 0.9.1 — réception vérifiée, transfert retiré
 
 - CI695 : compilation et transfert chiffré réussis, APK reçu et vérifié indépendamment ; SHA-256 4e1c7a032272cc89f7c79a006e1a7e0953e4fdc1aca719bae53eaedad88dc88e identique à CI694 (2 385 207 octets, code 38, 4 ABI). Archive privée livrée SHA-256 c62d80d2ac310eac167056094d0cfbfbe93e65c5820e2a4f01a2c33b325fea42 ; clé temporaire de transport supprimée. Le workflow ponctuel est retiré. La conclusion globale CI695 est encore en cours au moment de ce commit. Aucun APK en clair sur GitHub, aucune signature APK, installation, publication ou modification de main. Recette physique et autorisation de signature restent nécessaires.

@@ -48,13 +48,15 @@ def verify(manifest, feed, public_key, expected_source, floor, now, key_digest, 
     key = bounded(public_key, 16384)
     if not re.fullmatch(r'[0-9a-f]{64}', key_digest) or hashlib.sha256(key).hexdigest() != key_digest:
         raise ValueError('unapproved public key bytes')
-    if not key.startswith(b'-----BEGIN PUBLIC KEY-----\n'):
+    # The independent SHA-256 pin binds the exact bytes (including line endings).
+    # Windows OpenSSL writes CRLF; do not normalize the pinned bytes.
+    if not key.startswith((b'-----BEGIN PUBLIC KEY-----\n', b'-----BEGIN PUBLIC KEY-----\r\n')):
         raise ValueError('expected PEM public key')
     with tempfile.TemporaryDirectory() as directory:
         p = Path(directory)
         (p/'public.pem').write_bytes(key)
         modulus = subprocess.run(['openssl','rsa','-pubin','-in',str(p/'public.pem'),'-modulus','-noout'], check=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=15).stdout
-        match = re.fullmatch(rb'Modulus=([0-9A-Fa-f]+)\n', modulus)
+        match = re.fullmatch(rb'Modulus=([0-9A-Fa-f]+)\r?\n', modulus)
         if not match or not 2048 <= int(match[1],16).bit_length() <= 4096:
             raise ValueError('unsupported RSA key')
         (p/'signature').write_bytes(bytes.fromhex(signature.decode()))
