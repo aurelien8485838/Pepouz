@@ -1,3 +1,7 @@
+## Chaîne de renouvellement automatique — simulation atomique complète
+
+- CI40 intégralement réussie : archive vérifiée eb7f5bf319973bc43dfc8959868331a6493dd1d7a28be18b881564a06999cfd5, évolution COMPARED sans alerte, G3 VERIFIED, G4 WAIT_SIGNING_WINDOW, CERT 131826 et URLhaus 645 domaines observés. Ajout du cycle automatique local reservation → signataire de recette → contrôle de signature → staging → CAS SQLite complet ; refus des snapshots périmés et bases non dédiées, échec au milieu d'une écriture annulé, reprise après interruption, concurrence préférant la génération déjà valide. Onze tests ciblés réussis. CI réelle à constater. Aucune activation Cloudflare, signature ou clé de production, aucun changement de main ou mémoire privée.
+
 ## Correction de la continuité d'historique public après CI38
 
 - CI38 (50505060448) : acquisition et tests hors ligne réussis ; comparateur de population en échec HISTORY_FETCH_REFUSED. Archive réelle CI38 SHA-256 31c280b2d1574d980206c1360c3fb7bfc2132c006972c86af08a4fbfbf565d0c, archive CI37 contrôlée aussi : le fichier public optionnel security-sources.json ajouté en CI37 était absent de l'allowlist du lecteur. Ajout du seul nom exact, sans élargir le contrôle checkpoint privé (cycle.json exclusivement). Quatorze tests évolution réussis, deux archives réelles relues, refus de leur utilisation comme checkpoint privé confirmé. G3, main, secrets et mémoire privée inchangés.

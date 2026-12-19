@@ -8,6 +8,7 @@ import unittest
 
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
 import renewal_authorization as m
+import renewal_cycle as cycle
 import trust_policy as trust
 import recovery
 
@@ -153,6 +154,83 @@ class RenewalTest(unittest.TestCase):
             m.reserve(self.db,**self.args(old_expiry=NOW+8*DAY))
         with self.assertRaises((ValueError,subprocess.SubprocessError)):
             m.reserve(self.db,**self.args(old_expiry=NOW))
+    def hosted_fixture(self):
+        a=self.args("advertising");sec=self.args("security",old_expiry=NOW+DAY-1)
+        files={"_headers":cycle.HEADERS}
+        for f,args in (("advertising",a),("security",sec)):
+            prefix="signed-"+f
+            files[prefix+"-manifest.txt"]=args["predecessor"]
+            files[prefix+"-domains.txt"]=self.body
+            files[prefix+"-ATTRIBUTION.txt"]=self.notice
+        pins={n:trust.digest(b) for n,b in files.items()}
+        host=cycle.connect(":memory:");self.addCleanup(host.close)
+        cycle.initialize(host,files,pins)
+        return host,files,pins,a,sec
+
+    def sign_plan(self,plan):
+        return self.wire(plan["family"],plan["sequence"],plan["expires_ms"])
+
+    def test_atomic_cycle_retries_and_independent_families(self):
+        host,files,pins,a,sec=self.hosted_fixture()
+        def interrupted(plan):raise OSError("signer offline")
+        with self.assertRaises(OSError):cycle.tick(host,self.db,pins,interrupted,**a)
+        self.assertEqual(cycle.observe(host,pins),files)
+        with self.assertRaises(ValueError):cycle.tick(host,self.db,pins,lambda p:b"corrupt",**a)
+        self.assertEqual(cycle.observe(host,pins),files)
+        result=cycle.tick(host,self.db,pins,self.sign_plan,**a)
+        after=cycle.observe(host,result["files_sha256"])
+        self.assertEqual([n for n in after if after[n]!=files[n]],["signed-advertising-manifest.txt"])
+        self.assertTrue(result["local_atomic_activation"]);self.assertFalse(result["publication_authorized"])
+        with self.assertRaises(ValueError):cycle.tick(host,self.db,pins,lambda p:self.fail("stale signer reached"),**sec)
+        result2=cycle.tick(host,self.db,result["files_sha256"],self.sign_plan,**sec)
+        final=cycle.observe(host,result2["files_sha256"])
+        self.assertEqual([n for n in final if final[n]!=after[n]],["signed-security-manifest.txt"])
+
+    def test_atomic_cycle_concurrent_peer_update(self):
+        host,files,pins,a,sec=self.hosted_fixture()
+        peer=sqlite3.connect(":memory:",isolation_level=None);self.addCleanup(peer.close)
+        def racing(plan):
+            # A second operation updates the peer between reserve and CAS.
+            cycle.tick(host,peer,pins,self.sign_plan,**sec)
+            return self.sign_plan(plan)
+        with self.assertRaisesRegex(ValueError,"stale snapshot"):
+            cycle.tick(host,self.db,pins,racing,**a)
+        expected=dict(files,**{"signed-security-manifest.txt":self.wire("security",3,
+            min(NOW+DAY-1+6*DAY,NOW+40*DAY))})
+        new_pins={n:trust.digest(b) for n,b in expected.items()}
+        self.assertEqual(cycle.observe(host,new_pins),expected)
+        result=cycle.tick(host,self.db,new_pins,self.sign_plan,**a)
+        final=cycle.observe(host,result["files_sha256"])
+        self.assertEqual([n for n in final if final[n]!=expected[n]],["signed-advertising-manifest.txt"])
+
+    def test_atomic_cycle_corruption_and_reinitialization_refused(self):
+        host,files,pins,a,_=self.hosted_fixture()
+        with self.assertRaises(ValueError):cycle.initialize(host,files,pins)
+        host.execute("UPDATE rehearsal_static_files SET content=? WHERE name='signed-advertising-domains.txt'",(b"tamper",))
+        with self.assertRaises(ValueError):cycle.tick(host,self.db,pins,lambda p:self.fail("corrupt signer reached"),**a)
+        self.assertFalse(host.in_transaction)
+
+    def test_atomic_cycle_mid_write_failure_rolls_back(self):
+        host,files,pins,a,_=self.hosted_fixture()
+        host.execute("CREATE TRIGGER fail_write BEFORE INSERT ON rehearsal_static_files WHEN new.name='signed-security-domains.txt' BEGIN SELECT RAISE(ABORT,'fixture fault'); END")
+        with self.assertRaises(sqlite3.IntegrityError):cycle.tick(host,self.db,pins,self.sign_plan,**a)
+        self.assertEqual(cycle.observe(host,pins),files)
+        host.execute("DROP TRIGGER fail_write")
+        updated=cycle.tick(host,self.db,pins,self.sign_plan,**a)
+        self.assertEqual(updated["sequence"],3)
+        self.assertNotEqual(cycle.observe(host,updated["files_sha256"]),files)
+
+    def test_atomic_cycle_refuses_unrelated_or_same_db(self):
+        host,files,pins,a,_=self.hosted_fixture()
+        with self.assertRaises(ValueError):cycle.tick(host,host,pins,lambda p:self.fail("same database"),**a)
+        path=self.root/"unrelated.sqlite"
+        with closing(sqlite3.connect(path)) as db:
+            db.execute("CREATE TABLE unrelated (value TEXT)")
+            db.commit()
+        with self.assertRaises(ValueError):cycle.connect(path)
+        with closing(sqlite3.connect(path)) as db:
+            self.assertEqual(db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall(),[("unrelated",)])
+
     def test_security_duration_limit_and_deterministic_recovery(self):
         a=self.args("security",old_expiry=NOW+DAY-1)
         p=m.reserve(self.db,**a)

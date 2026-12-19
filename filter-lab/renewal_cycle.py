@@ -1,0 +1,146 @@
+"""Transactional local rehearsal of unchanged-content renewal.
+
+No network, deployment client, root secret or production signer is built in.
+Only a caller-provided rehearsal signing function can return a manifest. The
+SQLite image is a local simulator, not the live host or the private memory DB.
+"""
+import sqlite3
+
+import renewal_authorization as renewal
+import trust_policy as trust
+
+HEADERS=b"/*\n  Cache-Control: no-store\n  X-Content-Type-Options: nosniff\n"
+LIMITS={"_headers":len(HEADERS)}
+for _family in renewal.WINDOW:
+    for _suffix,_limit in (("manifest.txt",2048),("domains.txt",4194304),("ATTRIBUTION.txt",65536)):
+        LIMITS["signed-"+_family+"-"+_suffix]=_limit
+ADS_ONLY={n for n in LIMITS if not n.startswith("signed-security-")}
+
+
+def _inventory(files):
+    if type(files) is not dict or set(files) not in (ADS_ONLY,set(LIMITS)):
+        raise ValueError("invalid static snapshot inventory")
+    for name,data in files.items():
+        if type(data) is not bytes or not 0<len(data)<=LIMITS[name]:
+            raise ValueError("static snapshot size")
+    if files["_headers"]!=HEADERS:
+        raise ValueError("static snapshot headers")
+    return {n:trust.digest(b) for n,b in files.items()}
+
+
+def _identity(pins):
+    return trust.digest(trust.canonical(pins))
+
+
+def connect(path):
+    """Dedicated local simulator DB; never point this at a private state store."""
+    db=sqlite3.connect(path,isolation_level=None)
+    try:
+        # Refuse unrelated existing databases instead of adding tables to them.
+        tables={x[0] for x in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if tables not in (set(),{"rehearsal_static_files","rehearsal_static_head"}):
+            raise ValueError("dedicated local rehearsal database required")
+        db.execute("PRAGMA synchronous=FULL")
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("CREATE TABLE IF NOT EXISTS rehearsal_static_files (name TEXT PRIMARY KEY, content BLOB NOT NULL)")
+        db.execute("CREATE TABLE IF NOT EXISTS rehearsal_static_head (id INTEGER PRIMARY KEY CHECK(id=1), snapshot_sha256 TEXT NOT NULL)")
+        db.commit()
+        return db
+    except BaseException:
+        db.close()
+        raise
+
+
+def _read(db):
+    lengths=db.execute("SELECT name,length(content) FROM rehearsal_static_files LIMIT 8").fetchall()
+    if len(lengths)>len(LIMITS) or any(n not in LIMITS or type(k) is not int or not 0<k<=LIMITS[n] for n,k in lengths):
+        raise ValueError("invalid stored snapshot size")
+    files=dict(db.execute("SELECT name,content FROM rehearsal_static_files"))
+    pins=_inventory(files)
+    row=db.execute("SELECT snapshot_sha256 FROM rehearsal_static_head WHERE id=1").fetchone()
+    if not row or row[0]!=_identity(pins):
+        raise ValueError("stored snapshot identity mismatch")
+    return files,pins
+
+
+def initialize(db, files, independent_pins):
+    """Explicit first fixture installation. Never reset an existing image."""
+    pins=_inventory(files)
+    if pins!=independent_pins or db.in_transaction:
+        raise ValueError("independent initial pins required")
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        if db.execute("SELECT 1 FROM rehearsal_static_head LIMIT 1").fetchone() or db.execute("SELECT 1 FROM rehearsal_static_files LIMIT 1").fetchone():
+            raise ValueError("snapshot already initialized")
+        db.executemany("INSERT INTO rehearsal_static_files VALUES (?,?)",sorted(files.items()))
+        db.execute("INSERT INTO rehearsal_static_head VALUES (1,?)",(_identity(pins),))
+        db.commit()
+    except BaseException:
+        db.rollback()
+        raise
+    return _identity(pins)
+
+
+def observe(db, independent_pins):
+    """Read an immutable snapshot under a single SQLite read transaction."""
+    if db.in_transaction:
+        raise ValueError("unexpected transaction")
+    db.execute("BEGIN")
+    try:
+        files,pins=_read(db)
+        if pins!=independent_pins:
+            raise ValueError("snapshot differs from independent record")
+        db.commit()
+        return files
+    except BaseException:
+        db.rollback()
+        raise
+
+
+def _activate(db, expected_pins, files, new_pins):
+    """CAS complete local image in one transaction. Stale writers cannot win."""
+    if _inventory(files)!=new_pins or db.in_transaction:
+        raise ValueError("invalid staged image")
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        _,current=_read(db)
+        if current!=expected_pins:
+            raise ValueError("stale snapshot; re-observe against independent record")
+        db.execute("DELETE FROM rehearsal_static_files")
+        db.executemany("INSERT INTO rehearsal_static_files VALUES (?,?)",sorted(files.items()))
+        db.execute("UPDATE rehearsal_static_head SET snapshot_sha256=? WHERE id=1",(_identity(new_pins),))
+        # Reread the entire candidate before committing; any failure rolls back.
+        _,stored=_read(db)
+        if stored!=new_pins:
+            raise ValueError("staged readback mismatch")
+        db.commit()
+    except BaseException:
+        db.rollback()
+        raise
+
+
+def tick(host_db, journal_db, independent_pins, rehearsal_signer, **inputs):
+    """Reserve -> sign fixture -> reverify -> CAS local image.
+
+    A failed signer or invalid signature leaves the old image untouched. The
+    reservation is intentionally retained to retry identical bytes. A stale
+    independent snapshot is refused before contacting the signer. A concurrent
+    update between signing and CAS is refused instead of losing peer changes.
+    """
+    if host_db is journal_db or not callable(rehearsal_signer):
+        raise ValueError("separate rehearsal journal and signer required")
+    # Reject two connections to the same persistent database before writing.
+    def database_path(db):
+        return db.execute("PRAGMA database_list").fetchone()[2]
+    first,second=database_path(host_db),database_path(journal_db)
+    if first and first==second:
+        raise ValueError("separate rehearsal journal required")
+    previous=observe(host_db,independent_pins)
+    plan=renewal.reserve(journal_db,**inputs)
+    signed=rehearsal_signer(dict(plan))
+    files,receipt=renewal.stage_snapshot(journal_db,plan,signed,previous,independent_pins,**inputs)
+    _activate(host_db,independent_pins,files,receipt["files_sha256"])
+    return {"schema":"pepouz.filterlab.renewal-cycle.rehearsal.v1","family":plan["family"],
+            "sequence":plan["sequence"],"previous_snapshot_sha256":_identity(independent_pins),
+            "snapshot_sha256":_identity(receipt["files_sha256"]),"files_sha256":receipt["files_sha256"],
+            "local_atomic_activation":True,"operational_approval":False,"publication_authorized":False}
