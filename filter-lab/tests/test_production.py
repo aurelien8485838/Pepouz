@@ -88,3 +88,48 @@ class ProductionTest(unittest.TestCase):
         self.assertFalse(m['operational_recipe_ready'])
         with zipfile.ZipFile(io.BytesIO(b)) as z:
             self.assertNotIn('operational-recipe.txt',z.namelist())
+
+    def auto_security(self,at=NOW,previous=None):
+        return p.produce(self.f.db,'security',None,self.val,self.dev,self.policy,self.f.psl,self.f.ph,at,previous)
+
+    def test_auto_security_excludes_unqualified_and_refuses_empty(self):
+        self.f.record(self.f.source(1,body=b'bad.test\nsingle.test\nextra1.test\n'),['bad.test','single.test'])
+        self.f.record(self.f.source(2))
+        self.f.record(self.f.source(3,family='advertising',category='sdk'))
+        self.f.record(self.f.source(4,family='advertising',category='sdk'))
+        with patch.object(p.q,'evaluate',return_value={'quality_candidate':True,'confusion':{'fp':0}}):
+            m,b=self.auto_security()
+        self.assertTrue(m['candidate_ready'])
+        self.assertEqual(m['selection_review']['levels'],{'C0':0,'C1':0,'C2':1,'C3':1,'R':0})
+        with zipfile.ZipFile(io.BytesIO(b)) as z:
+            self.assertEqual(z.read('candidate.txt'),b'bad.test\n')
+            self.assertNotIn(b'single.test',z.read('evidence.json'))
+        # One conflicting child prevents automatic retention of its parent.
+        self.f.contradiction('child.bad.test')
+        m,b=self.auto_security(previous=b'bad.test\n')
+        self.assertFalse(m['candidate_ready'])
+        self.assertEqual(m['selection_review']['previous_removed'],1)
+        self.assertEqual(m['selection_review']['levels']['R'],1)
+        with zipfile.ZipFile(io.BytesIO(b)) as z:self.assertNotIn('candidate.txt',z.namelist())
+
+    def test_auto_security_expired_disabled_and_capacity(self):
+        self.f.record(self.f.source(1));self.f.record(self.f.source(2))
+        m,b=self.auto_security(at='2026-12-08T11:00:00Z')
+        self.assertFalse(m['candidate_ready'])
+        self.assertEqual(m['selection_review']['levels']['C1'],1)
+        p.r.disable(self.f.db,'s2',NOW)
+        m,b=self.auto_security()
+        self.assertEqual(m['selection_review']['levels']['C2'],1)
+        self.assertFalse(m['candidate_ready'])
+        self.f.record(self.f.source(3,body=b'bad.test\nother.test\nextra3.test\n'),['bad.test','other.test'])
+        with patch.object(p.q.Q,'limit_for_family',return_value=1):
+            with self.assertRaisesRegex(ValueError,'capacity'):self.auto_security()
+
+    def test_auto_security_quality_and_false_positive_gate(self):
+        self.f.record(self.f.source(1));self.f.record(self.f.source(2))
+        for quality,fp in ((False,0),(True,1)):
+            with patch.object(p.q,'evaluate',return_value={'quality_candidate':quality,'confusion':{'fp':fp}}):
+                m,b=self.auto_security()
+            self.assertFalse(m['candidate_ready'])
+            with zipfile.ZipFile(io.BytesIO(b)) as z:self.assertNotIn('candidate.txt',z.namelist())
+        with self.assertRaises(ValueError):self.run_production(None)

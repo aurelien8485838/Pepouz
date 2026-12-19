@@ -161,11 +161,14 @@ def config_producer(path, sha, cycle_db=None):
             raise ValueError('invalid input configuration')
         return root/spec['path'], spec['sha256']
     def produce(family, at):
-        data = {n:q.checked(*input_file(n),limit) for n,limit in [('selection',q.Q.MAX_BYTES),('validation',64*1024*1024),('development',64*1024*1024),('policy',65536)]}
+        automatic=cfg['selection']=={'mode':'all-current-c3-security'}
+        if automatic and family!='security': raise ValueError('automatic selection requires Security family')
+        data = {n:q.checked(*input_file(n),limit) for n,limit in [('validation',64*1024*1024),('development',64*1024*1024),('policy',65536)]}
+        selection=None if automatic else q.checked(*input_file('selection'),q.Q.MAX_BYTES)
         psl, ph = input_file('psl')
         previous = q.checked(*input_file('previous'),q.Q.MAX_BYTES) if 'previous' in cfg else None
         with closing(sqlite3.connect(registry_path.as_uri()+'?mode=ro',uri=True)) as db:
-            return p.produce(db,family,data['selection'],data['validation'],data['development'],json.loads(data['policy'],object_pairs_hook=unique),psl,ph,at,previous)
+            return p.produce(db,family,selection,data['validation'],data['development'],json.loads(data['policy'],object_pairs_hook=unique),psl,ph,at,previous)
     return produce
 
 

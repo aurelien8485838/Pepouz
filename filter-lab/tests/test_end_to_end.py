@@ -45,12 +45,17 @@ class FullChainTest(unittest.TestCase):
                 cfg={'registry':str(f.root/'db'),'psl':{'path':str(f.psl),'sha256':f.ph}}
                 for name,blob in data.items():
                     path=root/(family+'-'+name); path.write_bytes(blob); cfg[name]={'path':path.name,'sha256':r.digest(blob)}
+                if family=='security': cfg['selection']={'mode':'all-current-c3-security'}
                 config=root/(family+'.json'); config.write_text(json.dumps(cfg)); pin=r.digest(config.read_bytes())
                 result=cycle.run(cycles,family,NOW,cycle.config_producer(config,pin,root/'cycle.sqlite'),pin)
                 self.assertEqual(result['state'],'ready')
                 path=root/(family+'.zip'); cycle.export(cycles,family,path); bundle=path.read_bytes()
                 import zipfile
                 with zipfile.ZipFile(io.BytesIO(bundle)) as z:
+                    manifest=json.loads(z.read('manifest.json'))
+                    if family=='security':
+                        self.assertEqual(manifest['selection_review']['levels']['C3'],npos)
+                        self.assertEqual(manifest['selection_review']['selected_domain_count'],npos)
                     quality=json.loads(z.read('quality.json')); self.assertTrue(quality['quality_candidate']); self.assertFalse(quality['admissible'])
                     self.assertEqual(quality['confusion'],dict(tp=npos,fp=0,tn=nneg,fn=0)); self.assertTrue(all(x['passed'] for x in quality['metrics'].values()))
                     counts[family]=quality['confusion']
@@ -60,4 +65,12 @@ class FullChainTest(unittest.TestCase):
             result=crypto.rehearse(inputs,f.psl,f.ph,NOW)
             self.assertFalse(result['operational_approval']); self.assertEqual(result['publication'],'forbidden')
             self.assertNotEqual(result['families']['security']['der_sha256'],result['families']['advertising']['der_sha256'])
+            # The next automatic Security cycle must refuse stale C3 evidence,
+            # and may not export the preceding candidate as if it were current.
+            later='2026-12-08T11:00:00Z'
+            stale=cycle.run(cycles,'security',later,cycle.config_producer(config,pin,root/'cycle.sqlite'),pin)
+            self.assertEqual(stale['state'],'refused')
+            with self.assertRaises(ValueError):
+                cycle.export(cycles,'security',root/'stale-security.zip')
+            self.assertEqual(cycle.export(cycles,'advertising',root/'ads-still-independent.zip')['publication'],'forbidden')
             print('Synthetic full chain:',json.dumps(counts,sort_keys=True),'actual RSA verification passed; publication forbidden')
