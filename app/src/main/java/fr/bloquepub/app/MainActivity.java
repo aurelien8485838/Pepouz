@@ -101,7 +101,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         confirmation.setOnDismissListener(d->{if(exceptionConfirmation==confirmation)exceptionConfirmation=null;});
         confirmation.show();
     }
-    private BrandUi.Card hero,protectionCard;private BrandUi.Section settings,vpnDetails,advancedSettings;private int heroBackground=-1,heroText=-1;private long lastBlocked=Long.MIN_VALUE,lastAdvertisingCount=Long.MIN_VALUE;private String lastRefreshStatus,lastFilterStatus,lastApkStatus,lastError;private ImageView logo,mascot,protectionMascot;private Button toggle,install,diagnosticButton,appsButton;private final Handler h=new Handler(Looper.getMainLooper());private boolean resumed, checkingInstall;private long fastUntil,appsRequest,installRequest,diagnosticRequest;private String filterLabel;
+    private BrandUi.Card hero,protectionCard;private BrandUi.Section settings,vpnDetails,advancedSettings;private int heroBackground=-1,heroText=-1;private long lastBlocked=Long.MIN_VALUE,lastAdvertisingCount=Long.MIN_VALUE;private String lastRefreshStatus,lastFilterStatus,lastApkStatus,lastError;private ImageView logo,mascot,protectionMascot;private ImageButton homePause,homeRefresh;private TextView homeRefreshStatus;private Button toggle,install,diagnosticButton,appsButton;private final Handler h=new Handler(Looper.getMainLooper());private boolean resumed, checkingInstall;private long fastUntil,appsRequest,installRequest,diagnosticRequest;private String filterLabel;
     private final Runnable tick=new Runnable(){public void run(){if(!resumed)return;render();h.postDelayed(this,UiRefresh.interval(DnsVpn.active,DnsVpn.recovering||DnsVpn.tcpHealth.state()==TcpHealth.State.STARTING||SystemClock.elapsedRealtime()<fastUntil));}};
     private void refreshSoon(){fastUntil=SystemClock.elapsedRealtime()+5000;if(resumed){h.removeCallbacks(tick);h.post(tick);}}
     private static void setIfChanged(TextView v,CharSequence value){if(!android.text.TextUtils.equals(v.getText(),value))v.setText(value);}
@@ -128,7 +128,16 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         buildBottomNavigation(root);
         logo=new ImageView(this);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         logo.setContentDescription(getString(R.string.app_name));
-        LinearLayout.LayoutParams logoParams=new LinearLayout.LayoutParams(-1,dp(44));logoParams.bottomMargin=dp(4);l.addView(logo,logoParams);
+        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
+        l.addView(header,new LinearLayout.LayoutParams(-1,-2));
+        header.addView(logo,new LinearLayout.LayoutParams(0,dp(44),1f));
+        homePause=homeAction(header,android.R.drawable.ic_media_pause,R.string.pause_protection,this::toggleVpn);
+        homeRefresh=homeAction(header,android.R.drawable.ic_popup_sync,R.string.ui_refresh,()->{
+            if(!resumed||selectedTab!=MainTab.HOME||isFinishing()||isDestroyed())return;
+            RefreshJob.manual(this);refreshSoon();
+        });
+        homeRefreshStatus=text("",14);homeRefreshStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        homeRefreshStatus.setVisibility(View.GONE);l.addView(homeRefreshStatus);
         hero=BrandUi.card(l,R.color.pepouze_surface);
         mascot=new ImageView(this);mascot.setScaleType(ImageView.ScaleType.FIT_CENTER);mascot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(dp(96),dp(96));mp.gravity=Gravity.CENTER_HORIZONTAL;hero.addView(mascot,mp);
@@ -162,6 +171,16 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     }
     // Build secondary view trees only on first access, not during a normal Home launch.
     // Once built they remain owned by this Activity; no application/static view references.
+    private ImageButton homeAction(LinearLayout parent,int drawable,int label,Runnable action){
+        ImageButton button=new ImageButton(this);
+        button.setImageResource(drawable);button.setColorFilter(getColor(R.color.pepouze_onsurface));
+        button.setContentDescription(getString(label));
+        android.util.TypedValue background=new android.util.TypedValue();
+        if(getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless,background,true))button.setBackgroundResource(background.resourceId);
+        button.setOnClickListener(v->action.run());
+        parent.addView(button,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        return button;
+    }
     private void ensurePage(MainTab tab,Bundle b){
         LinearLayout content=(LinearLayout)pages[tab.ordinal()].getChildAt(0);
         switch(tab){
@@ -610,6 +629,15 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         boolean active=DnsVpn.active,recovering=DnsVpn.recovering;
         android.content.SharedPreferences prefs=getSharedPreferences("bp",0);
         long t=prefs.getLong("filters",0);String error=prefs.getString("vpn_error","");
+        boolean running=active||recovering;
+        int pauseLabel=running?R.string.pause_protection:R.string.enable_protection;
+        if(!android.text.TextUtils.equals(homePause.getContentDescription(),getText(pauseLabel))){
+            homePause.setContentDescription(getText(pauseLabel));
+            homePause.setImageResource(running?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play);
+        }
+        String manualStatus=prefs.getString("refresh_status","");
+        setIfChanged(homeRefreshStatus,manualStatus);
+        homeRefreshStatus.setVisibility(manualStatus.isEmpty()?View.GONE:View.VISIBLE);
         TcpHealth.State tcp=DnsVpn.tcpHealth.state();
         HomeUiState state=HomeUiState.resolve(active,recovering,tcp,!error.isEmpty(),DnsVpn.dnsOutage);
         Rules.ChoiceView choiceView=Rules.choiceView(this);
