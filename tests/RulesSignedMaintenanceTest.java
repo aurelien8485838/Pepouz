@@ -165,6 +165,12 @@ public final class RulesSignedMaintenanceTest {
             ok(c.prefs.map.keySet().equals(Set.of(SC,AC,SC+"_sequence",AC+"_sequence",SC+"_trigger",AC+"_trigger")));
             ok(c.prefs.map.get(SC+"_sequence").equals(1L)&&c.prefs.map.get(AC+"_sequence").equals(2L));
             ok(c.prefs.map.get(AC+"_trigger").equals("manual")&&c.prefs.map.get(SC+"_trigger").equals("scheduled"));
+            // Hourly security-only run must not fetch Ads, regardless of Ads freshness.
+            int adsBefore=aManifest.get();
+            se.set(envelope(sk,S,2,clock.get()+period,SEC));
+            clock.addAndGet(RefreshPlan.SECURITY_PERIOD_MS);
+            ok(Rules.maintainSigned(c,target,false,(family,u)->{ok(family==S);return fetch.fetch(family,u);},clock::get,S));
+            ok(aManifest.get()==adsBefore&&target.current().manifest.sequence()==2L);
             System.out.println("RulesSignedMaintenance: "+checks+" assertions OK");
         }finally{try(var files=Files.walk(dir)){for(Path p:(Iterable<Path>)files.sorted(Comparator.reverseOrder())::iterator)Files.deleteIfExists(p);}}
     }

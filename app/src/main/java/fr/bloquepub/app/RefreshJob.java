@@ -14,6 +14,13 @@ public final class RefreshJob extends JobService {
         if(!ensure(j,new JobInfo.Builder(FILTER,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                 .setPeriodic(FILTER_PERIOD_MS).setPersisted(true).build()))
             record(c,"filter_status","Actualisation automatique du filtre non programmée.");
+        // Preserve six-hour Ads cadence. An additional job is installed only for a
+        // locally configured signed Security feed; upstream protective DNS is not a feed.
+        if(Rules.hasConfiguredSecurityFeed()){
+            if(!ensure(j,new JobInfo.Builder(SECURITY,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .setPeriodic(SECURITY_PERIOD_MS).setPersisted(true).build()))
+                record(c,"filter_status","Vérification horaire du filtre de sécurité non programmée.");
+        }else if(j!=null)try{if(j.getPendingJob(SECURITY)!=null)j.cancel(SECURITY);}catch(RuntimeException unavailable){/* no security feed */}
         if(!ensure(j,new JobInfo.Builder(APK,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
                 .setPeriodic(APK_PERIOD_MS).setPersisted(true).build()))
             record(c,"apk_status","Vérification automatique de l’application non programmée.");
@@ -59,7 +66,9 @@ public final class RefreshJob extends JobService {
         final java.util.concurrent.FutureTask<Void> task=new java.util.concurrent.FutureTask<Void>(()->{
             boolean fail=false;
             // Signed mode must never fall back to the unsigned historical download.
-            if(checksSigned(id)){
+            if(id==SECURITY){
+                if(!Rules.maintainSigned(this,false,SecurityFeedManifest.Family.SECURITY))fail=true;
+            }else if(checksSigned(id)){
                 try{
                     // Initialize even when overlap suppresses a legacy download. The
                     // uninitialized placeholder must not select an unsigned source.

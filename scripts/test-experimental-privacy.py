@@ -130,12 +130,24 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertNotIn('initial_refresh',main)
         self.assertNotIn('renewSecurity(',job) # no approved online specialized endpoint yet
 
+    def test_hourly_security_isolated_and_legacy_startup_catchup(self):
+        job=(policy.JAVA/'RefreshJob.java').read_text()
+        rules=(policy.JAVA/'Rules.java').read_text()
+        plan=(policy.JAVA/'RefreshPlan.java').read_text()
+        for marker in ('Rules.hasConfiguredSecurityFeed()', 'JobInfo.Builder(SECURITY,n)',
+                       '.setPeriodic(SECURITY_PERIOD_MS).setPersisted(true)',
+                       'Rules.maintainSigned(this,false,SecurityFeedManifest.Family.SECURITY)'):
+            self.assertIn(marker,job)
+        self.assertIn('if(only!=null&&only!=family)continue;',rules)
+        self.assertIn('RefreshPlan.startupLegacyDue',rules)
+        self.assertIn('now-securityLast>=SECURITY_PERIOD_MS',plan)
+
     def test_signed_maintenance_cold_start_and_legacy_guard(self):
         job=(policy.JAVA/'RefreshJob.java').read_text().split('public boolean onStartJob',1)[1]
         rules=(policy.JAVA/'Rules.java').read_text()
         self.assertLess(job.index('Rules.usesSignedAdvertising(this)'),job.index('getLong("filters",0)'))
         self.assertLess(job.index('if(!signed&&fetchFilters(id,'),job.index('Rules.refresh(this)'))
-        self.assertLess(job.index('Rules.refresh(this)'),job.index('Rules.maintainSigned(this,'))
+        self.assertLess(job.index('Rules.refresh(this)'),job.index('Rules.maintainSigned(this,id==MANUAL)'))
         cold=rules.split('private static synchronized RuleRuntime maintenanceRuntime',1)[1].split('\n    }',1)[0]
         self.assertLess(cold.index('if(!experimentalInitialized)load(c);'),cold.index('return runtime;'))
         self.assertIn('return maintenanceRuntime(c).usesSignedAdvertising();',rules)

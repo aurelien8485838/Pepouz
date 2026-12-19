@@ -1,3 +1,7 @@
+## Autonomie Android — qualification
+
+- Ads : tâche persistante 6 h ; Security : tâche persistante 1 h uniquement si profil signé Security approuvé, sans requête Ads dans ce job. Rattrapage des contrôles anciens au redémarrage. Cadences cibles non garanties par Android. Pas de flux Security local approuvé dans le profil courant : protection DNS distante inchangée. Tests hôte RulesSignedMaintenance (124 assertions), RefreshPlan (162), transport, stockage, publication atomique, confidentialité. Aucune signature, installation, publication ou modification de main.
+
 ## 19 décembre 2026 — consolidation Android après recette CI680
 
 - Compteur publicitaire existant 64 bits saturé et sauvegarde par checkpoints conservés ; accueil adaptatif 32/28/24 sp, compact seulement si nécessaire, Activité toujours exacte, description accessible exacte. Les arrêts brutaux peuvent perdre les incréments depuis le dernier checkpoint ; aucune promesse de durabilité absolue.

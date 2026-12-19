@@ -342,13 +342,17 @@ final class Rules {
             try{officialRecipe=phonePreview(c)&&OFFICIAL_ADS_PIN.equals(previewPin(c));}
             catch(IOException invalid){return true;} // worker validates assets; no unsigned fallback
         }
-        if(!approved&&!officialRecipe)return lastCheck(prefs,"filters")<=0;
+        if(!approved&&!officialRecipe)return RefreshPlan.startupLegacyDue(lastCheck(prefs,"filters"),System.currentTimeMillis());
         return RefreshPlan.startupSignedDue(approved&&SignedFeedBootstrap.APPROVED.security!=null&&securityRequested(c),
                 lastCheck(prefs,"signed_security_checked"),advertisingRequested(c),
                 lastCheck(prefs,"signed_advertising_checked"),System.currentTimeMillis());
     }
     private static long lastCheck(android.content.SharedPreferences prefs,String key){
         try{return prefs.getLong(key,0);}catch(ClassCastException invalid){return 0;}
+    }
+    /** No network or index construction in the scheduler. No Security wakeup for the DNS-only profile. */
+    static boolean hasConfiguredSecurityFeed(){
+        return SignedFeedBootstrap.configured()&&SignedFeedBootstrap.APPROVED.security!=null;
     }
     static boolean usesSignedAdvertising(Context c)throws IOException{
         return maintenanceRuntime(c).usesSignedAdvertising();
@@ -357,15 +361,23 @@ final class Rules {
      * A failure of one family must not prevent the other, except actual cancellation.
      * Success timestamps are independent local scheduling hints, never trust evidence. */
     static boolean maintainSigned(Context c,boolean manual){
+        return maintainSigned(c,manual,null);
+    }
+    static boolean maintainSigned(Context c,boolean manual,SecurityFeedManifest.Family only){
         try{
             RuleRuntime target=maintenanceRuntime(c);
-            return maintainSigned(c,target,manual,target::downloadConfiguredManifest,System::currentTimeMillis);
+            return maintainSigned(c,target,manual,target::downloadConfiguredManifest,System::currentTimeMillis,only);
         }catch(InterruptedIOException cancelled){Thread.currentThread().interrupt();return false;}
         catch(IOException|RuntimeException unavailable){return false;}
     }
     static boolean maintainSigned(Context c,RuleRuntime target,boolean manual,RuleRuntime.ManifestDownload download,java.util.function.LongSupplier checkedAt){
+        return maintainSigned(c,target,manual,download,checkedAt,null);
+    }
+    static boolean maintainSigned(Context c,RuleRuntime target,boolean manual,RuleRuntime.ManifestDownload download,
+            java.util.function.LongSupplier checkedAt,SecurityFeedManifest.Family only){
         boolean success=true;
         for(SecurityFeedManifest.Family family:SecurityFeedManifest.Family.values()){
+            if(only!=null&&only!=family)continue;
             if(Thread.currentThread().isInterrupted())return false;
             if(!target.hasRenewalEndpoint(family))continue;
             boolean security=family==SecurityFeedManifest.Family.SECURITY;
