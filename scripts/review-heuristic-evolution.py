@@ -171,14 +171,29 @@ def api(path):
     return p.stdout
 
 
+def scan_runs(endpoint,workflow,branch,status,fetch):
+    """Bounded newest-first search, without silently skipping a lost checkpoint.
+    Small pages stay inside API JSON limits. Up to 40 recent runs cover normal
+    six-hour scheduling across the six-day valid checkpoint window.
+    """
+    seen=set()
+    for page in range(1,9):
+        query=f"{endpoint}/workflows/{workflow}/runs?branch={branch}&status={status}&per_page=5&page={page}"
+        runs=read_json(fetch(query))["workflow_runs"]
+        if not isinstance(runs,list) or len(runs)>5:raise ValueError("run page bounds")
+        for run in runs:
+            rid=run["id"]
+            if type(rid) is not int or rid<=0 or rid in seen:raise ValueError("invalid or duplicate run")
+            seen.add(rid)
+            yield run
+        if len(runs)<5:return
+
 def previous(workflow,current_run,slot,fetch=api):
     if workflow not in WORKFLOWS or type(current_run) is not int or current_run<=0:raise ValueError("workflow")
     branch=WORKFLOWS[workflow]
     endpoint=f"repos/{REPO}/actions"
-    runs=read_json(fetch(f"{endpoint}/workflows/{workflow}/runs?branch={branch}&status=success&per_page=5"))["workflow_runs"]
-    if not isinstance(runs,list) or len(runs)>5:raise ValueError("runs")
     incompatible=False
-    for run in runs:
+    for run in scan_runs(endpoint,workflow,branch,"success",fetch):
         rid=run["id"]
         if type(rid) is not int or rid<=0 or rid==current_run:continue
         if run["head_branch"]!=branch or run["conclusion"]!="success" or run["head_repository"]["full_name"]!=REPO:continue
@@ -191,11 +206,13 @@ def previous(workflow,current_run,slot,fetch=api):
         a=matching[0]; aid=a["id"]
         if type(aid) is not int or aid<=0 or type(a["size_in_bytes"]) is not int or not 0<a["size_in_bytes"]<=MAX_ZIP:
             raise ValueError("artifact metadata")
+        link=a["workflow_run"]
+        if link["id"]!=rid or link["head_branch"]!=branch or link["head_sha"]!=run["head_sha"]:raise ValueError("artifact provenance")
         expected=a.get("digest","")
         if not isinstance(expected,str) or not expected.startswith("sha256:"):raise ValueError("artifact digest")
         digest(expected[7:])
         raw=fetch(f"{endpoint}/artifacts/{aid}/zip")
-        if hashlib.sha256(raw).hexdigest()!=expected[7:]:raise ValueError("artifact hash")
+        if len(raw)!=a["size_in_bytes"] or hashlib.sha256(raw).hexdigest()!=expected[7:]:raise ValueError("artifact hash")
         report=archive_cycle(raw)
         if report.get("heuristic_discovery",{}).get("schema")!=SCHEMA:
             incompatible=True;continue
@@ -214,9 +231,7 @@ def checkpoint(current_run, current_slot, fetch=api):
     if type(current_run) is not int or current_run<=0 or type(current_slot) is not int or current_slot<=0:
         raise ValueError("checkpoint inputs")
     endpoint=f"repos/{REPO}/actions"
-    runs=read_json(fetch(f"{endpoint}/workflows/filter-lab-scheduled.yml/runs?branch=main&status=completed&per_page=5"))["workflow_runs"]
-    if not isinstance(runs,list) or len(runs)>5:raise ValueError("checkpoint runs")
-    for run in runs:
+    for run in scan_runs(endpoint,"filter-lab-scheduled.yml","main","completed",fetch):
         rid=run["id"]
         if type(rid) is not int or rid<=0 or rid==current_run:continue
         if run["head_branch"]!="main" or run["status"]!="completed" or run["head_repository"]["full_name"]!=REPO or run["event"] not in ("schedule","workflow_dispatch"):continue

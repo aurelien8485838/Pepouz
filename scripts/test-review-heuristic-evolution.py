@@ -84,15 +84,19 @@ class Evolution(unittest.TestCase):
         with self.assertRaises(ValueError):e.read_json(b'{"x":1,"x":2}')
     def test_previous_bound_artifact(self):
         raw=archive(fixture())
-        run={"id":123,"head_branch":"codex/filter-lab-final","conclusion":"success","head_repository":{"full_name":e.REPO},"event":"push"}
-        art={"id":456,"name":"Filter-Lab-review","expired":False,"size_in_bytes":len(raw),"digest":"sha256:"+hashlib.sha256(raw).hexdigest()}
+        run={"id":123,"head_branch":"codex/filter-lab-final","head_sha":J,"conclusion":"success","head_repository":{"full_name":e.REPO},"event":"push"}
+        art={"id":456,"name":"Filter-Lab-review","expired":False,"size_in_bytes":len(raw),"digest":"sha256:"+hashlib.sha256(raw).hexdigest(),"workflow_run":{"id":123,"head_branch":"codex/filter-lab-final","head_sha":J}}
         def fetch(path):
             if "/workflows/" in path:return data({"workflow_runs":[run]})
             if "/runs/123/artifacts" in path:return data({"artifacts":[art]})
             if path.endswith("/456/zip"):return raw
             self.fail(path)
         self.assertEqual(e.previous("filter-lab-review.yml",999,83224,fetch),(fixture(),"AVAILABLE",123))
-        art["digest"]="sha256:"+J
+        art["workflow_run"]["head_sha"]=H
+        with self.assertRaises(ValueError):e.previous("filter-lab-review.yml",999,83224,fetch)
+        art["workflow_run"]["head_sha"]=J;art["size_in_bytes"]+=1
+        with self.assertRaises(ValueError):e.previous("filter-lab-review.yml",999,83224,fetch)
+        art["size_in_bytes"]-=1;art["digest"]="sha256:"+J
         with self.assertRaises(ValueError):e.previous("filter-lab-review.yml",999,83224,fetch)
     def test_history_unavailable_holds(self):
         r=e.compare(fixture(),None,"HISTORY_FETCH_REFUSED")
@@ -139,5 +143,40 @@ class Evolution(unittest.TestCase):
         with self.assertRaises(ValueError):e.checkpoint(999,83224,fetch)
         art["workflow_run"]["head_sha"]=J;run["event"]="push"
         with self.assertRaises(ValueError):e.checkpoint(999,83224,fetch)
+
+    def test_checkpoint_survives_more_than_five_failed_runs(self):
+        report=fixture()
+        report["heuristic_discovery"]["remote_history"]={"schema":"pepouz-private-remote-history-v1",
+            "status":"REMOTE_RESEARCH_HISTORY_UPDATED","slot":83223,"encrypted_sha256":H,
+            "operational_approval":False,"publication_authorized":False,"signing_performed":False}
+        raw=archive(report)
+        def run(rid):
+            return {"id":rid,"head_branch":"main","head_sha":J,"status":"completed","run_attempt":1,
+                    "head_repository":{"full_name":e.REPO},"event":"schedule"}
+        art={"id":456,"name":"Filter-Lab-state-checkpoint-1","expired":False,"size_in_bytes":len(raw),
+             "digest":"sha256:"+hashlib.sha256(raw).hexdigest(),"workflow_run":{"id":123,"head_branch":"main","head_sha":J}}
+        pages=[]
+        def fetch(path):
+            if "/workflows/" in path:
+                page=int(path.rsplit("=",1)[1]);pages.append(page)
+                return data({"workflow_runs":[run(i) for i in range(130,125,-1)] if page==1 else [run(125),run(124),run(123)]})
+            if "/jobs?" in path:
+                success="/runs/123/" in path
+                return data({"jobs":[{"name":"review","steps":[{"name":"Acquire and independently reconstruct candidate","conclusion":"success" if success else "failure"},
+                    {"name":"Upload private state checkpoint","conclusion":"success" if success else "skipped"}]}]})
+            if "/artifacts?" in path:return data({"artifacts":[art] if "/runs/123/" in path else []})
+            if path.endswith("/456/zip"):return raw
+            self.fail(path)
+        self.assertEqual(e.checkpoint(999,83224,fetch),{"slot":83223,"sha256":H,"run":123})
+        self.assertEqual(pages,[1,2])
+        art["expired"]=True
+        with self.assertRaises(ValueError):e.checkpoint(999,83224,fetch)
+    def test_scan_is_bounded_and_rejects_duplicate_pages(self):
+        def fetch(path):
+            page=int(path.rsplit("=",1)[1])
+            return data({"workflow_runs":[{"id":page*5+i} for i in range(5)]})
+        self.assertEqual(len(list(e.scan_runs("endpoint","workflow","main","completed",fetch))),40)
+        with self.assertRaises(ValueError):
+            list(e.scan_runs("endpoint","workflow","main","completed",lambda _:data({"workflow_runs":[{"id":i+1} for i in range(5)]})))
 
 if __name__=="__main__":unittest.main(verbosity=2)

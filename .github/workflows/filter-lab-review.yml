@@ -28,6 +28,9 @@ on:
       - 'scripts/test-prepare-filter-lab-cycle.py'
       - 'scripts/acquire-j3-adaway.py'
       - 'scripts/prepare-advertising-candidate.py'
+      - 'scripts/route-filter-lab-state.py'
+      - 'scripts/preflight-filter-lab-state.py'
+      - 'docs/codex/filter-lab-scheduled-private-state.yml'
       - 'filter-lab/**'
 permissions:
   contents: read
@@ -144,3 +147,41 @@ jobs:
             review/evolution.json
           if-no-files-found: error
           retention-days: 7
+
+  windows-offline:
+    # Qualification only: never scheduled and no private environment/secrets.
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Native Windows offline regressions
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          openssl version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s filter-lab/tests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $scripts = @(
+            'test-acquire-j3-adaway.py',
+            'test-prepare-filter-lab-cycle.py',
+            'test-review-adguard-ads.py',
+            'test-review-popular-domains.py',
+            'test-review-heuristic-candidates.py',
+            'test-heuristic-lifecycle.py',
+            'test-heuristic-state.py',
+            'test-provision-filter-lab-state.py',
+            'test-review-heuristic-evolution.py',
+            'test-evaluate-heuristic-candidates.py',
+            'test-monitor-official-ads.py'
+          )
+          foreach ($script in $scripts) {
+            python (Join-Path 'scripts' $script)
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
