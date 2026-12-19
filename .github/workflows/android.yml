@@ -516,7 +516,7 @@ jobs:
       # CI680 stabilized 0.9.0 private unsigned candidate received and verified; one-shot encrypted transfer retired.
       # CI695: verified private candidate received; one-shot encrypted transfer retired.
       - name: Qualify private unsigned 0.9.2 candidate (binary only, no APK export)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Qualify private unsigned 0.9.2 candidate'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && (github.event.head_commit.message == 'Qualify private unsigned 0.9.2 candidate' || github.event.head_commit.message == 'Deliver qualified Pepouz 0.9.2 private unsigned candidate once')
         run: |
           set -euo pipefail
           work="$(mktemp -d)"
@@ -537,11 +537,57 @@ jobs:
           m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
           apk=pathlib.Path(sys.argv[1]);pin=hashlib.sha256(apk.read_bytes()).hexdigest()
           report=m.inspect_unsigned(apk,pathlib.Path(os.environ['ANDROID_HOME']),pathlib.Path(sys.argv[2]),'0.9.2',39,pin)
-          report.update(commit=os.environ['GITHUB_SHA'],private_candidate=True,operational_approval=False,publication_authorized=False)
+          report.update(commit=os.environ['GITHUB_SHA'],checkout_commit=os.environ['GITHUB_SHA'],private_candidate=True,operational_approval=False,publication_authorized=False,apk_exported=False,signing_performed=False)
           pathlib.Path('private-candidate-092-binary-review.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
           PY
+          # One-time encrypted handoff. No production key or clear APK artifact.
+          if [ "$(git log -1 --format=%B)" = 'Deliver qualified Pepouz 0.9.2 private unsigned candidate once' ]; then
+            mkdir "$work/delivery"
+            cp "$apk" "$work/delivery/Pepouz-0.9.2-candidat-prive-unsigned.apk"
+            cp private-candidate-092-binary-review.json "$work/delivery/private-candidate-binary-review.json"
+            cp "$work/source/PRIVATE-CANDIDATE.json" "$work/delivery/"
+            cat > "$work/recipient.crt" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIESTCCArGgAwIBAgIUBGZUicylNzrROCDv4Fy0shSdSAgwDQYJKoZIhvcNAQEL
+          BQAwNDEyMDAGA1UEAwwpUGVwb3V6IDAuOS4yIG9uZS10aW1lIGVuY3J5cHRlZCB0
+          cmFuc3BvcnQwHhcNMjYxMjE5MjExOTE3WhcNMjYxMjIxMjExOTE3WjA0MTIwMAYD
+          VQQDDClQZXBvdXogMC45LjIgb25lLXRpbWUgZW5jcnlwdGVkIHRyYW5zcG9ydDCC
+          AaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGBANdwBmTHqRMff/Flmq1PM3mS
+          NmOQOnuXKEpEfx7lxuWScg1zrX88BRv5gpIMDRAce6D0FW1xyYvHDJQRxlZ43ur4
+          1tg5d0tcM931NAe4AIcLHzEHyN5ZObAWGiWy9xlKGC+9Zu8JsvfsUJYG6f9vaJet
+          vRlujOjfS7mWXmlcvaNUCluz6p7LT9upiTt4Ah13ezqMMg0mm/nYvsZTjYllXPJP
+          5v74XLUj6qCSxDJYpW5KVPcw+b9pj+i38itGysX8gsjzbHh4h+pDZZ3zdCZIp/1c
+          k+5N4VcHMvXGUZvQE+D/HrxNIVGJBh9Ne8SVMXic4KC7nBtTiDq7NGhS1LwwlKAW
+          rke/dZ8ttUJ/VVWCxFOnQIJgYMSFiMtr6o6teStr7MYzcGA5sSjGV2fK+wHCiCPb
+          sdS8qoJ1G9a/7cDkVgJmcZZybCdhGP4ZOoiLIbu9c+s8/PAQ6PSuyasJLctJK/AA
+          3ELA+cxW9t9C5YzhwikI81s5TveAaEYP+4NBwS4o0QIDAQABo1MwUTAdBgNVHQ4E
+          FgQUuVDc4hX6nz59SPLpJ9I6NvWxAV0wHwYDVR0jBBgwFoAUuVDc4hX6nz59SPLp
+          J9I6NvWxAV0wDwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAYEAzeUw
+          NOdlXjisjGUzYVb88t7hEnNKOmgsZ7l1iuNdCNNLtuiO57Nt5g5djsbYHJ+mX4+v
+          d0uJGk/MplStYpttGww8dXjAQocTfxMWndNvD8nUlLnO3BmvF95r1HAc6E5mndOl
+          iFymY7stgyx1hJCvnCGHcKej1LMRcbhkyq0N54hWO2q9xCXCkUbn0CgWYtigMI0g
+          lGnu2FpyLgWYSwHRqtoBpGyKvkx4TSohWpd4qIp6tJ384jl90NRbLs+bD5KeL8x3
+          MCs5VcLY8BVjMYRs4goTzsY4VPNJQymn3PefNgacr9HZWjEI1Y5mGDjuMkLfDkug
+          rUJZvwFal1x6vRxPd/TS+yDdTUzT850TgQieoTR7+Q+QsKdOE6Wg1C31nkkUuDGB
+          V+XLO5LSnVt/JsczPkqRxzNkY7iVNO3oarjEwlx3HXso3isT1cpKnKbNCsGpoRuU
+          pTyRbD+mUfQ5ox81dMFybtg9Q21eSp5JbxfbSd9DRYlftgiukkTNaEZGYT9Y
+          -----END CERTIFICATE-----
+          CERT
+            openssl x509 -in "$work/recipient.crt" -noout -checkend 0
+            test "$(openssl x509 -in "$work/recipient.crt" -outform DER | sha256sum | cut -d ' ' -f1)" = "3210f8d5812716366bb1d361fbf80845139f9949a3b159dc9459752d76c22a87"
+            (cd "$work/delivery" && zip -q "$work/delivery.zip" *)
+            openssl cms -encrypt -binary -aes-256-gcm -in "$work/delivery.zip" -outform DER -out private-production-092.cms -recip "$work/recipient.crt" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
+          fi
+      - name: Transfer private 0.9.2 candidate encrypted only
+        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Deliver qualified Pepouz 0.9.2 private unsigned candidate once'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Pepouze-private-092-encrypted
+          path: private-production-092.cms
+          if-no-files-found: error
+          retention-days: 1
       - name: Export private 0.9.2 binary evidence only
-        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Qualify private unsigned 0.9.2 candidate'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && (github.event.head_commit.message == 'Qualify private unsigned 0.9.2 candidate' || github.event.head_commit.message == 'Deliver qualified Pepouz 0.9.2 private unsigned candidate once')
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: Pepouze-private-092-binary-review

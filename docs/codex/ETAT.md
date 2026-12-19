@@ -1,3 +1,7 @@
+## 19 décembre 2026 — transfert candidat 0.9.2 consolidé
+
+- Construction privée ponctuelle strictement limitée à la branche de qualification et au message exact du commit : code 39, signature absente, contrôle binaire G3 et 4 ABI, export du seul rapport public et du ZIP chiffré CMS AES-256-GCM / RSA-OAEP SHA-256 avec certificat de transport éphémère. Vérification YAML/Bash, 32 tests de politique CI, politique chaîne logistique et aller-retour chiffré local sur fixture réussis. CI720 du code de maintenance est encore en cours ; la construction et le transfert ne constituent pas une recette physique. Aucune clé de production, installation ou publication ; durée de rétention de l'artefact chiffré : un jour.
+
 ## 19 décembre 2026 — maintenance automatique et reprise Android
 
 - CI718 (`28713e9`) réussie ; CI719 (`c308fd7`) échoue dans android-build sur l'ancien contrôle statique `jobFinished(p,true)` alors que la décision de reprise est maintenant calculée à partir du résultat du FutureTask. Les huit jobs précédents réussissent. Contrôle adapté et renforcé : résultat réussi, exceptions d'exécution/interruption, annulation et fin de tâche obsolète, écriture de statut non bloquante, appel unique à jobFinished. Deux tests ciblés réussis localement sur les fichiers exacts ; CI complète à constater. Aucun changement de la version installée, aucune signature ou publication.
