@@ -76,7 +76,7 @@ jobs:
           python3 scripts/test-evaluate-heuristic-candidates.py
           python3 scripts/test-monitor-official-ads.py
           python3 scripts/test-probe-security-host.py
-          python3 scripts/test-prepare-j3-offline-delivery.py DeliveryTest.test_key_free_renewal_preflight
+          python3 scripts/test-prepare-j3-offline-delivery.py DeliveryTest.test_key_free_renewal_preflight DeliveryTest.test_g4_operator_window_and_public_export
       - name: Acquire and independently reconstruct candidate
         run: |
           set -euo pipefail
@@ -219,5 +219,5 @@ jobs:
             python (Join-Path 'scripts' $script)
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-          python scripts/test-prepare-j3-offline-delivery.py DeliveryTest.test_key_free_renewal_preflight
+          python scripts/test-prepare-j3-offline-delivery.py DeliveryTest.test_key_free_renewal_preflight DeliveryTest.test_g4_operator_window_and_public_export
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

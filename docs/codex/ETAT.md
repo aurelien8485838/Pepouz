@@ -1,3 +1,7 @@
+## 19 décembre 2026 — borne de signature G4 stricte
+
+- L'outil local refuse avant ouverture et à partir de l'expiration G3, avant tout accès à la clé ou acquisition, puis recontrôle la fenêtre après revue et consentement. Test des deux bornes, types invalides et absence d'accès clé hors fenêtre ; régression préflight sans clé et moniteur réussis. CI Linux/Windows exécute désormais explicitement le test. Aucune signature de production, aucun changement Android.
+
 ## 19 décembre 2026 — contrôle du snapshot public réel G3 avant renouvellement
 
 - Qualification HTTPS en lecture seule : manifeste, corps, attribution et notice de modification G3 épinglés indépendamment au workflow de livraison autorisé. Double lecture du manifeste pour refuser une transition pendant la collecte ; vérification cryptographique, taille, anti-retour, en-têtes no-store/nosniff, limites HTTP conservés. Une qualification sans preuve des notices ou stabilité du manifeste ne peut plus autoriser la revue G4. 13 tests moniteur, 17 transport, 32 CI, 9 dépendances et tests RSA/préflight réussis localement. CI réelle à constater ; aucun déploiement, aucune signature, aucune modification de main ou de l'APK installé. Cette observation n'est pas une garantie d'atomicité du service distant.

@@ -47,7 +47,7 @@ def previous():
 
 def signing_window(now_ms):
     # Preserve the established 14-day term while adding at least 7 days.
-    return now_ms+7*86400000>=PRIOR_EXPIRY
+    return type(now_ms) is int and PRIOR_EXPIRY-7*86400000<=now_ms<PRIOR_EXPIRY
 
 def archive(dest, candidate, package=None, prior=None):
     # Explicit roots/files only. Never traverse the crypto root or private keys.
@@ -89,6 +89,13 @@ def archive(dest, candidate, package=None, prior=None):
             raise ValueError("Archive invalide")
 
 def main():
+    now=time.time_ns()//1000000
+    if not signing_window(now):
+        if now>=PRIOR_EXPIRY:
+            print("G3 expiree : nouvelle revue de recuperation requise. Aucune signature.")
+        else:
+            print("Trop tot pour renouveler G3 utilement. Relancer du 26 au 28 decembre 2026.")
+        return 3
     if not ROOT.is_dir():
         raise ValueError("C:/Pepouze-Crypto introuvable")
     root=ROOT.resolve()
@@ -100,9 +107,6 @@ def main():
     if not private.is_file() or sha(key)!=KEY or sha(psl)!=PSL:
         raise ValueError("Cle existante ou PSL non conforme. Ne pas recreer de cle.")
     prior=previous()
-    if not signing_window(time.time_ns()//1000000):
-        print("Trop tot pour renouveler G3 utilement. Relancer du 26 au 28 decembre 2026.")
-        return 3
     work=root/("Qualification-G4-"+datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
     work.mkdir()
     candidate=work/"candidate"
@@ -127,6 +131,8 @@ def main():
     if input("Confirmer cette revue et signer localement ? Taper OUI : ").strip()!="OUI":
         print("Signature annulee.")
         return 3
+    if not signing_window(time.time_ns()//1000000):
+        raise ValueError("Fenetre de signature fermee pendant la revue. Aucune signature.")
     package=work/"G4"
     args=SimpleNamespace(previous=prior,candidate=candidate,private_key=private,public_key=key,
         psl=psl,output=package,source="adaway",key_sha256=KEY,psl_sha256=PSL,

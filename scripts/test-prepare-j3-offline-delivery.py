@@ -281,7 +281,16 @@ class DeliveryTest(unittest.TestCase):
         start=g4.PRIOR_EXPIRY-7*86400000
         self.assertFalse(g4.signing_window(start-1))
         self.assertTrue(g4.signing_window(start))
-        self.assertTrue(g4.signing_window(g4.PRIOR_EXPIRY))
+        self.assertTrue(g4.signing_window(g4.PRIOR_EXPIRY-1))
+        for invalid in (g4.PRIOR_EXPIRY,g4.PRIOR_EXPIRY+1,True,float(start)):
+            self.assertFalse(g4.signing_window(invalid))
+        # Outside the window, do not inspect keys, PSL, local predecessor or network.
+        for now in (start-1,g4.PRIOR_EXPIRY):
+            with patch.object(g4.time,"time_ns",return_value=now*1000000), \
+                    patch.object(g4,"previous",side_effect=AssertionError("unexpected predecessor access")), \
+                    patch.object(g4,"sha",side_effect=AssertionError("unexpected key access")), \
+                    patch.object(g4,"load",side_effect=AssertionError("unexpected network or signature")):
+                self.assertEqual(g4.main(),3)
         root=self.a.output.parent
         candidate=root/"candidate"
         candidate.mkdir()
