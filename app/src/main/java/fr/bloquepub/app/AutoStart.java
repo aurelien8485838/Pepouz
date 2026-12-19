@@ -8,6 +8,8 @@ import android.os.SystemClock;
 final class AutoStart {
     private static final String FILE="vpn_boot", KEY="resume", PAUSE="pause_until";
     static final long PAUSE_MS=300_000L;
+    private static final String PAUSE_DURATION="pause_duration";
+    static boolean validDuration(long ms){return ms==PAUSE_MS||ms==900_000L||ms==1_800_000L||ms==3_600_000L;}
     private static Boolean inProcess,pendingPause;
     private static long elapsedDeadline=-1;
     private AutoStart() {}
@@ -22,8 +24,14 @@ final class AutoStart {
         return pauseAt(context,System.currentTimeMillis(),SystemClock.elapsedRealtime());
     }
     static synchronized boolean pauseAt(Context context,long wall,long elapsed){
-        if(!requested(context))return false;
-        if(save(context,true,wall+PAUSE_MS,elapsed+PAUSE_MS))return true;
+        return pauseAt(context,wall,elapsed,PAUSE_MS);
+    }
+    static synchronized boolean pause(Context context,int minutes){
+        return pauseAt(context,System.currentTimeMillis(),SystemClock.elapsedRealtime(),minutes*60_000L);
+    }
+    static synchronized boolean pauseAt(Context context,long wall,long elapsed,long duration){
+        if(!validDuration(duration)||!requested(context)||wall<=0||elapsed<0||wall>Long.MAX_VALUE-duration||elapsed>Long.MAX_VALUE-duration)return false;
+        if(save(context,true,wall+duration,elapsed+duration,duration))return true;
         // A failed pause is not a request to disable an already authorized VPN.
         inProcess=true;pendingPause=false;elapsedDeadline=0;
         try{context.getSharedPreferences(FILE,0).edit().putBoolean(KEY,true).putString(PAUSE,"0").commit();}
@@ -31,10 +39,13 @@ final class AutoStart {
         return false;
     }
     private static boolean save(Context context,boolean enabled,long wallDeadline,long monotonicDeadline){
+        return save(context,enabled,wallDeadline,monotonicDeadline,PAUSE_MS);
+    }
+    private static boolean save(Context context,boolean enabled,long wallDeadline,long monotonicDeadline,long duration){
         inProcess=false;pendingPause=false;elapsedDeadline=-1;
         try {
             if(!context.getSharedPreferences(FILE,0).edit().putBoolean(KEY,enabled)
-                    .putString(PAUSE,Long.toString(wallDeadline)).commit())return false;
+                    .putLong(PAUSE_DURATION,duration).putString(PAUSE,Long.toString(wallDeadline)).commit())return false;
             inProcess=enabled;pendingPause=enabled&&wallDeadline>0;elapsedDeadline=monotonicDeadline;
             return true;
         }catch(RuntimeException unavailable){return false;}
@@ -49,7 +60,9 @@ final class AutoStart {
             try {
                 long wall=Long.parseLong(context.getSharedPreferences(FILE,0).getString(PAUSE,"0"));
                 pendingPause=wall>0;
-                long left=wall>current?Math.min(PAUSE_MS,wall-current):0;
+                long duration=context.getSharedPreferences(FILE,0).getLong(PAUSE_DURATION,PAUSE_MS);
+                if(!validDuration(duration))duration=PAUSE_MS;
+                long left=wall>current&&current>=0?Math.min(duration,wall-current):0;
                 elapsedDeadline=now+left;
             }catch(RuntimeException invalid){pendingPause=false;elapsedDeadline=now;return 0;}
         }
