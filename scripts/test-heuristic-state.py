@@ -269,6 +269,27 @@ class State(unittest.TestCase):
         for key in ("PEPOUZ_STATE_TOKEN","PEPOUZ_FILTER_STATE_KEY"):
             self.assertNotIn(env[key],out.getvalue()+err.getvalue())
 
+    def test_preflight_safe_diagnostic_codes(self):
+        m,env=self.preflight_module()
+        for field,value,code in (
+            ("GITHUB_WORKFLOW_REF","unexpected","CONTEXT_WORKFLOW"),
+            ("PEPOUZ_FILTER_STATE_KEY","","KEY_MISSING"),
+            ("PEPOUZ_FILTER_STATE_KEY","not-a-key","KEY_FORMAT"),
+            ("PEPOUZ_STATE_RELEASE_ID","42","RELEASE_ID"),
+            ("PEPOUZ_STATE_TOKEN","","TOKEN_MISSING"),
+            ("PEPOUZ_STATE_TOKEN","not-a-token","TOKEN_FORMAT")):
+            with self.assertRaisesRegex(m.Refused,"^"+code+"$"):
+                m.check(dict(env,**{field:value}))
+        for attr,code in (("private","REPOSITORY_IDENTITY"),("draft","DRAFT_IDENTITY")):
+            c=Fake();setattr(c,attr,False)
+            with patch.object(m,"ReadOnlyGitHub",return_value=c):
+                with self.assertRaisesRegex(m.Refused,"^"+code+"$"):m.check(env)
+        for method,code in (("repo","REPOSITORY_READ"),("release","DRAFT_READ"),("assets","ASSETS_READ")):
+            c=m.ReadOnlyGitHub(env["PEPOUZ_STATE_TOKEN"],g.RELEASE_ID)
+            with patch.object(g.GitHub,method,side_effect=ValueError(env["PEPOUZ_STATE_TOKEN"])):
+                with self.assertRaisesRegex(m.Refused,"^"+code+"$"):getattr(c,method)()
+        self.assertEqual(str(m.Refused(env["PEPOUZ_STATE_TOKEN"])),"UNEXPECTED")
+
     def test_population_roundtrip(self):
         # Scale qualification with non-routable synthetic names (no DNS).
         n=10000

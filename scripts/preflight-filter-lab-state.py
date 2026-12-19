@@ -11,33 +11,68 @@ import heuristic_state_github as remote
 REPO="aurelien8485838/Pepouze"
 WORKFLOW=REPO+"/.github/workflows/filter-lab-state-preflight.yml@refs/heads/main"
 
+class Refused(ValueError):
+    """Fixed reason codes only; never emit the underlying exception or input."""
+    CODES=frozenset(("CONTEXT_ACTIONS","CONTEXT_EVENT","CONTEXT_REPOSITORY","CONTEXT_REF",
+                     "CONTEXT_WORKFLOW","KEY_MISSING","KEY_FORMAT","RELEASE_ID",
+                     "TOKEN_MISSING","TOKEN_FORMAT","REPOSITORY_READ","DRAFT_READ",
+                     "ASSETS_READ","REPOSITORY_IDENTITY","DRAFT_IDENTITY",
+                     "INVENTORY_INVALID","DRAFT_NOT_EMPTY","UNEXPECTED"))
+    def __init__(self,code):
+        super().__init__(code if code in self.CODES else "UNEXPECTED")
+
 class ReadOnlyGitHub(remote.GitHub):
     def request(self,method,url,**kwargs):
         if method!="GET":
             raise ValueError("read-only preflight")
         return super().request(method,url,**kwargs)
+    def repo(self):
+        try:return super().repo()
+        except (ValueError,TypeError,KeyError,OSError):raise Refused("REPOSITORY_READ") from None
+    def release(self):
+        try:return super().release()
+        except (ValueError,TypeError,KeyError,OSError):raise Refused("DRAFT_READ") from None
+    def assets(self):
+        try:return super().assets()
+        except (ValueError,TypeError,KeyError,OSError):raise Refused("ASSETS_READ") from None
 
 def check(env):
-    required={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"workflow_dispatch",
-              "GITHUB_REPOSITORY":REPO,"GITHUB_REF":"refs/heads/main",
-              "GITHUB_WORKFLOW_REF":WORKFLOW}
-    if any(env.get(k)!=v for k,v in required.items()):
-        raise ValueError("trusted manual main workflow required")
+    required={"GITHUB_ACTIONS":("true","CONTEXT_ACTIONS"),
+              "GITHUB_EVENT_NAME":("workflow_dispatch","CONTEXT_EVENT"),
+              "GITHUB_REPOSITORY":(REPO,"CONTEXT_REPOSITORY"),
+              "GITHUB_REF":("refs/heads/main","CONTEXT_REF"),
+              "GITHUB_WORKFLOW_REF":(WORKFLOW,"CONTEXT_WORKFLOW")}
+    for k,(expected,code) in required.items():
+        if env.get(k)!=expected:raise Refused(code)
     # Validate presence and format, not strength/provenance or recovery.
-    state.master(env.get("PEPOUZ_FILTER_STATE_KEY"))
+    if not env.get("PEPOUZ_FILTER_STATE_KEY"):raise Refused("KEY_MISSING")
+    try:state.master(env.get("PEPOUZ_FILTER_STATE_KEY"))
+    except ValueError:raise Refused("KEY_FORMAT") from None
     release=env.get("PEPOUZ_STATE_RELEASE_ID")
-    if release!=str(remote.RELEASE_ID):
-        raise ValueError("qualified draft required")
-    client=ReadOnlyGitHub(env.get("PEPOUZ_STATE_TOKEN"),remote.RELEASE_ID)
+    if release!=str(remote.RELEASE_ID):raise Refused("RELEASE_ID")
+    if not env.get("PEPOUZ_STATE_TOKEN"):raise Refused("TOKEN_MISSING")
+    try:client=ReadOnlyGitHub(env.get("PEPOUZ_STATE_TOKEN"),remote.RELEASE_ID)
+    except ValueError:raise Refused("TOKEN_FORMAT") from None
     # No attempts to read, overwrite or authenticate existing history here.
-    if remote.inventory(client) or remote.inventory(client):
-        raise ValueError("expected empty draft")
+    for _ in range(2):
+        try:items=remote.inventory(client)
+        except Refused:raise
+        except (ValueError,TypeError,KeyError,OSError) as exc:
+            code={"private dedicated target required":"REPOSITORY_IDENTITY",
+                  "unpublished dedicated draft required":"DRAFT_IDENTITY"}.get(str(exc),"INVENTORY_INVALID")
+            raise Refused(code) from None
+        if items:raise Refused("DRAFT_NOT_EMPTY")
 
 def main():
     try:
         check(os.environ)
+    except Refused as exc:
+        # Even if the error was constructed elsewhere, only an allowlisted code.
+        code=str(exc) if str(exc) in Refused.CODES else "UNEXPECTED"
+        print(f"Private state preflight refused [{code}]; no writes performed.",file=sys.stderr)
+        return 2
     except (ValueError,TypeError,KeyError,OSError):
-        print("Private state preflight refused; no writes performed.",file=sys.stderr)
+        print("Private state preflight refused [UNEXPECTED]; no writes performed.",file=sys.stderr)
         return 2
     print("EMPTY_READ_ONLY: private draft verified; key format accepted.")
     print("No writes, no restoration proof, no operational approval or publication.")

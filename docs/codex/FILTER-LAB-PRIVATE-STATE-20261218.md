@@ -110,3 +110,9 @@ la restauration, qui exigent des recettes distinctes.
 Le workflow ne doit jamais être installé avant remplacement du placeholder
 par le SHA complet d'un commit qualifié; ses secrets ne sont accessibles
 qu'à son étape dédiée, dans l'environnement main déjà restreint.
+
+Premier précontrôle réel (50436312251) : refus générique, sans écriture.
+Les deux secrets apparaissent masqués dans les logs ; aucune valeur n'a été
+lue. La nouvelle version fournit exclusivement des codes de refus fermés,
+distinguant contexte, présence/format, accès dépôt/brouillon/inventaire,
+identité et inventaire non vide. Aucun message d'exception ni secret ne sort.
