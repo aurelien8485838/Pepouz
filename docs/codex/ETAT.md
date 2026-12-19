@@ -1,3 +1,9 @@
+## 19 décembre 2026 — consolidation Android après recette CI680
+
+- Compteur publicitaire existant 64 bits saturé et sauvegarde par checkpoints conservés ; accueil adaptatif 32/28/24 sp, compact seulement si nécessaire, Activité toujours exacte, description accessible exacte. Les arrêts brutaux peuvent perdre les incréments depuis le dernier checkpoint ; aucune promesse de durabilité absolue.
+- Réglages : état Ads signé et date d'expiration issus du manifeste authentifié observé, non de l'ancien timestamp legacy ; état des couches affiché même sans liste cyber locale, sans assimiler demande/chargement à trafic vérifié. Réutilisation des portes existantes et aucun changement de filtrage.
+- 118 tests UI, 59 confidentialité, 32 CI, 9 dépendances et branding locaux réussis ; 7 assertions formatage Java et 187 compteur. Suite hôte via compilateur JDK 21 source/target 17 (ct.sym absent) ; CI Android exacte et rendu physique encore nécessaires. Pas de nouvel APK de production signé, version de recette installée inchangée. Candidat suivant devra recevoir un code >37 avant signature. Recette CI680 courte 36/36 rapportée, endurance et traitement de l'incident clé APK ouverts.
+
 ## 18 décembre 2026 — Filter Lab CI13 réussie, revue des exceptions affinée
 
 - CI13 (50389653431, 8ec35f2d1edd7ecb736b302069fe9023e8261e5c, artefact 17267828616 vérifié) : G3 HTTPS authentifiée, AdAway/attribution inchangés ; 619 ajouts directs communs + 3 contrôles historiques, 7160 règles exactes / 164030 octets, +12586 octets. 226 exceptions non résolues, 113 conflits de base ; revue seulement.

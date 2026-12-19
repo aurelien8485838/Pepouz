@@ -8,6 +8,8 @@
     <string name="dns_outage_udp_detail">Certains sites peuvent être inaccessibles. Une partie du filtrage réseau ne fonctionne plus. Mettez la protection en pause, puis réactivez-la pour réessayer.</string>
     <string name="protection_inactive">Protection désactivée</string>
     <string name="filters_initial">Filtres intégrés : actualisation nécessaire</string>
+    <string name="filters_signed_state">Filtre publicitaire : %1$s.</string>
+    <string name="filters_signed_valid">Filtre publicitaire vérifié (génération %1$d), valable jusqu’au %2$s.</string>
     <string name="filters_date">Filtres : %1$s</string>
     <string name="auto_updates">Pépouz’ vérifie les mises à jour disponibles. Le renouvellement des filtres de cette version d’essai n’est pas encore opérationnel. Les mises à jour de l’application sont recherchées sur une connexion non facturée.</string>
     <string name="vpn_error">Erreur VPN : %1$s</string>

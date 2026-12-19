@@ -935,9 +935,9 @@ class UiPolicy(unittest.TestCase):
     def test_lifetime_advertising_counter_on_home(self):
         s=source('MainActivity')
         strings={n.get('name'):n.text for n in ET.parse(RES/'values/strings.xml').getroot() if n.tag=='string'}
-        for marker in ('homeAdvertisingCount=text("",32)', 'counterCard.addView(homeAdvertisingCount)', 'AdvertisingCounter counter=((PepouzeApp)getApplication()).advertisingCounter()', 'long lifetimeAdvertising=counter.total()',
+        for marker in ('homeAdvertisingCount=new AdaptiveCounterView(this,true)', 'counterCard.addView(homeAdvertisingCount)', 'AdvertisingCounter counter=((PepouzeApp)getApplication()).advertisingCounter()', 'long lifetimeAdvertising=counter.total()',
                        'if(lifetimeAdvertising!=lastAdvertisingCount)',
-                       'setIfChanged(homeAdvertisingCount,lifetimeAdvertising<0?getString(R.string.ui_count_missing):getString(R.string.ui_count_value,lifetimeAdvertising))',
+                       'homeAdvertisingCount.show(lifetimeAdvertising)',
                        'R.string.ui_lifetime_title',
                        'protectionHelp(activityStats,R.string.ui_lifetime_advertising_help)',
                        'activityStats.addView(lifetimeAdvertisingWarning)',
@@ -948,6 +948,23 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('Il ne mesure pas les publicités retirées',strings['ui_lifetime_advertising_help'])
         self.assertIn('hors menaces de sécurité',strings['ui_lifetime_advertising_help'])
         self.assertNotIn('homeAdvertisingCount.setAccessibilityLiveRegion',s)
+    def test_adaptive_counter_preserves_exact_accessibility_and_signed_diagnostic(self):
+        main=source('MainActivity')
+        view=source('AdaptiveCounterView')
+        for marker in ('homeAdvertisingCount=new AdaptiveCounterView(this,true)',
+                       'activityLifetime=new AdaptiveCounterView(this,false)',
+                       'activityLifetime.show(lifetimeAdvertising)',
+                       'actualSecurity.advertisingManifest',
+                       'R.string.filters_signed_valid',
+                       'if(!view.actual.loaded)'):
+            self.assertIn(marker,main)
+        for marker in ('setContentDescription(exact)','CounterDisplay.exact',
+                       'MeasureSpec.getSize','TypedValue.COMPLEX_UNIT_SP','if(!fitted&&allowCompact',
+                       'super.onMeasure(widthSpec,heightSpec)'):
+            self.assertIn(marker,view)
+        self.assertNotIn('setEllipsize',view)
+        self.assertNotIn('setSingleLine',view)
+
     def test_activity_counter_scope_tracks_established_tunnel(self):
         s=source('MainActivity');vpn=source('DnsVpn');stats=source('NetworkDiagnostics')
         self.assertIn('static volatile NetworkDiagnostics diagnostics=new NetworkDiagnostics()',vpn)

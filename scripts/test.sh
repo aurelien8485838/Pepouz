@@ -76,6 +76,8 @@ java -cp "$out" fr.bloquepub.app.DeepSecurityTest
 java -cp "$out" fr.bloquepub.app.UpdatePolicyTest
 
 java -cp "$out" fr.bloquepub.app.HomeUiStateTest
+javac --release 17 -encoding UTF-8 -cp "$out" -d "$out" "$src/CounterDisplay.java" tests/CounterDisplayTest.java
+java -cp "$out" fr.bloquepub.app.CounterDisplayTest
 java -cp "$out" fr.bloquepub.app.MainTabTest
 java -cp "$out" fr.bloquepub.app.AppearanceModeTest
 

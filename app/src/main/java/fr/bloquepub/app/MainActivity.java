@@ -12,11 +12,12 @@ import java.text.DateFormat;
 import java.util.Date;
 
 public final class MainActivity extends SecurityDiagnosticActivity {
-    private TextView status,details,statusDetail,securityStatus,exceptionStatus,homeAdvertisingCount;
+    private TextView status,details,statusDetail,securityStatus,exceptionStatus;
+    private AdaptiveCounterView homeAdvertisingCount,activityLifetime;
     private TextView protectionTitle,protectionDetail,protectionSecurity,protectionException,activityCount,activityScope,lifetimeAdvertisingWarning;
     private Button protectionToggle,settingsInstall,securityEnable,securityDisable;
     private final Button[] mainNav=new Button[3];
-    private TextView activityLifetime,activitySessionSummary;
+    private TextView activitySessionSummary;
     private long lastActivityLifetime=Long.MIN_VALUE,lastSessionTotal=Long.MIN_VALUE,lastSessionBlocked=Long.MIN_VALUE,lastSessionFailed=Long.MIN_VALUE;
     private int displayedAction=R.string.enable_protection;
     private TextView securityCommandStatus,advertisingStatus,homeAdvertisingStatus;
@@ -54,9 +55,9 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             if(view.advertisingMismatch())appendChoiceMessage(message,R.string.experimental_advertising_mismatch);
             if(view.securityMismatch())appendChoiceMessage(message,R.string.experimental_security_mismatch);
         }
-        if(message.length()==0)message.append(getText(!available?R.string.experimental_security_wait:R.string.experimental_security_choice_help));
+        if(message.length()==0)message.append(getText(!view.actual.loaded?R.string.experimental_security_wait:R.string.experimental_security_choice_help));
         setIfChanged(securityCommandStatus,message.toString());
-        if(!available){
+        if(!view.actual.loaded){
             // These are saved choices, not a claim that the VPN or either filter is active.
             setIfChanged(advertisingStatus,view.advertisingRequested?R.string.experimental_advertising_saved_on:R.string.experimental_advertising_saved_off);
             setIfChanged(protectionSecurity,view.securityRequested?R.string.experimental_security_saved_on:R.string.experimental_security_saved_off);
@@ -100,7 +101,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         confirmation.setOnDismissListener(d->{if(exceptionConfirmation==confirmation)exceptionConfirmation=null;});
         confirmation.show();
     }
-    private BrandUi.Card hero,protectionCard;private BrandUi.Section settings,vpnDetails,advancedSettings;private int heroBackground=-1,heroText=-1;private long lastBlocked=Long.MIN_VALUE,lastAdvertisingCount=Long.MIN_VALUE;private String lastRefreshStatus,lastFilterStatus,lastApkStatus,lastError;private ImageView logo,mascot,protectionMascot;private Button toggle,install,diagnosticButton,appsButton;private final Handler h=new Handler(Looper.getMainLooper());private boolean resumed, checkingInstall;private long fastUntil,appsRequest,installRequest,diagnosticRequest;private long lastFilterTime=Long.MIN_VALUE;private String filterLabel;
+    private BrandUi.Card hero,protectionCard;private BrandUi.Section settings,vpnDetails,advancedSettings;private int heroBackground=-1,heroText=-1;private long lastBlocked=Long.MIN_VALUE,lastAdvertisingCount=Long.MIN_VALUE;private String lastRefreshStatus,lastFilterStatus,lastApkStatus,lastError;private ImageView logo,mascot,protectionMascot;private Button toggle,install,diagnosticButton,appsButton;private final Handler h=new Handler(Looper.getMainLooper());private boolean resumed, checkingInstall;private long fastUntil,appsRequest,installRequest,diagnosticRequest;private String filterLabel;
     private final Runnable tick=new Runnable(){public void run(){if(!resumed)return;render();h.postDelayed(this,UiRefresh.interval(DnsVpn.active,DnsVpn.recovering||DnsVpn.tcpHealth.state()==TcpHealth.State.STARTING||SystemClock.elapsedRealtime()<fastUntil));}};
     private void refreshSoon(){fastUntil=SystemClock.elapsedRealtime()+5000;if(resumed){h.removeCallbacks(tick);h.post(tick);}}
     private static void setIfChanged(TextView v,CharSequence value){if(!android.text.TextUtils.equals(v.getText(),value))v.setText(value);}
@@ -141,7 +142,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         toggle=button(hero,getString(R.string.enable_protection),this::primaryAction,0,true);
         LinearLayout counterCard=BrandUi.card(l,R.color.pepouze_surface);
         counterCard.addView(text(getString(R.string.ui_lifetime_title),16));
-        homeAdvertisingCount=text("",32);bold(homeAdvertisingCount);counterCard.addView(homeAdvertisingCount);
+        homeAdvertisingCount=new AdaptiveCounterView(this,true);counterCard.addView(homeAdvertisingCount);
         counterCard.addView(text(getString(R.string.ui_lifetime_scope),14));
         exceptionStatus=text(getString(R.string.ui_exceptions_unapplied),14);exceptionStatus.setTextColor(getColor(R.color.pepouze_error));
         exceptionStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);exceptionStatus.setGravity(Gravity.START);exceptionStatus.setVisibility(View.GONE);l.addView(exceptionStatus);
@@ -225,7 +226,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         BrandUi.heading(activity,R.string.ui_tab_activity);
         LinearLayout lifetimeCard=BrandUi.card(activity,R.color.pepouze_surface);
         lifetimeCard.addView(text(getString(R.string.ui_lifetime_title),16));
-        activityLifetime=text("",32);bold(activityLifetime);lifetimeCard.addView(activityLifetime);
+        activityLifetime=new AdaptiveCounterView(this,false);lifetimeCard.addView(activityLifetime);
         lifetimeCard.addView(text(getString(R.string.ui_lifetime_scope),14));
         LinearLayout activityStats=BrandUi.card(activity,R.color.pepouze_surface);
         activityStats.addView(text(getString(R.string.ui_blocked_label),16));
@@ -673,7 +674,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
                 !actualSecurity.advertisingEnabled?R.string.experimental_advertising_off:
                 !actualSecurity.advertisingActive()?R.string.ui_advertising_unavailable:
                 full&&choiceView.stable?R.string.experimental_advertising_on:R.string.experimental_advertising_unconfirmed;
-        if(selectedTab==MainTab.PROTECTION&&advertisingStatus!=null&&actualSecurity.loaded&&actualSecurity.protection!=SecurityRulePublication.Protection.NOT_CONFIGURED)setIfChanged(advertisingStatus,advertisingMessage);
+        if(selectedTab==MainTab.PROTECTION&&advertisingStatus!=null&&actualSecurity.loaded)setIfChanged(advertisingStatus,advertisingMessage);
         setIfChanged(homeAdvertisingStatus,advertisingMessage);
         int securityMessage=!actualSecurity.loaded?R.string.experimental_security_not_loaded:
                 actualSecurity.protection==SecurityRulePublication.Protection.DISABLED?R.string.ui_cyber_off:
@@ -689,7 +690,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(homeAdvertisingStatus.getVisibility()!=layerVisibility)homeAdvertisingStatus.setVisibility(layerVisibility);
         // Hidden advanced controls are refreshed synchronously by selectTab before display.
         if(protectionCard!=null&&selectedTab==MainTab.PROTECTION){
-        if(actualSecurity.loaded&&actualSecurity.protection!=SecurityRulePublication.Protection.NOT_CONFIGURED)
+        if(actualSecurity.loaded)
             setIfChanged(protectionSecurity,actualSecurity.homeProtectionText(full&&choiceView.stable&&!securityPending&&!securityWriteFailed&&!securityBusy));
         renderSecurityChoice(choiceView);
         if(remoteSecurity&&!localSecurity&&full&&settled)setIfChanged(protectionSecurity,securityMessage);
@@ -735,12 +736,12 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         AdvertisingCounter counter=((PepouzeApp)getApplication()).advertisingCounter();
         long lifetimeAdvertising=counter.total();
         if(lifetimeAdvertising!=lastAdvertisingCount){
-            setIfChanged(homeAdvertisingCount,lifetimeAdvertising<0?getString(R.string.ui_count_missing):getString(R.string.ui_count_value,lifetimeAdvertising));
+            homeAdvertisingCount.show(lifetimeAdvertising);
             lastAdvertisingCount=lifetimeAdvertising;
         }
         if(activityCount!=null&&selectedTab==MainTab.ACTIVITY){
         if(lifetimeAdvertising!=lastActivityLifetime){
-            setIfChanged(activityLifetime,lifetimeAdvertising<0?getString(R.string.ui_count_missing):getString(R.string.ui_count_value,lifetimeAdvertising));
+            activityLifetime.show(lifetimeAdvertising);
             lastActivityLifetime=lifetimeAdvertising;
         }
         int warningVisibility=counter.storageHealthy()?View.GONE:View.VISIBLE;
@@ -760,9 +761,17 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         }
         }
         if(details!=null&&selectedTab==MainTab.SETTINGS){
-        String refresh=prefs.getString("refresh_status",""),filter=prefs.getString("filter_status",""),apkStatus=prefs.getString("apk_status","");
-        boolean dateChanged=t!=lastFilterTime;
-        if(dateChanged){lastFilterTime=t;filterLabel=t==0?getString(R.string.filters_initial):getString(R.string.filters_date,DateFormat.getDateTimeInstance().format(new Date(t)));}
+        String refresh=prefs.getString("refresh_status",""),filter=actualSecurity.advertisingProtection==SecurityRulePublication.AdvertisingProtection.LEGACY?prefs.getString("filter_status",""):"",apkStatus=prefs.getString("apk_status","");
+        String observedFilterLabel;
+        if(!actualSecurity.loaded)observedFilterLabel=getString(R.string.experimental_advertising_wait);
+        else if(actualSecurity.advertisingProtection==SecurityRulePublication.AdvertisingProtection.ACTIVE&&actualSecurity.advertisingManifest!=null){
+            SecurityFeedManifest manifest=actualSecurity.advertisingManifest;
+            observedFilterLabel=getString(R.string.filters_signed_valid,manifest.sequence(),DateFormat.getDateTimeInstance().format(new Date(manifest.expires())));
+        }else if(actualSecurity.advertisingProtection!=SecurityRulePublication.AdvertisingProtection.LEGACY)
+            observedFilterLabel=getString(R.string.filters_signed_state,actualSecurity.advertisingProtection.description());
+        else observedFilterLabel=t==0?getString(R.string.filters_initial):getString(R.string.filters_date,DateFormat.getDateTimeInstance().format(new Date(t)));
+        boolean dateChanged=!java.util.Objects.equals(filterLabel,observedFilterLabel);
+        filterLabel=observedFilterLabel;
         if(dateChanged||!java.util.Objects.equals(lastRefreshStatus,refresh)||!java.util.Objects.equals(lastFilterStatus,filter)||!java.util.Objects.equals(lastApkStatus,apkStatus)||!java.util.Objects.equals(lastError,error)){
             java.util.ArrayList<String> lines=new java.util.ArrayList<>();lines.add(filterLabel);
             for(String value:new String[]{refresh,filter,apkStatus})if(!value.isEmpty())lines.add(value);
