@@ -108,7 +108,13 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertIn('if(wake&&!AutoStart.hasPause(context))return;',boot)
         self.assertIn('PendingIntent.getBroadcast(this,45,new Intent(this,BootReceiver.class)',vpn)
         self.assertIn('if(AutoStart.hasPause(this))AutoStart.finishPause(this)',vpn)
-        self.assertNotIn('.addAction(',vpn.split('private Notification tunnelNotification',1)[1].split('private void tcpReady',1)[0])
+        notification=vpn.split('private Notification tunnelNotification',1)[1].split('private void tcpReady',1)[0]
+        self.assertEqual(notification.count('builder.addAction('),2)
+        for action in notification.splitlines():
+            if 'builder.addAction(' in action:
+                self.assertIn('Notifications.main(this)',action)
+        self.assertNotIn('PendingIntent.getService',notification)
+        self.assertNotIn('PendingIntent.getBroadcast',notification)
         for forbidden in ('startActivity(', 'Net.', 'openConnection(', 'new Thread', 'requestPermissions('):
             self.assertNotIn(forbidden,boot)
 
