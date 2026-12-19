@@ -1,3 +1,7 @@
+## 19 décembre 2026 — correction de la confirmation de pause
+
+- CI715 (`0f3995d`) : 7 jobs techniques réussis, échec android-build sur le test statique historique (2 annulations attendues au lieu de 3). La sélection de durée et la confirmation explicite sont désormais contrôlées séparément ; le dialogue confirme la durée choisie, les gardes d'état et de lockdown sont vérifiées avant affichage et avant enregistrement. Test ciblé sur les sources exactes modifiées réussi ; CI complète à constater. Aucun changement de la version déjà installée, aucune signature ou publication.
+
 ## 19 décembre 2026 — recette physique 0.9.1 et compatibilité Windows
 
 - Candidat CI695 signé sur le PC opérateur, rapport public cohérent (SHA256 signé f8d29b6218d14e57336bdd828b1b28df78b787d443641f6922bbf3800b01c279, code 38, payload inchangé) ; adb install -r Success, dumpsys versionName 0.9.1/versionCode 38. Rapport de recette fonctionnelle détaillé, endurance et distribution réelle restent à établir ; aucun verdict d'admission.

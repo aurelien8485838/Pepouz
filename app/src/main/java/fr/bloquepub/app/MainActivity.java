@@ -551,24 +551,26 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             new AlertDialog.Builder(this).setTitle(R.string.ui_protection_pause_title)
                 .setNegativeButton(android.R.string.cancel,null)
                 .setItems(new String[]{"5 minutes","15 minutes","30 minutes","60 minutes"},(d,w)->{
-                    new AlertDialog.Builder(this).setTitle(R.string.ui_protection_pause_title)
-                        .setMessage(R.string.ui_protection_pause_detail)
-                        .setNegativeButton(android.R.string.cancel,null)
-                        .setPositiveButton(R.string.pause_protection,(confirm,ignored)->{
-                    int minutes=new int[]{5,15,30,60}[w];
+                    final int minutes=new int[]{5,15,30,60}[w];
                     if(!protectionActionAvailable()||!(DnsVpn.active||DnsVpn.recovering))return;
                     if(DnsVpn.lockdownNow()){Toast.makeText(this,R.string.ui_pause_lockdown,Toast.LENGTH_LONG).show();return;}
-                    if(!AutoStart.pause(this,minutes)){
-                        getSharedPreferences("bp",0).edit().putString("vpn_error","Choix de protection non enregistré").apply();
-                        Toast.makeText(this,R.string.ui_boot_choice_failed,Toast.LENGTH_LONG).show();
-                        // AutoStart preserves confirmed activation on a failed pause.
-                    }else if(!deliverChoice()){
-                        getSharedPreferences("bp",0).edit().putString("vpn_error","Reprise automatique indisponible").apply();
-                        Toast.makeText(this,R.string.ui_vpn_start_failed,Toast.LENGTH_LONG).show();
-                        // Cancel the pause request when delivery was not confirmed.
-                        AutoStart.finishPause(this);
-                    }
-                    refreshSoon();
+                    new AlertDialog.Builder(this).setTitle(R.string.ui_protection_pause_title)
+                        .setMessage(getString(R.string.ui_protection_pause_confirm_detail,minutes))
+                        .setNegativeButton(android.R.string.cancel,null)
+                        .setPositiveButton(R.string.pause_protection,(confirm,ignored)->{
+                            if(!protectionActionAvailable()||!(DnsVpn.active||DnsVpn.recovering))return;
+                            if(DnsVpn.lockdownNow()){Toast.makeText(this,R.string.ui_pause_lockdown,Toast.LENGTH_LONG).show();return;}
+                            if(!AutoStart.pause(this,minutes)){
+                                getSharedPreferences("bp",0).edit().putString("vpn_error","Choix de protection non enregistré").apply();
+                                Toast.makeText(this,R.string.ui_boot_choice_failed,Toast.LENGTH_LONG).show();
+                                // AutoStart preserves confirmed activation on a failed pause.
+                            }else if(!deliverChoice()){
+                                getSharedPreferences("bp",0).edit().putString("vpn_error","Reprise automatique indisponible").apply();
+                                Toast.makeText(this,R.string.ui_vpn_start_failed,Toast.LENGTH_LONG).show();
+                                // Cancel the pause request when delivery was not confirmed.
+                                AutoStart.finishPause(this);
+                            }
+                            refreshSoon();
                         }).show();
                 }).show();
         }else{

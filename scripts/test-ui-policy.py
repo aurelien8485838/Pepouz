@@ -723,7 +723,23 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('if(permission==null){startVpn();return;}',s)
         self.assertLess(s.index('ui_protection_permission_detail'),s.index('startActivityForResult(current,10)'))
         self.assertIn('if(!protectionActionAvailable()||DnsVpn.active||DnsVpn.recovering)return;',s)
-        self.assertEqual(s.count('setNegativeButton(android.R.string.cancel,null)'),2)
+        # Duration selection, explicit confirmation and VPN consent are distinct.
+        chooser, confirmation = s.split('setItems(new String[]', 1)
+        confirmation, consent = confirmation.split('Intent permission=android.net.VpnService.prepare(this);', 1)
+        positive = 'setPositiveButton(R.string.pause_protection,(confirm,ignored)->'
+        before, execute = confirmation.split(positive, 1)
+        cancel = 'setNegativeButton(android.R.string.cancel,null)'
+        self.assertIn(cancel, chooser)
+        self.assertIn(cancel, before)
+        self.assertIn(cancel, consent)
+        self.assertIn('ui_protection_pause_confirm_detail,minutes', before)
+        self.assertNotIn('AutoStart.pause(', chooser + before + consent)
+        self.assertEqual(execute.count('AutoStart.pause(this,minutes)'), 1)
+        self.assertLess(execute.index('protectionActionAvailable()'), execute.index('AutoStart.pause(this,minutes)'))
+        self.assertLess(execute.index('DnsVpn.lockdownNow()'), execute.index('AutoStart.pause(this,minutes)'))
+        self.assertIn('AutoStart.finishPause(this)', execute)
+        strings=ET.parse(RES/'values/strings.xml').getroot()
+        self.assertIn('%1$d', strings.find("string[@name='ui_protection_pause_confirm_detail']").text)
         stop=main.split('private void stopDurably()',1)[1].split('private void startVpn()',1)[0]
         self.assertIn('selectedTab!=MainTab.SETTINGS||!advancedSettings.isExpanded()',stop)
         self.assertLess(stop.index('setPositiveButton'),stop.index('AutoStart.remember(this,false)'))
