@@ -556,11 +556,13 @@ public final class MainActivity extends SecurityDiagnosticActivity {
                     if(!AutoStart.pause(this)){
                         getSharedPreferences("bp",0).edit().putString("vpn_error","Choix de protection non enregistré").apply();
                         Toast.makeText(this,R.string.ui_boot_choice_failed,Toast.LENGTH_LONG).show();
-                        DnsVpn.stopNow(this);
+                        // A failed pause must not deliberately tear down a working tunnel.
+                        AutoStart.remember(this,true);
                     }else if(!deliverChoice()){
                         getSharedPreferences("bp",0).edit().putString("vpn_error","Reprise automatique indisponible").apply();
                         Toast.makeText(this,R.string.ui_vpn_start_failed,Toast.LENGTH_LONG).show();
-                        DnsVpn.stopNow(this);
+                        // Cancel the pause request when delivery was not confirmed.
+                        AutoStart.finishPause(this);
                     }
                     refreshSoon();
                 }).show();
