@@ -129,7 +129,7 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
                 'JobInfo.Builder(FILTER_NOW,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)',
                 'Rules.needsInitialFilterCheck(c)','j.getPendingJob(job.getId())!=null||j.schedule(job)==JobScheduler.RESULT_SUCCESS',
                 'if(!signed&&fetchFilters(id,','if(checksApp(id))','if(!known(id))return false;',
-                'jobFinished(p,true)'):
+                'jobFinished(p,retry)'):
             self.assertIn(marker,job)
         self.assertIn('return job==APK||job==MANUAL;',plan)
         self.assertIn('if(job!=FILTER&&job!=FILTER_NOW)return false;',plan)
@@ -143,6 +143,24 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertIn('View.ACCESSIBILITY_LIVE_REGION_POLITE',main)
         self.assertNotIn('initial_refresh',main)
         self.assertNotIn('renewSecurity(',job) # no approved online specialized endpoint yet
+
+    def test_refresh_completion_preserves_retry_and_cancel_semantics(self):
+        job=(policy.JAVA/'RefreshJob.java').read_text()
+        done=job.split('@Override protected void done(){',1)[1].split('if(id==MANUAL)record(this,',1)[0]
+        ordered=('if(running.get(id)!=this)return;', 'running.remove(id);',
+                 'if(isCancelled())return;', 'boolean retry=false;',
+                 'try{get();}', 'catch(InterruptedException interrupted){Thread.currentThread().interrupt();retry=true;}',
+                 'catch(ExecutionException failed){retry=true;}',
+                 'if(id==MANUAL)record(RefreshJob.this,', 'jobFinished(p,retry);')
+        offsets=[done.index(marker) for marker in ordered]
+        self.assertEqual(offsets,sorted(offsets))
+        self.assertEqual(job.count('jobFinished('),1)
+        record=job.split('private static void record(',1)[1].split('static boolean manual(',1)[0]
+        self.assertIn('catch(RuntimeException unavailable)',record)
+        self.assertIn('if(fail)throw new java.io.IOException(',job)
+        self.assertIn('executor.cancel(running.remove(p.getJobId()))',job)
+        self.assertNotIn('getSharedPreferences',done)
+        self.assertIn('catch(RuntimeException unavailable){fail=true;}',job)
 
     def test_hourly_security_isolated_and_legacy_startup_catchup(self):
         job=(policy.JAVA/'RefreshJob.java').read_text()
