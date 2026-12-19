@@ -639,8 +639,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if("Vérification terminée".equals(manualStatus)||manualStatus.startsWith("Vérification incomplète")){
             String filterResult=prefs.getString("filter_status","");
             String appResult=prefs.getString("apk_status","");
-            if(!filterResult.isEmpty())manualStatus+="\n"+filterResult;
-            if(!appResult.isEmpty())manualStatus+="\n"+appResult;
+            if(!filterResult.isEmpty())manualStatus+="\nDernier état des filtres : "+filterResult;
+            if(!appResult.isEmpty())manualStatus+="\nDernier état de l’application : "+appResult;
         }
         setIfChanged(homeRefreshStatus,manualStatus);
         homeRefreshStatus.setVisibility(manualStatus.isEmpty()?View.GONE:View.VISIBLE);
