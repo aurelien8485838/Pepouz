@@ -1,0 +1,95 @@
+import hashlib
+import json
+import importlib.util
+import pathlib
+import tempfile
+import unittest
+
+spec=importlib.util.spec_from_file_location("deploy",pathlib.Path(__file__).with_name("deploy-g4-reviewed.py"))
+m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+
+class DeployTest(unittest.TestCase):
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup)
+        self.attempt=pathlib.Path(tmp.name)/"attempt.json"
+        self.files={n:n.encode() for n in set(m.pre.LIMITS)|{"_headers"}}
+        self.pins={n:m.pre.digest(b) for n,b in self.files.items()}
+        self.pin=m.inventory_id(self.pins)
+        self.status="READY_FOR_SEPARATE_REVIEW"
+        self.calls=[];self.token_reads=0;self.unknown=False;self.race=False;self.abort=False
+    def observe(self):
+        return self.files,dict(status=self.status,target_files_sha256=self.pins,
+                              observed_files_sha256={"manifest":"g3"},signature_verified=True)
+    def supplier(self):
+        self.token_reads+=1;return "fixture-account-token"
+    def api(self,path,token,body=None,content_type=None):
+        self.calls.append(path)
+        if path==m.PROJECT:return dict(name="pepouze-filters",subdomain="pepouze-filters.pages.dev",production_branch="main")
+        if path==m.PROJECT+"/upload-token":return {"jwt":"fixture-scoped-upload-token"}
+        if path=="/pages/assets/check-missing":return []
+        if path=="/pages/assets/upsert-hashes":
+            if self.race:self.status="unexpected"
+            return None
+        if path==m.PROJECT+"/deployments":
+            self.assertTrue(self.attempt.is_file())
+            if not self.abort:self.status="ALREADY_PRESENT"
+            if self.unknown:raise RuntimeError("ambiguous response")
+            return {"id":"fixture-deployment"}
+        self.fail("unexpected API route")
+    def run_promotion(self,consent=True,pin=None):
+        return m.promotion(self.observe,self.pin if pin is None else pin,consent=consent,
+                           token_supplier=self.supplier,attempt=self.attempt,call=self.api,
+                           key=lambda b:hashlib.sha256(b).hexdigest()[:32],sleep=lambda n:None)
+    def test_default_and_already_no_credential_access(self):
+        self.assertEqual(self.run_promotion(False)["status"],"QUALIFICATION_ONLY")
+        self.status="ALREADY_PRESENT"
+        self.assertEqual(self.run_promotion()["status"],"ALREADY_PRESENT")
+        self.assertEqual(self.token_reads,0);self.assertEqual(self.calls,[])
+    def test_one_post_then_idempotent(self):
+        r=self.run_promotion()
+        self.assertTrue(r["public_readback_verified"]);self.assertTrue(r["deployment_performed"])
+        self.assertEqual(self.calls.count(m.PROJECT+"/deployments"),1)
+        self.assertEqual(self.run_promotion()["status"],"ALREADY_PRESENT")
+        self.assertEqual(self.calls.count(m.PROJECT+"/deployments"),1)
+    def test_ambiguous_post_reconciles_read_only(self):
+        self.unknown=True
+        r=self.run_promotion()
+        self.assertTrue(r["public_readback_verified"])
+        self.assertFalse(r["deployment_performed"])
+        self.assertEqual(self.calls.count(m.PROJECT+"/deployments"),1)
+    def test_uncertain_does_not_retry(self):
+        self.unknown=True;self.abort=True
+        with self.assertRaises(RuntimeError):self.run_promotion()
+        with self.assertRaises(ValueError):self.run_promotion()
+        self.assertEqual(self.calls.count(m.PROJECT+"/deployments"),1)
+    def test_scoped_upload_and_manifest(self):
+        calls=[]
+        def api(path,token,body=None,content_type=None):
+            calls.append((path,token))
+            if path=="/pages/assets/check-missing":
+                return json.loads(body)["hashes"]
+            if path=="/pages/assets/upload":
+                assets=json.loads(body)
+                self.assertEqual(len(assets),4)
+                self.assertTrue(all(x["base64"] is True for x in assets))
+                return None
+            if path==m.PROJECT+"/deployments":
+                self.assertIn(b'name="manifest"',body)
+                self.assertIn(b'name="_headers"',body)
+                self.assertIn(b'filename="_headers"',body)
+            return self.api(path,token,body,content_type)
+        result=m.promotion(self.observe,self.pin,consent=True,token_supplier=self.supplier,
+            attempt=self.attempt,call=api,key=lambda b:hashlib.sha256(b).hexdigest()[:32],sleep=lambda n:None)
+        self.assertTrue(result["public_readback_verified"])
+        for path,token in calls:
+            self.assertEqual(token,"fixture-scoped-upload-token" if path in m.ASSETS else "fixture-account-token")
+
+    def test_race_and_wrong_inventory(self):
+        with self.assertRaises(ValueError):self.run_promotion(pin="0"*64)
+        self.assertEqual(self.token_reads,0)
+        self.race=True
+        with self.assertRaises(ValueError):self.run_promotion()
+        self.assertNotIn(m.PROJECT+"/deployments",self.calls)
+        self.assertFalse(self.attempt.exists())
+
+if __name__=="__main__":unittest.main(verbosity=2)
