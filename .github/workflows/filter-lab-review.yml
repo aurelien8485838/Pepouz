@@ -10,6 +10,8 @@ on:
       - 'scripts/test-monitor-official-ads.py'
       - 'scripts/monitor-security-sources.py'
       - 'scripts/qualify-g4-local.py'
+      - 'scripts/prepare-g4-activation.py'
+      - 'scripts/test-prepare-g4-activation.py'
       - 'scripts/prepare-j3-renewal.py'
       - 'scripts/test-prepare-j3-offline-delivery.py'
       - 'scripts/probe-security-host.py'
@@ -76,6 +78,7 @@ jobs:
           python3 scripts/test-evaluate-heuristic-candidates.py
           python3 scripts/test-monitor-official-ads.py
           python3 scripts/test-probe-security-host.py
+          python3 scripts/test-prepare-g4-activation.py
           python3 scripts/test-prepare-j3-offline-delivery.py DeliveryTest.test_key_free_renewal_preflight DeliveryTest.test_g4_operator_window_and_public_export
       - name: Acquire and independently reconstruct candidate
         run: |
@@ -213,7 +216,8 @@ jobs:
             'test-review-heuristic-evolution.py',
             'test-evaluate-heuristic-candidates.py',
             'test-monitor-official-ads.py',
-            'test-probe-security-host.py'
+            'test-probe-security-host.py',
+            'test-prepare-g4-activation.py'
           )
           foreach ($script in $scripts) {
             python (Join-Path 'scripts' $script)

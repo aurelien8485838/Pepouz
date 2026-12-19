@@ -1,3 +1,7 @@
+## 19 décembre 2026 — préflight G4 de distribution sans clé
+
+- Nouvel outil `scripts/prepare-g4-activation.py` : entrée manifeste déjà signé et pin indépendant, état réel HTTPS épinglé G3 ou G4 identique, signature/PSL/compte 6538, séquence 4 et durée bornée, refus hors fenêtre G3, double lecture du manifeste et conservation des mentions. Produit un dossier public neuf vérifié avec reçu, sans clé privée, jeton ni déploiement. Relecture G4 déjà actif idempotente, refus des autres générations et mutations. 5 groupes de tests RSA réels avec clés jetables et réseau simulé réussis, exécutés ensuite sur CI Linux/Windows. Ne prouve ni signature G4 réelle ni déploiement atomique Cloudflare. Aucun changement Android, mémoire privée, main ou publication.
+
 ## 19 décembre 2026 — borne de signature G4 stricte
 
 - L'outil local refuse avant ouverture et à partir de l'expiration G3, avant tout accès à la clé ou acquisition, puis recontrôle la fenêtre après revue et consentement. Test des deux bornes, types invalides et absence d'accès clé hors fenêtre ; régression préflight sans clé et moniteur réussis. CI Linux/Windows exécute désormais explicitement le test. Aucune signature de production, aucun changement Android.
