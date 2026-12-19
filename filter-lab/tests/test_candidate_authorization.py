@@ -16,6 +16,11 @@ import trust_policy as trust
 import test_production as fixtures
 import test_end_to_end as full
 import production
+import renewal_authorization as renewal
+import candidate_cycle as cc
+import renewal_cycle as hc
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 NOW=fixtures.NOW
 MS=m.milliseconds(NOW)
@@ -59,7 +64,7 @@ class CandidateAuthorizationTest(unittest.TestCase):
         for family in trust.FAMILIES:
             pin=trust.digest(self.public[family])
             self.policy['families'][family]={'source':'rehearsal-'+family,'key_sha256':pin,
-                'modulus_id':trust.identity(self.public[family],pin)[0],'floor':10}
+                'modulus_id':trust.identity(self.public[family],pin)[0],'floor':9}
         self.doc=trust.canonical(self.policy);self.checkpoint=(1,trust.digest(self.doc))
 
     def inputs(self, grant_changes=None, review_changes=None, reviewer='reviewer'):
@@ -79,6 +84,114 @@ class CandidateAuthorizationTest(unittest.TestCase):
                     grant_pin=trust.digest(g),reviewer_key=self.public[reviewer],review=a,review_signature=self.sign(a,reviewer),
                     bundle=self.bundle,attribution=self.notice,psl=self.registry.psl,psl_hash=self.registry.ph,
                     accepted_sequence=10,now_ms=MS,registry_db=self.registry.db)
+
+    def renewal_inputs(self, *, seq=10, body=b'old.test\n', predecessor=None, now=MS):
+        expires=MS+DAY
+        if predecessor is None:
+            canonical=(f'pepouze.advertising-feed.v1\nrehearsal-advertising\n{seq}\n{expires}\n'
+                       f'{len(body)}\n{trust.digest(body)}\n').encode()
+            predecessor=canonical+self.sign(canonical,'advertising').hex().encode()+b'\n'
+        authorization={'schema':'pepouz.filterlab.unchanged-renewal.authorization.v1','family':'advertising',
+                       'policy_sha256':self.checkpoint[1],'source':'rehearsal-advertising',
+                       'key_sha256':trust.digest(self.public['advertising']),'body_sha256':trust.digest(body),
+                       'attribution_sha256':trust.digest(self.notice),'psl_sha256':self.registry.ph,
+                       'issued_ms':MS-DAY,'expires_ms':MS+30*DAY,'minimum_sequence':10,
+                       'maximum_sequence':20,'rights_reviewed':True}
+        doc=trust.canonical(authorization)
+        return dict(policy_document=self.doc,policy_signature=self.sign(self.doc,'root'),root_key=self.public['root'],
+                    root_pin=trust.digest(self.public['root']),checkpoint=self.checkpoint,
+                    family_keys={f:self.public[f] for f in trust.FAMILIES},authorization=doc,
+                    authorization_signature=self.sign(doc,'root'),authorization_pin=trust.digest(doc),
+                    predecessor=predecessor,predecessor_pin=trust.digest(predecessor),accepted_sequence=seq,
+                    body=body,attribution=self.notice,psl=self.registry.psl,psl_hash=self.registry.ph,now_ms=now)
+
+    def test_two_routes_compete_and_acknowledgement_unblocks(self):
+        args=self.inputs(); old=self.renewal_inputs()
+        p=m.reserve(self.db,**args)
+        with self.assertRaisesRegex(ValueError,'competing automatic'):renewal.reserve(self.db,**old)
+        self.assertEqual(self.db.execute('SELECT sequence FROM rehearsal_sequences').fetchone()[0],11)
+        wire,_=m.sign_reserved(self.db,p,lambda *_:self.private['advertising'],clock_ms=lambda:MS,**args)
+        new=self.renewal_inputs(seq=11,body=self.body,predecessor=wire)
+        q=renewal.reserve(self.db,**new)
+        self.assertEqual(q['sequence'],12)
+        self.assertEqual(renewal.reserve(self.db,**new),q)
+        with self.assertRaises(ValueError):m.preflight(self.db,p,**args)
+        self.assertEqual(self.db.execute('SELECT sequence FROM rehearsal_sequences').fetchone()[0],12)
+        self.assertEqual(self.db.execute('SELECT count(*) FROM automatic_signing_plans').fetchone()[0],0)
+
+    def test_renewal_first_blocks_candidate_and_old_journal_migrates(self):
+        old=self.renewal_inputs(); p=renewal.reserve(self.db,**old)
+        # Reconstruct the legacy single-table layout; reopening preserves its reservation.
+        self.db.execute('DROP TABLE automatic_signing_plans')
+        self.db.execute('DROP TABLE rehearsal_sequences')
+        self.assertEqual(renewal.reserve(self.db,**old),p)
+        self.assertEqual(self.db.execute('SELECT sequence FROM rehearsal_sequences').fetchone()[0],11)
+        with self.assertRaisesRegex(ValueError,'competing renewal'):m.reserve(self.db,**self.inputs())
+        args=self.inputs(review_changes={'accepted_sequence':11,'maximum_sequence':12})
+        args['accepted_sequence']=11
+        next_plan=m.reserve(self.db,**args)
+        self.assertEqual(next_plan['sequence'],12)
+        with self.assertRaises(ValueError):renewal.reserve(self.db,**old)
+        self.assertEqual(self.db.execute('SELECT count(*) FROM unchanged_renewal').fetchone()[0],0)
+
+    def test_expired_candidate_does_not_reuse_its_sequence(self):
+        args=self.inputs(review_changes={'expires_ms':MS+60000})
+        p=m.reserve(self.db,**args)
+        q=renewal.reserve(self.db,**self.renewal_inputs(now=MS+60000))
+        self.assertEqual((p['sequence'],q['sequence']),(11,12))
+        self.assertEqual(self.db.execute('SELECT sequence FROM rehearsal_sequences').fetchone()[0],12)
+
+    def test_concurrent_routes_use_one_private_journal(self):
+        args=self.inputs(); old=self.renewal_inputs()
+        with tempfile.TemporaryDirectory() as tmp:
+            journal=Path(tmp)/'journal.sqlite'; registry=Path(tmp)/'registry.sqlite'
+            connection=sqlite3.connect(registry);self.registry.db.backup(connection);connection.close()
+            barrier=Barrier(2)
+            def run(route):
+                db=sqlite3.connect(journal,isolation_level=None,timeout=15)
+                current=sqlite3.connect(registry,isolation_level=None)
+                try:
+                    barrier.wait(timeout=10)
+                    try:
+                        if route=='candidate':
+                            return m.reserve(db,**dict(args,registry_db=current))
+                        return renewal.reserve(db,**old)
+                    except ValueError as exc:
+                        self.assertIn('competing',str(exc))
+                        return None
+                finally:current.close();db.close()
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                tasks=[pool.submit(run,route) for route in ('candidate','renewal')]
+                results=[task.result(timeout=30) for task in tasks]
+            self.assertEqual(sum(p is not None for p in results),1)
+            db=sqlite3.connect(journal)
+            try:
+                self.assertEqual(db.execute('SELECT sequence FROM rehearsal_sequences').fetchone()[0],11)
+                self.assertEqual(sum(db.execute('SELECT count(*) FROM '+n).fetchone()[0]
+                                     for n in ('automatic_signing_plans','unchanged_renewal')),1)
+            finally:db.close()
+
+    def test_new_candidate_atomic_snapshot_and_recovery(self):
+        old=self.renewal_inputs()
+        previous={'_headers':hc.HEADERS,'signed-advertising-manifest.txt':old['predecessor'],
+                  'signed-advertising-domains.txt':old['body'],'signed-advertising-ATTRIBUTION.txt':self.notice,
+                  'signed-security-manifest.txt':b'peer-manifest','signed-security-domains.txt':b'peer.test\n',
+                  'signed-security-ATTRIBUTION.txt':b'peer notice'}
+        pins={n:trust.digest(b) for n,b in previous.items()}
+        host=hc.connect(':memory:');self.addCleanup(host.close);hc.initialize(host,previous,pins)
+        args=self.inputs()
+        def unavailable(*_):raise OSError('fixture signing unavailable')
+        with self.assertRaises(OSError):cc.tick(host,self.db,pins,unavailable,clock_ms=lambda:MS,**args)
+        self.assertEqual(hc.observe(host,pins),previous)
+        plan=m.reserve(self.db,**args)
+        result=cc.tick(host,self.db,pins,lambda *_:self.private['advertising'],clock_ms=lambda:MS,**args)
+        self.assertTrue(result['local_atomic_activation'])
+        self.assertFalse(result['publication_authorized'])
+        updated=hc.observe(host,result['files_sha256'])
+        self.assertEqual(updated['signed-advertising-domains.txt'],self.body)
+        self.assertTrue(all(updated[n]==previous[n] for n in previous if n.startswith('signed-security-')))
+        self.assertEqual(cc.recover_activated(host,self.db,previous,pins,plan,**args),result)
+        with self.assertRaises(ValueError):cc.tick(host,self.db,pins,lambda *_:self.fail('stale host used key'),clock_ms=lambda:MS,**args)
 
     def test_real_review_to_delegated_signing_and_retry(self):
         args=self.inputs(); plan=m.reserve(self.db,**args)

@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 
 import recovery
+import sequence_journal as journal
 import trust_policy as trust
 
 DAY = 86400000
@@ -60,7 +61,7 @@ def _verify_authorization(document, signature, pin, root_key, root_pin, policy,
 def reserve(db, *, policy_document, policy_signature, root_key, root_pin,
             checkpoint, family_keys, authorization, authorization_signature,
             authorization_pin, predecessor, predecessor_pin, accepted_sequence,
-            body, attribution, psl, psl_hash, now_ms):
+            body, attribution, psl, psl_hash, now_ms, _expected_plan=None):
     """Reserve an immutable next-generation plan after authenticating the predecessor.
 
     The independent accepted sequence and manifest pin must come from an external
@@ -71,6 +72,7 @@ def reserve(db, *, policy_document, policy_signature, root_key, root_pin,
     """
     if db.in_transaction or not trust.number(accepted_sequence,1) or accepted_sequence>=trust.MAX:
         raise ValueError("invalid accepted floor or journal")
+    journal.schema(db)
     policy=trust.verify(policy_document,policy_signature,root_key,root_pin,checkpoint,family_keys,now_ms)
     a=_verify_authorization(authorization,authorization_signature,authorization_pin,
                            root_key,root_pin,policy,checkpoint,now_ms)
@@ -99,33 +101,40 @@ def reserve(db, *, policy_document, policy_signature, root_key, root_pin,
     if (not trust.number(expires_ms) or not old["expires_ms"]<expires_ms
             <=now_ms+MAX_DURATION[family]):
         raise ValueError("renewal expiry")
-    sequence=accepted_sequence+1
-    if not a["minimum_sequence"]<=sequence<=a["maximum_sequence"]:
-        raise ValueError("authorization sequence exhausted")
-    requested=trust.signing_preflight(policy_document,policy_signature,root_key,root_pin,
-        checkpoint,family_keys,now_ms,family=family,source=a["source"],sequence=sequence,
-        expires_ms=expires_ms,external_floor=accepted_sequence,body=body,
-        reviewed_body_sha256=a["body_sha256"])
-    plan={"schema":"pepouz.filterlab.unchanged-renewal.plan.v1","family":family,
-          "source":a["source"],"sequence":sequence,"expires_ms":expires_ms,
-          "predecessor_sequence":accepted_sequence,"predecessor_sha256":predecessor_pin,
-          "policy_sha256":checkpoint[1],"authorization_sha256":authorization_pin,
-          "body_sha256":a["body_sha256"],"attribution_sha256":a["attribution_sha256"],
-          "psl_sha256":psl_hash,"canonical_sha256":requested["canonical_sha256"],
-          "signature":"forbidden","publication":"forbidden","operational_approval":False}
-    encoded=trust.canonical(plan)
-    db.execute("CREATE TABLE IF NOT EXISTS unchanged_renewal (family TEXT PRIMARY KEY,sequence INTEGER NOT NULL,plan BLOB NOT NULL)")
     db.execute("BEGIN IMMEDIATE")
     try:
-        row=db.execute("SELECT sequence,plan FROM unchanged_renewal WHERE family=?",(family,)).fetchone()
-        if row:
-            if type(row[0]) is not int or row[0]>sequence:
-                raise ValueError("reservation rollback")
-            if row[0]==sequence:
-                if row[1]!=encoded:
-                    raise ValueError("conflicting reservation")
-                db.commit()
-                return plan
+        journal.prepare(db)
+        high=journal.switch_route(db,family,'renewal',accepted_sequence,now_ms,
+                                  expected=_expected_plan is not None)
+        _,_,_,row,existing=journal.state(db,family)
+        if _expected_plan is not None and (not existing or existing!=_expected_plan):
+            raise ValueError("missing immutable reservation")
+        if existing and accepted_sequence<existing["predecessor_sequence"]:
+            raise ValueError("reservation rollback")
+        retry=existing and accepted_sequence<high
+        sequence=high if retry else max(accepted_sequence,high)+1
+        if not a["minimum_sequence"]<=sequence<=a["maximum_sequence"]:
+            raise ValueError("authorization sequence exhausted")
+        requested=trust.signing_preflight(policy_document,policy_signature,root_key,root_pin,
+            checkpoint,family_keys,now_ms,family=family,source=a["source"],sequence=sequence,
+            expires_ms=expires_ms,external_floor=accepted_sequence,body=body,
+            reviewed_body_sha256=a["body_sha256"])
+        plan={"schema":"pepouz.filterlab.unchanged-renewal.plan.v1","family":family,
+              "source":a["source"],"sequence":sequence,"expires_ms":expires_ms,
+              "predecessor_sequence":accepted_sequence,"predecessor_sha256":predecessor_pin,
+              "policy_sha256":checkpoint[1],"authorization_sha256":authorization_pin,
+              "body_sha256":a["body_sha256"],"attribution_sha256":a["attribution_sha256"],
+              "psl_sha256":psl_hash,"canonical_sha256":requested["canonical_sha256"],
+              "signature":"forbidden","publication":"forbidden","operational_approval":False}
+        encoded=trust.canonical(plan)
+        if retry:
+            if row[1]!=encoded:
+                raise ValueError("conflicting reservation")
+            db.commit()
+            return plan
+        if _expected_plan is not None:
+            raise ValueError("reservation no longer pending")
+        journal.advance(db,family,sequence)
         db.execute("INSERT INTO unchanged_renewal VALUES (?,?,?) ON CONFLICT(family) DO UPDATE SET sequence=excluded.sequence,plan=excluded.plan",
                    (family,sequence,encoded))
         db.commit()
@@ -153,7 +162,7 @@ def review_signed(db, plan, signed_manifest, **inputs):
             or inputs.get("predecessor_pin")!=plan.get("predecessor_sha256")
             or inputs.get("accepted_sequence")!=plan.get("predecessor_sequence")):
         raise ValueError("reservation inputs changed")
-    if reserve(db,**inputs)!=plan:
+    if reserve(db,**inputs,_expected_plan=plan)!=plan:
         raise ValueError("reservation inputs changed")
     if (type(signed_manifest) is not bytes or not 0<len(signed_manifest)<=2048
             or trust.digest(b"\n".join(signed_manifest.split(b"\n")[:6])+b"\n")!=plan["canonical_sha256"]):
@@ -235,7 +244,7 @@ def sign_reserved(db, plan, key_supplier, *, clock_ms, **inputs):
             raise ValueError("invalid or backwards signing clock")
         latest=now
         checked=dict(inputs,now_ms=now)
-        if reserve(db,**checked)!=plan:
+        if reserve(db,**checked,_expected_plan=plan)!=plan:
             raise ValueError("signing reservation changed")
         return checked
     checked=fresh()

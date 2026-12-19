@@ -9,6 +9,7 @@ import zipfile
 from datetime import timedelta
 from pathlib import Path
 import registry as r
+import sequence_journal as journal
 import quality as q
 import confidence as c
 import production
@@ -122,9 +123,7 @@ def recheck(registry_db, bundle, family, now, expires):
 def require_journals(db,registry_db):
     if registry_db is db or registry_db.in_transaction or db.in_transaction:
         raise ValueError('separate idle registry required')
-    tables={row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    if tables not in (set(),{'rehearsal_sequences'},{'rehearsal_sequences','automatic_signing_plans'}):
-        raise ValueError('dedicated sequence journal required')
+    journal.schema(db)
     first=db.execute('PRAGMA database_list').fetchone()[2]
     second=registry_db.execute('PRAGMA database_list').fetchone()[2]
     if first and second and Path(first).samefile(second):
@@ -154,33 +153,23 @@ def reserve(db, bundle, digest, family, source, floor, now, expires, *, registry
 
     db.execute('BEGIN IMMEDIATE')
     try:
-        # DDL and sequence/plan changes share one transaction.
-        db.execute('CREATE TABLE IF NOT EXISTS rehearsal_sequences (family TEXT PRIMARY KEY, sequence INTEGER NOT NULL)')
-        db.execute('CREATE TABLE IF NOT EXISTS automatic_signing_plans (family TEXT PRIMARY KEY, floor INTEGER NOT NULL, cap TEXT NOT NULL, plan TEXT NOT NULL)')
-        row=db.execute('SELECT sequence FROM rehearsal_sequences WHERE family=?',(family,)).fetchone()
-        if row and (type(row[0]) is not int or not 0<=row[0]<=MAX_SEQUENCE): raise ValueError('invalid persisted sequence')
-        pending=db.execute('SELECT floor,cap,plan FROM automatic_signing_plans WHERE family=?',(family,)).fetchone()
+        journal.prepare(db)
+        high=journal.switch_route(db,family,'candidate',floor,int(r.stamp(now).timestamp())*1000,
+                                  expected=_expected_plan is not None,manual=_auto_cap is None)
+        _,pending,old,_,_=journal.state(db,family)
         if _expected_plan is not None and (not pending or tuple(pending)!=(floor,_auto_cap,r.canonical(_expected_plan))):
             raise ValueError('automatic reservation changed')
         if pending:
             previous_floor,cap,encoded=pending
-            old=decode(encoded)
-            if (not row or type(previous_floor) is not int or not 0<=previous_floor<row[0] or
-                type(old.get('sequence')) is not int or old['sequence']!=row[0] or old.get('family')!=family or
-                encoded!=r.canonical(old) or old.get('signature')!='forbidden' or old.get('publication')!='forbidden' or
-                old.get('admissible') is not False or old.get('schema')!='pepouz.filterlab.signing.rehearsal.v1' or
-                not r.valid_hash(old.get('bundle_sha256')) or not r.valid_hash(old.get('canonical_sha256')) or
-                not r.stamp(old['prepared_at'])<r.stamp(old['expires_at'])<=r.stamp(cap)):
-                raise ValueError('invalid persisted automatic plan')
             if floor<previous_floor or r.stamp(now)<r.stamp(old['prepared_at']):
                 raise ValueError('automatic journal rollback')
-            if floor<row[0]:
+            if floor<high:
                 if _auto_cap is None:
                     raise ValueError('unacknowledged automatic plan')
                 if r.stamp(now)<r.stamp(old['expires_at']):
                     if (floor!=previous_floor or cap!=_auto_cap or old['bundle_sha256']!=digest or
                         old.get('source')!=source or r.stamp(old['expires_at'])>r.stamp(expires) or
-                        old!=make_plan(row[0],old['prepared_at'],old['expires_at'])):
+                        old!=make_plan(high,old['prepared_at'],old['expires_at'])):
                         raise ValueError('competing automatic plan')
                     if old['sequence']>_maximum_sequence: raise ValueError('sequence authorization exhausted')
                     db.commit()
@@ -188,10 +177,10 @@ def reserve(db, bundle, digest, family, source, floor, now, expires, *, registry
             if _expected_plan is not None:
                 raise ValueError('automatic reservation no longer live')
             db.execute('DELETE FROM automatic_signing_plans WHERE family=?',(family,))
-        seq=max(floor,row[0] if row else 0)+1
+        seq=max(floor,high)+1
         if seq>_maximum_sequence: raise ValueError('sequence authorization exhausted')
         plan=make_plan(seq,now,expires)
-        db.execute('INSERT INTO rehearsal_sequences VALUES (?,?) ON CONFLICT(family) DO UPDATE SET sequence=excluded.sequence',(family,seq))
+        journal.advance(db,family,seq)
         if _auto_cap is not None:
             db.execute('INSERT INTO automatic_signing_plans VALUES (?,?,?,?)',(family,floor,_auto_cap,r.canonical(plan)))
         db.commit()

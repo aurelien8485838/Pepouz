@@ -10,6 +10,7 @@ import tempfile
 import zipfile
 
 import renewal_authorization as renewal
+import sequence_journal as sequence_store
 import renewal_cycle as cycle
 import trust_policy as trust
 
@@ -87,9 +88,12 @@ def stage(journal, output, previous_files, previous_pins, key_supplier, *, clock
     The destination directory and dedicated journal are operator-controlled.
     Both previous snapshot and authorization pins are independently supplied.
     """
-    tables={row[0] for row in journal.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    if journal.in_transaction or tables not in (set(), {"unchanged_renewal"}):
+    if journal.in_transaction:
         raise ValueError("dedicated private renewal journal required")
+    try:
+        sequence_store.schema(journal)
+    except ValueError as exc:
+        raise ValueError("dedicated private renewal journal required") from exc
     output = Path(output)
     if output.suffix != ".zip" or not output.parent.is_dir():
         raise ValueError("private ZIP destination required")
