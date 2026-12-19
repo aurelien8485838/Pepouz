@@ -295,6 +295,34 @@ class DeliveryTest(unittest.TestCase):
                 ("source.hosts","candidate.txt","ATTRIBUTION.txt","review.json")})
             self.assertIsNone(z.testzip())
 
+    def test_key_free_renewal_preflight(self):
+        acquisition=m.load("acquire-j3-adaway")
+        renewal=m.load("prepare-j3-renewal")
+        root=self.a.output.parent
+        previous=m.prepare(self.a)
+        manifest=self.a.output/"distribution/signed-advertising-manifest.txt"
+        candidate=root/"candidate"
+        report=acquisition.acquire(self.a.psl,self.a.psl_sha256,candidate,
+            lambda url:b"# AdAway\n# https://creativecommons.org/licenses/by/3.0/\n127.0.0.1 newads.example.com\n")
+        # No private key or output attribute even exists in preflight options.
+        self.a.private_key.unlink()
+        args=SimpleNamespace(previous=self.a.output,candidate=candidate,
+            public_key=self.a.public_key,psl=self.a.psl,source=self.a.source,
+            key_sha256=self.a.public_key_sha256,psl_sha256=self.a.psl_sha256,
+            body_sha256=report["candidate_sha256"],attribution_sha256=report["attribution_sha256"],
+            previous_manifest_sha256=m.sha(manifest),body_url=self.a.body_url,
+            manifest_url=self.a.manifest_url,rights_reviewed=False,valid_days=14)
+        checked=renewal.preflight(args)
+        self.assertEqual(checked["next_sequence"],previous["sequence"]+1)
+        for flag in ("private_key_accessed","rights_reviewed","signing_performed","publication_authorized","operational_approval"):
+            self.assertIs(checked[flag],False)
+        with self.assertRaisesRegex(ValueError,"rights review"):
+            renewal.prepare(args)
+        for field,bad in (("valid_days",True),("valid_days",1),("body_sha256","0"*64),
+                          ("previous_manifest_sha256","0"*64)):
+            with self.subTest(field=field),self.assertRaises(ValueError):
+                renewal.preflight(SimpleNamespace(**{**vars(args),field:bad}))
+
     def test_renewal_continuity(self):
         acquisition=m.load("acquire-j3-adaway")
         renewal=m.load("prepare-j3-renewal")

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Read-only qualification of the reviewed official Ads generation 2 or 3."""
 import argparse
+import datetime
 import hashlib
 import http.client
 import importlib.util
 import json
+import re
 from pathlib import Path
 import tempfile
 import subprocess
@@ -85,7 +87,57 @@ def qualify(report, *, generation=3, fetch=None):
             f.write("\n")
     return result
 
-def monitor(report, *, fetch=None, clock=None):
+def renewal_readiness(candidate_report, checked, now):
+    """Public aggregate G4 preflight; never a signing or rights authorization."""
+    spec = importlib.util.spec_from_file_location("g4_reference", ROOT/"scripts/qualify-g4-local.py")
+    ref = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ref)
+    if (ref.KEY, ref.G3, ref.BODY, ref.PRIOR_EXPIRY)!=(KEY, MANIFESTS[3], BODY, G3_EXPIRY):
+        raise ValueError("G4 reference mismatch")
+    state = "CANDIDATE_UNAVAILABLE"
+    try:
+        with Path(candidate_report).open("rb") as f:
+            raw=f.read(4*1024*1024+1)
+        if not raw or len(raw)>4*1024*1024:
+            raise ValueError("report size")
+        c=json.loads(raw)
+        if (not isinstance(c,dict) or c.get("schema")!="pepouz-filter-lab-cycle-v1"
+                or c.get("status")=="REFUSED" or c.get("offline_reconstruction_verified") is not True
+                or c.get("signing_performed") is not False or c.get("publication_authorized") is not False
+                or c.get("source")!="https://adaway.org/hosts.txt" or c.get("declared_license")!="CC-BY-3.0"
+                or c.get("psl_sha256")!=ref.PSL or type(c.get("candidate_domains")) is not int
+                or not 1<=c["candidate_domains"]<=100000):
+            raise ValueError("candidate context")
+        fields=("source_sha256","candidate_sha256","attribution_sha256")
+        if any(not isinstance(c.get(k),str) or not re.fullmatch(r"[0-9a-f]{64}",c[k]) for k in fields):
+            raise ValueError("candidate pin format")
+        stamp=c.get("collected_utc")
+        if not isinstance(stamp,str) or len(stamp)>40:
+            raise ValueError("acquisition timestamp")
+        collected=datetime.datetime.fromisoformat(stamp)
+        at=datetime.datetime.fromtimestamp(now/1000,datetime.timezone.utc)
+        if collected.tzinfo is None or collected.utcoffset()!=datetime.timedelta(0) or not datetime.timedelta(0)<=at-collected<=datetime.timedelta(hours=24):
+            raise ValueError("stale acquisition")
+        if tuple(c[k] for k in fields)!=(ref.SOURCE,ref.BODY,ref.ATTR) or c["candidate_domains"]!=6538:
+            state="SOURCE_CHANGED_REVIEW_REQUIRED"
+        elif now>=G3_EXPIRY:
+            state="REFERENCE_EXPIRED"
+        elif not checked or checked.get("signature_verified") is not True or checked.get("sequence")!=3 or checked.get("expires_ms")!=G3_EXPIRY:
+            state="PREDECESSOR_UNVERIFIED"
+        elif not ref.signing_window(now):
+            state="WAIT_SIGNING_WINDOW"
+        else:
+            state="LOCAL_REVIEW_REQUIRED"
+    except (ValueError,OSError,TypeError,OverflowError,RecursionError):
+        pass
+    return dict(schema="pepouz-g4-readiness-v1",status=state,next_sequence=4,
+                signing_window_opens_ms=G3_EXPIRY-RENEWAL_WINDOW_MS,
+                predecessor_expires_ms=G3_EXPIRY,local_signature_required=True,
+                explicit_rights_review_required=True,signing_performed=False,
+                operational_approval=False,publication_authorized=False)
+
+
+def monitor(report, *, fetch=None, clock=None, candidate_report=None):
     """Report authenticated availability or an explicit refusal; never publish."""
     report = Path(report)
     if report.exists():
@@ -126,6 +178,8 @@ def monitor(report, *, fetch=None, clock=None):
         "signing_performed": False,
         "publication_authorized": False,
     }
+    if candidate_report is not None:
+        result["renewal_readiness"]=renewal_readiness(candidate_report, checked, now)
     with report.open("x", encoding="utf-8") as f:
         json.dump(result, f, indent=2, sort_keys=True)
         f.write("\n")
@@ -138,13 +192,18 @@ def main():
     p.add_argument("--report", type=Path, required=True)
     p.add_argument("--allow-network", action="store_true", required=True)
     p.add_argument("--monitor", action="store_true", help="Write a G3 expiry and availability report, including refusal")
+    p.add_argument("--candidate-report",type=Path,help="Optional same-cycle aggregate report for G4 preflight")
     args = p.parse_args()
     if args.monitor:
         if args.generation != 3:
             p.error("monitor supports only the reviewed G3 reference")
-        result = monitor(args.report)
+        result = monitor(args.report,candidate_report=args.candidate_report)
+        if args.candidate_report is not None:
+            print("G4 preflight:",result["renewal_readiness"]["status"])
         print("Hosting:", result["hosting_status"], "Renewal:", result["renewal_status"])
         return 0 if result["hosting_status"] == "VERIFIED" else 1
+    if args.candidate_report is not None:
+        p.error("candidate report requires monitoring mode")
     qualify(args.report, generation=args.generation)
     print(f"PEPOUZ_OFFICIAL_ADS_HOST_G{args.generation}_PASS")
 

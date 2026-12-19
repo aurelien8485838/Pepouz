@@ -19,8 +19,8 @@ def load(name):
     spec.loader.exec_module(mod)
     return mod
 
-def prepare(a):
-    delivery=load("prepare-j3-offline-delivery")
+def preflight(a):
+    """Read-only continuity and candidate verification; no private key access."""
     verifier=load("verify-filter-bundle")
     acquisition=load("acquire-j3-adaway")
     previous=a.previous.resolve()
@@ -29,15 +29,20 @@ def prepare(a):
     if len(raw)>65536:
         raise ValueError("previous report too large")
     report=json.loads(raw)
+    if not isinstance(report,dict):
+        raise ValueError("invalid previous report")
     if report.get("schema")!="pepouz-j3-offline-delivery-v1" or report.get("operational_approval") is not False or report.get("publication_authorized") is not False:
         raise ValueError("invalid previous report")
     if report.get("reviewed_key_sha256")!=a.key_sha256 or report.get("reviewed_psl_sha256")!=a.psl_sha256:
         raise ValueError("trust or PSL changed; separate review required")
     if report.get("source")!=a.source or report.get("body_url")!=a.body_url or report.get("manifest_url")!=a.manifest_url:
         raise ValueError("source or route changed")
+    route=load("prepare-ads-distribution").route
+    if route(a.body_url)==route(a.manifest_url):
+        raise ValueError("distinct distribution routes required")
     seq=report.get("sequence")
     expiry=report.get("expires_ms")
-    if type(seq) is not int or not 1<=seq<9223372036854775807 or type(expiry) is not int:
+    if type(seq) is not int or not 1<=seq<9223372036854775807 or type(expiry) is not int or not 1<=expiry<2**63:
         raise ValueError("invalid previous sequence or expiry")
     # Verify the previous record at an explicit historical instant, solely to
     # authenticate continuity. This does not claim that it remains fresh now.
@@ -50,13 +55,33 @@ def prepare(a):
         report["reviewed_body_sha256"]),a.psl,a.psl_sha256,expiry-1)["advertising"]
     if prior["sequence"]!=seq or prior["expires_ms"]!=expiry:
         raise ValueError("previous signed identity mismatch")
-    if expiry>time.time_ns()//1000000+30*86400000:
+    now=time.time_ns()//1000000
+    if expiry>now+30*86400000:
         raise ValueError("previous expiry implausible")
     candidate=acquisition.verify_acquired(a.candidate,a.psl,a.psl_sha256,require_recent=True)
     if candidate["candidate_sha256"]!=a.body_sha256 or candidate["attribution_sha256"]!=a.attribution_sha256:
         raise ValueError("new candidate differs from independent review")
-    if not a.rights_reviewed:
+    if type(a.valid_days) is not int or not 1<=a.valid_days<=30:
+        raise ValueError("invalid renewal validity")
+    if now+a.valid_days*86400000<=expiry:
+        raise ValueError("renewal must extend the previous signed expiry")
+    return dict(schema="pepouz-j3-renewal-preflight-v1",technical_checks="passed",
+        previous_sequence=seq,next_sequence=seq+1,previous_expires_ms=expiry,
+        evaluated_ms=now,proposed_expires_ms=now+a.valid_days*86400000,
+        previous_manifest_sha256=a.previous_manifest_sha256,
+        candidate_sha256=candidate["candidate_sha256"],source_sha256=candidate["source_sha256"],
+        attribution_sha256=candidate["attribution_sha256"],public_key_sha256=a.key_sha256,
+        psl_sha256=a.psl_sha256,rights_reviewed=a.rights_reviewed is True,
+        private_key_accessed=False,signing_performed=False,operational_approval=False,
+        publication_authorized=False)
+
+def prepare(a):
+    checked=preflight(a)
+    if not checked["rights_reviewed"]:
         raise ValueError("operator rights review required")
+    delivery=load("prepare-j3-offline-delivery")
+    seq=checked["previous_sequence"]
+    expiry=checked["previous_expires_ms"]
     return delivery.prepare(SimpleNamespace(feed=a.candidate/"candidate.txt",private_key=a.private_key,
         public_key=a.public_key,psl=a.psl,output=a.output,source=a.source,body_sha256=a.body_sha256,
         public_key_sha256=a.key_sha256,psl_sha256=a.psl_sha256,body_url=a.body_url,
@@ -126,16 +151,27 @@ def prepare_package(a):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    for n in ("previous","candidate","private-key","public-key","psl","output"):
+    for n in ("previous","candidate","public-key","psl"):
         p.add_argument("--"+n,type=Path,required=True)
     for n in ("source","key-sha256","psl-sha256","body-sha256","attribution-sha256","previous-manifest-sha256","body-url","manifest-url"):
         p.add_argument("--"+n,required=True)
-    p.add_argument("--rights-reviewed",action="store_true",required=True)
+    p.add_argument("--private-key",type=Path)
+    p.add_argument("--output",type=Path)
+    p.add_argument("--rights-reviewed",action="store_true")
     p.add_argument("--valid-days",type=int,default=14)
-    p.add_argument("--package",action="store_true",help="also export and verify static hosting files")
+    mode=p.add_mutually_exclusive_group()
+    mode.add_argument("--package",action="store_true",help="also export and verify static hosting files")
+    mode.add_argument("--preflight",action="store_true",help="verify public inputs only; no key or output required")
     p.add_argument("--hosting-profile",choices=("generic","cloudflare-static"),default="generic")
     a=p.parse_args()
-    result=prepare_package(a) if a.package else prepare(a)
+    if a.preflight:
+        if a.private_key is not None or a.output is not None:
+            p.error("preflight requires no private key or output")
+        result=preflight(a)
+    else:
+        if a.private_key is None or a.output is None or not a.rights_reviewed:
+            p.error("signing requires private key, output and explicit rights review")
+        result=prepare_package(a) if a.package else prepare(a)
     print(json.dumps(result,sort_keys=True))
 
 if __name__=="__main__":

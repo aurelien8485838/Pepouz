@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Offline boundary and failure tests for the G3 monitor."""
+import datetime
 import importlib.util
 import json
 from pathlib import Path
@@ -30,6 +31,49 @@ class MonitorTest(unittest.TestCase):
         self.assertFalse(report["publication_authorized"])
         self.assertFalse(report["signing_performed"])
         return report
+
+    def candidate(self, now, **changes):
+        refspec=importlib.util.spec_from_file_location("ref",Path(__file__).with_name("qualify-g4-local.py"))
+        ref=importlib.util.module_from_spec(refspec);refspec.loader.exec_module(ref)
+        c=dict(schema="pepouz-filter-lab-cycle-v1",source="https://adaway.org/hosts.txt",
+               declared_license="CC-BY-3.0",psl_sha256=ref.PSL,
+               source_sha256=ref.SOURCE,candidate_sha256=ref.BODY,attribution_sha256=ref.ATTR,
+               candidate_domains=6538,offline_reconstruction_verified=True,
+               signing_performed=False,publication_authorized=False,
+               collected_utc=datetime.datetime.fromtimestamp((now-1000)/1000,datetime.timezone.utc).isoformat())
+        p=self.path.with_name("cycle.json");p.write_text(json.dumps(dict(c,**changes)),encoding="utf-8")
+        return p
+
+    def test_readiness_wait_and_local_review(self):
+        for remaining,expected in ((m.RENEWAL_WINDOW_MS+1,"WAIT_SIGNING_WINDOW"),
+                                   (m.RENEWAL_WINDOW_MS,"LOCAL_REVIEW_REQUIRED")):
+            now=m.G3_EXPIRY-remaining
+            q=dict(sequence=3,expires_ms=m.G3_EXPIRY,signature_verified=True,checked_ms=now)
+            with self.subTest(remaining=remaining):
+                if self.path.exists():self.path.unlink()
+                with patch.object(m,"qualify",return_value=q):
+                    result=m.monitor(self.path,clock=lambda:now,candidate_report=self.candidate(now))
+                r=result["renewal_readiness"]
+                self.assertEqual(r["status"],expected)
+                for flag in ("signing_performed","operational_approval","publication_authorized"):
+                    self.assertIs(r[flag],False)
+
+    def test_changed_source_even_if_body_is_identical(self):
+        now=m.G3_EXPIRY-1000
+        q=dict(sequence=3,expires_ms=m.G3_EXPIRY,signature_verified=True)
+        for field in ("source_sha256","candidate_sha256","attribution_sha256"):
+            self.assertEqual(m.renewal_readiness(self.candidate(now,**{field:"0"*64}),q,now)["status"],"SOURCE_CHANGED_REVIEW_REQUIRED")
+
+    def test_preflight_invalid_or_stale_is_not_ready(self):
+        now=m.G3_EXPIRY-1000
+        q=dict(sequence=3,expires_ms=m.G3_EXPIRY,signature_verified=True)
+        for changes in ({"psl_sha256":"0"*64},{"candidate_domains":True},{"publication_authorized":True},
+                        {"collected_utc":"2020-01-01T00:00:00+00:00"},{"collected_utc":"2090-01-01T00:00:00+00:00"},
+                        {"schema":"other"},{"source_sha256":"not-a-pin"},{"offline_reconstruction_verified":False}):
+            self.assertEqual(m.renewal_readiness(self.candidate(now,**changes),q,now)["status"],"CANDIDATE_UNAVAILABLE")
+        self.assertEqual(m.renewal_readiness(self.candidate(now),None,now)["status"],"PREDECESSOR_UNVERIFIED")
+        self.assertEqual(m.renewal_readiness(self.path,None,now)["status"],"CANDIDATE_UNAVAILABLE")
+        self.assertEqual(m.renewal_readiness(self.candidate(m.G3_EXPIRY),None,m.G3_EXPIRY)["status"],"REFERENCE_EXPIRED")
 
     def test_before_window(self):
         r = self.run_monitor(m.RENEWAL_WINDOW_MS + 1)

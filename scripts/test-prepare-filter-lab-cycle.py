@@ -56,15 +56,26 @@ class CycleTest(unittest.TestCase):
     def test_unchanged(self):
         initial = self.run_cycle()
         self.report.unlink()
-        with patch.object(m, "BASELINE", initial["candidate_sha256"]), patch.object(m, "ATTRIBUTION", initial["attribution_sha256"]):
+        with patch.object(m, "SOURCE_BASELINE", initial["source_sha256"]), patch.object(m, "BASELINE", initial["candidate_sha256"]), patch.object(m, "ATTRIBUTION", initial["attribution_sha256"]):
             result = self.run_cycle()
         self.assertFalse(result["review_required"])
         self.assertFalse(result["publication_authorized"])
 
+    def test_changed_raw_source_with_same_body_and_notice(self):
+        initial = self.run_cycle()
+        self.report.unlink()
+        with patch.object(m, "SOURCE_BASELINE", initial["source_sha256"]), patch.object(m, "BASELINE", initial["candidate_sha256"]), patch.object(m, "ATTRIBUTION", initial["attribution_sha256"]):
+            result = self.run_cycle(self.raw + b"127.0.0.1 ads.example.com\n")
+        self.assertTrue(result["source_changed"])
+        self.assertFalse(result["body_changed"])
+        self.assertFalse(result["attribution_changed"])
+        self.assertTrue(result["review_required"])
+        self.assertEqual(result["psl_sha256"], self.pin)
+
     def test_changed_attribution(self):
         initial = self.run_cycle()
         self.report.unlink()
-        with patch.object(m, "BASELINE", initial["candidate_sha256"]), patch.object(m, "ATTRIBUTION", initial["attribution_sha256"]):
+        with patch.object(m, "SOURCE_BASELINE", initial["source_sha256"]), patch.object(m, "BASELINE", initial["candidate_sha256"]), patch.object(m, "ATTRIBUTION", initial["attribution_sha256"]):
             result = self.run_cycle(b"# New attribution\n" + self.raw)
         self.assertFalse(result["body_changed"])
         self.assertTrue(result["attribution_changed"])
@@ -124,7 +135,7 @@ class CycleTest(unittest.TestCase):
         self.report.unlink()
         def fetch(url):
             return self.raw if url == "https://adaway.org/hosts.txt" else b"||shared.example.com^\n"
-        with patch.object(m, "BASELINE", initial["candidate_sha256"]), patch.object(m, "ATTRIBUTION", initial["attribution_sha256"]):
+        with patch.object(m, "SOURCE_BASELINE", initial["source_sha256"]), patch.object(m, "BASELINE", initial["candidate_sha256"]), patch.object(m, "ATTRIBUTION", initial["attribution_sha256"]):
             r = m.cycle(self.psl, self.report, pin=self.pin, fetch=fetch, adguard=True)
         self.assertTrue(r["adguard"]["reference_matches_reviewed_g3"])
         self.assertFalse(r["adguard"]["reference_change_requires_review"])

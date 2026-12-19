@@ -14,6 +14,7 @@ import subprocess
 import zipfile
 
 PSL = "16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3"
+SOURCE_BASELINE = "ab12df220d2c20e659b66e65f8a015cb4c6eafa863d7312c605d7efefbe93d55"
 BASELINE = "89884d23414c56418ebc2701b2503fa3875d808ccd68aa72831a456c57c7fb3c"
 ATTRIBUTION = "46d6408668a2af79659a16b55b83b68bf5cd0d8aebfdb532a7d84539eea1e301"
 def load():
@@ -45,6 +46,7 @@ def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heu
         kwargs = {} if fetch is None else {"fetch": fetch}
         acquired = m.acquire(psl, pin, candidate, **kwargs)
         verified = m.verify_acquired(candidate, psl, pin, require_recent=True)
+        source_changed = verified["source_sha256"] != SOURCE_BASELINE
         changed = verified["candidate_sha256"] != BASELINE
         attribution_changed = verified["attribution_sha256"] != ATTRIBUTION
         report = {
@@ -57,10 +59,12 @@ def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heu
             "attribution_sha256": verified["attribution_sha256"],
             "candidate_domains": verified["candidate_domains"],
             "baseline_sha256": BASELINE,
+            "psl_sha256": pin,
+            "source_changed": source_changed,
             "body_changed": changed,
             "attribution_changed": attribution_changed,
             "offline_reconstruction_verified": True,
-            "review_required": changed or attribution_changed,
+            "review_required": source_changed or changed or attribution_changed,
             "signing_performed": False,
             "publication_authorized": False,
         }
@@ -124,8 +128,8 @@ def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heu
                 report["adguard"]["popular_screen"] = {"status": "UNAVAILABLE", "failure_category": ranking_failure, "operational_approval": False}
             # Projection refers to the freshly reconstructed AdAway bytes.
             # Do not call it an unchanged G3 overlay when body or notice changed.
-            report["adguard"]["reference_matches_reviewed_g3"] = not (changed or attribution_changed)
-            report["adguard"]["reference_change_requires_review"] = changed or attribution_changed
+            report["adguard"]["reference_matches_reviewed_g3"] = not (source_changed or changed or attribution_changed)
+            report["adguard"]["reference_change_requires_review"] = source_changed or changed or attribution_changed
             report["review_required"] = True
         with output.open("x", encoding="utf-8") as f:
             json.dump(report, f, sort_keys=True, indent=2)
