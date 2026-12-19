@@ -101,12 +101,21 @@ public final class RefreshJob extends JobService {
         }){
             @Override protected void done(){
                 // Completion must refer to this exact execution, not a rescheduled job with the same id.
-                main.post(()->{if(running.get(id)!=this)return;running.remove(id);if(isCancelled())return;try{get();if(id==MANUAL)getSharedPreferences("bp",0).edit().putString("refresh_status","Vérification terminée").apply();jobFinished(p,false);}catch(Exception e){if(id==MANUAL)getSharedPreferences("bp",0).edit().putString("refresh_status","Vérification incomplète. Réessayez.").apply();jobFinished(p,true);}});
+                main.post(()->{
+                    if(running.get(id)!=this)return;
+                    running.remove(id);
+                    if(isCancelled())return;
+                    boolean retry=false;
+                    try{get();}catch(InterruptedException interrupted){Thread.currentThread().interrupt();retry=true;}
+                    catch(ExecutionException failed){retry=true;}
+                    if(id==MANUAL)record(RefreshJob.this,"refresh_status",retry?"Vérification incomplète. Réessayez.":"Vérification terminée");
+                    jobFinished(p,retry);
+                });
             }
         };
-        if(id==MANUAL)getSharedPreferences("bp",0).edit().putString("refresh_status","Vérification en cours…").apply();
+        if(id==MANUAL)record(this,"refresh_status","Vérification en cours…");
         running.put(id,task);executor.execute(task);return true;
     }
-    @Override public boolean onStopJob(JobParameters p){executor.cancel(running.remove(p.getJobId()));if(p.getJobId()==MANUAL)getSharedPreferences("bp",0).edit().putString("refresh_status","Vérification interrompue. Nouvelle tentative prévue.").apply();return true;}
+    @Override public boolean onStopJob(JobParameters p){executor.cancel(running.remove(p.getJobId()));if(p.getJobId()==MANUAL)record(this,"refresh_status","Vérification interrompue. Nouvelle tentative prévue.");return true;}
     @Override public void onDestroy(){for(FutureTask<?> f:running.values())executor.cancel(f);running.clear();executor.shutdownNow();super.onDestroy();}
 }
