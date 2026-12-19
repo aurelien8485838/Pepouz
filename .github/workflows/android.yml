@@ -515,6 +515,39 @@ jobs:
       # CI675 private unsigned 0.9.0 candidate retrieved and verified; one-shot encrypted transfer retired.
       # CI680 stabilized 0.9.0 private unsigned candidate received and verified; one-shot encrypted transfer retired.
       # CI695: verified private candidate received; one-shot encrypted transfer retired.
+      - name: Qualify private unsigned 0.9.2 candidate (binary only, no APK export)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Qualify private unsigned 0.9.2 candidate'
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
+          mkdir "$work/source"
+          git archive HEAD | tar -xf - -C "$work/source"
+          mkdir -p "$work/source/app/src/main/jniLibs"
+          cp -a app/src/main/jniLibs/. "$work/source/app/src/main/jniLibs/"
+          cp app/src/main/assets/RUST-NOTICES.txt "$work/source/app/src/main/assets/"
+          python3 scripts/prepare-private-production.py --source "$work/source" --psl "$psl" --allow-network --consent-private-candidate --candidate-version 0.9.2
+          (cd "$work/source" && gradle --no-daemon --dependency-verification strict --no-configuration-cache --console=plain :app:lintRelease :app:assembleRelease -PpepouzPrivateProduction=true)
+          apk="$work/source/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$apk"
+          python3 - "$apk" "$psl" <<'PY'
+          import hashlib,importlib.util,json,os,pathlib,sys
+          spec=importlib.util.spec_from_file_location('verifier','scripts/verify-final-apk.py')
+          m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+          apk=pathlib.Path(sys.argv[1]);pin=hashlib.sha256(apk.read_bytes()).hexdigest()
+          report=m.inspect_unsigned(apk,pathlib.Path(os.environ['ANDROID_HOME']),pathlib.Path(sys.argv[2]),'0.9.2',39,pin)
+          report.update(commit=os.environ['GITHUB_SHA'],private_candidate=True,operational_approval=False,publication_authorized=False)
+          pathlib.Path('private-candidate-092-binary-review.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
+          PY
+      - name: Export private 0.9.2 binary evidence only
+        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Qualify private unsigned 0.9.2 candidate'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Pepouze-private-092-binary-review
+          path: private-candidate-092-binary-review.json
+          retention-days: 1
+          if-no-files-found: error
       - name: Export real corpus qualification identity only
         if: github.ref == 'refs/heads/codex/jalon-2-recette'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

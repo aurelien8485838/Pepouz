@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 import importlib.util
 ROOT=Path(__file__).resolve().parents[1]
+CANDIDATES={'0.9.1':38,'0.9.2':39}
 def load(name):
     s=importlib.util.spec_from_file_location(name,ROOT/'scripts'/f'{name}.py')
     m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
@@ -20,6 +21,9 @@ def load(name):
 def sign(a, passwords=None):
     if os.environ.get('CI') or os.environ.get('GITHUB_ACTIONS') or os.environ.get('BP_KEYSTORE'):
         raise ValueError('local operator only; no CI or release environment')
+    version=getattr(a,'candidate_version','0.9.1')
+    if version not in CANDIDATES: raise ValueError('unsupported private candidate version')
+    code=CANDIDATES[version]
     key=a.keystore.resolve();out=a.output.resolve()
     if not a.consent_local_signing or not key.is_file() or a.keystore.is_symlink() or ROOT in key.parents:
         raise ValueError('dedicated operator keystore outside checkout and explicit consent required')
@@ -34,11 +38,11 @@ def sign(a, passwords=None):
     signer=sdk/'build-tools'/'35.0.0'/('apksigner.bat' if os.name=='nt' else 'apksigner')
     if not signer.is_file(): raise ValueError('SDK build-tools 35.0.0 required')
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
-        work=Path(tmp);source=work/'unsigned.apk';candidate=work/'Pepouz-0.9.1-candidat-prive.apk'
+        work=Path(tmp);source=work/'unsigned.apk';candidate=work/f'Pepouz-{version}-candidat-prive.apk'
         with a.apk.open('rb') as f:raw=f.read(5*1024*1024+1)
         if not 0<len(raw)<5*1024*1024 or verifier.digest(raw)!=a.apk_sha256:raise ValueError('unsigned APK identity mismatch')
         source.write_bytes(raw)
-        verifier.inspect_unsigned(source,sdk,a.psl,'0.9.1',38,a.apk_sha256)
+        verifier.inspect_unsigned(source,sdk,a.psl,version,code,a.apk_sha256)
         if passwords is None:
             passwords=(getpass.getpass('Mot de passe du keystore : '),
                        getpass.getpass('Mot de passe de la cle (entree si identique) : '))
@@ -55,7 +59,7 @@ def sign(a, passwords=None):
             env.pop('PEPOUZ_PRIVATE_STORE',None);env.pop('PEPOUZ_PRIVATE_KEY',None)
         if payload(source)!=payload(candidate): raise ValueError('APK payload changed during signing')
         pin=verifier.digest(candidate.read_bytes())
-        report=verifier.verify(candidate,sdk,a.psl,'0.9.1',38,a.cert_sha256,pin)
+        report=verifier.verify(candidate,sdk,a.psl,version,code,a.cert_sha256,pin)
         report.update(source_unsigned_sha256=a.apk_sha256,payload_unchanged=True,private_candidate=True,operational_approval=False)
         out.mkdir()
         try:
@@ -70,6 +74,7 @@ def main():
     for name in ('apk','sdk','psl','keystore','output'):p.add_argument('--'+name,type=Path,required=True)
     for name in ('apk-sha256','cert-sha256','alias'):p.add_argument('--'+name,required=True)
     p.add_argument('--consent-local-signing',action='store_true',required=True)
+    p.add_argument('--candidate-version',choices=tuple(CANDIDATES),default='0.9.1')
     a=p.parse_args()
     try:sign(a)
     except (ValueError,OSError,KeyError,subprocess.SubprocessError) as e:

@@ -44,6 +44,19 @@ class Candidate(unittest.TestCase):
             self.assertIn('APPROVED = new Configuration(null,',(root/m.JAVA/'SignedFeedBootstrap.java').read_text())
             self.assertIn('APPROVED = null;',(ROOT/m.JAVA/'SignedFeedBootstrap.java').read_text())
             self.assertNotIn('PRIVATE_CANDIDATE_REVIEWED',(ROOT/m.JAVA/'H4Admission.java').read_text())
+    def test_next_candidate_version_isolated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);self.copy(root);fake={n:b'synthetic' for n in m.load('verify-final-apk').G3}
+            with patch.object(m,'g3_inputs',return_value=(fake,{'sequence':3})):
+                with self.assertRaises(ValueError):
+                    m.stage(root,Path('psl'),allow_network=True,candidate_version='1.0.0')
+                r=m.stage(root,Path('psl'),allow_network=True,candidate_version='0.9.2')
+            self.assertEqual((r['version'],r['version_code']),('0.9.2',39))
+            gradle=(root/'app/build.gradle').read_text()
+            self.assertIn("versionCode 39",gradle)
+            self.assertIn("versionName '0.9.2'",gradle)
+            self.assertNotIn('signingConfig',gradle)
+            self.assertIn("versionCode 38",(ROOT/'app/build.gradle').read_text())
     def test_refusals(self):
         with self.assertRaises(ValueError):m.stage(ROOT,Path('psl'),allow_network=True)
         with tempfile.TemporaryDirectory() as tmp:

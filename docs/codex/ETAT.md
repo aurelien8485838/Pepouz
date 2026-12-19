@@ -1,3 +1,7 @@
+## 19 décembre 2026 — candidat privé 0.9.2 code 39, construction de qualification
+
+- CI716 (`4205d7b`) : neuf jobs obligatoires réussis, deux ignorés ; CI50 Filter Lab Linux et Windows réussies. Nouveau candidat 0.9.2/code 39 choisi pour distinguer strictement le prochain APK du 0.9.1/code 38 installé. Outils de préparation isolée, signature locale et recette acceptent explicitement 0.9.2, conservent 0.9.1 par défaut, refusent les rapports de version différente. 12 tests ciblés locaux réussis (isolation, recette, liaison binaire/version), YAML et syntaxe Python vérifiés. CI ponctuelle sur message exact : construction et Lint du candidat unsigned G3, contrôle binaire et export du seul rapport public, APK supprimé à la fin ; aucune signature, aucun APK livré ni installation, publication ou modification de main. Candidat effectivement compilé à constater ; signature et recette physique distinctes. Le code Android expérimental et le 0.9.1 installé restent inchangés.
+
 ## 19 décembre 2026 — correction de la confirmation de pause
 
 - CI715 (`0f3995d`) : 7 jobs techniques réussis, échec android-build sur le test statique historique (2 annulations attendues au lieu de 3). La sélection de durée et la confirmation explicite sont désormais contrôlées séparément ; le dialogue confirme la durée choisie, les gardes d'état et de lockdown sont vérifiées avant affichage et avant enregistrement. Test ciblé sur les sources exactes modifiées réussi ; CI complète à constater. Aucun changement de la version déjà installée, aucune signature ou publication.

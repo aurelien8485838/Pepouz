@@ -16,6 +16,16 @@ class Tests(unittest.TestCase):
             for k,v in [('source_unsigned_sha256','0'*64),('signer_sha256','0'*64),('version_code',37),('version','0.9.0'),('version_code',36),('publication_authorized',True),('payload_unchanged',False),('apk_bytes',True),('signed_ads',{'sequence':2})]:
                 r.write_text(json.dumps(dict(review,**{k:v})))
                 with self.subTest(k=k),self.assertRaises(m.Refused):m.verify_local(args,verifier,lambda p:{'same':'hash'})
+            # The next candidate requires an independent version selection;
+            # a valid old signed report must never satisfy code 39.
+            args.candidate_version='0.9.2'
+            r.write_text(json.dumps(review))
+            with self.assertRaises(m.Refused):m.verify_local(args,verifier,lambda p:{'same':'hash'})
+            final.update(version='0.9.2',version_code=39)
+            r.write_text(json.dumps(dict(review,version='0.9.2',version_code=39)))
+            self.assertEqual(m.verify_local(args,verifier,lambda p:{'same':'hash'})['version_code'],39)
+            args.candidate_version='0.9.1'
+            final.update(version='0.9.1',version_code=38)
             r.write_text(json.dumps(review));
             with self.assertRaisesRegex(m.Refused,'PAYLOAD_CHANGED'):m.verify_local(args,verifier,lambda p:{'different':p.name})
             r.write_text('{"schema":"a","schema":"b"}')

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""One private 0.9.1 physical recipe. No install, VPN change, reboot or upload commands."""
+"""Version-bound private physical recipe. No install, VPN change, reboot or upload commands."""
 import argparse, datetime, hashlib, importlib.util, json, pathlib, re, secrets, statistics, subprocess, tempfile, time, zipfile
 ROOT=pathlib.Path(__file__).resolve().parent
 PKG='fr.bloquepub.app'; VERSION='0.9.1'; CODE=38
+CANDIDATES={'0.9.1':38,'0.9.2':39}
 CERT='86e64eee08e3ba5995f2f0fe715cf6c5fd93129e7f12916c12af080dd581e0ed'
 PROBE='fr.pepouz.recette'; PROBE_SHA='3515c846851cc28b2ab2cdfdc9faa3680175f9df7b8c070db5dfb0fb8a7b573e'
 EXPECTED={(s,t,n) for s in ('10.231.0.2','fd42:4250::2') for t in ('TCP','UDP') for n in ('example.com','malware.testcategory.com','googleads.g.doubleclick.net')}
@@ -27,23 +28,26 @@ def read_bounded(p,limit):
     with p.open('rb') as f:raw=f.read(limit+1)
     need(0<len(raw)<=limit,'FILE_SIZE');return raw
 def verify_local(a,verifier=None,payload=None):
+    version=getattr(a,'candidate_version',VERSION)
+    need(version in CANDIDATES,'UNSUPPORTED_CANDIDATE')
+    code=CANDIDATES[version]
     verifier=verifier or load('verify-final-apk');payload=payload or load('resign-j3-official-phone-apk').payload
     need(re.fullmatch('[a-f0-9]{64}',a.expected_unsigned_sha256) is not None,'INDEPENDENT_UNSIGNED_PIN_REQUIRED')
     raw=read_bounded(a.verification,65536);r=json.loads(raw,object_pairs_hook=unique)
     need(isinstance(r,dict),'SIGNING_REPORT_FORMAT')
-    expected={'schema':'pepouz-final-apk-binary-review-v1','source_unsigned_sha256':a.expected_unsigned_sha256,'version':VERSION,'version_code':CODE,'package':PKG,'signer_sha256':CERT,'binary_checks':'passed','payload_unchanged':True,'private_candidate':True,'operational_approval':False,'publication_authorized':False,'runtime_qualification':False}
+    expected={'schema':'pepouz-final-apk-binary-review-v1','source_unsigned_sha256':a.expected_unsigned_sha256,'version':version,'version_code':code,'package':PKG,'signer_sha256':CERT,'binary_checks':'passed','payload_unchanged':True,'private_candidate':True,'operational_approval':False,'publication_authorized':False,'runtime_qualification':False}
     for k,v in expected.items():need(type(r.get(k)) is type(v) and r[k]==v,'SIGNING_REPORT_MISMATCH')
     pin=r.get('apk_sha256');need(isinstance(pin,str) and re.fullmatch('[a-f0-9]{64}',pin) is not None,'SIGNED_PIN')
     with tempfile.TemporaryDirectory(prefix='pepouz-private-qual-') as d:
         unsigned=pathlib.Path(d)/'unsigned.apk';signed=pathlib.Path(d)/'signed.apk'
         for path,src,sha in ((unsigned,a.unsigned_apk,a.expected_unsigned_sha256),(signed,a.signed_apk,pin)):
             data=read_bounded(src,5*1024*1024-1);need(hashlib.sha256(data).hexdigest()==sha,'APK_BYTES_MISMATCH');path.write_bytes(data)
-        first=verifier.inspect_unsigned(unsigned,a.sdk,a.psl,VERSION,CODE,a.expected_unsigned_sha256)
-        final=verifier.verify(signed,a.sdk,a.psl,VERSION,CODE,CERT,pin)
+        first=verifier.inspect_unsigned(unsigned,a.sdk,a.psl,version,code,a.expected_unsigned_sha256)
+        final=verifier.verify(signed,a.sdk,a.psl,version,code,CERT,pin)
         need(first['signed_ads']==final['signed_ads']==r['signed_ads'],'FILTER_IDENTITY_MISMATCH')
         need(payload(unsigned)==payload(signed),'SIGNED_PAYLOAD_CHANGED')
         need(all(type(r.get(k)) is type(v) and r[k]==v for k,v in final.items()),'VERIFICATION_REPORT_MISMATCH')
-    return {'apk_sha256':pin,'source_unsigned_sha256':a.expected_unsigned_sha256,'signer_sha256':CERT,'version':VERSION,'version_code':CODE,'local_binary_reverified':True,'signing_report_sha256':hashlib.sha256(raw).hexdigest()}
+    return {'apk_sha256':pin,'source_unsigned_sha256':a.expected_unsigned_sha256,'signer_sha256':CERT,'version':version,'version_code':code,'local_binary_reverified':True,'signing_report_sha256':hashlib.sha256(raw).hexdigest()}
 
 def bind_device(dev):
     # Freeze the selected transport. Never accept a replacement phone mid-session.
@@ -98,6 +102,8 @@ def report_status(r):
     # These are observed endpoints and operator declarations only, never admission.
     def active(x):return isinstance(x,dict) and x.get('vpn_owner_observation') is True
     try:
+        version=r.get('version',VERSION);code=r.get('version_code',CODE)
+        if type(code) is not int or CANDIDATES.get(version)!=code:return 'INCOMPLETE_OR_FAIL'
         if [x.get('network') for x in r['dns']]!=['Wi-Fi','mobile','postboot']:return 'INCOMPLETE_OR_FAIL'
         if len({x['nonce'] for x in r['dns']})!=3:return 'INCOMPLETE_OR_FAIL'
         for x in r['dns']:
@@ -110,7 +116,7 @@ def report_status(r):
         for x,threshold in zip(r['memory'],(100,75)):
             obs=x['observations'];samples=obs['pss_kib']
             if (not active(x['before']) or not active(x['after']) or x.get('operator_declared_phase') is not True or
-                x.get('phase_independently_verified') is not False or obs.get('version_code')!=CODE or obs.get('apk_sha256')!=r['apk_sha256'] or
+                x.get('phase_independently_verified') is not False or obs.get('version_code')!=code or obs.get('apk_sha256')!=r['apk_sha256'] or
                 len(samples)!=5 or not all(type(v) is int and v>0 for v in samples) or obs['extended']['process_continuity_at_samples'] is not True or
                 x.get('threshold_mib')!=threshold or statistics.median(samples)>=threshold*1024 or x.get('median_below_admission') is not True or
                 x.get('median_mib')!=round(statistics.median(samples)/1024,3)):return 'INCOMPLETE_OR_FAIL'
@@ -122,7 +128,9 @@ def report_status(r):
     return 'REPORTED_SHORT_RECIPE_PASS'
 
 def recipe(dev,owner,identity,confirm=input):
-    report={'schema':'pepouz-private-0.9.1-physical-v2',**identity,'status':'INCOMPLETE_OR_FAIL','operational_approval':False,'publication_authorized':False,'probe_sha256':PROBE_SHA,'dns':[],'memory':[],'visual':{},'unverified':['24h endurance and comparative battery','incremental DNS overhead','multi-device compatibility','continuous VPN ownership','independent visual and network-mode verification']}
+    version=identity.get('version',VERSION);code=identity.get('version_code',CODE)
+    need(type(code) is int and CANDIDATES.get(version)==code,'UNSUPPORTED_CANDIDATE')
+    report={'schema':f'pepouz-private-{version}-physical-v2',**identity,'status':'INCOMPLETE_OR_FAIL','operational_approval':False,'publication_authorized':False,'probe_sha256':PROBE_SHA,'dns':[],'memory':[],'visual':{},'unverified':['24h endurance and comparative battery','incremental DNS overhead','multi-device compatibility','continuous VPN ownership','independent visual and network-mode verification']}
     yes=lambda prompt:confirm(prompt+' ? OUI : ').strip().upper()=='OUI'
     stage='CONSENT'
     try:
@@ -133,12 +141,12 @@ def recipe(dev,owner,identity,confirm=input):
             stage='DNS_'+network
             if not yes('Reseau '+network+' selectionne manuellement, deux protections actives, accord pour 12 requetes DNS fixes'):continue
             row={'network':network,'operator_declared_network':True,'status':'INCOMPLETE'};report['dns'].append(row);smoke(dev,observe,row)
-        for phase,threshold,prompt in (('foreground',100,'Pépouz 0.9.1 ouvert a l ecran, protections actives'),('background-vpn',75,'Accueil Android, Pépouz non ferme, protections actives')):
+        for phase,threshold,prompt in (('foreground',100,f'Pépouz {version} ouvert a l ecran, protections actives'),('background-vpn',75,'Accueil Android, Pépouz non ferme, protections actives')):
             stage='PSS_'+phase
             if not yes(prompt):continue
             row={'phase':phase,'operator_declared_phase':True,'phase_independently_verified':False,'before':observe()};report['memory'].append(row)
             result=dev.collect(PKG,5,10,pin,True)
-            need(result['version_code']==CODE,'VERSION_CODE_MISMATCH')
+            need(result['version_code']==code,'VERSION_CODE_MISMATCH')
             row['observations']=result;row['after']=observe();samples=result['pss_kib']
             need(len(samples)==5 and all(type(v) is int and v>0 for v in samples) and result['extended']['process_continuity_at_samples'] is True,'MEMORY_OBSERVATION_INVALID')
             row['median_mib']=round(statistics.median(samples)/1024,3);row['median_below_admission']=statistics.median(samples)<threshold*1024;row['threshold_mib']=threshold
@@ -162,11 +170,12 @@ def recipe(dev,owner,identity,confirm=input):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('unsigned-apk','signed-apk','verification','sdk','psl'):p.add_argument('--'+name,type=pathlib.Path,required=True)
-    p.add_argument('--expected-unsigned-sha256',required=True);a=p.parse_args()
+    p.add_argument('--expected-unsigned-sha256',required=True)
+    p.add_argument('--candidate-version',choices=tuple(CANDIDATES),default=VERSION);a=p.parse_args()
     try:identity=verify_local(a)
     except (ValueError,RuntimeError,OSError,TypeError,KeyError,zipfile.BadZipFile,subprocess.SubprocessError) as e:p.exit(1,'Verification locale refusee : '+type(e).__name__+'\n')
     out=pathlib.Path.home()/'Pepouz-Rapports-Final';out.mkdir(exist_ok=True)
-    dest=out/('Recette-0.9.1-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')+'.json')
+    dest=out/(f"Recette-{identity['version']}-"+datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')+'.json')
     r=recipe(load('collect-j3-device'),load('qualify-private-vpn-owner'),identity)
     with dest.open('x',encoding='utf-8') as f:json.dump(r,f,indent=2,sort_keys=True);f.write('\n')
     print('Rapport a transmettre :',dest);print('Etat :',r['status']);print('Verifie que la cyberprotection reste active. Aucune modification automatique du VPN.')
