@@ -97,6 +97,7 @@ def main():
     try:
         need(len(a.device)<=32,'DEVICE_REPORT_LIMIT')
         first,h1=r.read(a.earlier);post,h2=r.read(a.postboot);sig,h3=r.read(a.signing)
+        if a.latency and a.latency_probe_sha256 is None:a.latency_probe_sha256=lat.PROBE_SHA
         need(len(a.latency)<=2 and bool(a.latency)==bool(a.latency_probe_sha256),'LATENCY_ARGUMENTS')
         result=campaign(first,post,sig,h3,[r.read(x) for x in a.device],
                         [r.read(x) for x in a.latency],a.latency_probe_sha256)

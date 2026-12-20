@@ -8,6 +8,8 @@ def load(name):
 m=load('qualify-private-candidate')
 APK='c8536c0ce0acf0077157d7940bc7d87d26fd1a691a6f341df7518b231876b81c'
 PROBE='fr.bloquepub.app.experimental.test'
+# CI730 artifact 17382537042, ZIP digest verified independently.
+PROBE_SHA='3d336078a1047a6b68ab44da30ec96d19179065be37565b1b60b6a5bec338657'
 ACTIVITY=PROBE+'/fr.bloquepub.app.DnsLatencyProbeActivity'
 CASES=[(round,server,transport,name,qtype) for round in range(2)
        for server in ('10.231.0.2','fd42:4250::2') for transport in ('UDP','TCP')
@@ -47,7 +49,7 @@ def summarize(rows):
     return results
 def review(data,probe_pin):
     """Verify exported report structure and recompute statistics, not operator claims."""
-    need(re.fullmatch('[a-f0-9]{64}',probe_pin) is not None,'PROBE_PIN_INVALID')
+    need(probe_pin==PROBE_SHA,'PROBE_PIN_INVALID')
     expected={'schema':'pepouz-private-092-latency-v1','apk_sha256':APK,'probe_sha256':probe_pin,
               'reference':'Cloudflare Security DoH POST','status':'PAIRED_PATH_OBSERVATIONS_ONLY',
               'publication_authorized':False,'operational_approval':False,'incremental_dns_overhead_verified':False,
@@ -83,7 +85,7 @@ def run(dev,owner,probe_pin,network,confirm=input,sleep=time.sleep,clock=time.mo
     stage='CONSENT'
     try:
         need(network in ('Wi-Fi','mobile'),'NETWORK_INVALID')
-        need(re.fullmatch('[a-f0-9]{64}',probe_pin) is not None,'PROBE_PIN_INVALID')
+        need(probe_pin==PROBE_SHA,'PROBE_PIN_INVALID')
         need(confirm('Telephone de test, deux protections actives, reseau '+network+' stable, accord pour 72 requetes DNS fixes dont 36 HTTPS vers Cloudflare Security, sans envoi de rapport ? OUI : ').strip().upper()=='OUI','CONSENT_NOT_GIVEN')
         result['operator_declared_network']=True
         stage='IDENTITY';user=m.bind_device(dev);need(dev.installed_apk_hash(PROBE)==probe_pin,'PROBE_APK_MISMATCH')
@@ -112,7 +114,7 @@ def run(dev,owner,probe_pin,network,confirm=input,sleep=time.sleep,clock=time.mo
     return result
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--probe-sha256',required=True)
+    p.add_argument('--probe-sha256',default=PROBE_SHA)
     p.add_argument('--network',choices=('Wi-Fi','mobile'),required=True)
     p.add_argument('--output',type=pathlib.Path,required=True)
     a=p.parse_args()

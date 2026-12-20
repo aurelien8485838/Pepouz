@@ -108,6 +108,7 @@ jobs:
           python3 scripts/test-qualify-private-092-device.py
           python3 scripts/test-review-private-092-campaign.py
           python3 scripts/test-qualify-private-092-latency.py
+          python3 scripts/test-prepare-release-channel-review.py
       - name: Validate partial probe diagnosis offline
         run: python3 scripts/test-diagnose-j4-lean-smoke.py
       - name: Validate encrypted offline Ads key creation
@@ -707,67 +708,15 @@ jobs:
           path: maven-evidence/
           if-no-files-found: error
   release:
-    # Publication disabled for development builds; enable only after validation.
-    if: ${{ false }} # 1.4.1: hard lock; unified device validation pending
+    # Production signing is exclusively offline on the owner's PC.
+    # This job cannot publish even if the hard lock is accidentally removed.
+    if: ${{ false }}
     needs: [android-build, dependency-audit, license-evidence]
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
-        with:
-          gradle-version: '8.14.8'
-          cache-disabled: true
-      - uses: android-actions/setup-android@138b5fb1cf087fdb4c5f3c621466fe304d0cf2e3 # v4.0.3
-      - run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0' 'build-tools;35.0.0'
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
-        with:
-          pattern: native-*
-          path: native-out
-      - name: Install required native libraries
+      - name: Refuse CI signing and publication
         run: |
-          set -euo pipefail
-          for pair in 'aarch64-linux-android:arm64-v8a' 'armv7-linux-androideabi:armeabi-v7a' 'i686-linux-android:x86' 'x86_64-linux-android:x86_64'; do
-            target="${pair%:*}"
-            abi="${pair#*:}"
-            dst="app/src/main/jniLibs/$abi"
-            mkdir -p "$dst"
-            cp "native-out/native-$target/libbloquepub_tcp_spike.so" "$dst/"
-            test -s "$dst/libbloquepub_tcp_spike.so"
-          done
-      - name: Verify tag
-        run: |
-          version=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" app/build.gradle)
-          test "v$version" = "$GITHUB_REF_NAME"
-      - name: Signed APK
-        env:
-          BP_KEY_B64: ${{ secrets.BP_KEY_B64 }}
-          BP_STORE_PASSWORD: ${{ secrets.BP_STORE_PASSWORD }}
-          BP_KEY_PASSWORD: ${{ secrets.BP_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          umask 077
-          export BP_KEYSTORE="$RUNNER_TEMP/bloquepub.jks"
-          trap 'rm -f "$BP_KEYSTORE"' EXIT
-          test -n "$BP_KEY_B64" && test -n "$BP_STORE_PASSWORD" && test -n "$BP_KEY_PASSWORD"
-          printf '%s' "$BP_KEY_B64" | base64 --decode > "$BP_KEYSTORE"
-          test -s gradle/verification-metadata.xml
-          python3 scripts/check-maven-checksums.py gradle/verification-metadata.xml
-          gradle --no-daemon --dependency-verification strict :app:assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk BloquePub.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose BloquePub.apk
-          python3 scripts/check-tcp-apk.py BloquePub.apk
-          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 BloquePub.apk
-          test "$(stat -c %s BloquePub.apk)" -lt 5242880
-          sha256sum BloquePub.apk > BloquePub.apk.sha256
-      - name: Publish release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" BloquePub.apk BloquePub.apk.sha256 --verify-tag --title "Pépouze $GITHUB_REF_NAME" --generate-notes
+          echo "Official release requires a separately approved offline signing and distribution ceremony."
+          exit 1

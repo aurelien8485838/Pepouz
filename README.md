@@ -1,8 +1,12 @@
-# Pépouz' 1.9.6 — Candidate de développement non diffusable
+# Pépouz’ — projet Android, candidat privé 0.9.2
 
-État courant : 1.9.6 / versionCode 35. Voir [dossier de validation courant](docs/VALIDATION-1.9.6.md). Les sections par version ci-dessous sont historiques, notamment la cadence TCP de la 1.5.3 ; la 1.9.6 utilise une cadence adaptative au repos de 1 à 5 s.
+**État : développement et qualification, pas de version publique finale autorisée.** Le candidat privé officiel 0.9.2 (versionCode 39) a été signé localement par le propriétaire ; il est distinct des APK expérimentaux de CI. Voir [état et preuves](docs/codex/ETAT.md) et [préparation de distribution](docs/codex/AUDIT-092-CANAL-OFFICIEL.md). Les sections par version plus bas constituent des archives de développement, pas une description de la version actuelle.
 
-Bloqueur DNS Android gratuit, sans root ni compte. Projet Java 17, Android API 26 minimum, compileSdk et targetSdk 35. Le VPN local route seulement les adresses DNS virtuelles; le trafic restant passe normalement par le réseau. Les requêtes DNS autorisées sont transmises via HTTPS à Cloudflare, puis Google en secours; ces fournisseurs voient les requêtes. GitHub reçoit les requêtes de mise à jour et AdGuard les requêtes de téléchargement des filtres. Pépouz' n'intègre aucune télémétrie ni journal de domaines.
+Pépouz’ associe un filtrage DNS publicitaire local et une cyberprotection DNS distante, sans root, compte, abonnement ni publicité intégrée. Android 8 (API 26) minimum déclaré ; la compatibilité physique de tous les modèles n'est pas encore qualifiée. Le VPN local route les adresses DNS virtuelles, pas l'intégralité du trafic : il ne fournit pas d'anonymat, n'inspecte pas les contenus HTTPS, ne remplace pas un antivirus et ne bloque pas toutes les publicités ni toutes les menaces.
+
+Le profil officiel privé utilise Cloudflare Security et CleanBrowsing Security (secours indépendant) pour les requêtes autorisées, et le corpus publicitaire signé G3. Les fournisseurs DNS voient les requêtes transmises ; l'hébergeur HTTPS du corpus et GitHub voient les requêtes de maintenance. Pépouz’ n'intègre pas de télémétrie générale ni de journal des domaines visités. Les cycles de renouvellement sont conditionnés par Android et la disponibilité réseau ; les rapports de recette sont locaux et exportés volontairement.
+
+La signature APK officielle est exclusivement locale sur le PC du propriétaire. Aucune clé de production en CI. Les artefacts de CI sont des outils de qualification ; ils ne sont pas un canal officiel de téléchargement de l'application. Aucun APK privé n'a été publié.
 
 ## Identité officielle Pépouz' — Branding V2.8
 

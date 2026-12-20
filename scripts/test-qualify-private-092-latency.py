@@ -4,7 +4,7 @@ from unittest.mock import patch
 ROOT=pathlib.Path(__file__).resolve().parent
 s=importlib.util.spec_from_file_location('latency',ROOT/'qualify-private-092-latency.py')
 l=importlib.util.module_from_spec(s);s.loader.exec_module(l)
-NONCE='a'*32; PIN='b'*64
+NONCE='a'*32; PIN=l.PROBE_SHA
 def lines():
     result=[]
     for i,(r,server,t,name,q) in enumerate(l.CASES):
@@ -58,6 +58,9 @@ class Tests(unittest.TestCase):
         self.assertEqual(l.review(out,PIN)['paired_observations'],32)
         out['rows'][0]['tunnel_us']+=1
         with self.assertRaises(l.m.Refused):l.review(out,PIN)
+    def test_unreviewed_pin_refused_before_device(self):
+        result=l.run(None,None,'b'*64,'Wi-Fi',lambda _:'OUI')
+        self.assertEqual(result['failure_stage'],'CONSENT');self.assertEqual(result['error'],'PROBE_PIN_INVALID')
     def test_changed_probe(self):
         dev=types.SimpleNamespace(installed_apk_hash=lambda _:'0'*64)
         with patch.object(l.m,'bind_device',return_value='0'):
