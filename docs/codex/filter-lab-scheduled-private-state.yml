@@ -198,6 +198,11 @@ jobs:
           if p.exists():
               r = json.loads(p.read_text())
               lines.append(f"- Security source observation: {r['status']}")
+              history = r.get("cert_history", {})
+              if history:
+                  lines.append(f"- CERT structured history: {history['status']}; withdrawn-only: {history.get('withdrawn_only_domains', 'unknown')}; active mismatch: {history.get('active_only_in_history', 'unknown')}/{history.get('active_only_in_text', 'unknown')}")
+                  if history["status"] != "RECONCILED":
+                      print("::warning::CERT structured history not reconciled; no qualification")
               screen = r.get("qualification_screen", {})
               for pair in screen.get("pairs", []):
                   if pair["same_category"]:

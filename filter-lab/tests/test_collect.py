@@ -36,6 +36,17 @@ class TransportTest(unittest.TestCase):
             with self.subTest(h=h), self.assertRaises(ValueError): self.run_download(self.response(headers=h))
     def test_size(self):
         with self.assertRaises(ValueError): self.run_download(self.response(),max_bytes=2)
+    def test_cert_history_limit_only_fixed_endpoint(self):
+        with patch.object(c,'PinnedHTTPS') as factory:
+            conn=factory.return_value
+            conn.getresponse.return_value=self.response(chunks=(b'abc',))
+            conn.remaining.return_value=1
+            self.assertEqual(c.download(c.CERT_HISTORY_URL,max_bytes=c.CERT_HISTORY_LIMIT),b'abc')
+            with self.assertRaises(ValueError):
+                c.download('https://example.org/a',max_bytes=c.CERT_HISTORY_LIMIT)
+            with self.assertRaises(ValueError):
+                c.download(c.CERT_HISTORY_URL,max_bytes=c.CERT_HISTORY_LIMIT+1)
+
     def test_truncation(self):
         with self.assertRaises(ValueError): self.run_download(self.response(chunks=(b'a',b'')))
     def test_deadline(self):

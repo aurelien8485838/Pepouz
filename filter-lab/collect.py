@@ -14,6 +14,8 @@ import registry as r
 
 MAX_BYTES = r.stage.review.qualify.MAX_BYTES
 ADGUARD_RAW_LIMIT = 16 * 1024 * 1024
+CERT_HISTORY_URL = "https://hole.cert.pl/domains/v2/domains.csv"
+CERT_HISTORY_LIMIT = 32 * 1024 * 1024
 ADGUARD_REVIEW_URLS = frozenset({
     'https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt',
     'https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_11_Mobile/filter.txt',
@@ -68,7 +70,8 @@ class PinnedHTTPS(http.client.HTTPSConnection):
 
 
 def download(url, max_bytes=MAX_BYTES, seconds=30):
-    limit = ADGUARD_RAW_LIMIT if url in ADGUARD_REVIEW_URLS else MAX_BYTES
+    limit = (CERT_HISTORY_LIMIT if url == CERT_HISTORY_URL else
+             ADGUARD_RAW_LIMIT if url in ADGUARD_REVIEW_URLS else MAX_BYTES)
     if type(max_bytes) is not int or not 1 <= max_bytes <= limit or type(seconds) is not int or not 1 <= seconds <= 60:
         raise ValueError('invalid acquisition bounds')
     p = endpoint(url)

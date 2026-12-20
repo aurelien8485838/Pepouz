@@ -40,6 +40,22 @@ class MonitorTest(unittest.TestCase):
         self.assertNotIn("example.com",self.report.read_text())
         for flag in ("signing_performed","publication_authorized","operational_approval","source_freshness_attested"):
             self.assertIs(r[flag],False)
+    def test_cert_history_cross_checks_without_exposing_names(self):
+        body=(b'1\tfixture.example.com\t2026-12-19T23:00:00Z\t\n'
+              b'2\tremoved.example.com\t2026-12-19T21:00:00Z\t2026-12-19T22:00:00Z\n')
+        result=m.monitor(self.report,fetch=BODIES.__getitem__,psl=self.psl,psl_hash=self.pin,
+                         at='2026-12-20T00:00:00Z',history_fetch=lambda:body)
+        self.assertEqual(result['cert_history']['status'],'RECONCILED')
+        self.assertEqual(result['cert_history']['withdrawn_only_domains'],1)
+        self.assertNotIn('removed.example.com',self.report.read_text())
+        self.assertEqual(result['qualification_screen']['c3_qualified'],0)
+        self.report.unlink()
+        result=m.monitor(self.report,fetch=BODIES.__getitem__,psl=self.psl,psl_hash=self.pin,
+                         at='2026-12-20T00:00:00Z',history_fetch=lambda:b'html')
+        self.assertEqual(result['cert_history']['status'],'REFUSED')
+        self.assertTrue(result['core_sources_observed'])
+        self.assertFalse(result['cert_history']['publication_authorized'])
+
     def test_failure_isolated_and_recovery(self):
         for bad in (b"",b"\x00",b"x"*4194305,OSError("private.example"),TimeoutError()):
             with self.subTest(bad=type(bad)):

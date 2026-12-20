@@ -9,6 +9,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"filter-lab"))
 import security_source_screen as screening
+import cert_history
 
 PSL="16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3"
 CORE=("cert-polska","urlhaus-online")
@@ -21,7 +22,7 @@ def load():
     return m
 
 
-def monitor(output, *, psl=None, psl_hash=PSL, fetch=None, at=None):
+def monitor(output, *, psl=None, psl_hash=PSL, fetch=None, at=None, history_fetch=None):
     output=Path(output)
     if output.exists():
         raise ValueError("report already exists")
@@ -62,6 +63,14 @@ def monitor(output, *, psl=None, psl_hash=PSL, fetch=None, at=None):
             "sources":sources,"source_freshness_attested":False,
             "license_review_required":True,"operational_approval":False,
             "signing_performed":False,"publication_authorized":False}
+    if history_fetch is not None:
+        try:
+            if "cert-polska" not in populations:raise ValueError("active source unavailable")
+            history=history_fetch()
+            current=at or screening.r.now_stamp()
+            result["cert_history"]=cert_history.compare(history,populations["cert-polska"],current)
+        except (ValueError,OSError,http.client.HTTPException,OverflowError):
+            result["cert_history"]={"status":"REFUSED","admissible":False,"publication_authorized":False}
     try:
         result["qualification_screen"]=screening.screen(populations,psl,psl_hash,now) if psl is not None else {"status":"PSL_NOT_PROVIDED"}
     except (ValueError,OSError,TypeError):
@@ -79,7 +88,9 @@ def main():
     args=p.parse_args()
     if not args.allow_network:
         p.error("explicit network consent required")
-    result=monitor(args.report,psl=args.psl)
+    from collect import download
+    result=monitor(args.report,psl=args.psl,
+                   history_fetch=lambda:download(cert_history.URL,max_bytes=cert_history.MAX_BYTES,seconds=60))
     print(result["status"])
     # The additional research-only endpoint cannot veto the established core monitor.
     # Its failure and missing C3 evidence remain visible in the report.

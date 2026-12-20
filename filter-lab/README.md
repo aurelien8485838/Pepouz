@@ -317,3 +317,18 @@ correspondre à la configuration et aux octets qualifiés, et être toujours
 courante à la fin de la préparation. Un cycle refusé, échoué, en attente ou
 plus récent bloque l'émission d'un ancien candidat. La revue indépendante
 et le contrôle final de la signature restent obligatoires.
+
+### Chronologie structurée CERT Polska (source réelle, revue uniquement)
+
+Le moniteur consulte également le TSV v2 officiel des six derniers mois
+(https://hole.cert.pl/schema/certpl_lista_ostrzezen_api_v2.pdf, §§2.1 et 2.6).
+Son accès est limité à l'URL HTTPS exacte et à 32 Mio, sans redirection ni
+secret. Le parseur contrôle les identifiants, dates UTC, retraits et domaines
+réinscrits ; seuls les enregistrements actifs sont comparés à la liste TXT.
+Un écart entre les exports peut aussi résulter d'une mise à jour concurrente :
+il est signalé, sans produire de qualification. Les inscriptions récentes ne
+sont pas des labels indépendamment revalidés. Aucune liste brute ni donnée
+par domaine n'est conservée dans les artefacts CI. La documentation technique
+autorise un traitement large des données, mais l'autorisation de redistribution
+et la qualification indépendante restent des contrôles distincts et ne sont
+pas déclarées acquises par ce parseur.
