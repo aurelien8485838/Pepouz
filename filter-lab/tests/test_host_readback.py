@@ -29,6 +29,15 @@ class HostReadbackTest(unittest.TestCase):
             return self.files.get(n)
         with self.assertRaises(ValueError):m.observe(self.pins,fetcher=changing)
 
+    def test_absence_rechecked_for_every_security_file(self):
+        for target in ('signed-security-domains.txt','signed-security-ATTRIBUTION.txt'):
+            calls={}
+            def changing(n,k):
+                calls[n]=calls.get(n,0)+1
+                return b'appeared' if n==target and calls[n]>1 else self.files.get(n)
+            with self.subTest(target=target),self.assertRaisesRegex(ValueError,'unexpected hosted'):
+                m.observe(self.pins,fetcher=changing)
+
     def test_transport_bound_headers_no_redirect(self):
         body=b'fixture\n'
         headers=[('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),
@@ -48,8 +57,8 @@ class HostReadbackTest(unittest.TestCase):
                 def close(self):pass
             return Fake
         self.assertEqual(m.fetch(name,host.LIMITS[name],connection(200,headers)),body)
-        self.assertIsNone(m.fetch(name,host.LIMITS[name],connection(404,[])))
-        for status,hs in [(302,headers),(200,headers+[('Age','0')]),(200,[x for x in headers if x[0]!='X-Content-Type-Options']),
+        self.assertIsNone(m.fetch(name,host.LIMITS[name],connection(404,headers)))
+        for status,hs in [(404,[]),(404,[x for x in headers if x[0]!='Age']+[('Age','60')]),(404,[('Cache-Control','max-age=600'),('X-Content-Type-Options','nosniff')]),(302,headers),(200,headers+[('Age','0')]),(200,[x for x in headers if x[0]!='X-Content-Type-Options']),
                           (200,headers+[('Content-Encoding','gzip')]),(200,[('Cache-Control','max-age=60')])]:
             with self.subTest(status=status,hs=hs),self.assertRaises(ValueError):
                 m.fetch(name,host.LIMITS[name],connection(status,hs))

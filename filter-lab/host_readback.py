@@ -22,8 +22,7 @@ def fetch(name,limit,connect=http.client.HTTPSConnection):
         conn.request('GET','/'+name,headers={'Accept-Encoding':'identity','Cache-Control':'no-cache, no-store',
                                             'User-Agent':'Pepouz-delegated-readback'})
         response=conn.getresponse()
-        if response.status==404:return None
-        if response.status!=200:raise ValueError('static HTTP status refused')
+        if response.status not in (200,404):raise ValueError('static HTTP status refused')
         def one(name):
             values=[v for k,v in response.getheaders() if k.lower()==name]
             if len(values)>1:raise ValueError('duplicate host header')
@@ -34,6 +33,9 @@ def fetch(name,limit,connect=http.client.HTTPSConnection):
             not cache or 'no-store' not in [x.strip().lower() for x in cache.split(',')] or
             one('x-content-type-options')!='nosniff'):
             raise ValueError('unsafe hosted response headers')
+        # A stale cached 404 is not proof of withdrawal. Require the same
+        # cache/transport header controls before accepting absence.
+        if response.status==404:return None
         if length is not None and (not re.fullmatch('[0-9]{1,10}',length) or not 0<int(length)<=limit):
             raise ValueError('invalid hosted response length')
         deadline=time.monotonic()+30;data=bytearray()
@@ -78,8 +80,8 @@ def observe(pins,*,allow_network=False,fetcher=None):
     for name in sorted(set(host.LIMITS)-{'_headers'}):
         observed[name]=read(name)
     for name,data in observed.items():
-        if name.endswith('-manifest.txt') and read(name)!=data:
-            raise ValueError('manifest changed during readback')
+        if (name.endswith('-manifest.txt') or data is None) and read(name)!=data:
+            raise ValueError('manifest or absent endpoint changed during readback')
     return {'schema':'pepouz.filterlab.host-readback.v1','snapshot_sha256':host._identity(pins),
             'public_files_sha256':{n:pins[n] for n,v in observed.items() if v is not None},
             'headers_file_publicly_verified':False,'known_endpoints_verified':True,'transport':transport,
