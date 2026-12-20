@@ -57,7 +57,7 @@ class Tests(unittest.TestCase):
         d=types.SimpleNamespace(installed_apk_hash=lambda _: '0'*64,adb=lambda *a:self.fail('unexpected ADB mutation'))
         with self.assertRaisesRegex(m.Refused,'PROBE_MISSING_OR_DIFFERENT'):m.smoke(d,lambda:{}, {})
     def test_recipe_aggregate_pass_not_release_approval(self):
-        d=types.SimpleNamespace(collect=lambda *a:{'version_code':38,'apk_sha256':PIN,'pss_kib':[40000]*5,'extended':{'process_continuity_at_samples':True}})
+        d=types.SimpleNamespace(adb=lambda *a:'1' if a[-1]=='sys.boot_completed' else '',collect=lambda *a:{'version_code':38,'apk_sha256':PIN,'pss_kib':[40000]*5,'extended':{'process_continuity_at_samples':True}})
         values=iter([1000,1001,1002,1003,1004,1005,1006,1007,1008,1009,60,61,62,63])
         def snap(*a):return {'uptime_seconds':next(values),'vpn_owner_observation':True,'always_on_matches_candidate':True}
         counter=iter(['1'*32,'2'*32,'3'*32])

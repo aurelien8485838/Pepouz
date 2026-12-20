@@ -97,6 +97,111 @@ def smoke(dev,observe,row,nonce_factory=lambda:secrets.token_hex(16),sleep=time.
     need(dev.installed_apk_hash(PROBE)==PROBE_SHA,'PROBE_CHANGED')
     row['status']='PASS' if rows is not None else 'INCOMPLETE_OR_FAIL'
 
+def boot_id(dev):
+    try:
+        value=dev.adb('shell','cat','/proc/sys/kernel/random/boot_id')
+        return value if re.fullmatch(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}',value) else None
+    except (RuntimeError,OSError,subprocess.SubprocessError):
+        return None
+
+def boot_changed(before,after):
+    a,b=before.get('boot_id'),after.get('boot_id')
+    if a is not None and b is not None:
+        return a!=b
+    return after['uptime_seconds']<before['uptime_seconds']
+
+def observed(dev,observe):
+    result=observe()
+    if 'boot_id' not in result:result['boot_id']=boot_id(dev)
+    return result
+
+def wait_postboot(dev,observe,before,clock=time.monotonic,sleep=time.sleep,timeout=300):
+    deadline=clock()+timeout
+    attempts=0
+    last='NO_OBSERVATION'
+    while clock()<deadline:
+        attempts+=1
+        try:
+            if dev.adb('shell','getprop','sys.boot_completed')!='1':
+                last='ANDROID_BOOT_NOT_COMPLETED'
+            else:
+                after=observed(dev,observe)
+                if boot_changed(before,after):
+                    return after,attempts
+                last='REBOOT_NOT_OBSERVED'
+        except Refused as e:
+            if str(e)!='VPN_OWNER_NOT_VERIFIED':raise
+            last=str(e)
+        except (RuntimeError,OSError,subprocess.SubprocessError) as e:
+            last=type(e).__name__
+        if clock()<deadline:sleep(min(5,max(0,deadline-clock())))
+    raise Refused('POSTBOOT_TIMEOUT:'+last)
+
+def reboot_check(dev,observe,report,yes,wait=wait_postboot):
+    # Capture baseline BEFORE telling the operator to touch the phone.
+    r={'before':observed(dev,observe),'status':'UNCONFIRMED'}
+    report['reboot']=r
+    if not yes('Mesure AVANT redemarrage enregistree. Redemarrer MANUELLEMENT maintenant'):
+        return False
+    if not yes('Redemarrage termine, Android deverrouille, USB reconnecte. Ne pas ouvrir ni activer Pepouz manuellement. Pret'):
+        return False
+    r['operator_declared_no_manual_app_launch']=yes('Confirme aucune ouverture ni activation manuelle de Pepouz depuis le redemarrage')
+    if not r['operator_declared_no_manual_app_launch']:return False
+    r['after'],r['attempts']=wait(dev,observe,r['before'])
+    r['status']='OBSERVED'
+    return True
+
+def good_reboot(b):
+    def active(x):return isinstance(x,dict) and x.get('vpn_owner_observation') is True
+    try:
+        return (b['status']=='OBSERVED' and active(b['before']) and active(b['after'])
+                and b['operator_declared_no_manual_app_launch'] is True
+                and boot_changed(b['before'],b['after']))
+    except (TypeError,KeyError,ValueError):return False
+
+def good_postboot(row):
+    try:
+        records=row['records']
+        return (row['network']=='postboot' and row['status']=='PASS'
+                and re.fullmatch('[a-f0-9]{32}',row['nonce']) is not None
+                and row['before']['vpn_owner_observation'] is True
+                and row['after']['vpn_owner_observation'] is True
+                and len(records)==12
+                and {(v['server'],v['transport'],v['name']) for v in records}==EXPECTED
+                and all(type(v['latency_us']) is int and 0<=v['latency_us']<=120000000 for v in records))
+    except (TypeError,KeyError,ValueError):return False
+
+def consistent_postboot(b,row,final):
+    try:
+        samples=[b['after'],row['before'],row['after'],final]
+        ids={v['boot_id'] for v in samples if v.get('boot_id') is not None}
+        times=[v['uptime_seconds'] for v in samples]
+        return len(ids)<=1 and times==sorted(times)
+    except (TypeError,KeyError,ValueError):return False
+
+def postboot_status(r):
+    try:
+        b=r['reboot']; row=r['dns'][0]
+        if (len(r['dns'])==1 and good_reboot(b) and good_postboot(row)
+            and r['final']['vpn_owner_observation'] is True
+            and consistent_postboot(b,row,r['final'])):
+            return 'REPORTED_POSTBOOT_DNS_PASS'
+    except (TypeError,KeyError,IndexError,ValueError):pass
+    return 'INCOMPLETE_OR_FAIL'
+
+def safe_error(e):
+    if isinstance(e,Refused):return str(e)
+    # RuntimeError messages from the underlying collector are static.
+    if isinstance(e,RuntimeError) and str(e) in (
+        'ADB command failed; check USB debugging and authorization',
+        'Exactly one authorized Android device is required',
+        'Emulator is not a physical-device qualification',
+        'Expected one universal base APK','Installed APK hash unavailable',
+        'PSS unavailable or ambiguous; no measurement recorded'):
+        return str(e)
+    if isinstance(e,ValueError) and re.fullmatch('[A-Z_]{1,80}',str(e)):return str(e)
+    return type(e).__name__
+
 def report_status(r):
     # Recompute the short verdict from evidence, not from recorded PASS booleans alone.
     # These are observed endpoints and operator declarations only, never admission.
@@ -121,27 +226,27 @@ def report_status(r):
                 x.get('threshold_mib')!=threshold or statistics.median(samples)>=threshold*1024 or x.get('median_below_admission') is not True or
                 x.get('median_mib')!=round(statistics.median(samples)/1024,3)):return 'INCOMPLETE_OR_FAIL'
         b=r['reboot']
-        if (b.get('status')!='OBSERVED' or not active(b['before']) or not active(b['after']) or b.get('operator_declared_no_manual_app_launch') is not True or
-            b['after']['uptime_seconds']>=b['before']['uptime_seconds'] or b['after']['always_on_matches_candidate'] is not True):return 'INCOMPLETE_OR_FAIL'
+        if not good_reboot(b):return 'INCOMPLETE_OR_FAIL'
+        if not consistent_postboot(b,r['dns'][2],r['final']):return 'INCOMPLETE_OR_FAIL'
         if set(r['visual'])!=set(VISUAL) or not all(v is True for v in r['visual'].values()) or not active(r['final']):return 'INCOMPLETE_OR_FAIL'
     except (TypeError,KeyError,ValueError,AttributeError):return 'INCOMPLETE_OR_FAIL'
     return 'REPORTED_SHORT_RECIPE_PASS'
 
-def recipe(dev,owner,identity,confirm=input):
+def recipe(dev,owner,identity,confirm=input,targeted=False):
     version=identity.get('version',VERSION);code=identity.get('version_code',CODE)
     need(type(code) is int and CANDIDATES.get(version)==code,'UNSUPPORTED_CANDIDATE')
-    report={'schema':f'pepouz-private-{version}-physical-v2',**identity,'status':'INCOMPLETE_OR_FAIL','operational_approval':False,'publication_authorized':False,'probe_sha256':PROBE_SHA,'dns':[],'memory':[],'visual':{},'unverified':['24h endurance and comparative battery','incremental DNS overhead','multi-device compatibility','continuous VPN ownership','independent visual and network-mode verification']}
+    report={'schema':f'pepouz-private-{version}-physical-v3','scope':'postboot-only' if targeted else 'full-short-recipe',**identity,'status':'INCOMPLETE_OR_FAIL','operational_approval':False,'publication_authorized':False,'probe_sha256':PROBE_SHA,'dns':[],'memory':[],'visual':{},'unverified':['24h endurance and comparative battery','incremental DNS overhead','multi-device compatibility','continuous VPN ownership','independent visual and network-mode verification']}
     yes=lambda prompt:confirm(prompt+' ? OUI : ').strip().upper()=='OUI'
     stage='CONSENT'
     try:
         need(yes('Telephone de test, candidat signe deja installe, les deux protections actives, diagnostic local sans envoi'),'CONSENT_NOT_GIVEN')
-        stage='DEVICE';user=bind_device(dev);pin=identity['apk_sha256'];observe=lambda:snapshot(dev,owner,pin,user)
+        stage='DEVICE';user=bind_device(dev);pin=identity['apk_sha256'];observe=lambda:observed(dev,lambda:snapshot(dev,owner,pin,user))
         report['initial']=observe()
-        for network in ('Wi-Fi','mobile'):
+        for network in (() if targeted else ('Wi-Fi','mobile')):
             stage='DNS_'+network
             if not yes('Reseau '+network+' selectionne manuellement, deux protections actives, accord pour 12 requetes DNS fixes'):continue
             row={'network':network,'operator_declared_network':True,'status':'INCOMPLETE'};report['dns'].append(row);smoke(dev,observe,row)
-        for phase,threshold,prompt in (('foreground',100,f'Pépouz {version} ouvert a l ecran, protections actives'),('background-vpn',75,'Accueil Android, Pépouz non ferme, protections actives')):
+        for phase,threshold,prompt in (() if targeted else (('foreground',100,f'Pépouz {version} ouvert a l ecran, protections actives'),('background-vpn',75,'Accueil Android, Pépouz non ferme, protections actives'))):
             stage='PSS_'+phase
             if not yes(prompt):continue
             row={'phase':phase,'operator_declared_phase':True,'phase_independently_verified':False,'before':observe()};report['memory'].append(row)
@@ -151,32 +256,35 @@ def recipe(dev,owner,identity,confirm=input):
             need(len(samples)==5 and all(type(v) is int and v>0 for v in samples) and result['extended']['process_continuity_at_samples'] is True,'MEMORY_OBSERVATION_INVALID')
             row['median_mib']=round(statistics.median(samples)/1024,3);row['median_below_admission']=statistics.median(samples)<threshold*1024;row['threshold_mib']=threshold
         stage='VISUAL'
-        for k,prompt in VISUAL.items():report['visual'][k]=yes(prompt)
+        if not targeted:
+            for k,prompt in VISUAL.items():report['visual'][k]=yes(prompt)
         stage='REBOOT'
-        if yes('Redemarrage MANUEL du telephone de test, aucune commande automatique'):
-            r={'before':observe(),'status':'UNCONFIRMED'};report['reboot']=r
-            if yes('Redemarre, deverrouille et attends 60 secondes sans ouvrir Pépouz. Pret'):
-                r['after']=observe();r['operator_declared_no_manual_app_launch']=yes('Confirme aucune ouverture ni activation manuelle de Pépouz depuis le redemarrage')
-                if r['after']['uptime_seconds']<r['before']['uptime_seconds'] and r['operator_declared_no_manual_app_launch'] and r['after']['always_on_matches_candidate'] is True:
-                    r['status']='OBSERVED'
-                    stage='DNS_POSTBOOT'
-                    if yes('Les deux protections actives apres redemarrage, accord pour 12 requetes DNS fixes'):
-                        row={'network':'postboot','status':'INCOMPLETE'};report['dns'].append(row);smoke(dev,observe,row)
-        stage='FINAL';report['final']=observe();report['status']=report_status(report)
+        if reboot_check(dev,observe,report,yes):
+            stage='DNS_POSTBOOT'
+            if yes('Les deux protections actives apres redemarrage, accord pour 12 requetes DNS fixes'):
+                row={'network':'postboot','status':'INCOMPLETE'};report['dns'].append(row);smoke(dev,observe,row)
+        stage='FINAL';report['final']=observe()
+        report['status']=postboot_status(report) if targeted else report_status(report)
+        if report['status']=='INCOMPLETE_OR_FAIL':
+            report['failure_stage']='VERDICT'
+            report['error']='EVIDENCE_INCOMPLETE_OR_REFUSED'
     except (Refused,RuntimeError,OSError,ValueError,subprocess.SubprocessError,KeyboardInterrupt,EOFError) as e:
-        report['failure_stage']=stage;report['error']=str(e) if isinstance(e,Refused) else type(e).__name__
+        report['failure_stage']=stage;report['error']=safe_error(e);report['error_type']=type(e).__name__
     return report
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('unsigned-apk','signed-apk','verification','sdk','psl'):p.add_argument('--'+name,type=pathlib.Path,required=True)
     p.add_argument('--expected-unsigned-sha256',required=True)
-    p.add_argument('--candidate-version',choices=tuple(CANDIDATES),default=VERSION);a=p.parse_args()
+    p.add_argument('--candidate-version',choices=tuple(CANDIDATES),default=VERSION);p.add_argument('--postboot-only',action='store_true');a=p.parse_args()
     try:identity=verify_local(a)
     except (ValueError,RuntimeError,OSError,TypeError,KeyError,zipfile.BadZipFile,subprocess.SubprocessError) as e:p.exit(1,'Verification locale refusee : '+type(e).__name__+'\n')
     out=pathlib.Path.home()/'Pepouz-Rapports-Final';out.mkdir(exist_ok=True)
-    dest=out/(f"Recette-{identity['version']}-"+datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')+'.json')
-    r=recipe(load('collect-j3-device'),load('qualify-private-vpn-owner'),identity)
+    dest=out/(f"Recette-{identity['version']}-V3-{'Postboot-' if a.postboot_only else ''}"+datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')+'.json')
+    r=recipe(load('collect-j3-device'),load('qualify-private-vpn-owner'),identity,targeted=a.postboot_only)
     with dest.open('x',encoding='utf-8') as f:json.dump(r,f,indent=2,sort_keys=True);f.write('\n')
-    print('Rapport a transmettre :',dest);print('Etat :',r['status']);print('Verifie que la cyberprotection reste active. Aucune modification automatique du VPN.')
-if __name__=='__main__':main()
+    print('Rapport a transmettre :',dest);print('Etat :',r['status']);
+    if 'error' in r:print('Etape / motif :',r.get('failure_stage'),r['error'])
+    print('Verifie que la cyberprotection reste active. Aucune modification automatique du VPN.')
+    return 0 if r['status'] in ('REPORTED_POSTBOOT_DNS_PASS','REPORTED_SHORT_RECIPE_PASS') else 2
+if __name__=='__main__':raise SystemExit(main())
