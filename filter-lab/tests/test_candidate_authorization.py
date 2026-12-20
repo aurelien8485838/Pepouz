@@ -107,6 +107,83 @@ class CandidateAuthorizationTest(unittest.TestCase):
                     predecessor=predecessor,predecessor_pin=trust.digest(predecessor),accepted_sequence=seq,
                     body=body,attribution=self.notice,psl=self.registry.psl,psl_hash=self.registry.ph,now_ms=now)
 
+    def draft_inputs(self):
+        args=self.inputs()
+        args.pop('review');args.pop('review_signature')
+        args.update(family=self.family,bundle_pin=trust.digest(self.bundle),
+                    attribution_pin=trust.digest(self.notice),maximum_sequence=11,
+                    maximum_expiry_ms=MS+DAY)
+        return args
+
+    def test_unsigned_draft_requires_independent_attestation_and_uses_no_journal(self):
+        args=self.draft_inputs()
+        before=self.registry.db.total_changes
+        result=m.draft_review(**args)
+        draft=result['draft']
+        self.assertFalse(draft['rights_reviewed'])
+        self.assertFalse(draft['corpus_reviewed'])
+        self.assertFalse(result['sequence_consumed'])
+        self.assertFalse(result['publication_authorized'])
+        self.assertEqual(self.registry.db.total_changes,before)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM sqlite_master WHERE type='table'").fetchone()[0],0)
+        inputs=self.inputs()
+        def install_review(doc):
+            inputs['review']=trust.canonical(doc)
+            inputs['review_signature']=self.sign(inputs['review'],'reviewer')
+        install_review(draft)
+        with self.assertRaises(ValueError):m.reserve(self.db,**inputs)
+        # Synthetic independent reviewer explicitly attests only in this test.
+        install_review(dict(draft,rights_reviewed=True,corpus_reviewed=True))
+        plan=m.reserve(self.db,**inputs)
+        self.assertEqual(plan['sequence'],11)
+        self.assertLessEqual(m.milliseconds(plan['expires_at']),result['safe_expiry_ms'])
+        self.assertEqual(plan['signature'],'forbidden')
+
+    def test_draft_refuses_changed_pins_invalid_grant_and_stale_evidence(self):
+        args=self.draft_inputs()
+        for changed in ({'bundle_pin':'0'*64},{'attribution_pin':'0'*64},
+                        {'maximum_sequence':21},{'maximum_expiry_ms':MS+8*DAY},
+                        {'grant_signature':b'x'*256},{'reviewer_key':self.public['advertising']}):
+            with self.subTest(changed=list(changed)):
+                with self.assertRaises(ValueError):m.draft_review(**dict(args,**changed))
+        row=self.registry.db.execute("SELECT config_hash FROM sources WHERE id='s1'").fetchone()
+        r.begin_acquisition(self.registry.db,'s1',row['config_hash'],NOW)
+        with self.assertRaisesRegex(ValueError,'current evidence'):
+            m.draft_review(**args)
+
+    def test_draft_input_directory_and_cli(self):
+        import prepare_candidate_review as draft_cli
+        import contextlib
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); folder=root/'input';folder.mkdir()
+            args=self.draft_inputs()
+            files={'policy.json':args['policy_document'],'policy.sig':args['policy_signature'],
+                   'root-public.pem':args['root_key'],'grant.json':args['grant'],
+                   'grant.sig':args['grant_signature'],'reviewer-public.pem':args['reviewer_key'],
+                   'candidate.zip':args['bundle'],'ATTRIBUTION.txt':args['attribution'],
+                   'public_suffix_list.dat':self.registry.psl.read_bytes(),
+                   **{f+'-public.pem':args['family_keys'][f] for f in trust.FAMILIES}}
+            for n,data in files.items():(folder/n).write_bytes(data)
+            pins={'schema':'pepouz.filterlab.review-draft-input.v1','root_sha256':args['root_pin'],
+                  'policy_epoch':self.checkpoint[0],'policy_sha256':self.checkpoint[1],
+                  'grant_sha256':args['grant_pin'],'bundle_sha256':args['bundle_pin'],
+                  'attribution_sha256':args['attribution_pin'],'psl_sha256':args['psl_hash'],
+                  **{k:args[k] for k in ('family','accepted_sequence','maximum_sequence','maximum_expiry_ms')}}
+            raw=trust.canonical(pins);pin=root/'pins.json';pin.write_bytes(raw)
+            registry=root/'registry.sqlite'
+            with contextlib.closing(sqlite3.connect(registry)) as db:self.registry.db.backup(db)
+            output=root/'draft.json'
+            cli=['--input-dir',str(folder),'--pins',str(pin),'--pins-sha256',trust.digest(raw),
+                 '--registry',str(registry),'--output',str(output)]
+            with patch.object(draft_cli.time,'time_ns',return_value=MS*1000000),contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(draft_cli.main(cli),0)
+            report=json.loads(out.getvalue());result=json.loads(output.read_bytes())
+            self.assertEqual(report['draft_sha256'],trust.digest(output.read_bytes()))
+            self.assertFalse(result['draft']['rights_reviewed'])
+            (folder/'candidate.zip').write_bytes(b'tampered')
+            with self.assertRaises(ValueError):draft_cli.prepare(folder,pin,trust.digest(raw),self.registry.db,MS)
+
     def test_two_routes_compete_and_acknowledgement_unblocks(self):
         args=self.inputs(); old=self.renewal_inputs()
         p=m.reserve(self.db,**args)

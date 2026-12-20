@@ -278,3 +278,25 @@ complète puis lien atomique ; sous POSIX, permissions 0600. Sous Windows,
 choisir un dossier local dont les ACL protègent déjà les fichiers privés.
 Aucun fichier n'est envoyé à GitHub ou à l'hébergeur par cette commande.
 L'autorisation indépendante et la signature restent distinctes.
+
+### Pont privé de production vers revue indépendante (sans clé)
+
+`python filter-lab/prepare_candidate_review.py --input-dir ... --pins ...
+--pins-sha256 ... --registry ... --output ...` prépare un brouillon non signé
+à partir du ZIP de production, de la politique racine et de la délégation
+de revue déjà authentifiées. Le répertoire d'entrée est strictement limité à
+policy.json, policy.sig, root-public.pem, grant.json, grant.sig,
+reviewer-public.pem, advertising-public.pem, security-public.pem, candidate.zip,
+ATTRIBUTION.txt et public_suffix_list.dat. Aucun fichier de clé privée accepté.
+L'empreinte du fichier de pins canonique doit être conservée indépendamment.
+Le schéma des pins `pepouz.filterlab.review-draft-input.v1` lie les empreintes
+racine, politique, délégation, candidat, attribution, PSL, l'epoch de politique,
+la famille, le plancher accepté, le plafond de séquence et d'expiration.
+Le brouillon recalcule la validité C3 et la limite d'expiration au moyen du
+registre privé en lecture seule et d'un journal éphémère. Le journal réel
+n'est ni lu ni modifié : la séquence réelle sera attribuée lors de la
+réservation authentifiée. Les deux attestations droits et corpus restent
+**fausses**. Une revue indépendante réelle est nécessaire avant de les
+attester et signer le document d'approbation. La signature de ce brouillon
+non attesté, même par la bonne clé, doit être refusée. Le fichier résultat
+reste privé, sans écrasement ; seul son hash et son expiration sont affichés.

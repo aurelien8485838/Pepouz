@@ -50,9 +50,8 @@ def milliseconds(stamp):
     return int(r.stamp(stamp).timestamp())*1000
 
 
-def authenticate(*,policy_document,policy_signature,root_key,root_pin,checkpoint,family_keys,
-                 grant,grant_signature,grant_pin,reviewer_key,review,review_signature,
-                 bundle,attribution,psl,psl_hash,accepted_sequence,now_ms):
+def authenticate_grant(*,policy_document,policy_signature,root_key,root_pin,checkpoint,family_keys,
+                       grant,grant_signature,grant_pin,reviewer_key,now_ms):
     policy=trust.verify(policy_document,policy_signature,root_key,root_pin,checkpoint,family_keys,now_ms)
     if not trust.hexhash(grant_pin) or trust.digest(grant)!=grant_pin:
         raise ValueError('independent reviewer grant pin')
@@ -68,6 +67,15 @@ def authenticate(*,policy_document,policy_signature,root_key,root_pin,checkpoint
     root_id,_=trust.identity(root_key,root_pin)
     if reviewer_id in {root_id,*(e['modulus_id'] for e in policy['families'].values()),*policy['revoked']}:
         raise ValueError('reviewer must be a distinct unrevoked key')
+    return policy,g
+
+
+def authenticate(*,policy_document,policy_signature,root_key,root_pin,checkpoint,family_keys,
+                 grant,grant_signature,grant_pin,reviewer_key,review,review_signature,
+                 bundle,attribution,psl,psl_hash,accepted_sequence,now_ms):
+    policy,g=authenticate_grant(policy_document=policy_document,policy_signature=policy_signature,
+        root_key=root_key,root_pin=root_pin,checkpoint=checkpoint,family_keys=family_keys,
+        grant=grant,grant_signature=grant_signature,grant_pin=grant_pin,reviewer_key=reviewer_key,now_ms=now_ms)
     a=signed_document(review,review_signature,reviewer_key,REVIEW_FIELDS)
     family=a['family']
     if (a['schema']!='pepouz.filterlab.candidate-review.approval.v1' or a['grant_sha256']!=grant_pin or
@@ -94,15 +102,72 @@ def authenticate(*,policy_document,policy_signature,root_key,root_pin,checkpoint
         raise ValueError('approval does not bind qualified body')
     with zipfile.ZipFile(io.BytesIO(bundle)) as z:
         body=z.read('candidate.txt')
-    # Repeat the serving format/PSL gate BEFORE asking for a private key.
+    verify_serving_format(body,family,psl,psl_hash,a['body_sha256'])
+    if r.stamp(cap)<=r.stamp(now):
+        raise ValueError('review expiry')
+    return policy,a,body,now,cap
+
+
+def verify_serving_format(body,family,psl,psl_hash,body_pin):
+    """Same serving format/PSL gate for draft and signed review."""
     signer=recovery.crypto.signer
     suffixes=signer.suffixes.load(psl,psl_hash)
     with tempfile.TemporaryDirectory() as tmp:
         path=Path(tmp)/'body';path.write_bytes(body)
         result=signer.qualify.inspect(path,lambda domain:signer.suffixes.blocked(domain,suffixes),family=family)
-    if result['sha256']!=a['body_sha256'] or r.stamp(cap)<=r.stamp(now):
-        raise ValueError('reviewed candidate format or expiry')
-    return policy,a,body,now,cap
+    if result['sha256']!=body_pin:
+        raise ValueError('reviewed candidate format')
+
+
+def draft_review(*,registry_db,policy_document,policy_signature,root_key,root_pin,checkpoint,
+                 family_keys,grant,grant_signature,grant_pin,reviewer_key,family,
+                 bundle,bundle_pin,attribution,attribution_pin,psl,psl_hash,
+                 accepted_sequence,maximum_sequence,maximum_expiry_ms,now_ms):
+    """Prepare exact unsigned review fields, without granting or consuming authority.
+
+    The two attestations are always false. A real independent reviewer must
+    establish them and sign the exact final document; the signer rechecks all
+    current evidence and the real journal regardless of this preview.
+    """
+    import sqlite3
+    policy,g=authenticate_grant(policy_document=policy_document,policy_signature=policy_signature,
+        root_key=root_key,root_pin=root_pin,checkpoint=checkpoint,family_keys=family_keys,
+        grant=grant,grant_signature=grant_signature,grant_pin=grant_pin,reviewer_key=reviewer_key,now_ms=now_ms)
+    if (family not in g['families'] or not all(trust.number(n) for n in
+            (accepted_sequence,maximum_sequence,maximum_expiry_ms,now_ms)) or
+        not policy['families'][family]['floor']<=accepted_sequence<maximum_sequence<=g['maximum_sequence'] or
+        not now_ms<maximum_expiry_ms<=g['expires_ms']):
+        raise ValueError('draft authority bounds')
+    if (type(bundle) is not bytes or not 0<len(bundle)<=sum(plans.LIMITS.values())+65536 or
+        type(attribution) is not bytes or not 0<len(attribution)<=65536 or
+        any(not trust.hexhash(x) for x in (bundle_pin,attribution_pin,psl_hash)) or
+        trust.digest(bundle)!=bundle_pin or trust.digest(attribution)!=attribution_pin):
+        raise ValueError('draft input pins')
+    now=utc(now_ms)
+    manifest=plans.inspect(bundle,bundle_pin,family,now,
+                          (r.stamp(now)+timedelta(seconds=1)).strftime('%Y-%m-%dT%H:%M:%SZ'))
+    with zipfile.ZipFile(io.BytesIO(bundle)) as z:
+        body=z.read('candidate.txt')
+    verify_serving_format(body,family,psl,psl_hash,manifest['body_sha256'])
+    # In-memory journal only: the preview cannot consume the real sequence.
+    ephemeral=sqlite3.connect(':memory:',isolation_level=None)
+    try:
+        preview=plans.reserve_auto(ephemeral,bundle,bundle_pin,family,policy['families'][family]['source'],
+            accepted_sequence,now,utc(maximum_expiry_ms),registry_db=registry_db,
+            _maximum_sequence=maximum_sequence)
+    finally:
+        ephemeral.close()
+    expiry=milliseconds(preview['expires_at'])
+    if expiry<=now_ms:
+        raise ValueError('draft validity exhausted')
+    draft={'schema':'pepouz.filterlab.candidate-review.approval.v1','grant_sha256':grant_pin,
+           'family':family,'source':policy['families'][family]['source'],'bundle_sha256':bundle_pin,
+           'body_sha256':manifest['body_sha256'],'attribution_sha256':attribution_pin,'psl_sha256':psl_hash,
+           'accepted_sequence':accepted_sequence,'maximum_sequence':maximum_sequence,
+           'issued_ms':now_ms,'expires_ms':expiry,'rights_reviewed':False,'corpus_reviewed':False}
+    return {'schema':'pepouz.filterlab.unsigned-review-draft.v1','draft':draft,
+            'safe_expiry_ms':expiry,'sequence_consumed':False,'independent_review_required':True,
+            'signature_performed':False,'publication_authorized':False,'operational_approval':False}
 
 
 def reserve(db, *, registry_db, **inputs):
