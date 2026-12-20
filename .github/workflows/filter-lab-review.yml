@@ -109,7 +109,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p review
-          python3 scripts/monitor-security-sources.py --allow-network --report review/security-sources.json
+          psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
+          python3 scripts/monitor-security-sources.py --allow-network --psl "$psl" --report review/security-sources.json
       - name: Summarize qualification without raw data
         if: ${{ !cancelled() }}
         run: |
@@ -169,6 +170,11 @@ jobs:
           if p.exists():
               r = json.loads(p.read_text())
               lines.append(f"- Security source observation: {r['status']}")
+              screen = r.get("qualification_screen", {})
+              for pair in screen.get("pairs", []):
+                  if pair["same_category"]:
+                      lines.append(f"- Same-category Security review queue: {pair['same_category_review_queue']}; independently qualified pairs: {pair['qualified_pairs']}")
+              lines.append(f"- Security C3 qualified: {screen.get('c3_qualified', 0)}; independent validation labels attested: {screen.get('independent_validation_rows_attested', 0)}")
           lines.append("- No signing, admission or publication.")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
               f.write("\n".join(lines) + "\n")

@@ -29,6 +29,7 @@ suffix = ad.converter.suffixes
 CERT = "https://hole.cert.pl/domains/v2/domains.txt"
 UT1_MALWARE = "https://dsi.ut-capitole.fr/blacklists/download/malware.tar.gz"
 URLHAUS_ONLINE = "https://curbengh.github.io/malware-filter/urlhaus-filter-agh-online.txt"
+PHISHING_FILTER = "https://curbengh.github.io/phishing-filter/phishing-filter-agh.txt"
 ARCHIVE_LIMIT = 4*1024*1024
 EXPANDED_LIMIT = 24*1024*1024
 POLICY = "pepouz-discovery-heuristics-v3"
@@ -66,7 +67,8 @@ def malware_download(connect=None, *, source="ut1"):
         from collect import PinnedHTTPS
         connect = PinnedHTTPS
     host,path,tag = {"ut1":("dsi.ut-capitole.fr","/blacklists/download/malware.tar.gz","UT1"),
-                     "urlhaus":("curbengh.github.io","/malware-filter/urlhaus-filter-agh-online.txt","URLHAUS")}[source]
+                     "urlhaus":("curbengh.github.io","/malware-filter/urlhaus-filter-agh-online.txt","URLHAUS"),
+                     "phishing":("curbengh.github.io","/phishing-filter/phishing-filter-agh.txt","PHISHING")}[source]
     conn=connect(host, time.monotonic()+60)
     try:
         conn.request("GET",path,headers={"Accept-Encoding":"identity","User-Agent":"Pepouz-Filter-Lab/1.0","Connection":"close"})
@@ -146,6 +148,19 @@ def urlhaus_online(raw):
     return names, {"status":"REVIEWED", "sha256":digest(raw), "domains":len(names),
                    "unsupported_rows":unsupported, "source_freshness_attested":False,
                    "license_review_required":True}
+
+
+def phishing_filter(raw):
+    """Research-only DNS-list derivative; never reinterpret URL or IP as a domain."""
+    if (not 0<len(raw)<=ARCHIVE_LIMIT or
+        raw.split(b"\n",1)[0].rstrip(b"\r") not in
+        (b"! Title: Phishing URL Blocklist (AdGuard Home)",b"! Title: Phishing URL Blocklist")):
+        raise ValueError("PHISHING_FORMAT_REFUSED")
+    names,allow,disabled,unsupported,unresolved=ad.parse_rules(raw)
+    if not names or allow or disabled or unresolved or len(names)>CERT_LIMIT:
+        raise ValueError("PHISHING_POLICY_REFUSED")
+    return names,{"sha256":digest(raw),"domains":len(names),"unsupported_rows":unsupported,
+                  "source_freshness_attested":False,"license_review_required":True}
 
 
 def path_observations(raw):
