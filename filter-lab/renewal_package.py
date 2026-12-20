@@ -143,6 +143,8 @@ def stage(journal, output, previous_files, previous_pins, key_supplier, *, clock
 def load_request(review_dir, snapshot_dir, pins_path, pins_sha256, family):
     """Read bounded public inputs from local files and separately pinned record."""
     import json
+    if family!="advertising":
+        raise ValueError("Security renewal requires a freshly qualified candidate")
     def read(path, limit):
         path=Path(path)
         if path.is_symlink() or not path.is_file():
@@ -206,7 +208,7 @@ def main(argv=None):
     for name in ("review-dir","snapshot-dir","pins","journal","output","delegated-key"):
         parser.add_argument("--"+name,type=Path,required=True)
     parser.add_argument("--pins-sha256",required=True)
-    parser.add_argument("--family",choices=tuple(renewal.WINDOW),required=True)
+    parser.add_argument("--family",choices=("advertising",),required=True,help="Security must use candidate_package with fresh review")
     parser.add_argument("--authorize-local-delegated-signature",action="store_true",required=True)
     a=parser.parse_args(argv)
     try:

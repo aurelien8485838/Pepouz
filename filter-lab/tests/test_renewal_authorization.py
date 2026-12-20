@@ -119,25 +119,12 @@ class RenewalTest(unittest.TestCase):
             self.assertEqual(m.reserve(db,**args),first)
             with self.assertRaisesRegex(ValueError,"conflicting"):m.reserve(db,**self.args(expires_ms=NOW+6*DAY))
             self.assertEqual(m.reserve(db,**args),first)
-    def test_independent_security_and_ads(self):
-        a=self.args("advertising");s=self.args("security",old_expiry=NOW+DAY-1)
-        with self.assertRaises(ValueError):m.reserve(self.db,**dict(s,body=b"changed.test\n"))
+    def test_security_unchanged_renewal_refused_without_affecting_ads(self):
+        a=self.args("advertising");sec=self.args("security",old_expiry=NOW+DAY-1)
         self.assertEqual(m.reserve(self.db,**a)["sequence"],3)
-        self.assertEqual(m.reserve(self.db,**s)["sequence"],3)
-        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM unchanged_renewal").fetchone()[0],2)
-        plan=m.reserve(self.db,**s)
-        wire=self.wire("security",plan["sequence"],plan["expires_ms"])
-        files={"_headers":b"/*\n  Cache-Control: no-store\n  X-Content-Type-Options: nosniff\n",
-               "signed-security-manifest.txt":s["predecessor"],"signed-security-domains.txt":self.body,
-               "signed-security-ATTRIBUTION.txt":self.notice,
-               "signed-advertising-manifest.txt":a["predecessor"],"signed-advertising-domains.txt":self.body,
-               "signed-advertising-ATTRIBUTION.txt":self.notice}
-        out,report=m.stage_snapshot(self.db,plan,wire,files,{n:trust.digest(b) for n,b in files.items()},**s)
-        self.assertEqual([n for n in out if out[n]!=files[n]],["signed-security-manifest.txt"])
-        self.assertTrue(report["peer_preserved"])
-        security_only={k:v for k,v in files.items() if not k.startswith("signed-advertising-")}
-        with self.assertRaises(ValueError):
-            m.stage_snapshot(self.db,plan,wire,security_only,{n:trust.digest(b) for n,b in security_only.items()},**s)
+        with self.assertRaisesRegex(ValueError,"freshly qualified candidate"):
+            m.reserve(self.db,**sec)
+        self.assertEqual(self.db.execute("SELECT family,sequence FROM unchanged_renewal").fetchall(),[("advertising",3)])
 
     def test_reject_modified_inputs_signature_and_predecessor(self):
         a=self.args()
@@ -188,9 +175,9 @@ class RenewalTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"predecessor differs"):
             cycle.tick(host,self.db,result["files_sha256"],lambda p:self.fail("stale predecessor reached signer"),**a)
 
-        result2=cycle.tick(host,self.db,result["files_sha256"],self.sign_plan,**sec)
-        final=cycle.observe(host,result2["files_sha256"])
-        self.assertEqual([n for n in final if final[n]!=after[n]],["signed-security-manifest.txt"])
+        with self.assertRaisesRegex(ValueError,"freshly qualified candidate"):
+            cycle.tick(host,self.db,result["files_sha256"],lambda p:self.fail("Security signer reached"),**sec)
+        self.assertEqual(cycle.observe(host,result["files_sha256"]),after)
 
     def test_recover_lost_activation_acknowledgement(self):
         _,files,pins,a,sec=self.hosted_fixture()
@@ -213,25 +200,27 @@ class RenewalTest(unittest.TestCase):
                     cycle.recover_activated(host,journal,pins,dict(plan,sequence=4),**a)
                 with self.assertRaises((ValueError,subprocess.SubprocessError)):
                     cycle.recover_activated(host,journal,pins,plan,**dict(a,now_ms=NOW+DAY))
-                other=cycle.tick(host,journal,result["files_sha256"],self.sign_plan,**sec)
+                # Independently signed fixture simulates a peer candidate activation.
+                after=cycle.observe(host,result["files_sha256"])
+                other=dict(after,**{"signed-security-manifest.txt":self.wire("security",3,NOW+3600000)})
+                other_pins=cycle._inventory(other)
+                cycle._activate(host,result["files_sha256"],other,other_pins,lambda:None)
                 with self.assertRaisesRegex(ValueError,"reconstructed predecessor"):
                     cycle.recover_activated(host,journal,pins,plan,**a)
-                self.assertEqual(cycle.observe(host,other["files_sha256"])["signed-advertising-manifest.txt"],
+                self.assertEqual(cycle.observe(host,other_pins)["signed-advertising-manifest.txt"],
                                  self.sign_plan(plan))
                 self.assertFalse(host.in_transaction)
 
     def test_atomic_cycle_concurrent_peer_update(self):
         host,files,pins,a,sec=self.hosted_fixture()
-        peer=sqlite3.connect(":memory:",isolation_level=None);self.addCleanup(peer.close)
+        expected=dict(files,**{"signed-security-manifest.txt":self.wire("security",3,NOW+3600000)})
+        new_pins=cycle._inventory(expected)
         def racing(plan):
-            # A second operation updates the peer between reserve and CAS.
-            cycle.tick(host,peer,pins,self.sign_plan,**sec)
+            # Simulate the independent peer candidate CAS between reservation and commit.
+            cycle._activate(host,pins,expected,new_pins,lambda:None)
             return self.sign_plan(plan)
         with self.assertRaisesRegex(ValueError,"stale snapshot"):
             cycle.tick(host,self.db,pins,racing,**a)
-        expected=dict(files,**{"signed-security-manifest.txt":self.wire("security",3,
-            min(NOW+DAY-1+6*DAY,NOW+40*DAY))})
-        new_pins={n:trust.digest(b) for n,b in expected.items()}
         self.assertEqual(cycle.observe(host,new_pins),expected)
         result=cycle.tick(host,self.db,new_pins,self.sign_plan,**a)
         final=cycle.observe(host,result["files_sha256"])
@@ -244,7 +233,7 @@ class RenewalTest(unittest.TestCase):
         with self.assertRaises(ValueError):cycle.tick(host,self.db,pins,lambda p:self.fail("corrupt signer reached"),**a)
         self.assertFalse(host.in_transaction)
 
-    def test_delegated_signer_end_to_end_both_families(self):
+    def test_delegated_ads_signer_security_refused_before_key(self):
         host,files,pins,a,sec=self.hosted_fixture()
         requests=[]
         def key_supplier(family,der):
@@ -252,12 +241,13 @@ class RenewalTest(unittest.TestCase):
             self.assertEqual(der,trust.identity(self.public[family],trust.digest(self.public[family]))[1])
             return self.private[family]
         one=cycle.tick_delegated(host,self.db,pins,key_supplier,clock_ms=lambda:NOW,**a)
-        two=cycle.tick_delegated(host,self.db,one["files_sha256"],key_supplier,clock_ms=lambda:NOW,**sec)
-        self.assertEqual([x[0] for x in requests],["advertising","security"])
-        image=cycle.observe(host,two["files_sha256"])
+        with self.assertRaisesRegex(ValueError,"freshly qualified candidate"):
+            cycle.tick_delegated(host,self.db,one["files_sha256"],key_supplier,clock_ms=lambda:NOW,**sec)
+        self.assertEqual([x[0] for x in requests],["advertising"])
+        image=cycle.observe(host,one["files_sha256"])
         self.assertNotEqual(image["signed-advertising-manifest.txt"],files["signed-advertising-manifest.txt"])
-        self.assertNotEqual(image["signed-security-manifest.txt"],files["signed-security-manifest.txt"])
-        self.assertFalse(two["publication_authorized"])
+        self.assertEqual(image["signed-security-manifest.txt"],files["signed-security-manifest.txt"])
+        self.assertFalse(one["publication_authorized"])
 
     def test_delegated_signer_rejects_root_and_peer_before_signing(self):
         host,files,pins,a,_=self.hosted_fixture()
@@ -358,7 +348,7 @@ class RenewalTest(unittest.TestCase):
         with closing(sqlite3.connect(path)) as db:
             self.assertEqual(db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall(),[("unrelated",)])
 
-    def test_private_package_restart_and_both_families(self):
+    def test_private_ads_package_restart_and_security_guard(self):
         _,files,pins,a,sec=self.hosted_fixture()
         with tempfile.TemporaryDirectory() as work:
             folder=pathlib.Path(work)
@@ -376,10 +366,10 @@ class RenewalTest(unittest.TestCase):
                 no_key=lambda f,d:self.fail("reopened package must not request key")
                 self.assertEqual(package.stage(db,output,files,pins,no_key,
                                                clock_ms=lambda:NOW,**a),report)
-                result=package.stage(db,folder/"security.zip",new,report["stage"]["files_sha256"],
-                                     lambda f,d:self.private[f],clock_ms=lambda:NOW,**sec)
-                self.assertTrue(result["stage"]["peer_preserved"])
-                self.assertFalse(result["publication_authorized"])
+                with self.assertRaisesRegex(ValueError,"freshly qualified candidate"):
+                    package.stage(db,folder/"security.zip",new,report["stage"]["files_sha256"],
+                                  no_key,clock_ms=lambda:NOW,**sec)
+                self.assertFalse((folder/"security.zip").exists())
             self.assertFalse(list(folder.glob(".renewal-*")))
 
     def test_private_package_rejects_bad_snapshot_and_archive_without_key(self):
@@ -459,11 +449,41 @@ class RenewalTest(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall(),
                          [("unrelated_memory",)])
 
-    def test_security_duration_limit_and_deterministic_recovery(self):
-        a=self.args("security",old_expiry=NOW+DAY-1)
-        p=m.reserve(self.db,**a)
-        self.assertLessEqual(p["expires_ms"]-NOW,7*DAY)
-        other=sqlite3.connect(":memory:",isolation_level=None);self.addCleanup(other.close)
-        self.assertEqual(m.reserve(other,**dict(a,now_ms=NOW+1000)),p)
-        with self.assertRaisesRegex(ValueError,"expiry"):
-            m.reserve(other,**self.args("security",old_expiry=NOW+DAY-1,expires_ms=NOW+1))
+    def test_security_operator_cli_refuses_before_reading_input(self):
+        with mock.patch.object(package.Path,"open",side_effect=AssertionError("unexpected file access")):
+            with self.assertRaisesRegex(ValueError,"freshly qualified candidate"):
+                package.load_request("missing","missing","missing","0"*64,"security")
+
+    def test_legacy_security_reservation_cannot_be_signed_or_reviewed(self):
+        import sequence_journal as journal
+        args=self.args("security",old_expiry=NOW+DAY-1)
+        plan=legacy_security_reservation(self.db,args)
+        with self.assertRaisesRegex(ValueError,"freshly qualified candidate"):
+            m.sign_reserved(self.db,plan,lambda *_:self.fail("legacy key accessed"),clock_ms=lambda:NOW,**args)
+        with self.assertRaisesRegex(ValueError,"freshly qualified candidate"):
+            m.review_signed(self.db,plan,self.sign_plan(plan),**args)
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            self.assertEqual(journal.switch_route(self.db,"security","candidate",2,NOW),3)
+            self.assertIsNone(self.db.execute("SELECT 1 FROM unchanged_renewal WHERE family='security'").fetchone())
+        finally:self.db.rollback()
+
+
+def legacy_security_reservation(db,args):
+    """Model the pre-upgrade journal without enabling its retired signing route."""
+    import sequence_journal as journal
+    sequence=args["accepted_sequence"]+1
+    expiry=NOW+7*DAY-1
+    canonical=f"pepouze.security-feed.v1\nrehearsal-security\n{sequence}\n{expiry}\n{len(args['body'])}\n{trust.digest(args['body'])}\n".encode()
+    plan={"schema":"pepouz.filterlab.unchanged-renewal.plan.v1","family":"security",
+          "source":"rehearsal-security","sequence":sequence,"expires_ms":expiry,
+          "predecessor_sequence":args["accepted_sequence"],"predecessor_sha256":args["predecessor_pin"],
+          "policy_sha256":args["checkpoint"][1],"authorization_sha256":args["authorization_pin"],
+          "body_sha256":trust.digest(args["body"]),"attribution_sha256":trust.digest(args["attribution"]),
+          "psl_sha256":args["psl_hash"],"canonical_sha256":trust.digest(canonical),
+          "signature":"forbidden","publication":"forbidden","operational_approval":False}
+    db.execute("BEGIN IMMEDIATE")
+    journal.prepare(db);journal.advance(db,"security",sequence)
+    db.execute("INSERT INTO unchanged_renewal VALUES (?,?,?)",("security",sequence,trust.canonical(plan)))
+    db.commit()
+    return plan

@@ -77,6 +77,10 @@ def reserve(db, *, policy_document, policy_signature, root_key, root_pin,
     a=_verify_authorization(authorization,authorization_signature,authorization_pin,
                            root_key,root_pin,policy,checkpoint,now_ms)
     family=a["family"]
+    if family=="security":
+        # An unchanged body does not imply fresh, independent threat evidence.
+        # All Security generations use the candidate route, even byte-identical.
+        raise ValueError("Security renewal requires a freshly qualified candidate")
     if (type(body) is not bytes or not 0<len(body)<=4194304 or trust.digest(body)!=a["body_sha256"]
             or type(attribution) is not bytes or not 0<len(attribution)<=65536
             or trust.digest(attribution)!=a["attribution_sha256"] or psl_hash!=a["psl_sha256"]):
@@ -153,6 +157,8 @@ def review_signed(db, plan, signed_manifest, **inputs):
     """
     if type(plan) is not dict or plan.get("family") not in WINDOW:
         raise ValueError("invalid reservation")
+    if plan["family"]=="security":
+        raise ValueError("Security renewal requires a freshly qualified candidate")
     encoded=trust.canonical(plan)
     row=db.execute("SELECT sequence,plan FROM unchanged_renewal WHERE family=?",
                    (plan["family"],)).fetchone()
@@ -231,6 +237,8 @@ def sign_reserved(db, plan, key_supplier, *, clock_ms, **inputs):
     if type(plan) is not dict or not isinstance(plan.get("family"),str) or plan["family"] not in WINDOW:
         raise ValueError("invalid signing reservation")
     family=plan["family"]
+    if family=="security":
+        raise ValueError("Security renewal requires a freshly qualified candidate")
     row=db.execute("SELECT sequence,plan FROM unchanged_renewal WHERE family=?",(family,)).fetchone()
     if not row or row[0]!=plan.get("sequence") or row[1]!=trust.canonical(plan):
         raise ValueError("missing immutable signing reservation")

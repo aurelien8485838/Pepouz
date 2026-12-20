@@ -303,15 +303,45 @@ class CandidateAuthorizationTest(unittest.TestCase):
             f.policy,f.f.psl,f.f.ph,NOW)
         self.assertTrue(report['candidate_ready'])
         with zipfile.ZipFile(io.BytesIO(self.bundle)) as z:self.body=z.read('candidate.txt')
-        args=self.inputs(); plan=m.reserve(self.db,**args)
-        self.assertLess(m.milliseconds(plan['expires_at']),MS+DAY)
+        args=self.inputs()
+        # Security may renew byte-identical content, but only through this
+        # fresh independent review and current registry proof.
+        expiry=MS+60000
+        canonical=(f'pepouze.security-feed.v1\nrehearsal-security\n10\n{expiry}\n'
+                   f'{len(self.body)}\n{trust.digest(self.body)}\n').encode()
+        predecessor=canonical+self.sign(canonical,'security').hex().encode()+b'\n'
+        old=self.renewal_inputs()
+        previous={'_headers':hc.HEADERS,
+                  'signed-advertising-manifest.txt':old['predecessor'],
+                  'signed-advertising-domains.txt':old['body'],
+                  'signed-advertising-ATTRIBUTION.txt':old['attribution'],
+                  'signed-security-manifest.txt':predecessor,
+                  'signed-security-domains.txt':self.body,
+                  'signed-security-ATTRIBUTION.txt':self.notice}
+        pins=hc._inventory(previous)
+        host=hc.connect(':memory:');self.addCleanup(host.close);hc.initialize(host,previous,pins)
+        calls=[]
         def key(family,pin):
-            self.assertEqual(family,'security')
+            self.assertEqual(family,'security');calls.append(family)
             return self.private[family]
-        wire,receipt=m.sign_reserved(self.db,plan,key,clock_ms=lambda:MS,**args)
+        result=cc.tick(host,self.db,pins,key,clock_ms=lambda:MS,**args)
+        self.assertEqual(result['sequence'],11)
+        image=hc.observe(host,result['files_sha256'])
+        wire=image['signed-security-manifest.txt']
         self.assertTrue(wire.startswith(b'pepouze.security-feed.v1\n'))
-        self.assertEqual(receipt['verified']['sequence'],11)
-        self.assertFalse(receipt['publication_authorized'])
+        self.assertGreater(int(wire.split(b'\n')[3]),expiry)
+        self.assertLess(int(wire.split(b'\n')[3]),MS+DAY)
+        self.assertEqual([n for n in image if image[n]!=previous[n]],['signed-security-manifest.txt'])
+        self.assertFalse(result['publication_authorized'])
+        row=self.registry.db.execute("SELECT config_hash FROM sources WHERE id='s1'").fetchone()
+        r.begin_acquisition(self.registry.db,'s1',row['config_hash'],NOW)
+        later=self.inputs(review_changes={'accepted_sequence':11,'maximum_sequence':12})
+        later['accepted_sequence']=11
+        with self.assertRaisesRegex(ValueError,'current evidence'):
+            cc.tick(host,self.db,result['files_sha256'],lambda *_:self.fail('stale proof reached signer'),
+                    clock_ms=lambda:MS,**later)
+        self.assertEqual(hc.observe(host,result['files_sha256']),image)
+        self.assertEqual(calls,['security'])
 
     def test_reject_unauthorized_requests_without_reserving(self):
         cases=[self.inputs(reviewer='advertising'),self.inputs(reviewer='root'),

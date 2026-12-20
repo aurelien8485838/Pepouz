@@ -57,14 +57,14 @@ class RetirementTest(unittest.TestCase):
         return retirement.retire(self.host,self.f.db,self.files,self.pins,clock_ms=lambda:NOW,**self.inputs(**changes))
 
     def test_retirement_cancels_pending_security_not_ads_and_readback(self):
-        s=renewal.reserve(self.f.db,**self.sec)
+        s=fixture.legacy_security_reservation(self.f.db,self.sec)
         a=renewal.reserve(self.f.db,**self.ads)
         self.assertEqual((s['sequence'],a['sequence']),(3,3))
         result=self.retire()
         self.assertEqual(journal.retirement_floor(self.f.db,'security'),4)
         self.assertEqual(journal.retirement_floor(self.f.db,'advertising'),0)
         self.assertEqual(self.f.db.execute('SELECT family,sequence FROM unchanged_renewal').fetchall(),[('advertising',3)])
-        with self.assertRaisesRegex(ValueError,'predates authenticated retirement'):renewal.reserve(self.f.db,**self.sec)
+        with self.assertRaisesRegex(ValueError,'freshly qualified candidate'):renewal.reserve(self.f.db,**self.sec)
         self.assertEqual(renewal.reserve(self.f.db,**self.ads),a)
         observed=host.observe(self.host,result['files_sha256'])
         self.assertEqual(observed,{k:v for k,v in self.files.items() if k in host.ADS_ONLY})
@@ -110,13 +110,13 @@ class RetirementTest(unittest.TestCase):
             self.assertEqual(self.f.db.execute("SELECT count(*) FROM sqlite_master WHERE type='table'").fetchone()[0],0)
 
     def test_floor_must_exceed_pending_reservation(self):
-        renewal.reserve(self.f.db,**self.sec)
+        fixture.legacy_security_reservation(self.f.db,self.sec)
         with self.assertRaisesRegex(ValueError,'exceed all reserved'):self.retire(floor=3)
         self.assertEqual(host.observe(self.host,self.pins),self.files)
         self.assertEqual(journal.retirement_floor(self.f.db,'security'),0)
 
     def test_host_failure_preserves_fence_and_allows_identical_retry(self):
-        renewal.reserve(self.f.db,**self.sec)
+        fixture.legacy_security_reservation(self.f.db,self.sec)
         with patch.object(host,'_activate',side_effect=RuntimeError('test interruption')):
             with self.assertRaises(RuntimeError):self.retire()
         self.assertEqual(host.observe(self.host,self.pins),self.files)

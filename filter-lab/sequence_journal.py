@@ -136,8 +136,12 @@ def switch_route(db,family,route,floor,now_ms,*,expected=False,manual=False):
         raise ValueError('accepted floor predates authenticated retirement')
     if route=='candidate' and renewal:
         other_floor=renewal['predecessor_sequence']
+        # Legacy Security unchanged reservations are no longer signable.
+        # A fresh independently reviewed automatic candidate may burn one
+        # without waiting days for its obsolete expiry. Never reuse its number.
+        legacy_security=family=='security' and not manual
         if (expected or floor<other_floor or
-            floor<sequence and (manual or now_ms<renewal['expires_ms'])):
+            floor<sequence and (manual or not legacy_security and now_ms<renewal['expires_ms'])):
             raise ValueError('competing renewal reservation or floor rollback')
         db.execute('DELETE FROM unchanged_renewal WHERE family=?',(family,))
     elif route=='renewal' and auto:
