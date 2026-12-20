@@ -300,3 +300,20 @@ réservation authentifiée. Les deux attestations droits et corpus restent
 attester et signer le document d'approbation. La signature de ce brouillon
 non attesté, même par la bonne clé, doit être refusée. Le fichier résultat
 reste privé, sans écrasement ; seul son hash et son expiration sont affichés.
+
+#### Enchaînement direct avec le journal privé de production
+
+Le même outil `prepare_candidate_review.py` accepte désormais
+`--cycle-db CHEMIN` pour lire le dernier candidat du journal local de
+production (sans export intermédiaire). Dans ce mode, le dossier d'entrée
+ne doit pas contenir candidate.zip ; le fichier de pins indépendant utilise
+le schéma `pepouz.filterlab.review-cycle-input.v1` et remplace
+`bundle_sha256` par `cycle_config_sha256` (empreinte de la configuration de
+production). Le hash du candidat est observé dans le journal, non attesté
+indépendamment : le brouillon l'indique explicitement. Les deux journaux
+restent distincts et en lecture seule. La dernière préparation doit être
+réussie, dater de moins de six heures (Security) ou de 24 heures (Ads),
+correspondre à la configuration et aux octets qualifiés, et être toujours
+courante à la fin de la préparation. Un cycle refusé, échoué, en attente ou
+plus récent bloque l'émission d'un ancien candidat. La revue indépendante
+et le contrôle final de la signature restent obligatoires.

@@ -21,6 +21,26 @@ class CycleTest(unittest.TestCase):
         self.path=self.root/'cycles.db'; self.db=cycle.connect(self.path); self.addCleanup(lambda:self.db.close())
     def run_at(self,f='security',at=AT,producer=candidate,urgent=None):
         return cycle.run(self.db,f,at,producer,HASH,urgent)
+    def test_read_latest_review_refuses_stale_changed_and_corrupt(self):
+        self.run_at()
+        before=self.db.total_changes
+        body,identity=cycle.latest_for_review(self.db,'security',HASH,AT)
+        self.assertEqual(identity['bundle_sha256'],r.digest(body))
+        self.assertEqual(self.db.total_changes,before)
+        for pin,at in (('b'*64,AT),(HASH,LATER),(HASH,'2026-12-07T11:00:00Z')):
+            with self.assertRaises(ValueError):cycle.latest_for_review(self.db,'security',pin,at)
+        self.db.execute("UPDATE latest SET bundle=x'00'")
+        with self.assertRaises(ValueError):cycle.latest_for_review(self.db,'security',HASH,AT)
+
+    def test_read_latest_review_refuses_superseding_cycle(self):
+        self.run_at()
+        cycle.run(self.db,'security','2026-12-07T13:00:00Z',
+                  lambda f,a:candidate(f,a,False),HASH,urgent='refusal')
+        with self.assertRaises(ValueError):
+            cycle.latest_for_review(self.db,'security',HASH,'2026-12-07T13:00:00Z')
+        self.run_at(at=LATER)
+        self.assertEqual(cycle.latest_for_review(self.db,'security',HASH,LATER)[1]['as_of'],LATER)
+
     def test_utc_slots(self):
         self.assertNotEqual(cycle.cycle_token('security',AT),cycle.cycle_token('security',LATER))
         self.assertEqual(cycle.cycle_token('advertising',AT),cycle.cycle_token('advertising',LATER))

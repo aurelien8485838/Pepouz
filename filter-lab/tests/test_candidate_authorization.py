@@ -184,6 +184,44 @@ class CandidateAuthorizationTest(unittest.TestCase):
             (folder/'candidate.zip').write_bytes(b'tampered')
             with self.assertRaises(ValueError):draft_cli.prepare(folder,pin,trust.digest(raw),self.registry.db,MS)
 
+    def test_cycle_to_draft_uses_latest_bundle_without_manual_export(self):
+        import prepare_candidate_review as draft_cli
+        import cycle
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); folder=root/'input';folder.mkdir()
+            args=self.draft_inputs()
+            files={'policy.json':args['policy_document'],'policy.sig':args['policy_signature'],
+                   'root-public.pem':args['root_key'],'grant.json':args['grant'],
+                   'grant.sig':args['grant_signature'],'reviewer-public.pem':args['reviewer_key'],
+                   'ATTRIBUTION.txt':args['attribution'],'public_suffix_list.dat':self.registry.psl.read_bytes(),
+                   **{f+'-public.pem':args['family_keys'][f] for f in trust.FAMILIES}}
+            for n,data in files.items():(folder/n).write_bytes(data)
+            config='a'*64
+            pins={'schema':'pepouz.filterlab.review-cycle-input.v1','root_sha256':args['root_pin'],
+                  'policy_epoch':self.checkpoint[0],'policy_sha256':self.checkpoint[1],
+                  'grant_sha256':args['grant_pin'],'cycle_config_sha256':config,
+                  'attribution_sha256':args['attribution_pin'],'psl_sha256':args['psl_hash'],
+                  **{k:args[k] for k in ('family','accepted_sequence','maximum_sequence','maximum_expiry_ms')}}
+            raw=trust.canonical(pins);pin=root/'pins.json';pin.write_bytes(raw)
+            cycles=cycle.connect(':memory:');self.addCleanup(cycles.close)
+            with zipfile.ZipFile(io.BytesIO(self.bundle)) as z:
+                manifest=json.loads(z.read('manifest.json'))
+            cycle.run(cycles,self.family,NOW,lambda *_:(manifest,self.bundle),config)
+            before=cycles.total_changes
+            result=draft_cli.prepare(folder,pin,trust.digest(raw),self.registry.db,MS,cycle_db=cycles)
+            self.assertFalse(result['bundle_independently_pinned'])
+            self.assertEqual(result['cycle_identity']['bundle_sha256'],trust.digest(self.bundle))
+            self.assertFalse(result['draft']['corpus_reviewed'])
+            self.assertEqual(before,cycles.total_changes)
+            # A failed newer attempt holds the previously prepared candidate.
+            later='2026-12-07T12:01:00Z'
+            cycle.run(cycles,self.family,later,
+                      lambda f,a:(dict(manifest,as_of=a,candidate_ready=False),self.bundle),
+                      config,urgent='new-refusal')
+            with self.assertRaises(ValueError):
+                draft_cli.prepare(folder,pin,trust.digest(raw),self.registry.db,MS+60000,cycle_db=cycles)
+
     def test_two_routes_compete_and_acknowledgement_unblocks(self):
         args=self.inputs(); old=self.renewal_inputs()
         p=m.reserve(self.db,**args)
@@ -380,7 +418,17 @@ class CandidateAuthorizationTest(unittest.TestCase):
             f.policy,f.f.psl,f.f.ph,NOW)
         self.assertTrue(report['candidate_ready'])
         with zipfile.ZipFile(io.BytesIO(self.bundle)) as z:self.body=z.read('candidate.txt')
+        import cycle
+        cycles=cycle.connect(':memory:');self.addCleanup(cycles.close)
+        config='c'*64
+        cycle.run(cycles,'security',NOW,lambda *_:(report,self.bundle),config)
+        selected,identity=cycle.latest_for_review(cycles,'security',config,NOW)
+        draft=m.draft_review(**dict(self.draft_inputs(),bundle=selected,bundle_pin=identity['bundle_sha256']))
+        self.assertFalse(draft['draft']['rights_reviewed'])
+        # Only the synthetic independent reviewer attests and signs the draft.
+        approved=trust.canonical(dict(draft['draft'],rights_reviewed=True,corpus_reviewed=True))
         args=self.inputs()
+        args.update(review=approved,review_signature=self.sign(approved,'reviewer'))
         # Security may renew byte-identical content, but only through this
         # fresh independent review and current registry proof.
         expiry=MS+60000

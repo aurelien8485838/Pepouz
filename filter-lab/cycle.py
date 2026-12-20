@@ -110,6 +110,39 @@ def abandon(db, family, token):
         raise ValueError('no matching running cycle')
 
 
+def latest_for_review(db, family, config_sha256, at):
+    """Read the exact latest successful private cycle, without mutating state.
+
+    A scheduled run that failed, refused or is still running supersedes any
+    older candidate. The config pin is independent; the returned bundle hash
+    is an observed local identity, not an external reviewer attestation.
+    """
+    if family not in PERIOD or not r.valid_hash(config_sha256) or db.in_transaction:
+        raise ValueError('invalid review cycle inputs')
+    now=r.stamp(at)
+    db.execute('BEGIN')
+    try:
+        last=db.execute("""SELECT token,started,state,artifact_sha256,config_sha256,as_of
+            FROM cycles WHERE family=? ORDER BY started DESC,rowid DESC LIMIT 1""",(family,)).fetchone()
+        if not last or last[2]!='ready' or last[4]!=config_sha256 or not r.valid_hash(last[3]):
+            raise ValueError('latest cycle not ready or configuration changed')
+        token,started,_,digest,_,qualified=last
+        if not r.stamp(started)<=r.stamp(qualified)<=now or (now-r.stamp(qualified)).total_seconds()>=PERIOD[family]:
+            raise ValueError('latest cycle is stale or future')
+        row=db.execute('SELECT token,digest,length(bundle) FROM latest WHERE family=?',(family,)).fetchone()
+        import signing_plan
+        if not row or tuple(row[:2])!=(token,digest) or not 0<row[2]<=sum(signing_plan.LIMITS.values())+65536:
+            raise ValueError('latest cycle identity or size')
+        body=db.execute('SELECT bundle FROM latest WHERE family=?',(family,)).fetchone()[0]
+        if type(body) is not bytes or r.digest(body)!=digest:
+            raise ValueError('latest cycle digest mismatch')
+        db.commit()
+        return body,{'token':token,'as_of':qualified,'config_sha256':config_sha256,'bundle_sha256':digest}
+    except BaseException:
+        db.rollback()
+        raise
+
+
 def export(db, family, output):
     if family not in PERIOD:
         raise ValueError('unknown family')
