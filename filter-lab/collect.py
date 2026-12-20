@@ -122,6 +122,17 @@ def collect(db, source_id, destination, psl, psl_hash, *, authorized=False, down
         raise ValueError('explicit network authorization required')
     start = r.now_stamp()
     row, config = preflight(db, source_id, start)
+    token=r.begin_acquisition(db,source_id,row['config_hash'],start)
+    try:
+        return collect_started(db,source_id,destination,psl,psl_hash,row,config,start,token,downloader)
+    except (ValueError,OSError,http.client.HTTPException):
+        # If this worker is interrupted, its durable start still protects the gate.
+        # A newer worker is not invalidated by an older failure.
+        r.fail_acquisition(db,source_id,token,r.now_stamp())
+        raise
+
+
+def collect_started(db,source_id,destination,psl,psl_hash,row,config,start,token,downloader):
     data = (download if downloader is None else downloader)(config['origin']); end = r.now_stamp()
     if r.stamp(end) < r.stamp(start):
         raise ValueError('clock rollback')
@@ -141,7 +152,7 @@ def collect(db, source_id, destination, psl, psl_hash, *, authorized=False, down
             raise ValueError('Hosts conversion refused')
     path.write_bytes(data)
     digest = r.digest(data)
-    result = r.observe(db, source_id, path, digest, psl, psl_hash, start, end, expected_config_hash=row['config_hash'], raw_source=raw_path, raw_sha256=raw_digest if raw_path else None)
+    result = r.observe(db, source_id, path, digest, psl, psl_hash, start, end, expected_config_hash=row['config_hash'], raw_source=raw_path, raw_sha256=raw_digest if raw_path else None, acquisition=token)
     return {'observation':result,'candidate':str(path),'sha256':digest,'bytes':len(data),'raw_sha256':raw_digest,'raw_source':str(raw_path) if raw_path else None,'publication':'forbidden'}
 
 

@@ -95,8 +95,7 @@ def observation(db, seq, historical=False):
 def eligible(db,row,config,report,at):
     now=r.stamp(at); collected=r.stamp(report['collected_at_declared']); observed=r.stamp(report['observed_at'])
     rights=config['rights']
-    latest=db.execute('SELECT MAX(seq) FROM observations WHERE source_id=?',(row['source_id'],)).fetchone()[0]
-    return (row['config_hash']==row['current_hash'] and bool(row['enabled']) and row['state']=='prequalified' and latest==row['seq']
+    return (row['config_hash']==row['current_hash'] and bool(row['enabled']) and row['state']=='prequalified' and r.observation_current(db,row['source_id'],row['seq'])
             and report['technical']['technical_gate'] is True and report['technical']['review']['sha256']==row['digest'] and collected<=observed<=now
             and r.collection_fresh(config,collected,now)
             and rights['status']=='declared_compatible' and r.stamp(rights['reviewed_at'])<=now<r.stamp(rights['expires_at']))

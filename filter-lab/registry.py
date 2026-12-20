@@ -26,6 +26,7 @@ SCHEMA = '''
 CREATE TABLE IF NOT EXISTS sources (id TEXT PRIMARY KEY, config TEXT NOT NULL, config_hash TEXT NOT NULL, enabled INTEGER NOT NULL CHECK(enabled IN (0,1)));
 CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY, source_id TEXT NOT NULL REFERENCES sources(id), kind TEXT NOT NULL, at TEXT NOT NULL, details TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS observations (seq INTEGER PRIMARY KEY REFERENCES events(seq), source_id TEXT NOT NULL REFERENCES sources(id), digest TEXT NOT NULL, config_hash TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('prequalified','quarantine')), report TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS source_event_history ON events(source_id,seq);
 '''
 
 
@@ -129,6 +130,56 @@ def connect(path):
 def event(db, source_id, kind, at, details):
     return db.execute('INSERT INTO events(source_id,kind,at,details) VALUES(?,?,?,?)',
                       (source_id, kind, at, canonical(details))).lastrowid
+
+
+
+def acquisition_event(db, source_id):
+    """Last observation or acquisition barrier, including interrupted workers."""
+    return db.execute("""SELECT seq,kind,at,details FROM events WHERE source_id=?
+        AND kind IN ('collection_started','collection_failed','observe','review_variation')
+        ORDER BY seq DESC LIMIT 1""",(source_id,)).fetchone()
+
+
+def begin_acquisition(db, source_id, config_hash, at):
+    """Commit a fence before transport; a newer acquisition supersedes any older one."""
+    now=stamp(at)
+    db.execute('BEGIN IMMEDIATE')
+    try:
+        row=db.execute('SELECT * FROM sources WHERE id=?',(source_id,)).fetchone()
+        if row is None or not row['enabled'] or row['config_hash']!=config_hash:
+            raise ValueError('source changed before acquisition')
+        cfg=json.loads(row['config']); validate(cfg)
+        if digest(canonical(cfg).encode())!=config_hash:
+            raise ValueError('invalid acquisition configuration')
+        rights=cfg['rights']
+        if rights['status']!='declared_compatible' or not stamp(rights['reviewed_at'])<=now<stamp(rights['expires_at']):
+            raise ValueError('rights not eligible')
+        latest=db.execute('SELECT MAX(at) FROM events WHERE source_id=?',(source_id,)).fetchone()[0]
+        if latest and stamp(latest)>now: raise ValueError('clock rollback')
+        token=event(db,source_id,'collection_started',at,{'config_sha256':config_hash})
+        db.commit()
+        return token
+    except BaseException:
+        db.rollback(); raise
+
+
+def fail_acquisition(db, source_id, token, at):
+    """Record a terminal failure without raw exception data; never supersede a newer worker."""
+    now=stamp(at)
+    db.execute('BEGIN IMMEDIATE')
+    try:
+        last=acquisition_event(db,source_id)
+        if last is None or last['kind']!='collection_started' or last['seq']!=token or now<stamp(last['at']):
+            db.commit(); return False
+        event(db,source_id,'collection_failed',at,{'acquisition':token})
+        db.commit(); return True
+    except BaseException:
+        db.rollback(); raise
+
+
+def observation_current(db, source_id, seq):
+    last=acquisition_event(db,source_id)
+    return last is not None and last['seq']==seq and last['kind'] in ('observe','review_variation')
 
 
 def register(db, config, evidence, at):
@@ -262,7 +313,7 @@ def review_variation(db, source_id, observation, candidate, psl, psl_hash, revie
         if digest(canonical(config).encode()) != row['config_hash']:
             raise ValueError('registry configuration integrity failure')
         obs = db.execute('SELECT * FROM observations WHERE source_id=? ORDER BY seq DESC LIMIT 1',(source_id,)).fetchone()
-        if obs is None or obs['seq'] != observation or obs['state'] != 'quarantine' or obs['digest'] != review['new_sha256'] or obs['config_hash'] != row['config_hash']:
+        if obs is None or not observation_current(db,source_id,observation) or obs['seq'] != observation or obs['state'] != 'quarantine' or obs['digest'] != review['new_sha256'] or obs['config_hash'] != row['config_hash']:
             raise ValueError('latest quarantined observation required')
         report = json.loads(obs['report']); rights = config['rights']
         if (report['source_id'] != source_id or report['family'] != config['family'] or report['config_sha256'] != row['config_hash']
@@ -296,7 +347,7 @@ def review_variation(db, source_id, observation, candidate, psl, psl_hash, revie
         db.rollback(); raise
 
 
-def observe(db, source_id, candidate, candidate_hash_expected, psl, psl_hash, collected_at, at, *, expected_config_hash=None, raw_source=None, raw_sha256=None):
+def observe(db, source_id, candidate, candidate_hash_expected, psl, psl_hash, collected_at, at, *, expected_config_hash=None, raw_source=None, raw_sha256=None, acquisition=None):
     now, collected = stamp(at), stamp(collected_at)
     if not valid_hash(candidate_hash_expected):
         raise ValueError('expected candidate SHA-256 required')
@@ -311,6 +362,18 @@ def observe(db, source_id, candidate, candidate_hash_expected, psl, psl_hash, co
         validate(config)
         if digest(canonical(config).encode()) != row['config_hash']:
             raise ValueError('registry configuration integrity failure')
+        last=acquisition_event(db,source_id)
+        if acquisition is not None:
+            if (type(acquisition) is not int or last is None or last['kind']!='collection_started'
+                or last['seq']!=acquisition or collected_at!=last['at']
+                or json.loads(last['details'])!={'config_sha256':row['config_hash']}
+                or now<collected):
+                raise ValueError('acquisition superseded, failed or mismatched')
+        elif last is not None and last['kind'] in ('collection_started','collection_failed'):
+            raise ValueError('fresh fenced acquisition required after interruption')
+        previous_start=db.execute("SELECT MAX(at) FROM events WHERE source_id=? AND kind='collection_started'",(source_id,)).fetchone()[0]
+        if previous_start is not None and (stamp(previous_start)>collected or stamp(previous_start)>now):
+            raise ValueError('collection predates latest acquisition')
         r = config['rights']
         reasons = []
         if not row['enabled']:
@@ -365,7 +428,9 @@ def observe(db, source_id, candidate, candidate_hash_expected, psl, psl_hash, co
                   'confidence': 'not_assessed', 'approval': 'not_granted', 'publication': 'forbidden'}
         if config.get('source_format') == 'hosts':
             report['conversion'] = conversion
-        seq = event(db, source_id, 'observe', at, {'state': report['state'], 'candidate_sha256': report['candidate_sha256']})
+        details={'state':report['state'],'candidate_sha256':report['candidate_sha256']}
+        if acquisition is not None: details['acquisition']=acquisition
+        seq = event(db, source_id, 'observe', at, details)
         db.execute('INSERT INTO observations VALUES(?,?,?,?,?,?)', (seq, source_id, candidate_hash, row['config_hash'], report['state'], canonical(report)))
         db.commit()
         return report

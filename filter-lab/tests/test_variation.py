@@ -44,6 +44,13 @@ class VariationTest(unittest.TestCase):
         with self.assertRaises(ValueError): self.review_now(psl_sha256='0'*64)
     def test_review_flags_required(self):
         with self.assertRaises(ValueError): self.review_now(scope_checked=False)
+    def test_pending_acquisition_blocks_old_variation_review(self):
+        f=self.f
+        cfg=f.db.execute('SELECT config_hash FROM sources WHERE id=?',(f.config['source_id'],)).fetchone()
+        r.begin_acquisition(f.db,f.config['source_id'],cfg['config_hash'],LATER)
+        with self.assertRaisesRegex(ValueError,'latest quarantined'):
+            self.review_now()
+
     def test_wrong_document(self):
         self.doc.write_text('changed')
         with self.assertRaises(ValueError): self.review_now()

@@ -112,6 +112,17 @@ class ProductionTest(unittest.TestCase):
         self.assertEqual(m['selection_review']['levels']['R'],1)
         with zipfile.ZipFile(io.BytesIO(b)) as z:self.assertNotIn('candidate.txt',z.namelist())
 
+    def test_pending_acquisition_removes_c3_from_automatic_candidate(self):
+        self.f.record(self.f.source(1));self.f.record(self.f.source(2))
+        with patch.object(p.q,'evaluate',return_value={'quality_candidate':True,'confusion':{'fp':0}}):
+            self.assertTrue(self.auto_security()[0]['candidate_ready'])
+            row=self.f.db.execute("SELECT config_hash FROM sources WHERE id='s1'").fetchone()
+            p.r.begin_acquisition(self.f.db,'s1',row['config_hash'],NOW)
+            m,b=self.auto_security(previous=b'bad.test\n')
+            self.assertFalse(m['candidate_ready'])
+            self.assertEqual(m['selection_review']['previous_removed'],1)
+            with zipfile.ZipFile(io.BytesIO(b)) as z:self.assertNotIn('candidate.txt',z.namelist())
+
     def test_auto_security_expired_disabled_and_capacity(self):
         self.f.record(self.f.source(1));self.f.record(self.f.source(2))
         m,b=self.auto_security(at='2026-12-08T11:00:00Z')
