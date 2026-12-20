@@ -81,7 +81,7 @@ CLI : `python3 filter-lab/quality.py advertising --candidate ads.txt --candidate
 Bornes exactes binomiales unilatérales 95 % par inversion numérique, direction prudente (FPR supérieure, précision/rappel inférieures), pas de borne si dénominateur nul, groupes répétés ou recouvrement entre corpus. La granularité de groupe est conservatrice et n'atteste pas l'indépendance réelle ; aucune méthode statistique groupée n'est encore intégrée. Les seuils restent provisoirement appliqués aux bornes conformément à la proposition prudente du contrat. Aucune généralisation au trafic réel ; pas de preuve de représentativité par simple booléen. La politique et les corpus réels, la correction urgente signée, l'intégration à l'admission et l'évaluation de performance à pleine charge restent ouverts.
 
 ## Production candidate 21f78
-`production.py` accepte une sélection CSV `domain,category`, les corpus et la politique de quality.py, le PSL et les SHA-256 de chaque entrée. `--db` ouvre le registre en lecture seule, `--output` doit être un fichier inexistant. La qualification est recalculée sur un snapshot cohérent ; un seul refus C3 ou qualité empêche l'export du corps. Le ZIP contient toujours le manifeste candidat et les rapports ; uniquement en cas de réussite candidate, `candidate.txt`. Les empreintes lient les octets et rapports, sans authentifier leur contenu. Tri stable et déduplication exacte, aucun élargissement de suffixe. Codes 0 candidat prêt pour revue, 1 refus, 2 entrée invalide. Jamais prêt pour signature officielle. Les dates, séquences, signature et qualification réelle restent ouvertes. Reproductibilité pour état, politique, corpus et instant identiques ; CLI utilise l'heure UTC courante. Ne pas publier les rapports privés.
+`production.py` accepte une sélection CSV `domain,category`, les corpus et la politique de quality.py, le PSL et les SHA-256 de chaque entrée. `--db` ouvre le registre en lecture seule, `--output` doit être un fichier inexistant. La qualification est recalculée sur un snapshot cohérent ; un seul refus C3 ou qualité empêche l'export du corps. Le ZIP contient toujours le manifeste candidat et les rapports ; uniquement en cas de réussite candidate, `candidate.txt`. Les empreintes lient les octets et rapports, sans authentifier leur contenu. Tri stable et déduplication exacte, aucun élargissement de suffixe. Codes 0 candidat prêt pour revue, 1 refus, 2 entrée invalide. Jamais prêt pour signature officielle. Les dates, séquences, signature et qualification réelle restent ouvertes. Reproductibilité pour état, politique, corpus et instant identiques ; CLI utilise l'heure UTC courante. Ne pas publier les rapports privés. La commande affiche uniquement un résumé agrégé et l'empreinte du ZIP, sans domaines rejetés.
 
 ### 21f79 — répétition de préparation
 `python filter-lab/signing_plan.py --help` : contrôle d’un ZIP candidat et réservation SQLite de répétition avec plancher fourni, dates UTC et empreinte canonique historique. Utiliser une base dédiée non officielle ; ne jamais utiliser les séquences pour une diffusion. Aucun secret, signature, admission ou publication.
@@ -261,3 +261,20 @@ threshold. A successful comparison does not certify independence, rights,
 label freshness or C3 quality. No additional signing or distribution rights
 are required. The scheduled template must be pinned to a qualified commit
 before deployment; it uses only the ephemeral Actions read token for history.
+
+### Production Security automatisable (locale et privée)
+
+`python filter-lab/production.py security --auto-security` remplace la
+sélection CSV manuelle et prend toutes les règles suffixes C3 encore valides,
+sans élargir les règles exactes des sources de recherche. Les arguments
+`--db`, `--output`, `--validation`, `--development`, `--policy`, `--psl`
+et les SHA-256 associés aux quatre entrées restent obligatoires.
+`--selection` et `--selection-sha256` sont interdits dans ce mode.
+Une actualisation nécessite obligatoirement `--previous` et
+`--previous-sha256` avec une politique non initiale. Un corpus insuffisant,
+une contradiction, un faux positif ou une preuve expirée ne peut produire un
+corps candidat prêt. Le ZIP privé est créé sans écrasement par écriture
+complète puis lien atomique ; sous POSIX, permissions 0600. Sous Windows,
+choisir un dossier local dont les ACL protègent déjà les fichiers privés.
+Aucun fichier n'est envoyé à GitHub ou à l'hébergeur par cette commande.
+L'autorisation indépendante et la signature restent distinctes.

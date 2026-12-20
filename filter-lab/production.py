@@ -4,8 +4,10 @@ import argparse
 import csv
 import io
 import json
+import os
 from pathlib import Path
 import sqlite3
+import tempfile
 import zipfile
 import confidence as c
 import quality as q
@@ -121,26 +123,79 @@ def _produce_snapshot(db,family,selection,validation,development,policy,psl,psl_
     return manifest,out.getvalue()
 
 
-def main():
-    p=argparse.ArgumentParser(description=__doc__); p.add_argument('family',choices=q.LIMITS); p.add_argument('--db',type=Path,required=True); p.add_argument('--output',type=Path,required=True)
-    for n in ('selection','validation','development','policy','psl','previous'):
-        p.add_argument('--'+n,type=Path,required=n!='previous'); p.add_argument('--'+n+'-sha256',required=n!='previous')
-    p.add_argument('--operational-recipe',action='store_true')
-    a=p.parse_args()
+def write_private_bundle(path, bundle):
+    """Durably publish a complete private local ZIP, with no overwrite."""
+    path=Path(path)
+    if os.path.lexists(path) or not path.parent.is_dir():
+        raise ValueError('unused private output path required')
+    fd,name=tempfile.mkstemp(prefix='.filterlab-',suffix='.tmp',dir=path.parent)
+    temporary=Path(name)
     try:
-        if not a.db.is_file() or bool(a.previous)!=bool(a.previous_sha256): raise ValueError('missing input')
+        with os.fdopen(fd,'wb') as stream:
+            stream.write(bundle)
+            stream.flush()
+            os.fsync(stream.fileno())
+        # Atomic no-clobber publication of the local file. Refuse filesystems
+        # without hard-link support rather than fall back to a partial write.
+        os.link(temporary,path)
+        if os.name!='nt':
+            directory=os.open(path.parent,os.O_RDONLY)
+            try:os.fsync(directory)
+            finally:os.close(directory)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def aggregate(manifest,bundle):
+    """No candidate names, evidence, raw hashes per domain or review text."""
+    result={k:manifest[k] for k in ('family','as_of','domains','body_sha256',
+            'candidate_ready','quality_candidate','admissible','approval','signature','publication')}
+    result['schema']='pepouz.filterlab.production-cli.v1'
+    result['bundle_sha256']=r.digest(bundle)
+    result['rejected_count']=len(manifest['rejected'])
+    if 'operational_recipe_ready' in manifest:
+        result['operational_recipe_ready']=manifest['operational_recipe_ready']
+    if 'selection_review' in manifest:
+        result['selection_review']=manifest['selection_review']
+    return result
+
+
+def main(argv=None):
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument('family',choices=q.LIMITS); p.add_argument('--db',type=Path,required=True); p.add_argument('--output',type=Path,required=True)
+    for n in ('validation','development','policy','psl','previous'):
+        p.add_argument('--'+n,type=Path,required=n!='previous'); p.add_argument('--'+n+'-sha256',required=n!='previous')
+    mode=p.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--selection',type=Path)
+    mode.add_argument('--auto-security',action='store_true',help='select all current C3 Security suffixes from the private registry')
+    p.add_argument('--selection-sha256')
+    p.add_argument('--operational-recipe',action='store_true')
+    a=p.parse_args(argv)
+    try:
+        if (not a.db.is_file() or a.db.is_symlink() or bool(a.previous)!=bool(a.previous_sha256)
+                or bool(a.selection)!=bool(a.selection_sha256)
+                or (a.auto_security and (a.family!='security' or a.operational_recipe))):
+            raise ValueError('missing or incompatible input')
+        if os.path.lexists(a.output) or not a.output.parent.is_dir():
+            raise ValueError('unused private output path required')
         def unique(pairs):
             d={}
             for k,v in pairs:
                 if k in d: raise ValueError('duplicate key')
                 d[k]=v
             return d
-        data={n:q.checked(getattr(a,n),getattr(a,n+'_sha256'),limit) for n,limit in [('selection',q.Q.MAX_BYTES),('validation',64*1024*1024),('development',64*1024*1024),('policy',65536)]}
+        data={n:q.checked(getattr(a,n),getattr(a,n+'_sha256'),limit) for n,limit in [('validation',64*1024*1024),('development',64*1024*1024),('policy',65536)]}
+        selection=None if a.auto_security else q.checked(a.selection,a.selection_sha256,q.Q.MAX_BYTES)
+        # Bind the previous generation whenever the policy says this is not
+        # the first candidate; never silently treat an update as initial.
+        policy=json.loads(data['policy'],object_pairs_hook=unique)
+        if a.auto_security and (not isinstance(policy,dict) or type(policy.get('initial_candidate')) is not bool
+                or policy['initial_candidate']==bool(a.previous)):
+            raise ValueError('automatic generation requires consistent predecessor policy')
         db=sqlite3.connect(a.db.resolve().as_uri()+'?mode=ro',uri=True)
-        try: manifest,bundle=produce(db,a.family,data['selection'],data['validation'],data['development'],json.loads(data['policy'],object_pairs_hook=unique),a.psl,a.psl_sha256,r.now_stamp(),q.checked(a.previous,a.previous_sha256,q.Q.MAX_BYTES) if a.previous else None,operational=a.operational_recipe)
+        try: manifest,bundle=produce(db,a.family,selection,data['validation'],data['development'],policy,a.psl,a.psl_sha256,r.now_stamp(),q.checked(a.previous,a.previous_sha256,q.Q.MAX_BYTES) if a.previous else None,operational=a.operational_recipe)
         finally: db.close()
-        with a.output.open('xb') as f: f.write(bundle)
+        write_private_bundle(a.output,bundle)
     except (ValueError,OSError,TypeError,KeyError,csv.Error,sqlite3.Error,RecursionError): p.exit(2,'Production refused; no approval granted.\n')
-    print(r.canonical(manifest)); return 0 if manifest.get('operational_recipe_ready',manifest['candidate_ready']) else 1
+    print(r.canonical(aggregate(manifest,bundle))); return 0 if manifest.get('operational_recipe_ready',manifest['candidate_ready']) else 1
 
 if __name__=='__main__': raise SystemExit(main())
