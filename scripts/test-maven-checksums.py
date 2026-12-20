@@ -51,7 +51,7 @@ class Policy(unittest.TestCase):
             with self.assertRaises(ValueError): m.make_negative_copy(source,dest)
     def test_workflow_gates(self):
         wf = (pathlib.Path(__file__).resolve().parents[1]/'.github/workflows/android.yml').read_text()
-        job = wf.split('  maven-checksum-candidate:\n',1)[1].split('  release:\n',1)[0]
+        job = wf.split('  maven-checksum-candidate:\n',1)[1].split('  maven-origin-review:\n',1)[0]
         self.assertIn("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/audit-maven-1.9.6'",job)
         self.assertIn('export GRADLE_USER_HOME="$second_home"',job)
         self.assertIn('--dependency-verification strict',job)
@@ -59,6 +59,28 @@ class Policy(unittest.TestCase):
         self.assertNotIn('secrets.',job)
         self.assertIn('Dependency verification failed',job)
         release = wf.split('  release:\n',1)[1]
-        self.assertIn('if: ${{ false }}',release)
-        self.assertIn('test -s gradle/verification-metadata.xml',release)
+        # The former signer is gone. Verify the real production-identity build
+        # requires admitted metadata before Gradle, while CI cannot publish.
+        spec = importlib.util.spec_from_file_location('release_policy', pathlib.Path(__file__).with_name('prepare-release-channel-review.py'))
+        policy = importlib.util.module_from_spec(spec); spec.loader.exec_module(policy)
+        policy.check_release_lock(wf)
+        self.assertNotIn('assembleRelease',release)
+        build = wf.split('      - name: Qualify private unsigned 0.9.2 candidate (binary only, no APK export)',1)[1].split('      - name: Export private 0.9.2 binary evidence only',1)[0]
+        gate = build.index('test -s "$work/source/gradle/verification-metadata.xml"')
+        check = build.index('python3 scripts/check-maven-checksums.py "$work/source/gradle/verification-metadata.xml"')
+        gradle = build.index('--dependency-verification strict')
+        self.assertLess(gate,check)
+        self.assertLess(check,gradle)
+        self.assertNotIn('verification-metadata.candidate.xml',build)
+        host = wf.split('  host-test:',1)[1].split('  android-native:',1)[0]
+        self.assertIn('python3 scripts/test-maven-checksums.py',host)
+        review = wf.split('  maven-origin-review:\n',1)[1].split('  release:\n',1)[0]
+        self.assertIn("github.event.head_commit.message == 'Review recovered Maven checksums against approved origins'",review)
+        self.assertIn('test ! -e gradle/verification-metadata.xml',review)
+        self.assertIn('python3 scripts/audit-maven-expanded.py',review)
+        self.assertIn('python3 scripts/review-maven-origins.py',review)
+        self.assertIn('approval=UNREVIEWED',review)
+        self.assertIn('if: always()',review)
+        self.assertNotIn('secrets.',review)
+        self.assertNotIn('contents: write',review)
 if __name__ == '__main__': unittest.main(verbosity=2)

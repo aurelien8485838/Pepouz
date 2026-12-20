@@ -1,3 +1,7 @@
+## 20 décembre 2026 — CI731 : correctif de garde Maven et revue de provenance groupée
+
+- CI731 (50682835507, fc676b2c94a1b0bde5cf74928a49889371a3c577) : sept jobs réussis ; Android échoue sur une assertion historique du bloc de publication supprimé ; recette ignorée. Contrôle corrigé et déplacé en amont ; prochaine compilation d’identité production exige des métadonnées Maven admises. Candidat historique retrouvé et vérifié structurellement (310 composants, 539 artefacts ; inventaire identique à CI730) ; job ponctuel provenance + OSV élargi, aucune admission automatique. 21 tests locaux réussis. Voir maven-review/README.md. Pas de nouvel APK, pas de publication.
+
 ## 20 décembre 2026 — CI730 verte et préparation de la distribution hors ligne
 
 - CI730 (50665869837, 830f6b5f04b6ca70ce86f9d1133de5f8d4968c41) : 9 jobs obligatoires réussis, 2 ignorés ; probe androidTest compilé, artefact 17382537042 récupéré et SHA ZIP vérifié ; probe SHA256 3d336078a1047a6b68ab44da30ec96d19179065be37565b1b60b6a5bec338657 (20 160 octets), pin désormais imposé dans la collecte. Pas de mesure physique nouvelle. Suppression du bloc historique de signature/publication CI : release verrouillé, lecture seule et échec si activé, aucun secret ni action de publication. Nouveau contrôle hors ligne du contrat officiel sur le candidat privé 0.9.2 exact ; README actualisé, 9 tests distribution + 8 latence locaux réussis et inventaire actions inchangé. Aucun APK de production nouveau, aucune publication ni preuve opérationnelle supplémentaire. Voir AUDIT-092-CANAL-OFFICIEL.md.
