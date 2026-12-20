@@ -10,6 +10,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"filter-lab"))
 import security_source_screen as screening
 import cert_history
+import phishdestroy_research
 
 PSL="16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3"
 CORE=("cert-polska","urlhaus-online")
@@ -22,7 +23,7 @@ def load():
     return m
 
 
-def monitor(output, *, psl=None, psl_hash=PSL, fetch=None, at=None, history_fetch=None):
+def monitor(output, *, psl=None, psl_hash=PSL, fetch=None, at=None, history_fetch=None, destroy_fetch=None):
     output=Path(output)
     if output.exists():
         raise ValueError("report already exists")
@@ -71,6 +72,13 @@ def monitor(output, *, psl=None, psl_hash=PSL, fetch=None, at=None, history_fetc
             result["cert_history"]=cert_history.compare(history,populations["cert-polska"],current)
         except (ValueError,OSError,http.client.HTTPException,OverflowError):
             result["cert_history"]={"status":"REFUSED","admissible":False,"publication_authorized":False}
+    if destroy_fetch is not None:
+        try:
+            if "cert-polska" not in populations:raise ValueError("CERT source unavailable")
+            result["phishdestroy_research"]=phishdestroy_research.compare(destroy_fetch,
+                populations["cert-polska"],psl,psl_hash,at or screening.r.now_stamp())
+        except (ValueError,OSError,http.client.HTTPException,TypeError,KeyError,OverflowError):
+            result["phishdestroy_research"]={"status":"REFUSED","admissible":False,"publication_authorized":False}
     try:
         result["qualification_screen"]=screening.screen(populations,psl,psl_hash,now) if psl is not None else {"status":"PSL_NOT_PROVIDED"}
     except (ValueError,OSError,TypeError):
@@ -90,7 +98,9 @@ def main():
         p.error("explicit network consent required")
     from collect import download
     result=monitor(args.report,psl=args.psl,
-                   history_fetch=lambda:download(cert_history.URL,max_bytes=cert_history.MAX_BYTES,seconds=60))
+                   history_fetch=lambda:download(cert_history.URL,max_bytes=cert_history.MAX_BYTES,seconds=60),
+                   destroy_fetch=lambda name:download(phishdestroy_research.BASE+name,
+                       max_bytes=phishdestroy_research.META_LIMIT if name=="meta.json" else phishdestroy_research.LIMIT,seconds=30))
     print(result["status"])
     # The additional research-only endpoint cannot veto the established core monitor.
     # Its failure and missing C3 evidence remain visible in the report.

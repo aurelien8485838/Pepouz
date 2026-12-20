@@ -332,3 +332,21 @@ par domaine n'est conservée dans les artefacts CI. La documentation technique
 autorise un traitement large des données, mais l'autorisation de redistribution
 et la qualification indépendante restent des contrôles distincts et ne sont
 pas déclarées acquises par ce parseur.
+
+### Source complémentaire PhishDestroy (qualification réelle, revue uniquement)
+
+Lecture du flux primaire à contenu vérifié déclaré par le fournisseur
+(`dist/dns/content_active.txt`), jamais du flux communautaire agrégé.
+Référence : https://github.com/phishdestroy/destroylist/wiki/Data-Pipeline ;
+licence de jeu de données déclarée CC0 par https://phishdestroy.io/dataset.
+Les métadonnées `dist/meta.json` lient l'empreinte et la taille du flux et de
+l'allowlist ; une deuxième lecture refuse un changement concurrent. Le
+moniteur exclut les recouvrements d'allowlist (y compris les ancêtres et
+descendants), les racines protégées et les suffixes publics. Il compte
+l'intersection exacte restante avec CERT Polska, regroupée par domaine
+enregistrable. Ni la date de construction ni la vérification de contenu
+annoncée ne prouvent la fraîcheur d'un label individuel, son exactitude,
+sa catégorie (phishing/scam/drainer) ou l'indépendance de provenance.
+Aucun C3 ni droit de redistribution n'est automatiquement accordé ;
+aucun domaine ou URL n'est publié. La licence annoncée doit être reliée à
+la provenance des données réellement retenues.

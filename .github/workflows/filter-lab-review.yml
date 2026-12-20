@@ -184,6 +184,9 @@ jobs:
                   lines.append(f"- CERT structured history: {history['status']}; withdrawn-only: {history.get('withdrawn_only_domains', 'unknown')}; active mismatch: {history.get('active_only_in_history', 'unknown')}/{history.get('active_only_in_text', 'unknown')}")
                   if history["status"] != "RECONCILED":
                       print("::warning::CERT structured history not reconciled; no qualification")
+              research = r.get("phishdestroy_research", {})
+              if research:
+                  lines.append(f"- PhishDestroy curated research: {research['status']}; overlap groups: {research.get('cert_overlap_registrable_groups', 'unknown')}; admitted: 0")
               screen = r.get("qualification_screen", {})
               for pair in screen.get("pairs", []):
                   if pair["same_category"]:

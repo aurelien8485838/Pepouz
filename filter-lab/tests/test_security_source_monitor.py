@@ -56,6 +56,20 @@ class MonitorTest(unittest.TestCase):
         self.assertTrue(result['core_sources_observed'])
         self.assertFalse(result['cert_history']['publication_authorized'])
 
+    def test_curated_secondary_feed_is_research_only(self):
+        d=m.phishdestroy_research
+        files={d.CONTENT:b'fixture.example.com\n',d.ALLOW:b'["allowed.test"]'}
+        files['meta.json']=json.dumps({'schema':1,'source_commit':'a'*40,
+            'built_at':'2026-12-19T23:00:00Z','files':{n:{'size':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+                                                   for n,b in files.items()}}).encode()
+        result=m.monitor(self.report,fetch=BODIES.__getitem__,psl=self.psl,psl_hash=self.pin,
+                         at='2026-12-20T00:00:00Z',destroy_fetch=files.__getitem__)
+        self.assertEqual(result['phishdestroy_research']['status'],'OBSERVED')
+        self.assertEqual(result['phishdestroy_research']['cert_exact_overlap'],1)
+        self.assertFalse(result['phishdestroy_research']['category_attested'])
+        self.assertEqual(result['qualification_screen']['c3_qualified'],0)
+        self.assertNotIn('fixture.example.com',self.report.read_text())
+
     def test_failure_isolated_and_recovery(self):
         for bad in (b"",b"\x00",b"x"*4194305,OSError("private.example"),TimeoutError()):
             with self.subTest(bad=type(bad)):
