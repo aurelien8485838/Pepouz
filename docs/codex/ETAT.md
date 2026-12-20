@@ -1,3 +1,7 @@
+## 20 décembre 2026 — CI732 : neuf jobs verts, restriction Maven avant admission
+
+- CI732 (50684298608, 7630850e2a71359291662a88285efb07bd8f1671) : neuf jobs ordinaires réussis, revue Maven supplémentaire en échec (140 empreintes concordantes, 399 incomplets HTTP 429 ; 20 coordonnées affectées sur 310, toutes hors inventaire sélectionné). Rapport authentique conservé ; essai restrictif retire les 20 JAR concernés, 519 empreintes restantes, descripteurs conservés et avis non masqués. Rejeu strict à cache vierge et revue de provenance avec limitation de débit et arrêt sur 429 préparés. 24 tests locaux réussis. Voir AUDIT-092-MAVEN-RESTRICTION.md. Pas d’admission, aucune nouvelle preuve physique ni publication.
+
 ## 20 décembre 2026 — CI731 : correctif de garde Maven et revue de provenance groupée
 
 - CI731 (50682835507, fc676b2c94a1b0bde5cf74928a49889371a3c577) : sept jobs réussis ; Android échoue sur une assertion historique du bloc de publication supprimé ; recette ignorée. Contrôle corrigé et déplacé en amont ; prochaine compilation d’identité production exige des métadonnées Maven admises. Candidat historique retrouvé et vérifié structurellement (310 composants, 539 artefacts ; inventaire identique à CI730) ; job ponctuel provenance + OSV élargi, aucune admission automatique. 21 tests locaux réussis. Voir maven-review/README.md. Pas de nouvel APK, pas de publication.

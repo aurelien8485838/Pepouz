@@ -110,6 +110,7 @@ jobs:
           python3 scripts/test-qualify-private-092-latency.py
           python3 scripts/test-prepare-release-channel-review.py
           python3 scripts/test-maven-checksums.py
+          python3 scripts/test-restrict-maven-candidate.py
       - name: Validate partial probe diagnosis offline
         run: python3 scripts/test-diagnose-j4-lean-smoke.py
       - name: Validate encrypted offline Ads key creation
@@ -710,9 +711,80 @@ jobs:
           name: Maven-checksum-candidate-UNREVIEWED
           path: maven-evidence/
           if-no-files-found: error
+  maven-restricted-replay:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Qualify restricted Maven artifacts without admission'
+    needs: [android-native, license-evidence]
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+        with:
+          gradle-version: '8.14.8'
+          cache-disabled: true
+      - uses: android-actions/setup-android@138b5fb1cf087fdb4c5f3c621466fe304d0cf2e3 # v4.0.3
+      - run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0' 'build-tools;35.0.0'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: native-*
+          path: native-out
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: Rust-licence-evidence
+          path: rust-notice-evidence
+      - name: Replay restricted trial in fresh Gradle home (not admitted)
+        run: |
+          set -euo pipefail
+          mkdir -p maven-replay-evidence
+          test ! -e gradle/verification-metadata.xml
+          export GRADLE_USER_HOME="$(mktemp -d "$RUNNER_TEMP/gradle-restricted.XXXXXX")"
+          trap 'rm -rf "$GRADLE_USER_HOME"; rm -f gradle/verification-metadata.xml' EXIT
+          git rev-parse HEAD > maven-replay-evidence/commit.txt
+          meta=docs/codex/maven-review/verification-metadata.candidate.xml
+          inventory=docs/codex/maven-review/maven-inventory.json
+          report=docs/codex/maven-review/ci732-expanded-audit.json
+          printf '%s  %s\n' 4320d49bcdd9712120f49b4d0560b1a6208626d2113245169f5c9258c9d3ca34 "$meta" 58bf9aee5008f56569230f573f4f40bfd7e8e775aabbbaca697ec3392168f921 "$inventory" 26d4e16016a8769bfa16666c67e2aa9f9ff30ac4d1e71c393e20296949135616 "$report" | sha256sum -c -
+          python3 scripts/restrict-maven-candidate.py "$inventory" "$meta" "$report" maven-replay-evidence/restricted.xml
+          printf '%s  %s\n' adc6abd7aaed20b188358515dd2aa4ae086322eac1a87e7b2a9a928042032c81 maven-replay-evidence/restricted.xml | sha256sum -c -
+          mkdir -p gradle
+          cp maven-replay-evidence/restricted.xml gradle/verification-metadata.xml
+          for pair in 'aarch64-linux-android:arm64-v8a' 'armv7-linux-androideabi:armeabi-v7a' 'i686-linux-android:x86' 'x86_64-linux-android:x86_64'; do
+            target="${pair%:*}"
+            abi="${pair#*:}"
+            dst="app/src/main/jniLibs/$abi"
+            mkdir -p "$dst"
+            cp "native-out/native-$target/libbloquepub_tcp_spike.so" "$dst/"
+            test -s "$dst/libbloquepub_tcp_spike.so"
+          done
+          python3 scripts/bundle-rust-notices.py rust-notice-evidence experimental/smoltcp/Cargo.lock app/src/main/assets/RUST-NOTICES.txt
+          python3 scripts/generate-j2-recipe-ads.py
+          for attempt in 1 2 3; do
+            if gradle --no-daemon --no-configuration-cache --console=plain --dependency-verification strict :exportSecurityInventory :app:lintDebug :app:lintRelease :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest -PpepouzVpnRecipe=true > maven-replay-evidence/gradle.log 2>&1; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ] || ! grep -Eq 'Received status code 429|Too Many Requests' maven-replay-evidence/gradle.log; then exit 1; fi
+            sleep "$((attempt * 60))"
+          done
+          cmp gradle/verification-metadata.xml maven-replay-evidence/restricted.xml
+          cmp "$inventory" app/build/reports/security/maven-inventory.json
+          printf '%s\n' 'STRICT_REPLAY_PASS; approval=UNREVIEWED' > maven-replay-evidence/STATUS.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: Maven-restricted-replay-UNREVIEWED
+          path: maven-replay-evidence/
+          if-no-files-found: warn
   maven-origin-review:
     # One-shot independent provenance and expanded OSV review; no admission.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Review recovered Maven checksums against approved origins'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Qualify restricted Maven artifacts without admission'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -729,12 +801,17 @@ jobs:
           inventory=docs/codex/maven-review/maven-inventory.json
           printf '%s  %s\n' 4320d49bcdd9712120f49b4d0560b1a6208626d2113245169f5c9258c9d3ca34 "$meta" 58bf9aee5008f56569230f573f4f40bfd7e8e775aabbbaca697ec3392168f921 "$inventory" | sha256sum -c -
           test ! -e gradle/verification-metadata.xml
+          report=docs/codex/maven-review/ci732-expanded-audit.json
+          printf '%s  %s\n' 26d4e16016a8769bfa16666c67e2aa9f9ff30ac4d1e71c393e20296949135616 "$report" | sha256sum -c -
+          python3 scripts/restrict-maven-candidate.py "$inventory" "$meta" "$report" maven-origin-evidence/restricted.xml
+          meta=maven-origin-evidence/restricted.xml
+          printf '%s  %s\n' adc6abd7aaed20b188358515dd2aa4ae086322eac1a87e7b2a9a928042032c81 "$meta" | sha256sum -c -
           python3 scripts/check-maven-checksums.py "$meta"
           git rev-parse HEAD > maven-origin-evidence/commit.txt
           expanded=0
           origins=0
           python3 scripts/audit-maven-expanded.py "$inventory" "$meta" maven-origin-evidence/expanded-audit.json || expanded=$?
-          python3 scripts/review-maven-origins.py "$meta" maven-origin-evidence/origins.json --workers 6 || origins=$?
+          python3 scripts/review-maven-origins.py "$meta" maven-origin-evidence/origins.json --workers 1 || origins=$?
           printf 'expanded=%s\norigins=%s\napproval=UNREVIEWED\n' "$expanded" "$origins" > maven-origin-evidence/STATUS.txt
           test "$expanded" -eq 0 && test "$origins" -eq 0
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

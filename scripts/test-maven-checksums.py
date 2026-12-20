@@ -51,7 +51,7 @@ class Policy(unittest.TestCase):
             with self.assertRaises(ValueError): m.make_negative_copy(source,dest)
     def test_workflow_gates(self):
         wf = (pathlib.Path(__file__).resolve().parents[1]/'.github/workflows/android.yml').read_text()
-        job = wf.split('  maven-checksum-candidate:\n',1)[1].split('  maven-origin-review:\n',1)[0]
+        job = wf.split('  maven-checksum-candidate:\n',1)[1].split('  maven-restricted-replay:\n',1)[0]
         self.assertIn("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/audit-maven-1.9.6'",job)
         self.assertIn('export GRADLE_USER_HOME="$second_home"',job)
         self.assertIn('--dependency-verification strict',job)
@@ -75,12 +75,21 @@ class Policy(unittest.TestCase):
         host = wf.split('  host-test:',1)[1].split('  android-native:',1)[0]
         self.assertIn('python3 scripts/test-maven-checksums.py',host)
         review = wf.split('  maven-origin-review:\n',1)[1].split('  release:\n',1)[0]
-        self.assertIn("github.event.head_commit.message == 'Review recovered Maven checksums against approved origins'",review)
+        self.assertIn("github.event.head_commit.message == 'Qualify restricted Maven artifacts without admission'",review)
         self.assertIn('test ! -e gradle/verification-metadata.xml',review)
         self.assertIn('python3 scripts/audit-maven-expanded.py',review)
         self.assertIn('python3 scripts/review-maven-origins.py',review)
         self.assertIn('approval=UNREVIEWED',review)
         self.assertIn('if: always()',review)
+        trial = wf.split('  maven-restricted-replay:\n',1)[1].split('  maven-origin-review:\n',1)[0]
+        self.assertIn('mktemp -d',trial)
+        self.assertIn('--dependency-verification strict',trial)
+        self.assertIn(':app:assembleDebugAndroidTest',trial)
+        self.assertIn('cmp "$inventory" app/build/reports/security/maven-inventory.json',trial)
+        self.assertIn('approval=UNREVIEWED',trial)
+        self.assertNotIn('secrets.',trial)
+        self.assertNotIn('contents: write',trial)
+        self.assertNotIn('path: app/build',trial)
         self.assertNotIn('secrets.',review)
         self.assertNotIn('contents: write',review)
 if __name__ == '__main__': unittest.main(verbosity=2)
