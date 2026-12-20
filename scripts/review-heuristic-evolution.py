@@ -157,7 +157,7 @@ def archive_cycle(raw, *, checkpoint_only=False):
     if not 0<len(raw)<=MAX_ZIP:raise ValueError("archive size")
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         names=z.namelist()
-        if len(set(names))!=len(names) or not set(names)<={"cycle.json","official-monitor.json","evolution.json","security-sources.json"} or "cycle.json" not in names:
+        if len(set(names))!=len(names) or not set(names)<={"cycle.json","official-monitor.json","evolution.json","security-sources.json","security-evolution.json"} or "cycle.json" not in names:
             raise ValueError("archive members")
         if checkpoint_only and names!=["cycle.json"]:raise ValueError("checkpoint members")
         if any(x.file_size>MAX_JSON for x in z.infolist()):raise ValueError("archive expansion")

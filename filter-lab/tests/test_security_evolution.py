@@ -1,0 +1,103 @@
+import hashlib
+import importlib.util
+import io
+import json
+from pathlib import Path
+import unittest
+import zipfile
+
+spec=importlib.util.spec_from_file_location("security_evolution",Path(__file__).resolve().parents[2]/"scripts/review-security-evolution.py")
+m=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+
+
+def report(hour=12):
+    ts=f"2026-12-20T{hour:02}:00:00Z"
+    return {"schema":m.SCHEMA,"checked_utc":ts,**dict.fromkeys(m.PROHIBITED,False),
+            "sources":{n:{"status":"OBSERVED","admissible":False,"lineage_attested":False,
+                          "domains":1000,"sha256":"a"*64,"publication_clock":{
+                              "state":"RECENT_DECLARATION","published_utc":ts,"age_seconds":0,
+                              "label_freshness_attested":False}} for n in m.SOURCES}}
+
+
+class SecurityEvolutionTest(unittest.TestCase):
+    def alerts(self,result):
+        return {x["alert"] for x in result["alerts"]}
+
+    def test_baseline_and_compare(self):
+        self.assertEqual(m.compare(report())["status"],"BASELINE_ONLY")
+        r=m.compare(report(12),report(6))
+        self.assertEqual(r["status"],"REVIEW_REQUIRED")
+        self.assertIn("CLOCK_ADVANCED_WITHOUT_BODY_CHANGE",self.alerts(r))
+        self.assertFalse(r["automatic_admission"])
+
+    def test_outage_and_recovery(self):
+        old=report(6); now=report()
+        now["sources"]["cert-polska"]={"status":"REFUSED"}
+        old["sources"]["urlhaus-online"]={"status":"REFUSED"}
+        alerts=self.alerts(m.compare(now,old))
+        self.assertTrue({"SOURCE_UNAVAILABLE","SOURCE_RECOVERED"}<=alerts)
+
+    def test_population_and_clock_rollback(self):
+        old=report(6); now=report()
+        row=now["sources"]["cert-polska"]
+        row["domains"]=500
+        row["publication_clock"].update(published_utc="2026-12-20T05:00:00Z",age_seconds=25200)
+        alerts=self.alerts(m.compare(now,old))
+        self.assertTrue({"POPULATION_DRIFT","INCONSISTENT_BODY_COUNT","CLOCK_ROLLBACK"}<=alerts)
+
+    def test_accounting_refusal(self):
+        now=report()
+        now["sources"]["cert-polska"]["publication_clock"]["age_seconds"]=1
+        self.assertEqual(m.compare(now)["status"],"CURRENT_REFUSED")
+        now=report();now["publication_authorized"]=True
+        self.assertEqual(m.compare(now)["status"],"CURRENT_REFUSED")
+        self.assertEqual(m.compare(report(6),report(12))["status"],"HISTORY_UNAVAILABLE")
+        self.assertEqual(m.compare(report(),None,"HISTORY_FETCH_REFUSED")["status"],"HISTORY_UNAVAILABLE")
+
+    def test_stale_history_resets_with_visible_alert(self):
+        old=report(6)
+        old["checked_utc"]="2026-12-17T06:00:00Z"
+        for x in old["sources"].values():
+            x["publication_clock"]["published_utc"]=old["checked_utc"]
+        r=m.compare(report(),old)
+        self.assertEqual(r["status"],"REVIEW_REQUIRED")
+        self.assertEqual(r["history_status"],"STALE_BASELINE_RESET")
+        self.assertIn("STALE_BASELINE_RESET",self.alerts(r))
+        self.assertEqual(m.compare(report(),None,"PREVIOUS_SCHEMA_INCOMPATIBLE")["status"],"BASELINE_ONLY")
+
+    def test_clock_states(self):
+        now=report()
+        now["sources"]["cert-polska"]["publication_clock"].update(state="UNKNOWN",published_utc=None,age_seconds=None)
+        now["sources"]["urlhaus-online"]["publication_clock"].update(state="STALE_DECLARATION",published_utc="2026-12-19T12:00:00Z",age_seconds=86400)
+        now["sources"]["phishing-filter"]["publication_clock"].update(state="FUTURE",published_utc="2026-12-20T13:00:00Z",age_seconds=-3600)
+        self.assertEqual(self.alerts(m.compare(now)),{"CLOCK_UNKNOWN","CLOCK_STALE_DECLARATION","CLOCK_FUTURE"})
+
+    def test_archive_and_provenance(self):
+        buf=io.BytesIO()
+        with zipfile.ZipFile(buf,"w") as z:
+            z.writestr("security-sources.json",json.dumps(report(6)))
+            z.writestr("security-evolution.json","{}")
+        raw=buf.getvalue()
+        self.assertEqual(m.archive(raw),report(6))
+        branch=m.e.WORKFLOWS["filter-lab-review.yml"]
+        run={"id":5,"head_branch":branch,"conclusion":"success","head_repository":{"full_name":m.e.REPO},"event":"push","head_sha":"abc"}
+        art={"name":"Filter-Lab-review","expired":False,"id":2,"size_in_bytes":len(raw),"workflow_run":{"id":5,"head_branch":branch,"head_sha":"abc"},"digest":"sha256:"+hashlib.sha256(raw).hexdigest()}
+        def fetch(path):
+            if "/workflows/" in path:return json.dumps({"workflow_runs":[run]}).encode()
+            if "/runs/" in path:return json.dumps({"artifacts":[art]}).encode()
+            return raw
+        self.assertEqual(m.previous("filter-lab-review.yml",6,fetch),(report(6),"AVAILABLE",5))
+        art["digest"]="sha256:"+"0"*64
+        with self.assertRaises(ValueError):m.previous("filter-lab-review.yml",6,fetch)
+
+    def test_artifact_privacy(self):
+        buf=io.BytesIO()
+        with zipfile.ZipFile(buf,"w") as z:z.writestr("private.sqlite","no")
+        with self.assertRaises(ValueError):m.archive(buf.getvalue())
+        out=m.compare(report())
+        self.assertNotIn("a"*64,json.dumps(out))
+        self.assertFalse(out["publication_authorized"])
+
+
+if __name__=="__main__":unittest.main()

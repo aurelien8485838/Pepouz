@@ -242,3 +242,19 @@ La preuve d'absence HTTPS refuse désormais également les 404 en cache ou dépo
 La voie de renouvellement inchangé `renewal_authorization.py` / `renewal_package.py` est désormais réservée à Ads. Une autorisation ancienne, même signée par la racine et encore valide, ne prouve pas qu'une menace est toujours présente. Security doit passer par `candidate_authorization.py` et `candidate_package.py` avec une sélection C3 actuelle, un corpus frais, une revue indépendante signée et une durée calculée à partir de la première échéance des preuves. Cette voie accepte également un corps **identique** à la liste précédente ; seule la génération et sa signature changent si toutes les preuves sont encore valides. Une collecte en cours/échouée ou une preuve expirée bloque l'accès à la clé, la signature et l'activation.
 
 Les anciennes réservations Security de la voie inchangée restent lisibles pour préserver l'historique, mais ni signature ni relecture/export ne sont possibles via cette voie. Une nouvelle réservation automatique qualifiée peut les remplacer sans attendre leur échéance, avec un numéro strictement supérieur, jamais réutilisé ; le plancher d'un retrait authentifié reste impératif. Les tests de migration construisent uniquement une ancienne réservation synthétique ; le chemin réel Security est testé par signature RSA, CAS d'un corps identique avec 3000 positifs/30000 négatifs synthétiques et refus après début de collecte. Rien n'est publié. Le renouvellement Ads reste indépendant et limité par sa propre autorisation signée. Ce changement ne crée ni revue de production automatisée ni nouveau corpus réel.
+
+### Security source continuity (review-only)
+
+The CI compares the fixed Security source roster against the preceding
+successful aggregate observation. The report records availability, count
+changes, body change flags and declared publication-clock anomalies (including
+rollback, stale/future clocks and inconsistent body/count evidence). It checks
+artifact provenance, digest, member names and size; does not expose hostnames
+or copy source hashes into the evolution report; and never grants admission.
+The 48-hour history bound resets with a visible alert after a prolonged gap.
+Unknown provider clocks remain explicit, not treated as fresh labels.
+A 20% and 50-domain movement is a review alarm, not a calibrated quality
+threshold. A successful comparison does not certify independence, rights,
+label freshness or C3 quality. No additional signing or distribution rights
+are required. The scheduled template must be pinned to a qualified commit
+before deployment; it uses only the ephemeral Actions read token for history.

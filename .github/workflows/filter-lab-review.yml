@@ -9,6 +9,7 @@ on:
       - 'scripts/qualify-official-ads-host.py'
       - 'scripts/test-monitor-official-ads.py'
       - 'scripts/monitor-security-sources.py'
+      - 'scripts/review-security-evolution.py'
       - 'scripts/qualify-g4-local.py'
       - 'scripts/prepare-g4-activation.py'
       - 'scripts/test-prepare-g4-activation.py'
@@ -111,6 +112,14 @@ jobs:
           mkdir -p review
           psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
           python3 scripts/monitor-security-sources.py --allow-network --psl "$psl" --report review/security-sources.json
+      - name: Compare Security source continuity
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p review
+          python3 scripts/review-security-evolution.py --current review/security-sources.json --report review/security-evolution.json --workflow filter-lab-review.yml --run-id "$GITHUB_RUN_ID"
       - name: Summarize qualification without raw data
         if: ${{ !cancelled() }}
         run: |
@@ -175,6 +184,12 @@ jobs:
                   if pair["same_category"]:
                       lines.append(f"- Same-category Security review queue: {pair['same_category_review_queue']}; independently qualified pairs: {pair['qualified_pairs']}")
               lines.append(f"- Security C3 qualified: {screen.get('c3_qualified', 0)}; independent validation labels attested: {screen.get('independent_validation_rows_attested', 0)}")
+          p = Path("review/security-evolution.json")
+          if p.exists():
+              r = json.loads(p.read_text())
+              lines.append(f"- Security continuity: {r['status']}; alerts: {len(r['alerts'])}")
+              if r["alerts"]:
+                  print("::warning::Security source continuity requires review")
           lines.append("- No signing, admission or publication.")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
               f.write("\n".join(lines) + "\n")
@@ -188,6 +203,7 @@ jobs:
             review/official-monitor.json
             review/evolution.json
             review/security-sources.json
+            review/security-evolution.json
           if-no-files-found: error
           retention-days: 7
 
