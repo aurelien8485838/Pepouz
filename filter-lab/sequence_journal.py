@@ -8,12 +8,12 @@ import registry as r
 
 MAX=2**63-1
 FAMILIES={'advertising','security'}
-TABLES={'rehearsal_sequences','automatic_signing_plans','unchanged_renewal'}
+TABLES={'rehearsal_sequences','automatic_signing_plans','unchanged_renewal','retirement_fence'}
 
 
 def schema(db):
     tables={row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    if not tables<=TABLES or ('automatic_signing_plans' in tables and 'rehearsal_sequences' not in tables):
+    if not tables<=TABLES or (bool({'automatic_signing_plans','retirement_fence'} & tables) and 'rehearsal_sequences' not in tables):
         raise ValueError('dedicated sequence journal required')
     return tables
 
@@ -90,9 +90,50 @@ def state(db,family):
     return sequence,a,automatic,b,renewal
 
 
+
+def retirement_floor(db,family):
+    if 'retirement_fence' not in schema(db): return 0
+    row=db.execute('SELECT floor,authorization_sha256 FROM retirement_fence WHERE family=?',(family,)).fetchone()
+    if row is None:return 0
+    if not number(row[0]) or not row[0] or not r.valid_hash(row[1]):
+        raise ValueError('invalid persisted retirement fence')
+    return row[0]
+
+
+def retire(db,family,floor,authorization_sha256):
+    """Abort pending sequences and burn a strictly higher authenticated floor.
+
+    Caller is the authenticated retirement adapter. This is a private
+    rehearsal journal; commit before the hosting CAS, never undo on CAS failure.
+    """
+    if db.in_transaction or family!='security' or not number(floor) or floor>=MAX or not r.valid_hash(authorization_sha256):
+        raise ValueError('invalid retirement fence')
+    db.execute('BEGIN IMMEDIATE')
+    try:
+        prepare(db)
+        high,*_=state(db,family)
+        old=retirement_floor(db,family)
+        if old:
+            row=db.execute('SELECT authorization_sha256 FROM retirement_fence WHERE family=?',(family,)).fetchone()
+            if old==floor and row[0]==authorization_sha256 and high==floor:
+                db.commit();return
+        if floor<=max(high,old):
+            raise ValueError('retirement floor must exceed all reserved sequences')
+        db.execute('CREATE TABLE IF NOT EXISTS retirement_fence (family TEXT PRIMARY KEY,floor INTEGER NOT NULL,authorization_sha256 TEXT NOT NULL)')
+        db.execute('DELETE FROM automatic_signing_plans WHERE family=?',(family,))
+        db.execute('DELETE FROM unchanged_renewal WHERE family=?',(family,))
+        advance(db,family,floor)
+        db.execute('INSERT INTO retirement_fence VALUES (?,?,?) ON CONFLICT(family) DO UPDATE SET floor=excluded.floor,authorization_sha256=excluded.authorization_sha256',(family,floor,authorization_sha256))
+        db.commit()
+    except BaseException:
+        db.rollback();raise
+
+
 def switch_route(db,family,route,floor,now_ms,*,expected=False,manual=False):
     """Refuse competing live reservation; allow higher sequence after expiry/ack."""
     sequence,a,auto,b,renewal=state(db,family)
+    if floor<retirement_floor(db,family):
+        raise ValueError('accepted floor predates authenticated retirement')
     if route=='candidate' and renewal:
         other_floor=renewal['predecessor_sequence']
         if (expected or floor<other_floor or
