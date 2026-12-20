@@ -81,15 +81,50 @@ class SecurityEvolutionTest(unittest.TestCase):
         raw=buf.getvalue()
         self.assertEqual(m.archive(raw),report(6))
         branch=m.e.WORKFLOWS["filter-lab-review.yml"]
-        run={"id":5,"head_branch":branch,"conclusion":"success","head_repository":{"full_name":m.e.REPO},"event":"push","head_sha":"abc"}
+        run={"id":5,"head_branch":branch,"status":"completed","conclusion":"success","head_repository":{"full_name":m.e.REPO},"event":"push","head_sha":"abc"}
         art={"name":"Filter-Lab-review","expired":False,"id":2,"size_in_bytes":len(raw),"workflow_run":{"id":5,"head_branch":branch,"head_sha":"abc"},"digest":"sha256:"+hashlib.sha256(raw).hexdigest()}
         def fetch(path):
             if "/workflows/" in path:return json.dumps({"workflow_runs":[run]}).encode()
             if "/runs/" in path:return json.dumps({"artifacts":[art]}).encode()
             return raw
         self.assertEqual(m.previous("filter-lab-review.yml",6,fetch),(report(6),"AVAILABLE",5))
+        run["conclusion"]="failure"
+        self.assertEqual(m.previous("filter-lab-review.yml",6,fetch),(report(6),"AVAILABLE",5))
+        art["expired"]=True
+        self.assertEqual(m.previous("filter-lab-review.yml",6,fetch),(None,"PREVIOUS_ARTIFACT_MISSING",5))
+        art["expired"]=False
         art["digest"]="sha256:"+"0"*64
         with self.assertRaises(ValueError):m.previous("filter-lab-review.yml",6,fetch)
+
+    def test_failed_run_with_missing_artifact_is_visible_and_recoverable(self):
+        branch=m.e.WORKFLOWS["filter-lab-review.yml"]
+        run={"id":5,"head_branch":branch,"status":"completed","conclusion":"failure","head_repository":{"full_name":m.e.REPO},"event":"push","head_sha":"abc"}
+        def fetch(path):
+            if "/workflows/" in path:
+                self.assertIn("status=completed",path)
+                return json.dumps({"workflow_runs":[run]}).encode()
+            return b'{"artifacts":[]}'
+        result=m.previous("filter-lab-review.yml",6,fetch)
+        self.assertEqual(result,(None,"PREVIOUS_ARTIFACT_MISSING",5))
+        current=m.compare(report(),*result)
+        self.assertEqual(current["status"],"REVIEW_REQUIRED")
+        self.assertIn("PREVIOUS_ARTIFACT_MISSING",self.alerts(current))
+        self.assertFalse(current["automatic_admission"])
+
+    def test_failed_run_without_observation_is_not_silently_skipped(self):
+        buf=io.BytesIO()
+        with zipfile.ZipFile(buf,"w") as z:z.writestr("cycle.json","{}")
+        raw=buf.getvalue()
+        branch=m.e.WORKFLOWS["filter-lab-review.yml"]
+        run={"id":5,"head_branch":branch,"status":"completed","conclusion":"failure","head_repository":{"full_name":m.e.REPO},"event":"push","head_sha":"abc"}
+        art={"name":"Filter-Lab-review","expired":False,"id":2,"size_in_bytes":len(raw),"workflow_run":{"id":5,"head_branch":branch,"head_sha":"abc"},"digest":"sha256:"+hashlib.sha256(raw).hexdigest()}
+        def fetch(path):
+            if "/workflows/" in path:return json.dumps({"workflow_runs":[run]}).encode()
+            if "/runs/" in path:return json.dumps({"artifacts":[art]}).encode()
+            return raw
+        result=m.previous("filter-lab-review.yml",6,fetch)
+        self.assertEqual(result,(None,"PREVIOUS_OBSERVATION_MISSING",5))
+        self.assertIn("PREVIOUS_OBSERVATION_MISSING",self.alerts(m.compare(report(),*result)))
 
     def test_artifact_privacy(self):
         buf=io.BytesIO()

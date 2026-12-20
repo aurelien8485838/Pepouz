@@ -83,6 +83,10 @@ def compare(current, previous=None, history_status="NO_PREVIOUS_SUCCESS", run=No
             before = {}
             out["status"] = "HISTORY_UNAVAILABLE"
             out["history_status"] = "PREVIOUS_REFUSED_OR_STALE"
+    elif history_status in ("PREVIOUS_ARTIFACT_MISSING","PREVIOUS_OBSERVATION_MISSING"):
+        # A visible gap is not continuity evidence. A valid current observation
+        # can become the next reference without permanently bricking monitoring.
+        out["alerts"].append({"source":"history","alert":history_status})
     elif history_status not in ("NO_PREVIOUS_SUCCESS","PREVIOUS_SCHEMA_INCOMPATIBLE"):
         out["status"] = "HISTORY_UNAVAILABLE"
     for name, obs in sources.items():
@@ -137,18 +141,26 @@ def previous(workflow, current_run, fetch=e.api):
         raise ValueError("workflow")
     branch = e.WORKFLOWS[workflow]
     endpoint = f"repos/{e.REPO}/actions"
-    for run in e.scan_runs(endpoint,workflow,branch,"success",fetch):
+    # A refused feed often makes the whole workflow fail. Its independently
+    # archived observation is still evidence of an outage, not of admission.
+    for run in e.scan_runs(endpoint,workflow,branch,"completed",fetch):
         rid = run["id"]
-        if rid == current_run or run["head_branch"] != branch or run["conclusion"] != "success" or run["head_repository"]["full_name"] != e.REPO:
+        if rid == current_run or run["head_branch"] != branch or run["status"] != "completed" or run["head_repository"]["full_name"] != e.REPO:
+            continue
+        if run["conclusion"] not in ("success","failure","cancelled","timed_out"):
             continue
         if run["event"] not in ("push","schedule","workflow_dispatch"):
             continue
         arts = e.read_json(fetch(f"{endpoint}/runs/{rid}/artifacts?name=Filter-Lab-review&per_page=5"))["artifacts"]
         if not isinstance(arts,list) or len(arts)>5:
             raise ValueError("artifacts")
-        matching = [a for a in arts if a["name"]=="Filter-Lab-review" and a["expired"] is False]
-        if len(matching)!=1:
-            raise ValueError("latest artifact missing or ambiguous")
+        matching = [a for a in arts if a["name"]=="Filter-Lab-review"]
+        if len(matching)>1:
+            raise ValueError("latest artifact ambiguous")
+        if not matching or matching[0]["expired"] is True:
+            return None,"PREVIOUS_ARTIFACT_MISSING",rid
+        if matching[0]["expired"] is not False:
+            raise ValueError("invalid expiration flag")
         a=matching[0]
         aid=a["id"]
         link=a["workflow_run"]
@@ -165,7 +177,7 @@ def previous(workflow, current_run, fetch=e.api):
             raise ValueError("artifact hash")
         report=archive(raw)
         if report is None:
-            return None,"PREVIOUS_SCHEMA_INCOMPATIBLE",rid
+            return None,("PREVIOUS_SCHEMA_INCOMPATIBLE" if run["conclusion"]=="success" else "PREVIOUS_OBSERVATION_MISSING"),rid
         return report,"AVAILABLE",rid
     return None,"NO_PREVIOUS_SUCCESS",None
 

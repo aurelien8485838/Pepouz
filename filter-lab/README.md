@@ -246,12 +246,15 @@ Les anciennes réservations Security de la voie inchangée restent lisibles pour
 ### Security source continuity (review-only)
 
 The CI compares the fixed Security source roster against the preceding
-successful aggregate observation. The report records availability, count
+completed run's aggregate observation (including refused feeds). The report records availability, count
 changes, body change flags and declared publication-clock anomalies (including
 rollback, stale/future clocks and inconsistent body/count evidence). It checks
 artifact provenance, digest, member names and size; does not expose hostnames
 or copy source hashes into the evolution report; and never grants admission.
 The 48-hour history bound resets with a visible alert after a prolonged gap.
+Missing or expired artifacts create an explicit history gap; a corrupt artifact
+is refused. A failed workflow can still preserve outage evidence for the next
+observation, which can detect recovery instead of comparing only successes.
 Unknown provider clocks remain explicit, not treated as fresh labels.
 A 20% and 50-domain movement is a review alarm, not a calibrated quality
 threshold. A successful comparison does not certify independence, rights,
