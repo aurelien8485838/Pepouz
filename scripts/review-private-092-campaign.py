@@ -7,6 +7,7 @@ def load(name):
     m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
 r=load('review-private-092-evidence')
 q=load('qualify-private-092-device')
+lat=load('qualify-private-092-latency')
 need=r.need
 
 def exact(d,fields,code):
@@ -57,7 +58,7 @@ def review_device(d):
     need(len(nonces)==len(set(nonces)),'DEVICE_NONCE_REUSE')
     return result,nonces
 
-def campaign(first,post,signing,signing_sha,devices):
+def campaign(first,post,signing,signing_sha,devices,latencies=(),latency_pin=None):
     need(signing_sha==r.SIGNING,'SIGNING_REPORT_BYTES_MISMATCH')
     exact(signing,{'apk_sha256':r.APK,'source_unsigned_sha256':r.UNSIGNED,'signer_sha256':r.m.CERT,
                    'binary_checks':'passed','payload_unchanged':True,'version':'0.9.2','version_code':39,
@@ -69,9 +70,16 @@ def campaign(first,post,signing,signing_sha,devices):
         item,nonces=review_device(data)
         need(not seen.intersection(nonces),'CAMPAIGN_NONCE_REUSE');seen.update(nonces)
         item['report_sha256']=digest;reviewed.append(item)
+    need(len(latencies)<=2 and bool(latencies)==bool(latency_pin),'LATENCY_ARGUMENTS')
+    measured=[];networks=set()
+    for raw,digest in latencies:
+        item=lat.review(raw,latency_pin)
+        need(item['network'] not in networks and raw['nonce'] not in seen,'DUPLICATE_LATENCY_REPORT')
+        networks.add(item['network']);seen.add(raw['nonce'])
+        item['report_sha256']=digest;measured.append(item)
     return {'schema':'pepouz-private-092-campaign-review-v1','status':'REPORTED_EVIDENCE_REVIEW_ONLY',
             'apk_sha256':q.NEW,'operational_approval':False,'publication_authorized':False,
-            'primary':primary,'device_reports':reviewed,
+            'primary':primary,'device_reports':reviewed,'latency_path_observations':measured,
             'reported_upgrade_count':sum(x['mode']=='upgrade' for x in reviewed),
             'reported_compatibility_count':sum(x['mode']=='compatibility' for x in reviewed),
             'observed_api_abi_classes':sorted({(x['api'],x['abi']) for x in reviewed}),
@@ -83,11 +91,15 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('earlier','postboot','signing','output'):p.add_argument('--'+name,type=pathlib.Path,required=True)
     p.add_argument('--device',type=pathlib.Path,action='append',default=[])
+    p.add_argument('--latency',type=pathlib.Path,action='append',default=[])
+    p.add_argument('--latency-probe-sha256')
     a=p.parse_args()
     try:
         need(len(a.device)<=32,'DEVICE_REPORT_LIMIT')
         first,h1=r.read(a.earlier);post,h2=r.read(a.postboot);sig,h3=r.read(a.signing)
-        result=campaign(first,post,sig,h3,[r.read(x) for x in a.device])
+        need(len(a.latency)<=2 and bool(a.latency)==bool(a.latency_probe_sha256),'LATENCY_ARGUMENTS')
+        result=campaign(first,post,sig,h3,[r.read(x) for x in a.device],
+                        [r.read(x) for x in a.latency],a.latency_probe_sha256)
         result['input_sha256']={'earlier':h1,'postboot':h2,'signing':h3}
         with a.output.open('x',encoding='utf-8') as f:json.dump(result,f,indent=2,sort_keys=True,allow_nan=False);f.write('\n')
         print(result['status'])

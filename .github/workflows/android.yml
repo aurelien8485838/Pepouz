@@ -107,6 +107,7 @@ jobs:
           python3 scripts/test-review-private-092-evidence.py
           python3 scripts/test-qualify-private-092-device.py
           python3 scripts/test-review-private-092-campaign.py
+          python3 scripts/test-qualify-private-092-latency.py
       - name: Validate partial probe diagnosis offline
         run: python3 scripts/test-diagnose-j4-lean-smoke.py
       - name: Validate encrypted offline Ads key creation

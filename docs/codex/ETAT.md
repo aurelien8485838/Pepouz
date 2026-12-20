@@ -1,3 +1,7 @@
+## 20 décembre 2026 — CI729 verte, campagne comparative DNS
+
+- CI729 (50649160105, 34ee300ef3cc8cd9de4d2faf5028f671efa20794) : neuf jobs obligatoires verts, deux ignorés. Nouveau probe indépendant androidTest (hors production), 4 paires d'échauffement et 32 paires observées par réseau sur cas bénins A/AAAA, IPv4/IPv6 virtuels et UDP/TCP ; référence HTTPS Cloudflare Security et chemin VPN actifs, ordre équilibré. Parser strict, collecte consentie et revue de campagne avec recalcul des statistiques ; 7 groupes locaux nouveaux et 10 de campagne passés. Aucun nouveau résultat téléphone ni APK officiel. Limites explicites : cache, fournisseur réellement utilisé et trajet HTTPS non appariés avec certitude, aucun verdict sur le seuil de surcoût. CI du nouveau probe à constater. Voir AUDIT-092-LATENCE-COMPARATIVE.md.
+
 ## 20 décembre 2026 — CI728 verte, audit groupé des recettes finales
 
 - CI728 (50647063083, bd86059392b179498ae46a212e0fbaaf66cf34cd) : neuf jobs obligatoires réussis, deux ignorés ; 16 tests du nouvel outil en CI, quatre ABI, audit/licences, Android build/Lint, assertions VPN, lifecycle, transitions, échelle et recette DoH réussis. APK physique inchangé.
