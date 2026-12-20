@@ -1,3 +1,8 @@
+## 20 décembre 2026 — CI728 verte, audit groupé des recettes finales
+
+- CI728 (50647063083, bd86059392b179498ae46a212e0fbaaf66cf34cd) : neuf jobs obligatoires réussis, deux ignorés ; 16 tests du nouvel outil en CI, quatre ABI, audit/licences, Android build/Lint, assertions VPN, lifecycle, transitions, échelle et recette DoH réussis. APK physique inchangé.
+- Recette appareils V2 : vérification des horloges et du boot pendant les sondes, suppression des boot IDs du rapport appareil, déclaration explicite de reprise sans intervention, contrôles finaux de continuité. Nouveau reviewer de campagne hors ligne : rapprochement des pièces exactes, 36 sondes historiques et éventuelles recettes V2, refus d'identités ou preuves contradictoires, duplications et nonces réutilisés ; API/ABI observées sans déduire le nombre de téléphones distincts. 29 groupes unitaires locaux (10 nouveaux, 16 appareil, 3 complémentaires). Pas d'admission automatique ni publication. Surcoût, renouvellement réel, couverture physique et endurance reportée restent non démontrés. Voir AUDIT-092-CAMPAGNE-FINALE.md.
+
 ## 20 décembre 2026 — CI727 verte, recette groupée de mise à niveau et compatibilité
 
 - CI727 (50644755548, 429b18932fb1dc6e78ed237131b59f7d1543b4a8) : neuf jobs obligatoires réussis, deux ignorés ; hôte et vérificateur V3/rapports (8+20+3), dépendances/RustSec, licences, quatre ABI, Android build/Lint et recette répétée des deux fournisseurs : Cloudflare légitimes 4/4 et protection 1/1, CleanBrowsing 4/4 et 4/4, routage protecteur 4/4, fabrique 3/3. Contrôles de signature de recette CI distincts de la clé officielle locale. Aucun nouvel APK privé signé.

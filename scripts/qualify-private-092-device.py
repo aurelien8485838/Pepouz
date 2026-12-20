@@ -72,11 +72,16 @@ def safe_state(v,pin):
     return {'version':v['version'],'version_code':v['code'],'apk_sha256':pin,'api':v['device']['api'],'abi':v['device']['abi']}
 def probe(dev,owner,user,pin,label):
     row={'phase':label,'network':'operator-current','status':'INCOMPLETE'}
-    m.smoke(dev,lambda:m.snapshot(dev,owner,pin,user),row)
+    m.smoke(dev,lambda:m.observed(dev,lambda:m.snapshot(dev,owner,pin,user)),row)
     check(row['status']=='PASS','DNS_PROBE_INCOMPLETE')
+    before,after=row['before'],row['after']
+    check(before['uptime_seconds']<=after['uptime_seconds'],'DNS_UPTIME_RESET')
+    a,b=before.pop('boot_id',None),after.pop('boot_id',None)
+    check(a is None or b is None or a==b,'DNS_BOOT_CHANGED')
+    row['boot_id_compared']=a is not None and b is not None
     return row
 def run(dev,owner,mode,confirm=input):
-    report={'schema':'pepouz-private-092-device-v1','mode':mode,'status':'INCOMPLETE_OR_FAIL','apk_sha256':NEW,
+    report={'schema':'pepouz-private-092-device-v2','mode':mode,'status':'INCOMPLETE_OR_FAIL','apk_sha256':NEW,
             'probe_sha256':m.PROBE_SHA,'operational_approval':False,'publication_authorized':False,
             'remaining':['24h endurance and comparative battery','incremental DNS overhead','continuous VPN ownership','live signed-filter renewal','representative device coverage']}
     yes=lambda q:confirm(q+' ? OUI : ').strip().upper()=='OUI'
@@ -99,6 +104,7 @@ def run(dev,owner,mode,confirm=input):
             check(yes('Avant installation note le compteur et les reglages. Pret a installer manuellement le candidat 0.9.2 par-dessus 0.9.1 sans effacer les donnees ni desinstaller'),'UPGRADE_NOT_AUTHORIZED')
             print('Installe maintenant le fichier APK 0.9.2 exact (adb install -r manuel). Ne lance pas Pepouz et ne modifie pas le VPN; attends la reprise.')
             check(yes('Installation terminee sans effacement, telephone deverrouille, protections reprises sans relance manuelle'),'UPGRADE_NOT_DECLARED')
+            report['operator_declared_no_manual_reactivation']=True
             stage='AFTER_UPGRADE'
             after=installed(dev,owner,user,NEW,'0.9.2',39)
             report['after']=safe_state(after,NEW)
@@ -111,7 +117,8 @@ def run(dev,owner,mode,confirm=input):
             check(yes('Ouvre maintenant Pepouz : compteur et reglages attendus conserves, affichage correct, deux protections actives'),'DATA_CONTINUITY_NOT_DECLARED')
             report['operator_declared_data_continuity']=True
             final=installed(dev,owner,user,NEW,'0.9.2',39)
-            continuity(after,final)
+            report['final_continuity']=continuity(after,final)
+            report['final']=safe_state(final,NEW)
             report['status']='REPORTED_IN_PLACE_UPGRADE_PASS'
         else:
             stage='COMPATIBILITY'
@@ -129,7 +136,8 @@ def run(dev,owner,mode,confirm=input):
                     report['visual'][key]=yes(question)
             check(all(report['visual'][k] for k in m.VISUAL if k!='onboarding'),'VISUAL_DECLARATION_INCOMPLETE')
             final=installed(dev,owner,user,NEW,'0.9.2',39)
-            continuity(after,final)
+            report['final_continuity']=continuity(after,final)
+            report['final']=safe_state(final,NEW)
             report['status']='REPORTED_DEVICE_COMPATIBILITY_PASS'
     except (m.Refused,RuntimeError,OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError,KeyboardInterrupt,EOFError) as e:
         report['failure_stage']=stage;report['error']=m.safe_error(e)

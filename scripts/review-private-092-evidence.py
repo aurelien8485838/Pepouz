@@ -15,7 +15,7 @@ def read(path):
     return json.loads(raw,object_pairs_hook=m.unique,parse_constant=reject),hashlib.sha256(raw).hexdigest()
 def active(x):
     need(x['vpn_owner_observation'] is True and type(x['vpn_network_count']) is int and x['vpn_network_count']==1,'VPN_NOT_CONFIRMED')
-    need(x['manager']=={'reason':'CURRENT_USER_ACTIVE_PACKAGE_SERVICE_AND_VPN_TRANSPORT','verified':True},'VPN_MANAGER_UNCONFIRMED')
+    need(x['manager']=={'reason':'CURRENT_USER_ACTIVE_PACKAGE_SERVICE_AND_VPN_TRANSPORT','verified':True} and x['manager']['verified'] is True,'VPN_MANAGER_UNCONFIRMED')
     need(type(x['uptime_seconds']) in (int,float) and math.isfinite(x['uptime_seconds']) and x['uptime_seconds']>=0,'INVALID_UPTIME')
     if x.get('boot_id') is not None:
         need(re.fullmatch(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}',x['boot_id']) is not None,'INVALID_BOOT_ID')
@@ -24,11 +24,11 @@ def common(x,schema):
               'signing_report_sha256':SIGNING,'probe_sha256':m.PROBE_SHA,'version':'0.9.2','version_code':39,
               'local_binary_reverified':True,'operational_approval':False,'publication_authorized':False}
     need(all(type(x.get(k)) is type(v) and x[k]==v for k,v in expected.items()),'CANDIDATE_IDENTITY_MISMATCH')
-def dns(row,network):
+def dns(row,network,*,require_network_declaration=True):
     active(row['before']);active(row['after'])
     need(row['network']==network and row['status']=='PASS' and re.fullmatch('[a-f0-9]{32}',row['nonce']) is not None,'DNS_ROW_INVALID')
     need(row['before']['uptime_seconds']<=row['after']['uptime_seconds'],'DNS_UPTIME_ORDER')
-    if network!='postboot':need(row['operator_declared_network'] is True,'NETWORK_NOT_DECLARED')
+    if network!='postboot' and require_network_declaration:need(row['operator_declared_network'] is True,'NETWORK_NOT_DECLARED')
     records=row['records']
     need(len(records)==12 and {(r['server'],r['transport'],r['name']) for r in records}==m.EXPECTED,'DNS_COMBINATIONS')
     need(all(type(r['latency_us']) is int and 0<=r['latency_us']<=120000000 for r in records),'DNS_LATENCY_INVALID')
