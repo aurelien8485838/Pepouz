@@ -98,7 +98,7 @@ def eligible(db,row,config,report,at):
     latest=db.execute('SELECT MAX(seq) FROM observations WHERE source_id=?',(row['source_id'],)).fetchone()[0]
     return (row['config_hash']==row['current_hash'] and bool(row['enabled']) and row['state']=='prequalified' and latest==row['seq']
             and report['technical']['technical_gate'] is True and report['technical']['review']['sha256']==row['digest'] and collected<=observed<=now
-            and (now-collected).total_seconds()<=3600*config['max_age_hours']
+            and r.collection_fresh(config,collected,now)
             and rights['status']=='declared_compatible' and r.stamp(rights['reviewed_at'])<=now<r.stamp(rights['expires_at']))
 
 

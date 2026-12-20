@@ -56,7 +56,7 @@ def valid_hash(value):
 
 
 def validate(config):
-    if not isinstance(config, dict) or set(config) not in (FIELDS, FIELDS | {'source_format'}):
+    if not isinstance(config, dict) or not FIELDS <= set(config) <= FIELDS | {'source_format', 'max_age_seconds'}:
         raise ValueError('invalid source schema')
     for key in ('source_id', 'provider', 'origin', 'license', 'independence_group', 'attribution'):
         if not valid_text(config[key]):
@@ -78,6 +78,9 @@ def validate(config):
         raise ValueError('invalid categories')
     if type(config['max_age_hours']) is not int or not 1 <= config['max_age_hours'] <= 720:
         raise ValueError('max_age_hours must be 1..720 (local source policy)')
+    if 'max_age_seconds' in config and (type(config['max_age_seconds']) is not int or
+            not 1 <= config['max_age_seconds'] <= 3600*config['max_age_hours']):
+        raise ValueError('max_age_seconds must be a positive integer no greater than the hours ceiling')
     r = config['rights']
     if not isinstance(r, dict) or set(r) != RIGHTS or r['status'] not in ('unreviewed', 'declared_compatible', 'incompatible'):
         raise ValueError('invalid rights schema')
@@ -89,6 +92,19 @@ def validate(config):
         raise ValueError('invalid rights validity window')
     if r['status'] == 'declared_compatible' and not (r['modification'] and r['redistribution']):
         raise ValueError('contradictory rights declaration')
+
+
+
+def source_age_limit(config):
+    """Effective source lifetime in seconds. Call after validate(config)."""
+    return config.get('max_age_seconds', 3600*config['max_age_hours'])
+
+
+def collection_fresh(config, collected, now):
+    """Legacy hour policies retain their inclusive boundary; explicit second caps expire strictly."""
+    age = (now-collected).total_seconds()
+    limit = source_age_limit(config)
+    return 0 <= age < limit if 'max_age_seconds' in config else 0 <= age <= limit
 
 
 def connect(path):
@@ -257,7 +273,7 @@ def review_variation(db, source_id, observation, candidate, psl, psl_hash, revie
         if old is None or old != review['old_sha256'] or old == obs['digest']:
             raise ValueError('incorrect baseline transition')
         collected = stamp(report['collected_at_declared']); observed = stamp(report['observed_at'])
-        if not collected <= observed <= now or (now-collected).total_seconds()>3600*config['max_age_hours'] or rights['status'] != 'declared_compatible' or not stamp(rights['reviewed_at']) <= now < stamp(rights['expires_at']):
+        if not collected <= observed <= now or not collection_fresh(config,collected,now) or rights['status'] != 'declared_compatible' or not stamp(rights['reviewed_at']) <= now < stamp(rights['expires_at']):
             raise ValueError('observation or rights no longer fresh')
         latest_event = db.execute('SELECT MAX(at) FROM events WHERE source_id=?',(source_id,)).fetchone()[0]
         if latest_event is not None and stamp(latest_event)>now:
@@ -303,7 +319,7 @@ def observe(db, source_id, candidate, candidate_hash_expected, psl, psl_hash, co
             reasons.append('rights_not_declared_compatible')
         if not stamp(r['reviewed_at']) <= now < stamp(r['expires_at']):
             reasons.append('rights_review_outside_validity')
-        if not 0 <= (now-collected).total_seconds() <= 3600*config['max_age_hours']:
+        if not collection_fresh(config,collected,now):
             reasons.append('collection_outside_validity')
         revision = db.execute("SELECT MAX(at) FROM events WHERE source_id=? AND kind='revise'", (source_id,)).fetchone()[0]
         if revision is not None and collected < stamp(revision):

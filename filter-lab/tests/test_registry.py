@@ -100,6 +100,22 @@ class RegistryTest(unittest.TestCase):
     def test_stale_collection(self):
         self.register(); self.check_quarantine(self.observe('2026-12-06T11:59:59Z'), 'collection_outside_validity')
 
+    def test_explicit_seconds_limit_strict_boundaries(self):
+        self.config['max_age_seconds']=300
+        self.register()
+        self.assertEqual(self.observe('2026-12-07T11:55:01Z')['state'],'prequalified')
+        self.check_quarantine(self.observe('2026-12-07T11:55:00Z'),'collection_outside_validity')
+        self.check_quarantine(self.observe('2026-12-07T12:00:01Z'),'collection_outside_validity')
+        self.assertEqual(self.observe(NOW)['state'],'prequalified')
+
+    def test_second_limit_only_tightens_hour_ceiling(self):
+        for invalid in (False,True,0,-1,1.5,'300',None,86401):
+            with self.subTest(invalid=invalid),self.assertRaises(ValueError):
+                r.validate(dict(self.config,max_age_seconds=invalid))
+        r.validate(dict(self.config,max_age_seconds=86400))
+        self.assertEqual(r.source_age_limit(self.config),86400)
+        self.assertTrue(r.collection_fresh(self.config,r.stamp('2026-12-06T12:00:00Z'),r.stamp(NOW)))
+
     def test_future_collection(self):
         self.register(); self.check_quarantine(self.observe('2026-12-07T12:00:01Z'), 'collection_outside_validity')
 

@@ -14,10 +14,14 @@ LATER='2026-12-07T12:15:00Z'
 
 class VariationTest(unittest.TestCase):
     def setUp(self):
+        self.setup_variation()
+    def setup_variation(self, *, seconds=None):
         f=fixture.RegistryTest(); f.setUp(); self.addCleanup(f.doCleanups); self.f=f
-        f.register(); f.observe(); self.old=r.digest(f.c.read_bytes())
+        if seconds is not None: f.config['max_age_seconds']=seconds
+        collected=NOW if seconds is not None else fixture.COLLECTED
+        f.register(); f.observe(collected); self.old=r.digest(f.c.read_bytes())
         f.c.write_bytes(b'new.test\n'); self.new=r.digest(f.c.read_bytes())
-        self.observed=f.observe(); self.assertEqual(self.observed['state'],'quarantine')
+        self.observed=f.observe(collected); self.assertEqual(self.observed['state'],'quarantine')
         self.seq=f.db.execute('SELECT MAX(seq) FROM observations').fetchone()[0]
         self.doc=f.root/'review'; self.doc.write_text('Synthetic review of a changed list; not a real licence or approval.')
         self.review=dict(source_id=f.config['source_id'],observation=self.seq,old_sha256=self.old,new_sha256=self.new,
@@ -62,6 +66,16 @@ class VariationTest(unittest.TestCase):
     def test_expired_collection(self):
         f=self.f
         with self.assertRaises(ValueError): r.review_variation(f.db,f.config['source_id'],self.seq,f.c,f.psl,f.ph,self.review,self.doc,'2026-12-08T11:00:01Z')
+    def test_variation_cannot_refresh_an_expired_seconds_cap(self):
+        self.setup_variation(seconds=300)
+        f=self.f
+        args=(f.db,f.config['source_id'],self.seq,f.c,f.psl,f.ph,self.review,self.doc)
+        with self.assertRaisesRegex(ValueError,'no longer fresh'):
+            r.review_variation(*args,'2026-12-07T12:05:00Z')
+        result=r.review_variation(*args,'2026-12-07T12:04:59Z')
+        self.assertEqual(result['collected_at_declared'],NOW)
+        self.assertEqual(result['state'],'prequalified')
+
     def test_no_old_rule_evidence_revived(self):
         f=self.f; c.init(f.db)
         first=f.db.execute('SELECT MIN(seq) FROM observations').fetchone()[0]

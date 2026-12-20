@@ -230,7 +230,7 @@ def reserve_auto(db, bundle, digest, family, source, floor, now, maximum_expiry,
                 if entry['collected_at']!=report['collected_at_declared']:
                     raise ValueError('observation time mismatch')
                 end=min(end,collected+timedelta(hours=decision['category_review_hours'])-second,
-                        collected+timedelta(hours=cfg['max_age_hours'])-second,
+                        collected+timedelta(seconds=r.source_age_limit(cfg))-second,
                         r.stamp(cfg['rights']['expires_at'])-second)
         if end<=started: raise ValueError('no safe automatic validity interval')
         # reserve repeats full bundle verification and current registry checks

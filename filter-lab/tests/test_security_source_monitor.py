@@ -79,6 +79,21 @@ class MonitorTest(unittest.TestCase):
         self.assertNotIn("fixture.example.com",self.report.read_text())
         self.assertNotIn("sub.github.io",self.report.read_text())
 
+    def test_same_category_queue_does_not_count_subdomains_as_independent(self):
+        raw={"cert-polska":b"a.fixture.test\nb.fixture.test\n",
+             "phishing-filter":b"! Title: Phishing URL Blocklist (AdGuard Home)\n||a.fixture.test^\n||b.fixture.test^\n",
+             "urlhaus-online":BODIES["urlhaus-online"]}
+        with zipfile.ZipFile(self.psl,'a') as z:z.writestr('test',b'\x00test\n')
+        self.pin=hashlib.sha256(self.psl.read_bytes()).hexdigest()
+        result=self.monitor(raw.__getitem__)["qualification_screen"]
+        same=next(x for x in result["pairs"] if x["same_category"])
+        self.assertEqual(same["same_category_review_queue"],2)
+        self.assertEqual(same["review_queue_registrable_groups"],1)
+        self.assertEqual(same["optimistic_precision_group_shortfall"],result["quality_zero_error_minimum"]["precision"]-1)
+        self.assertEqual(result["independent_validation_rows_attested"],0)
+        self.assertIs(same["independence_attested"],False)
+        self.assertIsNone(next(x for x in result["pairs"] if not x["same_category"])["optimistic_precision_group_shortfall"])
+
     def test_research_source_not_core_and_stale_clock(self):
         def fetch(source):
             if source=="phishing-filter":raise OSError("private.example")

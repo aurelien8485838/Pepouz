@@ -67,6 +67,7 @@ def screen(populations, psl, psl_hash, at):
                      'registrable_groups_not_vetoed':len(groups),'eligible_for_c3':0,
                      'cadence_compatible':None if SOURCES[sid]['cadence_minutes'] is None else
                      QUALIFICATION_CYCLE_MINUTES<=SOURCES[sid]['cadence_minutes']}
+    minima=q.sample_plan('security',dict(tp=0,fp=0,tn=0,fn=0))['zero_error_minimum']
     pairs=[]
     keys=sorted(populations)
     for i,left in enumerate(keys):
@@ -76,11 +77,17 @@ def screen(populations, psl, psl_hash, at):
             usable=safe[left]&safe[right]
             same=a['category']==b['category']
             shared_provider=a['provider']==b['provider']
+            queue=usable if same and not shared_provider else set()
+            queue_groups={q.S.registrable(name.decode('ascii'),rules) for name in queue}
+            # Best case only: registrable groups can share an operator or upstream and
+            # belong to a development corpus, not independent validation evidence.
+            group_count=len(queue_groups)
             pairs.append({'left':left,'right':right,'same_category':same,'shared_provider':shared_provider,
                 'exact_overlap':len(overlap),'exact_overlap_not_vetoed':len(usable),
-                'same_category_review_queue':len(usable) if same and not shared_provider else 0,
+                'same_category_review_queue':len(queue),
+                'review_queue_registrable_groups':group_count,
+                'optimistic_precision_group_shortfall':max(0,minima['precision']-group_count) if same and not shared_provider else None,
                 'independence_attested':False,'qualified_pairs':0})
-    minima=q.sample_plan('security',dict(tp=0,fp=0,tn=0,fn=0))['zero_error_minimum']
     return {'schema':'pepouz.security.source-screen.v1','as_of':at,'psl_sha256':psl_hash,
             'sources':public,'pairs':pairs,'quality_zero_error_minimum':minima,
             'qualification_cycle_minutes':QUALIFICATION_CYCLE_MINUTES,

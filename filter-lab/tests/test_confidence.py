@@ -18,11 +18,12 @@ class ConfidenceTest(unittest.TestCase):
         self.psl=self.root/'psl.zip'
         with zipfile.ZipFile(self.psl,'w') as z: z.writestr('test',b'\x00test\n\x00co.test\n\x01host.test\n\x01*.shared.test\n')
         self.ph=r.digest(self.psl.read_bytes())
-    def source(self,n,*,family='security',category='phishing',body=None,group=None,provider=None,host=None,lineage=None,reviewed=True,proof_text=None,at=NOW,col=COL,max_age_hours=720,rights_expiry='2027-02-01T00:00:00Z',semantics='deny-suffix'):
+    def source(self,n,*,family='security',category='phishing',body=None,group=None,provider=None,host=None,lineage=None,reviewed=True,proof_text=None,at=NOW,col=COL,max_age_hours=720,max_age_seconds=None,rights_expiry='2027-02-01T00:00:00Z',semantics='deny-suffix'):
         rights=self.root/f'rights{n}'; rights.write_text(f'Synthetic rights {n}')
         body=body or f'bad.test\nextra{n}.test\n'.encode()
         candidate=self.root/f'candidate{n}'; candidate.write_bytes(body)
         cfg=dict(source_id=f's{n}',family=family,provider=provider or f'provider {n}',origin=f'https://{host or f"source{n}.invalid"}/list',license='synthetic',categories=[category],independence_group=group or f'g{n}',attribution='fixture',max_age_hours=max_age_hours,semantics=semantics,rights=dict(status='declared_compatible',modification=True,redistribution=True,evidence_ref='fixture',evidence_sha256=r.digest(rights.read_bytes()),reviewed_at='2026-12-01T00:00:00Z',expires_at=rights_expiry))
+        if max_age_seconds is not None: cfg['max_age_seconds']=max_age_seconds
         r.register(self.db,cfg,rights,at)
         obs=r.observe(self.db,cfg['source_id'],candidate,r.digest(body),self.psl,self.ph,col,at)
         self.assertEqual(obs['state'],'prequalified',str(obs)); seq=self.db.execute('SELECT MAX(seq) FROM observations').fetchone()[0]
@@ -86,6 +87,14 @@ class ConfidenceTest(unittest.TestCase):
         self.record(self.source(1,body=b'bad.test\nother.test\n')); self.record(self.source(2,body=b'OTHER.TEST\r\nbad.test\r\n#comment\n')); self.assertEqual(self.assess()['level'],'C2')
     def test_same_review_artifact(self):
         self.record(self.source(1,proof_text='same')); self.record(self.source(2,proof_text='same')); self.assertEqual(self.assess()['level'],'C2')
+    def test_seconds_cap_expires_c3_and_refuses_new_proof(self):
+        for n in (1,2):
+            self.record(self.source(n,col='2026-12-07T11:59:00Z',max_age_seconds=300))
+        self.assertEqual(self.assess(at='2026-12-07T12:03:59Z')['level'],'C3')
+        self.assertEqual(self.assess(at='2026-12-07T12:04:00Z')['level'],'C0')
+        third=self.source(3,col='2026-12-07T11:59:00Z',max_age_seconds=300)
+        with self.assertRaises(ValueError): self.record(third,at='2026-12-07T12:04:00Z')
+
     def test_expiry_24h(self):
         self.record(self.source(1)); self.record(self.source(2)); self.assertEqual(self.assess(at='2026-12-08T10:59:59Z')['level'],'C3'); self.assertEqual(self.assess(at='2026-12-08T11:00:00Z')['level'],'C1')
     def test_expiry_48h(self):

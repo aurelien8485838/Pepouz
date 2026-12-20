@@ -78,6 +78,16 @@ class SigningPlanTest(unittest.TestCase):
         self.make_bundle(oldest='2026-11-08T12:00:00Z')
         self.assertEqual(self.automatic(floor=13)['expires_at'],'2026-12-08T11:59:59Z')
 
+    def test_seconds_cap_applies_to_explicit_and_automatic_signature(self):
+        self.make_bundle(col='2026-12-07T11:59:00Z',max_age_seconds=300)
+        with self.assertRaisesRegex(ValueError,'current evidence'):
+            self.reserve(expires='2026-12-07T12:04:00Z')
+        plan=self.automatic()
+        self.assertEqual(plan['sequence'],11)
+        self.assertEqual(plan['expires_at'],'2026-12-07T12:03:59Z')
+        self.assertEqual(self.automatic(now='2026-12-07T12:01:00Z'),plan)
+        with self.assertRaises(ValueError): self.automatic(now='2026-12-07T12:04:00Z')
+
     def test_stable_restart_and_exclusion(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/'journal.sqlite'
