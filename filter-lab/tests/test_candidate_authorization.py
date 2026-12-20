@@ -18,6 +18,8 @@ import test_end_to_end as full
 import production
 import renewal_authorization as renewal
 import candidate_cycle as cc
+import candidate_package as package
+import host_readback
 import renewal_cycle as hc
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
@@ -192,6 +194,81 @@ class CandidateAuthorizationTest(unittest.TestCase):
         self.assertTrue(all(updated[n]==previous[n] for n in previous if n.startswith('signed-security-')))
         self.assertEqual(cc.recover_activated(host,self.db,previous,pins,plan,**args),result)
         with self.assertRaises(ValueError):cc.tick(host,self.db,pins,lambda *_:self.fail('stale host used key'),clock_ms=lambda:MS,**args)
+
+    def test_private_package_export_readback_and_recovery(self):
+        old=self.renewal_inputs()
+        previous={'_headers':hc.HEADERS,'signed-advertising-manifest.txt':old['predecessor'],
+                  'signed-advertising-domains.txt':old['body'],'signed-advertising-ATTRIBUTION.txt':self.notice}
+        pins={n:trust.digest(b) for n,b in previous.items()}
+        args=self.inputs();args['clock_ms']=lambda:MS
+        def forbidden(*_):self.fail('key requested for reopening or readback')
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);private=root/'private.zip';public=root/'public.zip'
+            with patch.object(package.os,'link',side_effect=OSError('disk interrupted')):
+                with self.assertRaises(OSError):
+                    package.stage(self.db,private,previous,pins,lambda *_:self.private['advertising'],**args)
+            self.assertFalse(private.exists())
+            plan=m.reserve(self.db,**{k:v for k,v in args.items() if k!='clock_ms'})
+            report=package.stage(self.db,private,previous,pins,lambda *_:self.private['advertising'],**args)
+            self.assertEqual(report['plan'],plan)
+            self.assertEqual(package.stage(self.db,private,previous,pins,forbidden,**args),report)
+            data,_=package.check(self.db,private,previous,pins,**args)
+            exported=package.export(self.db,private,public,previous,pins,**args)
+            self.assertEqual(package.export(self.db,private,public,previous,pins,**args),exported)
+            with zipfile.ZipFile(public) as z:
+                self.assertEqual(set(z.namelist()),set(previous))
+                self.assertNotIn(package.RECEIPT,z.namelist())
+                self.assertEqual(z.read('signed-advertising-domains.txt'),self.body)
+            preflight=package.preflight_host(self.db,private,previous,pins,fetcher=lambda n,k:previous.get(n),**args)
+            self.assertEqual(preflight['status'],'PREDECESSOR_MATCHED_QUALIFICATION_ONLY')
+            self.assertEqual(preflight['target_snapshot_sha256'],exported['snapshot_sha256'])
+            with self.assertRaises(ValueError):
+                package.preflight_host(self.db,private,previous,pins,fetcher=lambda n,k:data.get(n),**args)
+            verified=package.readback(self.db,private,previous,pins,fetcher=lambda n,k:data.get(n),**args)
+            self.assertTrue(verified['known_endpoints_verified'])
+            self.assertFalse(verified['publication_authorized'])
+            self.assertEqual(verified['snapshot_sha256'],exported['snapshot_sha256'])
+            def mixed(name,limit):
+                return previous.get(name) if name.endswith('-manifest.txt') else data.get(name)
+            with self.assertRaises(ValueError):
+                package.readback(self.db,private,previous,pins,fetcher=mixed,**args)
+            with self.assertRaises(ValueError):package.readback(self.db,private,previous,pins,**args)
+            # Archive receipt is not a trusted authority; reject extra files and changed bytes.
+            bad=root/'bad.zip'
+            with zipfile.ZipFile(private) as source,zipfile.ZipFile(bad,'w') as target:
+                for name in source.namelist():
+                    target.writestr(name,b'tampered' if name.endswith('-domains.txt') else source.read(name))
+            with self.assertRaises(ValueError):package.stage(self.db,bad,previous,pins,forbidden,**args)
+            self.assertEqual(self.db.execute('SELECT sequence FROM rehearsal_sequences').fetchone()[0],11)
+            r.disable(self.registry.db,'s2',NOW)
+            with self.assertRaises(ValueError):package.export(self.db,private,root/'revoked.zip',previous,pins,**args)
+            self.assertFalse((root/'revoked.zip').exists())
+
+    def test_candidate_request_strict_public_inventory(self):
+        args=self.inputs();old=self.renewal_inputs()
+        previous={'_headers':hc.HEADERS,'signed-advertising-manifest.txt':old['predecessor'],
+                  'signed-advertising-domains.txt':old['body'],'signed-advertising-ATTRIBUTION.txt':self.notice}
+        pins={n:trust.digest(b) for n,b in previous.items()}
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);review=root/'review';snapshot=root/'snapshot';review.mkdir();snapshot.mkdir()
+            members={'policy.json':args['policy_document'],'policy.sig':args['policy_signature'],
+                     'root-public.pem':args['root_key'],'grant.json':args['grant'],'grant.sig':args['grant_signature'],
+                     'reviewer-public.pem':args['reviewer_key'],'review.json':args['review'],'review.sig':args['review_signature'],
+                     'candidate.zip':args['bundle'],'ATTRIBUTION.txt':args['attribution'],
+                     'public_suffix_list.dat':args['psl'].read_bytes(),
+                     **{f+'-public.pem':k for f,k in args['family_keys'].items()}}
+            for n,b in members.items():(review/n).write_bytes(b)
+            for n,b in previous.items():(snapshot/n).write_bytes(b)
+            record={'schema':'pepouz.filterlab.candidate-input.v1','root_sha256':args['root_pin'],
+                    'policy_epoch':1,'policy_sha256':args['checkpoint'][1],'grant_sha256':args['grant_pin'],
+                    'review_sha256':trust.digest(args['review']),'psl_sha256':args['psl_hash'],
+                    'family':'advertising','accepted_sequence':10,'snapshot_sha256':pins,'bootstrap_security':False}
+            path=root/'pins.json';raw=trust.canonical(record);path.write_bytes(raw)
+            files,observed,bootstrap,loaded=package.load_request(review,snapshot,path,trust.digest(raw))
+            self.assertEqual((files,observed,bootstrap),(previous,pins,False))
+            self.assertEqual(loaded['bundle'],self.bundle)
+            (review/'private.key').write_bytes(b'never include')
+            with self.assertRaisesRegex(ValueError,'inventory'):package.load_request(review,snapshot,path,trust.digest(raw))
 
     def test_real_review_to_delegated_signing_and_retry(self):
         args=self.inputs(); plan=m.reserve(self.db,**args)
