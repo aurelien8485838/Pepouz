@@ -57,6 +57,62 @@ def snapshot(report):
     return checked, result
 
 
+def research_snapshot(report, sources):
+    """Validate optional aggregate evidence without treating event time as freshness."""
+    result = {}
+    cert = report.get("cert_history")
+    if cert is not None:
+        if cert["admissible"] is not False or cert["publication_authorized"] is not False:
+            raise ValueError("CERT research admission")
+        status = cert["status"]
+        if status == "REFUSED":
+            result["cert_history"] = (status, None)
+        elif status in ("RECONCILED", "DIFFERENT_SNAPSHOT"):
+            if cert["schema"] != "pepouz-cert-history-screen-v1" or any(
+                cert[k] is not False for k in ("label_freshness_attested", "independence_attested")):
+                raise ValueError("CERT history schema")
+            rows, active, only_history, only_text, withdrawn, still, relisted = (
+                e.count(cert[k]) for k in ("rows", "active_domains", "active_only_in_history",
+                  "active_only_in_text", "withdrawn_only_domains", "withdrawn_only_still_in_text", "relisted_domains"))
+            if sources["cert-polska"] is None or not 0 < active <= rows <= 500000:
+                raise ValueError("CERT history population")
+            observed = sources["cert-polska"][1]
+            if (only_history > active or only_text > observed or active-only_history != observed-only_text
+                or still > min(withdrawn, only_text) or active+withdrawn > rows or relisted > active
+                or (status == "RECONCILED") != (only_history == only_text == 0)):
+                raise ValueError("CERT history accounting")
+            e.digest(cert["history_sha256"])
+            result["cert_history"] = (status, withdrawn)
+        else:
+            raise ValueError("CERT history status")
+    destroy = report.get("phishdestroy_research")
+    if destroy is not None:
+        if destroy["admissible"] is not False or destroy["publication_authorized"] is not False:
+            raise ValueError("research admission")
+        status = destroy["status"]
+        if status == "REFUSED":
+            result["phishdestroy_research"] = (status, None)
+        elif status == "OBSERVED":
+            if destroy["schema"] != "pepouz-phishdestroy-research-v1" or any(
+                destroy[k] is not False for k in ("category_attested", "label_freshness_attested",
+                "independence_attested", "rights_attested")) or e.count(destroy["c3_qualified"]) != 0:
+                raise ValueError("research schema")
+            observed, eligible, overlap, screened, groups = (e.count(destroy[k]) for k in (
+                "observed","not_vetoed","cert_exact_overlap","cert_overlap_not_vetoed","cert_overlap_registrable_groups"))
+            veto = destroy["veto"]
+            if set(veto) != {"allowlist","protected_or_suffix","shared_descendant","unknown_registrable"}:
+                raise ValueError("research veto roster")
+            if (sources["cert-polska"] is None or not 0 < observed <= 200000
+                or eligible+sum(e.count(v) for v in veto.values()) != observed
+                or not groups <= screened <= min(eligible, overlap)
+                or overlap > min(observed, sources["cert-polska"][1])):
+                raise ValueError("research accounting")
+            result["phishdestroy_research"] = (status, groups)
+        else:
+            raise ValueError("research status")
+    return result
+
+
 def compare(current, previous=None, history_status="NO_PREVIOUS_SUCCESS", run=None):
     out = {"schema":"pepouz-security-evolution-v1", "status":"BASELINE_ONLY",
            "history_status":history_status, "previous_run":run, "alerts":[], "sources":{},
@@ -64,23 +120,28 @@ def compare(current, previous=None, history_status="NO_PREVIOUS_SUCCESS", run=No
            "operational_approval":False, "label_freshness_attested":False}
     try:
         now, sources = snapshot(current)
+        research = research_snapshot(current, sources)
     except (ValueError, KeyError, TypeError, OverflowError):
         out["status"] = "CURRENT_REFUSED"
         return out
     before = {}
+    past_research = {}
     if previous is not None:
         try:
             then, before = snapshot(previous)
+            past_research = research_snapshot(previous, before)
             if now <= then:
                 raise ValueError("history clock rollback")
             if now-then > dt.timedelta(hours=48):
                 before = {}
+                past_research = {}
                 out["history_status"] = "STALE_BASELINE_RESET"
                 out["alerts"].append({"source":"history","alert":"STALE_BASELINE_RESET"})
             else:
                 out["status"] = "COMPARED"
         except (ValueError, KeyError, TypeError, OverflowError):
             before = {}
+            past_research = {}
             out["status"] = "HISTORY_UNAVAILABLE"
             out["history_status"] = "PREVIOUS_REFUSED_OR_STALE"
     elif history_status in ("PREVIOUS_ARTIFACT_MISSING","PREVIOUS_OBSERVATION_MISSING"):
@@ -119,6 +180,21 @@ def compare(current, previous=None, history_status="NO_PREVIOUS_SUCCESS", run=No
                         alerts.append("CLOCK_ADVANCED_WITHOUT_BODY_CHANGE")
         out["sources"][name] = entry
         out["alerts"].extend({"source":name,"alert":a} for a in alerts)
+    # These are research observations, never independent labels or approvals.
+    out["research"] = {}
+    for name in sorted(set(research) | set(past_research)):
+        current_item = research.get(name)
+        previous_item = past_research.get(name)
+        status, n = current_item or ("MISSING", None)
+        old_n = previous_item[1] if previous_item else None
+        out["research"][name] = {"status":status, "count_kind":"withdrawn_only_domains" if name == "cert_history" else "cert_overlap_registrable_groups",
+                                    "count_delta":n-old_n if n is not None and old_n is not None else None}
+        if status in ("REFUSED", "MISSING", "DIFFERENT_SNAPSHOT"):
+            out["alerts"].append({"source":name,"alert":"RESEARCH_"+status})
+        elif previous_item and previous_item[0] in ("REFUSED","DIFFERENT_SNAPSHOT"):
+            out["alerts"].append({"source":name,"alert":"RESEARCH_RECOVERED"})
+        if n is not None and old_n is not None and e.drift(old_n,n):
+            out["alerts"].append({"source":name,"alert":"RESEARCH_POPULATION_DRIFT"})
     if out["alerts"] and out["status"] in ("COMPARED","BASELINE_ONLY"):
         out["status"] = "REVIEW_REQUIRED"
     return out
@@ -208,3 +284,4 @@ def main():
 
 if __name__=="__main__":
     raise SystemExit(main())
+

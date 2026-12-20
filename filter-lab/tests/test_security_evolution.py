@@ -126,6 +126,52 @@ class SecurityEvolutionTest(unittest.TestCase):
         self.assertEqual(result,(None,"PREVIOUS_OBSERVATION_MISSING",5))
         self.assertIn("PREVIOUS_OBSERVATION_MISSING",self.alerts(m.compare(report(),*result)))
 
+    def test_research_reconciliation_and_refusals(self):
+        old=report(6); now=report()
+        cert={"schema":"pepouz-cert-history-screen-v1","status":"RECONCILED",
+              "rows":1050,"active_domains":1000,"active_only_in_history":0,
+              "active_only_in_text":0,"withdrawn_only_domains":50,
+              "withdrawn_only_still_in_text":0,"relisted_domains":0,
+              "history_sha256":"b"*64,"label_freshness_attested":False,
+              "independence_attested":False,"admissible":False,"publication_authorized":False}
+        old["cert_history"]=dict(cert)
+        now["cert_history"]=dict(cert,status="DIFFERENT_SNAPSHOT",active_only_in_history=1,
+                                active_only_in_text=1)
+        result=m.compare(now,old)
+        self.assertIn("RESEARCH_DIFFERENT_SNAPSHOT",self.alerts(result))
+        self.assertEqual(result["research"]["cert_history"]["count_delta"],0)
+        self.assertFalse(result["label_freshness_attested"])
+        now["cert_history"]["active_only_in_text"]=0
+        self.assertEqual(m.compare(now,old)["status"],"CURRENT_REFUSED")
+        now["cert_history"]={"status":"REFUSED","admissible":False,"publication_authorized":False}
+        self.assertIn("RESEARCH_REFUSED",self.alerts(m.compare(now,old)))
+        now.pop("cert_history")
+        self.assertIn("RESEARCH_MISSING",self.alerts(m.compare(now,old)))
+        now["cert_history"]=dict(cert,publication_authorized=True)
+        self.assertEqual(m.compare(now)["status"],"CURRENT_REFUSED")
+
+    def test_curated_research_accounting_and_drift(self):
+        old=report(6);now=report()
+        row={"schema":"pepouz-phishdestroy-research-v1","status":"OBSERVED",
+             "admissible":False,"publication_authorized":False,"category_attested":False,
+             "label_freshness_attested":False,"independence_attested":False,"rights_attested":False,
+             "c3_qualified":0,"observed":1000,"not_vetoed":950,"cert_exact_overlap":700,
+             "cert_overlap_not_vetoed":650,"cert_overlap_registrable_groups":600,
+             "veto":{"allowlist":50,"protected_or_suffix":0,"shared_descendant":0,"unknown_registrable":0}}
+        old["phishdestroy_research"]=dict(row)
+        now["phishdestroy_research"]=dict(row,cert_overlap_registrable_groups=400)
+        result=m.compare(now,old)
+        self.assertEqual(result["research"]["phishdestroy_research"]["count_delta"],-200)
+        self.assertIn("RESEARCH_POPULATION_DRIFT",self.alerts(result))
+        self.assertNotIn("b"*64,json.dumps(result))
+        now["phishdestroy_research"]["not_vetoed"]=951
+        self.assertEqual(m.compare(now)["status"],"CURRENT_REFUSED")
+        now["phishdestroy_research"]=dict(row,c3_qualified=1)
+        self.assertEqual(m.compare(now)["status"],"CURRENT_REFUSED")
+        old["phishdestroy_research"]={"status":"REFUSED","admissible":False,"publication_authorized":False}
+        now["phishdestroy_research"]=dict(row)
+        self.assertIn("RESEARCH_RECOVERED",self.alerts(m.compare(now,old)))
+
     def test_artifact_privacy(self):
         buf=io.BytesIO()
         with zipfile.ZipFile(buf,"w") as z:z.writestr("private.sqlite","no")
@@ -136,3 +182,4 @@ class SecurityEvolutionTest(unittest.TestCase):
 
 
 if __name__=="__main__":unittest.main()
+
