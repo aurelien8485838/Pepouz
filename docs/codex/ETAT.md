@@ -1,3 +1,7 @@
+## 21 décembre 2026 — CI75 verte ; travailleur et confirmation Ads privés unifiés
+
+- CI75 Linux/Windows réussie (50778324820), archive de revue vérifiée, G3 VERIFIED/G4 NOT_DUE. Travailleur Ads réel-layout : contrôle public v2 sans clé, décision NOT_DUE/MANDATE_EXHAUSTED, staging privé idempotent, relecture après signature, ZIP Pages immuable avec reçu, confirmation du seul successeur pré-épinglé et génération du prochain record sans l'installer. Sept tests locaux RSA jetables réussis, deux renouvellements successifs avec reprise après expiration du prédécesseur. CI exacte à constater. CAS durable externe et publication séparée/migration Android v2 encore nécessaires ; aucune activation de secret ni publication. Voir FILTER-LAB-ADS-PAGES-DELEGATION-20261221.md.
+
 ## 21 décembre 2026 — mandat Ads délégué vérifiable par le futur client
 
 - Contre-audit en lecture seule du client v1 : absence de plafond de séquence et de pin du corps dans la délégation v1. Contrat v2 root-signé distinct, exact SHA256 du corpus, plage de séquences et échéance, plafond de conception de 90 jours/8 générations ; stage_package refuse l'accès à la clé sans scope v2 signée et épinglée. 3 tests RSA nouveaux, 4 pont et 4 transport réussis localement. Support Android et recette de transition indispensables avant secret réel/activation. Aucun code Android modifié ni publication. CI consolidée à constater.
