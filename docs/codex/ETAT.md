@@ -1,3 +1,8 @@
+## 21 décembre 2026 — qualification Android 743 et Filter Lab 77, remise privée 0.9.3
+
+- CI743 réussie (838cfc85, 50809461620), compilation privée 0.9.3 code 40 : APK non signé 2385183 octets, SHA256 9a3172cc3c054aac9ba02a77627ee17cc5b0e407252b8324662308d153e00ea3 ; audit graphe Maven observé clair (139 coordonnées), aucun export. CI77 Filter Lab (d3add1f5, 50810213198) Linux et Windows réussie, checkpoint et reprise de publication qualifiés hors ligne. Profil G3 direct maintenu, pas de délégation réelle activée.
+- Remise privée unique du candidat : reconstruction avec les mêmes contrôles et identité de production, chiffrement CMS AES-256-GCM / RSA-OAEP SHA256 à destinataire temporaire distinct de la clé APK. Aucun APK clair ni clé privée dans CI ; rapport et APK à vérifier après déchiffrement, nouveau SHA indépendant requis. Aucun APK signé ou publication autorisés implicitement. Retrait du transfert ponctuel après remise vérifiée.
+
 ## 21 décembre 2026 — CI742, identifiant de protocole v2
 
 - CI742 (50808009714) : hôtes, licences, dépendances et quatre ABI réussis. Build Android arrêté avant Gradle par test UI historique n’autorisant que l’identifiant wire `pepouze.feed-delegation.v1`. La v2 est un identifiant cryptographique canonique non affiché, nécessaire à l’interopérabilité ; ajouter uniquement ce littéral à la liste déjà bornée, sans modifier la règle pour les chaînes visibles. Relance de la qualification de production sans export ; aucune signature ni publication.

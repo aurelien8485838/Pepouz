@@ -74,15 +74,22 @@ class Policy(unittest.TestCase):
         policy = importlib.util.module_from_spec(spec); spec.loader.exec_module(policy)
         policy.check_release_lock(wf)
         self.assertNotIn('assembleRelease',release)
-        build = wf.split('      - name: Qualify integrated private production build (no export)',1)[1].split('      - name: Export real corpus qualification identity only',1)[0]
-        once = "github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Qualify integrated private production build without APK export'"
+        build = wf.split('      - name: Qualify and encrypt consolidated private 0.9.3 candidate',1)[1].split('      - name: Transfer consolidated private 0.9.3 encrypted only',1)[0]
+        once = "github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Deliver qualified Pepouz 0.9.3 consolidated private candidate encrypted once'"
         self.assertIn(once,build)
         self.assertNotIn('secrets.',build)
         self.assertNotIn('upload-artifact',build)
-        self.assertNotIn('private-production-093.cms',wf)
+        transfer = wf.split('      - name: Transfer consolidated private 0.9.3 encrypted only',1)[1].split('      - name: Export real corpus qualification identity only',1)[0]
+        self.assertIn(once,transfer)
+        self.assertNotIn('secrets.',transfer)
+        self.assertIn('path: private-production-093.cms',transfer)
+        self.assertIn('retention-days: 1',transfer)
+        self.assertNotIn('.apk',transfer)
+        self.assertIn('openssl cms -encrypt -binary -aes-256-gcm',build)
+        self.assertIn('rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256',build)
         self.assertNotIn('BEGIN PRIVATE KEY',build)
         self.assertIn('plaintext_apk_exported=False',build)
-        self.assertIn('encrypted_transfer_requested=False',build)
+        self.assertIn('encrypted_transfer_requested=True',build)
         self.assertIn('signing_performed=False',build)
         self.assertIn('--private-production',build)
         self.assertIn("'0.9.3',40,pin",build)
