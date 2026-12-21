@@ -382,3 +382,8 @@ supplémentaire ni clé privée racine en ligne.
 Preuves locales : 4 tests checkpoint/adaptateur (signature réelle de fixture,
 reprise, refus avant consentement, POST ambigu, relecture et CAS), 9 tests
 de non-régression du transport G4. CI exacte à constater.
+
+
+### 21 décembre — parcours opérateur de transition Ads
+
+CI77 Linux/Windows réussie (d3add1f5, 50810213198). Nouveau parcours offline root, transition du dernier prédécesseur direct authentifié, seed signé et package Android/hosting séparés ; CLI local de qualification, staging et confirmation. Trois tests de transition/root et un test de cycle CLI réussis localement avec signatures de fixture. Voir [ADS-OPERATEUR-FINAL.md](ADS-OPERATEUR-FINAL.md). Aucun mandat réel, aucune clé racine en ligne, aucune publication. Stockage durable hors runner et activation Android réelle restent distincts.
