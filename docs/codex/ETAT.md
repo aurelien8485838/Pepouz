@@ -1,3 +1,9 @@
+## 21 décembre 2026 — validation comportementale de la maintenance signée
+
+- CI738 (50766079031, 08fd5a0) : sept jobs verts (tests hôte, licences, dépendances et quatre ABI) ; arrêt du job Android pendant la suite Java `RulesSignedMaintenanceTest` : le double historique refusait la lecture du nouvel état d’échec. La compilation Android complète et la recette DoH n'ont donc pas été exécutées.
+- Double de préférences étendu strictement aux deux états d’échec signés ; il refuse toujours les écritures non prévues et impose le commit atomique du reçu (date, séquence, déclencheur et effacement de l’état d’échec). Régression réelle ajoutée : contrôle signé récent, panne manuelle, maintien du reçu et de l’index, nouvelle tentative immédiate sans retélécharger le corps inchangé ; annulation et refus de signature toujours contrôlés.
+- 155 assertions JVM locales réussies sur les sources exactes et transport synthétique (compilateur JDK 21 en mode source/cible 17 ; vérification --release 17 complète en CI). Aucun changement du code de production dans ce correctif de qualification ; pas de publication, signature, ni clôture opérationnelle.
+
 ## 21 décembre 2026 — maintenance et synchronisation de la recette privée
 
 - CI737 (50764810472, ca6bcb9) : audit dépendances et licences réussis ; host-test interrompu par deux refus de l’overlay candidat privé, qui attendait l’ancien libellé d’actualisation. Pas de compilation Android dans cette exécution. Le contrôle strict est conservé et synchronisé avec le texte neutre commun ; test supplémentaire refusant une modification non revue du texte.
