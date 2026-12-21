@@ -1,3 +1,9 @@
+## 21 décembre 2026 — priorité bloquante : maintenance automatique
+
+- Signalement opérateur 0.9.2 : Internet fonctionne, mais l'écran indique une attente de connexion. Audit : RefreshJob.manual écrit ce texte avant même la décision du JobScheduler ; ce n'est pas une mesure réseau. Remplacement par un état de programmation neutre, migration d'affichage des anciens états et affichage de la dernière vérification Ads authentifiée enregistrée. Suppression du texte répétitif dans le détail ; nouvelle tentative annoncée sans demander une action manuelle. Cause du retard de tâche non démontrée.
+- Admission 1.0.0 bloquée tant que la recette réelle ne démontre pas : Ads G3→G4 signé, Wi-Fi/mobile VPN actif, récupération après coupure, refus signature invalide/rétrogradation, activation atomique, comportement à expiration, distinction DNS protecteur distant et corpus Security local, mises à jour APK sur réseau non facturé et consentement Android si requis. Aucun relâchement des contrôles cryptographiques. Endurance 24 h reportée, non supprimée.
+- CI735 observée en cours (7 jobs réussis, Android build en cours, 3 ignorés). Aucun nouveau binaire signé ni publication. Les modifications UI doivent être compilées et testées.
+
 ## 21 décembre 2026 — CI734 verte : admission technique Maven
 
 - CI734 (50753829407, 2f791606474314d597742000412d174efaa248eb) : 10 jobs réussis, 3 ignorés, 0 échec. Rejeu strict à cache vierge et compilation/Lint/instrumentation réussis, audit OSV des graphes observés 139 coordonnées/22 configurations, aucun avis connu ; provenance CI733 519/519. XML exact admis pour compilation seulement, ancien candidat non admis et 20 JAR exclus. Verrou SHA-256 + audit observé intégrés à CI ordinaire et qualification privée 0.9.2 sans export binaire, comparaison à l’empreinte historique. 36 tests locaux réussis. Voir AUDIT-092-MAVEN-ADMISSION.md. Pas d’admission opérationnelle, signature, publication ni preuve physique nouvelle.

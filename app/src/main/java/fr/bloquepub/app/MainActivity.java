@@ -634,6 +634,11 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         for(ScrollView page:pages)UiMotion.reset(page);
         UiMotion.reset(mascot);UiMotion.reset(protectionMascot);super.onPause();}
     @Override protected void onStop(){logo.setImageDrawable(null);mascot.setImageDrawable(null);mascot.setTag(null);if(protectionMascot!=null){protectionMascot.setImageDrawable(null);protectionMascot.setTag(null);}artworkStarted=false;super.onStop();}
+    private static String refreshStatus(android.content.SharedPreferences prefs){
+        String value=prefs.getString("refresh_status","");
+        // Historical queued status did not establish absence of connectivity.
+        return "En attente de connexion Internet…".equals(value)?"Dernière vérification programmée, résultat non confirmé.":value;
+    }
     private void render(){
         boolean active=DnsVpn.active,recovering=DnsVpn.recovering;
         android.content.SharedPreferences prefs=getSharedPreferences("bp",0);
@@ -644,7 +649,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             homePause.setContentDescription(getText(pauseLabel));
             homePause.setImageResource(running?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play);
         }
-        String manualStatus=prefs.getString("refresh_status","");
+        String manualStatus=refreshStatus(prefs);
         if("Vérification terminée".equals(manualStatus)||manualStatus.startsWith("Vérification incomplète")){
             String filterResult=prefs.getString("filter_status","");
             String appResult=prefs.getString("apk_status","");
@@ -808,7 +813,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         }
         }
         if(details!=null&&selectedTab==MainTab.SETTINGS){
-        String refresh=prefs.getString("refresh_status",""),filter=actualSecurity.advertisingProtection==SecurityRulePublication.AdvertisingProtection.LEGACY?prefs.getString("filter_status",""):"",apkStatus=prefs.getString("apk_status","");
+        String refresh=refreshStatus(prefs),filter=actualSecurity.advertisingProtection==SecurityRulePublication.AdvertisingProtection.LEGACY?prefs.getString("filter_status",""):"",apkStatus=prefs.getString("apk_status","");
         String observedFilterLabel;
         if(!actualSecurity.loaded)observedFilterLabel=getString(R.string.experimental_advertising_wait);
         else if(actualSecurity.advertisingProtection==SecurityRulePublication.AdvertisingProtection.ACTIVE&&actualSecurity.advertisingManifest!=null){
@@ -822,7 +827,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(dateChanged||!java.util.Objects.equals(lastRefreshStatus,refresh)||!java.util.Objects.equals(lastFilterStatus,filter)||!java.util.Objects.equals(lastApkStatus,apkStatus)||!java.util.Objects.equals(lastError,error)){
             java.util.ArrayList<String> lines=new java.util.ArrayList<>();lines.add(filterLabel);
             for(String value:new String[]{refresh,filter,apkStatus})if(!value.isEmpty())lines.add(value);
-            lines.add(getString(R.string.auto_updates));
+            long checked=prefs.getLong("signed_advertising_checked",0);
+            if(checked>0&&checked<=System.currentTimeMillis())lines.add("Dernière vérification publicitaire réussie : "+DateFormat.getDateTimeInstance().format(new Date(checked)));
             if(!error.isEmpty())lines.add(getString(R.string.vpn_error,error));
             setIfChanged(details,android.text.TextUtils.join("\n",lines));
             lastRefreshStatus=refresh;lastFilterStatus=filter;lastApkStatus=apkStatus;lastError=error;

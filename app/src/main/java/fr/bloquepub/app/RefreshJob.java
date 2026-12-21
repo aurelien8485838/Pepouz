@@ -54,7 +54,7 @@ public final class RefreshJob extends JobService {
         try{
             JobScheduler j=c.getSystemService(JobScheduler.class);
             if(j!=null&&j.getPendingJob(MANUAL)!=null)return true;
-            c.getSharedPreferences("bp",0).edit().putString("refresh_status","En attente de connexion Internet…").apply();
+            c.getSharedPreferences("bp",0).edit().putString("refresh_status","Vérification programmée…").apply();
             if(ensure(j,new JobInfo.Builder(MANUAL,new ComponentName(c,RefreshJob.class))
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build()))return true;
             c.getSharedPreferences("bp",0).edit().putString("refresh_status","La vérification n’a pas pu démarrer.").apply();
@@ -108,7 +108,7 @@ public final class RefreshJob extends JobService {
                     boolean retry=false;
                     try{get();}catch(InterruptedException interrupted){Thread.currentThread().interrupt();retry=true;}
                     catch(ExecutionException failed){retry=true;}
-                    if(id==MANUAL)record(RefreshJob.this,"refresh_status",retry?"Vérification incomplète. Réessayez.":"Vérification terminée");
+                    if(id==MANUAL)record(RefreshJob.this,"refresh_status",retry?"Vérification incomplète. Nouvelle tentative prévue.":"Vérification terminée");
                     jobFinished(p,retry);
                 });
             }
