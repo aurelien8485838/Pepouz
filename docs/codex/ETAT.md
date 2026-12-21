@@ -1,3 +1,7 @@
+## 21 décembre 2026 — contrôle du nouveau transport privé
+
+- CI740 (50771234933) interrompue au test hôte de la politique Maven : nom historique de l'étape 0.9.2 attendu. Aucun build ni transfert privé exécuté. Contrat de test synchronisé avec 0.9.3 ; contraintes supplémentaires sur le déclencheur exact, le chiffrement authentifié et l'export exclusivement CMS, sans clé privée ni APK clair. Huit contrôles Maven locaux réussis sur métadonnées admises exactes ; relance unique avec le même certificat public temporaire.
+
 ## 21 décembre 2026 — candidat privé consolidé 0.9.3 / code 40
 
 - CI739 (50768025664, b94b45e) : neuf jobs obligatoires réussis, dont quatre ABI, Android build/Lint et recette DoH ; aucune publication. 381 assertions JVM ciblées réussies en local (maintenance signée, planification et remise APK).
