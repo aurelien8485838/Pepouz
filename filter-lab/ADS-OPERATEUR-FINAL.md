@@ -6,6 +6,53 @@ dans une conversation. Seule la nouvelle clé Ads déléguée peut être placée
 dans l'environnement CI autorisé ; le jeton Pages doit être strictement
 limité et reste distinct de la clé. Pas de nouvelle dépense.
 
+## Commande opérateur regroupée (PC Windows ou Linux)
+
+Utiliser le checkout revu, Python 3 et OpenSSL. Créer un dossier opérateur
+hors du checkout et hors synchronisation cloud, protégé par ACL privées
+sous Windows (permissions 0700 sous POSIX). L'outil ne demande pas la clé
+APK, ne modifie aucun secret GitHub et ne publie rien.
+
+Exemple PowerShell, depuis le checkout (remplacer les chemins et les pins
+par les valeurs réelles, ne pas les déduire d'un fichier non vérifié) :
+
+```powershell
+$w = "$HOME\Pepouz-Ads-Transition"
+$op = ".\scripts\operate-ads-offline.py"
+python $op capture --workspace $w --psl "CHEMIN_PSL_REVU" --allow-network
+# Déconnecter le PC du réseau pour les étapes suivantes.
+python $op keys --workspace $w --consent-offline
+python $op root --workspace $w --previous-pins-sha256 PIN_INVENTAIRE --root-sha256 PIN_RACINE_PEM --rights-reviewed --consent-offline
+python $op request --workspace $w --record-sha256 PIN_RECORD
+python $op sign --workspace $w --record-sha256 PIN_RECORD --request-sha256 PIN_REQUEST --consent-offline
+```
+
+- Capture : G3 est épinglée à partir de références indépendantes existantes ;
+  si G4 direct a été publiée, utiliser `--generation 4 --manifest-sha256 PIN_G4`
+  avec son empreinte indépendamment vérifiée. Le script ne fait que des GET et
+  refuse une génération mélangée, expirée ou inattendue. Le PSL exact du kit
+  CI744 est utilisable s'il correspond au pin déjà revu. La capture requiert
+  une connexion réseau sur le PC et les cinq fichiers vérifiés, pas une clé privée.
+- Le dossier `private/` contient les trois rôles chiffrés séparés : root,
+  delegate et security-reserved. Chaque clé demande sa propre passphrase.
+  Le script préserve les rôles déjà créés ; ne pas effacer un dossier partiel
+  pour contourner un refus. Le rôle Security ne signe aucun flux.
+- Conserver indépendamment les empreintes affichées : inventaire capture,
+  PEM de la racine (anchor-review.json), record signé, demande et handoff.
+  De nouvelles signatures ne sont possibles qu'avec les pins correspondantes.
+  La demande propose une échéance 14 jours après l'ancien filtre ; modifier
+  l'échéance seulement lors de la demande, dans les limites du mandat.
+- Seul `public/handoff/` (et, pour le worker, la revue publique et le record
+  associé) est destiné à la recette Android/Pages. **Ne jamais copier le dossier
+  opérateur entier**. Le pin du handoff affiché sert à préparer Android 0.9.4.
+- L'adaptateur CI accepte la clé chiffrée du seul rôle delegate et sa
+  passphrase dans deux secrets GitHub dédiés ; la décryption a lieu seulement
+  si le worker authentifié demande une signature, dans un répertoire temporaire
+  privé effacé en fin de cycle. Ne jamais utiliser un secret root/peer/APK.
+  Les deux secrets sont accessibles au runner autorisé : le chiffrement ne
+  protège pas contre un runner compromis. Aucune configuration réelle de
+  secret ni activation de workflow n'est effectuée par ces scripts.
+
 ## Entrées et séquence
 1. Maintenir le canal direct actuel pour 0.9.2/0.9.3. La génération G3 expire
    le 1 janvier 2027 ; G4 direct devra être renouvelée dans sa fenêtre prévue
@@ -147,8 +194,11 @@ secrets isolés. Il reste **inactif** hors de .github/workflows ; son installati
 nécessite l'admission réelle du seed, la recette du runner (OpenSSL, Python
 avec SQLite serialize/deserialize, b3sum), et l'autorisation de publication.
 Le runner doit posséder b3sum avant toute réservation de tentative Pages.
-Le secret délégué doit être le PEM Ads autonome dont l'identité est contrôlée
-avant signature ; ne pas convertir ni téléverser la racine hors ligne.
+Le modèle utilise désormais le PEM Ads **chiffré** et la passphrase du seul
+delegate dans `PEPOUZ_ADS_DELEGATE_PEM` et
+`PEPOUZ_ADS_DELEGATE_PASSPHRASE`. Le worker vérifie le mandat et l'identité
+avant déchiffrement à la demande ; aucun PEM déchiffré persistant n'est requis.
+Ne pas convertir ni téléverser la racine hors ligne.
 
 ### Témoin de tentative indépendant de la branche
 Chaque tentative Pages exige désormais, après le CAS du checkpoint, la

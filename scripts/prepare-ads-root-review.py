@@ -3,6 +3,7 @@
 import argparse
 import getpass
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -33,7 +34,8 @@ def main():
         if not sys.stdin.isatty():raise ValueError("trusted interactive offline operator required")
         private=a.root_private.resolve();out=a.output.resolve()
         if (a.root_private.is_symlink() or not private.is_file() or ROOT in private.parents or
-            ROOT in out.parents or out==ROOT or out.exists() or not out.parent.is_dir()):
+            ROOT in out.parents or out==ROOT or out.exists() or not out.parent.is_dir() or
+            (os.name!="nt" and private.stat().st_mode & 0o077)):
             raise ValueError("separate local key and new public destination required")
         if not worker.bounded(private,16384).startswith(b"-----BEGIN ENCRYPTED PRIVATE KEY-----"):
             raise ValueError("encrypted offline root required")
@@ -48,7 +50,16 @@ def main():
         phrase=None
         def sign(message):
             nonlocal phrase
-            if phrase is None:phrase=getpass.getpass("Mot de passe racine HORS LIGNE : ")
+            if phrase is None:
+                phrase=getpass.getpass("Mot de passe racine HORS LIGNE : ")
+                if not phrase or any(c in phrase for c in ("\n","\r","\x00")):
+                    raise ValueError("invalid root passphrase")
+                expected=trust.identity(root,a.root_sha256)[1]
+                derived=subprocess.run(["openssl","pkey","-in",str(private),"-passin","stdin",
+                    "-pubout","-outform","DER"],input=(phrase+"\n").encode("utf-8"),
+                    stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True,timeout=30).stdout
+                if trust.digest(derived)!=expected:
+                    raise ValueError("private key is not the reviewed offline root")
             return recovery.crypto.signer.sign_bytes(private,message,passphrase_reader=lambda _:phrase)
         now=time.time_ns()//1000000
         files,record,report=review.create(previous,pins,direct,a.direct_sha256,root,a.root_sha256,
