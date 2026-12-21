@@ -523,8 +523,9 @@ jobs:
       # CI695: verified private candidate received; one-shot encrypted transfer retired.
       # CI721: 0.9.2 code 39 verified and received; ephemeral encrypted transfer retired.
       # CI741: 0.9.3 private one-shot failed before artifact transfer; retired.
-      - name: Qualify and encrypt consolidated private 0.9.3 candidate
-        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Deliver qualified Pepouz 0.9.3 consolidated private candidate encrypted once'
+      # CI744: consolidated 0.9.3 encrypted handoff received and verified; transport retired.
+      - name: Qualify integrated private production build (no export)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Qualify integrated private production build without APK export'
         run: |
           set -euo pipefail
           work="$(mktemp -d)"
@@ -553,55 +554,10 @@ jobs:
                         maven_metadata_sha256='adc6abd7aaed20b188358515dd2aa4ae086322eac1a87e7b2a9a928042032c81',
                         previous_version='0.9.2',previous_version_code=39,
                         previous_unsigned_sha256='7470e4d367f36579fd0faf8d2cb9813f88fd343fe60dbfd29ecc2239da4ac232',
-                        apk_exported=False,plaintext_apk_exported=False,encrypted_transfer_requested=True,signing_performed=False)
+                        apk_exported=False,plaintext_apk_exported=False,encrypted_transfer_requested=False,signing_performed=False)
           if pin==report['previous_unsigned_sha256']: raise ValueError('Candidate identity not advanced')
           print(json.dumps(report,sort_keys=True))
-          pathlib.Path(sys.argv[3]).parent.joinpath('private-candidate-binary-review.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
           PY
-          mkdir "$work/delivery"
-          cp "$apk" "$work/delivery/Pepouz-0.9.3-candidat-prive-unsigned.apk"
-          cp "$work/private-candidate-binary-review.json" "$work/delivery/"
-          cp "$work/production-graph-audit.json" "$work/delivery/private-candidate-maven-audit.json"
-          cp "$work/source/PRIVATE-CANDIDATE.json" "$work/delivery/"
-          cat > "$work/recipient.crt" <<'CERT'
-          -----BEGIN CERTIFICATE-----
-          MIIEOTCCAqGgAwIBAgIUIIP/mCZdEtEbkeYnYGv5TwzhJcIwDQYJKoZIhvcNAQEL
-          BQAwLDEqMCgGA1UEAwwhUGVwb3V6IDAuOS4zIENJNzQ0IHRyYW5zcG9ydCBvbmx5
-          MB4XDTI2MTIyMTIwMzg1MVoXDTI2MTIyNDIwMzg1MVowLDEqMCgGA1UEAwwhUGVw
-          b3V6IDAuOS4zIENJNzQ0IHRyYW5zcG9ydCBvbmx5MIIBojANBgkqhkiG9w0BAQEF
-          AAOCAY8AMIIBigKCAYEA54v3JD167pRVz6NafMxh+QyDtTeFBQWrLOn55lm01eLJ
-          3qf5R9LVEkXFfo0iiJH2KS6pLccwisi/xBGmYm0QP+LwrkZcsigFk2c+u8puApsl
-          xTAffg7dMNOsUxXnRAdvjKgopbNgofaQh0pJTLDQi0YJm8fBfpQihIFHT6EG95Lt
-          KNAwoMTnOtURN8ReOjv8csMVWf+Tb+D2GKxUwimWLPmoonbb6qf5U0vDPd6wkWr7
-          nFy1AxA4wLp0n6ezLwEBbmI8nzYkdEtnmeMTCbSTdfs8JLX6NHgxv82wem/pL9Vq
-          x0kPhSfU7UtTn0TrzeapqmyuzcC/RROwx0m6x436VQeYYf5dQ7+m22C6WgxFDPUq
-          9x8/tyEB9GQVK6Ef9r0fESuug5dYv5YysJLoVw2EyR+WJPb4IAbgbjBL+65g5NQq
-          mtSJbhKeS4/Upq6n4AnvWK2eK/OraxZq5SHBQWkmID5AVnMf7BHMtouogr2kVa+w
-          j/ZOouP7hYn9HH//XT41AgMBAAGjUzBRMB0GA1UdDgQWBBRg1ikdjeYHG+qCGOzb
-          qEoBm7FGyjAfBgNVHSMEGDAWgBRg1ikdjeYHG+qCGOzbqEoBm7FGyjAPBgNVHRMB
-          Af8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQDFkwFN2xv1jM4yVN0aaKL8g/i/
-          RlS7KGCfOP3Xj/OponTEiRBnlkU/SKoJBBqFuq4pP7WZf8rMX/GUQdNx34yR6qbl
-          Z+DKJAsNsX9ObIg7zf7jXxBNmQFTXQO8sxL2+8OP6w5YFXviAITHse93VIbJIXg9
-          iuN8ndd3jZXKrkapAq6RKuKHgvj/C9/S6IVSSpJlqmCEAs1PYQMKohP6bK4PFUan
-          ki13KleNe8ZtQdvXBpI/PwI+46mXEid6R3YJYwGuX0S4Z7QnRRk93T10OEyGbx9E
-          ire1Jun6QloNk/a4y9jdaEaH6osFV6gHFRtf832x87iCpCi7yXjRE8SR6PU1oBCG
-          jPXkRYnsg4L1lbTeVwg6SeMdL1xKLAhvv4eoxnBgfB2cxO97z7Z2TgxggQtkGuup
-          7j1I0M3iEwTGGajg4HOxhZIUccQbRSaxopZF7vboN8N4n3cQFhgMcVW4UrHeZVxm
-          FnzK0Y31M2bpjcAltrhT+pP/w6mgZO+qTKkMn18=
-          -----END CERTIFICATE-----
-          CERT
-          openssl x509 -in "$work/recipient.crt" -noout -checkend 0
-          test "$(openssl x509 -in "$work/recipient.crt" -outform DER | sha256sum | cut -d ' ' -f1)" = "a4c178e635aec75def47cae1dfcf69084c96d14f4250c8478dda18eb8168c330"
-          (cd "$work/delivery" && zip -q "$work/delivery.zip" *)
-          openssl cms -encrypt -binary -aes-256-gcm -in "$work/delivery.zip" -outform DER -out private-production-093.cms -recip "$work/recipient.crt" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
-      - name: Transfer consolidated private 0.9.3 encrypted only
-        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Deliver qualified Pepouz 0.9.3 consolidated private candidate encrypted once'
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        with:
-          name: Pepouze-private-093-consolidated-encrypted
-          path: private-production-093.cms
-          if-no-files-found: error
-          retention-days: 1
       - name: Export real corpus qualification identity only
         if: github.ref == 'refs/heads/codex/jalon-2-recette'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

@@ -1,3 +1,8 @@
+## 21 décembre 2026 — remise privée 0.9.3 reçue et vérifiée
+
+- CI744 (50893955049, a94c51c0) : Android build réussi, transport CMS unique reçu, SHA-256 de l'archive GitHub vérifié. Déchiffrement réussi ; APK non signé 2385183 octets, SHA256 9a3172cc3c054aac9ba02a77627ee17cc5b0e407252b8324662308d153e00ea3, identique CI743. Contrôles locaux exacts G3/RSA/PSL, assets, packaging et absence de signature réussis. Vérification SDK sur CI réussie, à répéter sur PC avant signature. ZIP opérateur privé intégrité 845b5531fd8acd27414347fea20a0064a0c5ee428183f5df61e89df31d71de6f. Clé temporaire de transport 744 supprimée après remise privée; workflow de transfert retiré, qualification sans export rétablie. Aucun APK signé, aucune publication. DoH CI744 encore en cours lors de la remise, CI743 réussie.
+- Filter Lab CI78 (4f0ef156, 50895191123) : parcours local racine et transition initiale, opérateur Ads; Linux réussi, Windows en cours. Aucun mandat réel; persistance hors runner, activation du profil et recette physique restent à réaliser.
+
 ## 21 décembre 2026 — qualification Android 743 et Filter Lab 77, remise privée 0.9.3
 
 - CI743 réussie (838cfc85, 50809461620), compilation privée 0.9.3 code 40 : APK non signé 2385183 octets, SHA256 9a3172cc3c054aac9ba02a77627ee17cc5b0e407252b8324662308d153e00ea3 ; audit graphe Maven observé clair (139 coordonnées), aucun export. CI77 Filter Lab (d3add1f5, 50810213198) Linux et Windows réussie, checkpoint et reprise de publication qualifiés hors ligne. Profil G3 direct maintenu, pas de délégation réelle activée.
