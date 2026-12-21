@@ -42,7 +42,8 @@ def _archive(path, receipt):
 
 def publish(db, expected_pin, expected_receipt_pin, inputs, pages_package, attempt,
             token_supplier, *, clock_ms, consent=False, allow_network=False, fetcher=None,
-            call=transport.api, key=transport.asset_key, sleep=transport.time.sleep):
+            call=transport.api, key=transport.asset_key, sleep=transport.time.sleep,
+            persist_attempt=None):
     """Validate -> confirm if already present -> one POST -> authenticated CAS.
 
     The staged receipt is internal state, never recomputed from public host
@@ -88,6 +89,9 @@ def publish(db, expected_pin, expected_receipt_pin, inputs, pages_package, attem
             raise ValueError("activation window closed before deployment")
     check_window()
     checkpoint.reserve_attempt(db,pin,rp,consent=True)
+    if persist_attempt is not None:
+        # Remote CAS acknowledgement must precede even token acquisition.
+        persist_attempt()
     result=transport._promotion(observe,transport.inventory_id(target),
         consent=True,token_supplier=token_supplier,attempt=attempt,check_window=check_window,
         call=call,key=key,sleep=sleep)

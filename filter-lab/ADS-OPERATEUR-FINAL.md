@@ -67,3 +67,49 @@ contrôle anti-restauration indépendant, plus l'environnement de secrets et
 la qualification de déploiement. Ce lot ne prétend pas résoudre cette
 persistance distante. Un mandat fini exige un renouvellement racine hors
 ligne et une nouvelle ancre/qualification Android avant son expiration.
+
+## Exécution distante (qualification, stockage Ads séparé)
+Le programme `scripts/operate-ads-remote.py` reprend le même worker et les mêmes
+vérifications, sans dépendance supplémentaire. Il conserve sur la branche dédiée
+`ads-renewal-state` du dépôt privé déjà prévu pour Filter Lab un seul état
+canonique (checkpoint, journal Ads, remise Pages si en attente). Il ne touche
+pas au brouillon de sauvegardes heuristiques. Aucun fichier de clé ni jeton dans
+l'état. Les deux SQLite sont reconstruits en mémoire ; un runner peut disparaître
+entre deux appels. La branche doit être créée séparément avec un commit à arbre
+vide, GitHub Actions et Pages désactivés dans le dépôt privé.
+
+- Provisionner uniquement après admission du seed hébergé :
+  `--seed RECORD --seed-sha256 PIN --review-dir REVIEW --allow-network --initialize-head COMMIT`.
+  La commande refuse un arbre non vide ; aucune publication à l'initialisation.
+- Même commande sans `--initialize-head` : restauration stricte, signature
+  déléguée si due (option `--delegated-key`), stockage de la remise et qualification
+  sans publication. L'identité du seed reste épinglée hors de la branche.
+- Une fois la publication déléguée autorisée, la même commande avec
+  `--execute-reviewed-publication` réalise un cycle complet. Utiliser uniquement
+  un jeton fine-grained limité au dépôt privé (Contents lecture/écriture),
+  `PEPOUZ_ADS_STATE_TOKEN`, et un jeton Pages distinct. Ni racine ni clé APK.
+- Un commit unique compare le parent Git ; la mise à jour est non forcée et
+  relue avant l'accès au jeton Pages. Un conflit ou résultat Git ambigu bloque
+  l'opération. Après tentative Pages ambiguë, la reprise ne fait qu'une relecture
+  authentifiée, jamais un deuxième POST. Une confirmation est sauvegardée à son tour.
+- Précondition essentielle : écrivain unique côté Pages et branche d'état
+  append-only, sans restauration, suppression ni force-push ; verrouiller les
+  droits d'écriture. La protection serveur contre une restauration volontaire
+  par un administrateur n'est pas prouvée. Le contrôle du seed et de la génération
+  réellement hébergée ne remplace pas un témoin indépendant anti-restauration.
+  Aucune branche, clé, planification ni publication réelle n'a été activée par ce lot.
+
+Avant activation, configurer une tâche périodique monowriter sur la branche
+de production revue, environnement dédié et accès restreints ; le script doit
+échouer et être surveillé si le mandat arrive à terme ou l'état ne correspond
+plus à l'hôte. Le renouvellement périodique concerne le corpus Ads exact
+autorisé, non l'admission automatique de nouveaux domaines.
+
+Le modèle `ads-renewal-workflow.yml.example` propose un tick toutes les six
+heures, une seule exécution à la fois, sans écriture sur le dépôt code et avec
+secrets isolés. Il reste **inactif** hors de .github/workflows ; son installation
+nécessite l'admission réelle du seed, la recette du runner (OpenSSL, Python
+avec SQLite serialize/deserialize, b3sum), et l'autorisation de publication.
+Le runner doit posséder b3sum avant toute réservation de tentative Pages.
+Le secret délégué doit être le PEM Ads autonome dont l'identité est contrôlée
+avant signature ; ne pas convertir ni téléverser la racine hors ligne.
