@@ -350,3 +350,35 @@ sa catégorie (phishing/scam/drainer) ou l'indépendance de provenance.
 Aucun C3 ni droit de redistribution n'est automatiquement accordé ;
 aucun domaine ou URL n'est publié. La licence annoncée doit être reliée à
 la provenance des données réellement retenues.
+
+### Renouvellement Ads délégué : checkpoint et publication (21 décembre 2026)
+
+Le lot intégré ajoute `ads_pages_checkpoint.py` et `ads_pages_publish.py`.
+Le checkpoint SQLite privé est distinct du journal de signature et ne peut
+être créé qu'à partir d'un enregistrement initial épinglé indépendamment.
+Le worker signe au plus une fois par réservation ; la réception de l'archive
+et de son reçu exact est persistée avant toute tentative de publication.
+Le contrôle compare-and-swap impose l'empreinte du checkpoint et du reçu.
+Une tentative est inscrite durablement avant le POST ; après interruption,
+seule une relecture authentifiée peut avancer le checkpoint. Aucun renouvellement
+suivant n'est déclenché tant que le précédent n'est pas réconcilié.
+
+L'adaptateur réutilise le transport Pages déjà qualifié pour G4 (projet fixe,
+inventaire exact, contrôles avant POST, dépôt unique, relecture). Le chemin G4
+historique garde sa fenêtre fixe; le chemin délégué utilise la fenêtre de son
+prédécesseur authentifié. La qualification ne lit aucun secret. Exécution
+de publication uniquement avec consentement séparé; aucun workflow de
+publication activé, aucun appel réel effectué dans les tests.
+
+SQLite ne protège pas contre la restauration d'une ancienne sauvegarde.
+Pour l'autonomie réelle, il reste à provisionner une persistance privée
+durable hors du runner avec ancre indépendante et écrivain unique, et à
+connecter l'opérateur autorisé. L'API Pages ne fournit pas de CAS sur le
+site externe : toute autre voie de publication doit rester désactivée.
+Le premier transfert de confiance direct -> délégué exige encore mandat
+root hors ligne, seed signé et candidat Android compatible. Aucun coût
+supplémentaire ni clé privée racine en ligne.
+
+Preuves locales : 4 tests checkpoint/adaptateur (signature réelle de fixture,
+reprise, refus avant consentement, POST ambigu, relecture et CAS), 9 tests
+de non-régression du transport G4. CI exacte à constater.

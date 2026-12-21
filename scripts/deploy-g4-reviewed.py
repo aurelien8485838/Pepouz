@@ -58,6 +58,16 @@ def asset_key(encoded):
 
 def promotion(observe, expected_inventory, *, consent, token_supplier, attempt,
               call=api, key=asset_key, sleep=time.sleep, clock_ms=lambda:time.time_ns()//1000000):
+    def check_window():
+        now=clock_ms()
+        if type(now) is not int or not pre.host.G3_EXPIRY-7*pre.DAY<=now<pre.host.G3_EXPIRY:
+            raise ValueError("activation window closed before deployment")
+    return _promotion(observe,expected_inventory,consent=consent,token_supplier=token_supplier,
+                      attempt=attempt,check_window=check_window,call=call,key=key,sleep=sleep)
+
+
+def _promotion(observe, expected_inventory, *, consent, token_supplier, attempt,
+               check_window, call=api, key=asset_key, sleep=time.sleep):
     """Observe -> authorize exact inventory -> stage assets -> re-observe -> one POST -> readback.
     External concurrent writers cannot be atomically excluded by this API.
     A durable attempt record prevents ambiguous POST retries on this operator host.
@@ -76,10 +86,6 @@ def promotion(observe, expected_inventory, *, consent, token_supplier, attempt,
         raise ValueError("preflight refused")
     if consent is not True:
         return {"status":"QUALIFICATION_ONLY","deployment_performed":False,"public_readback_verified":False}
-    def check_window():
-        now=clock_ms()
-        if type(now) is not int or not pre.host.G3_EXPIRY-7*pre.DAY<=now<pre.host.G3_EXPIRY:
-            raise ValueError("activation window closed before deployment")
     check_window()
     attempt=Path(attempt)
     if attempt.exists() or attempt.is_symlink() or not attempt.parent.is_dir():
