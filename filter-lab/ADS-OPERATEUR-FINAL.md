@@ -113,3 +113,16 @@ avec SQLite serialize/deserialize, b3sum), et l'autorisation de publication.
 Le runner doit posséder b3sum avant toute réservation de tentative Pages.
 Le secret délégué doit être le PEM Ads autonome dont l'identité est contrôlée
 avant signature ; ne pas convertir ni téléverser la racine hors ligne.
+
+### Témoin de tentative indépendant de la branche
+Chaque tentative Pages exige désormais, après le CAS du checkpoint, la
+création unique de la référence Git `refs/tags/pepouz-ads-attempt-v1-SEQUENCE`
+dans le dépôt privé, pointant vers le commit exact de tentative. Aucun jeton
+Pages n'est lu sans accusé de création et relecture conformes. Un témoin
+déjà présent, une réponse perdue ou un dépôt indisponible bloquent le POST.
+Une restauration accidentelle de la branche seule ne peut donc pas autoriser
+un second POST pour cette séquence, même si le serveur Pages affiche encore
+le prédécesseur. Les tags ne doivent jamais être modifiés ou supprimés.
+Ce mécanisme ne protège pas contre un administrateur qui restaure aussi les
+tags ou falsifie tout le dépôt ; la politique d'accès reste indispensable.
+Aucune référence réelle n'a été créée par la qualification.

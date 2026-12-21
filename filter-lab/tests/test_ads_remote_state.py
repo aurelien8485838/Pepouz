@@ -13,13 +13,16 @@ import trust_policy as trust
 class FakeStore:
     """Independent runs, with CAS and fixture-only Git storage."""
     def __init__(self):
-        self.h="a"*40;self.raw=None;self.fail=False;self.writes=0
+        self.h="a"*40;self.raw=None;self.fail=False;self.writes=0;self.tags={}
     def target(self): pass
     def head(self): return self.h
     def request(self,method,path):
         if path.startswith("/git/commits/"):return {"sha":self.h,"tree":{"sha":"b"*40}}
         return {"sha":"b"*40,"truncated":False,"tree":[]}
     def load(self): return self.h,self.raw
+    def claim_attempt(self,head,sequence):
+        if head!=self.h or sequence in self.tags:raise ValueError("attempt witness exists")
+        self.tags[sequence]=head
     def save(self,head,raw):
         if head!=self.h or self.fail:raise ValueError("CAS conflict")
         self.raw=raw;self.writes+=1;self.h=hashlib.sha1(raw,usedforsecurity=False).hexdigest()
@@ -64,6 +67,15 @@ class RemoteTest(fixture.WorkerTest):
         self.assertTrue(self.run_cycle(consent=True)["checkpoint_advanced"])
         self.assertEqual(len(self.posts),1)
         self.assertEqual(self.calls,["advertising"])
+    def test_branch_restore_cannot_repeat_post(self):
+        self.initialize();self.run_cycle()
+        old_head,old_raw=self.store.load()
+        with self.assertRaises(RuntimeError):self.run_cycle(consent=True)
+        self.store.h,self.store.raw=old_head,old_raw
+        with self.assertRaises(ValueError):self.run_cycle(consent=True)
+        self.assertEqual(len(self.posts),1)
+        self.assertEqual(len(self.tokens),1)
+
     def test_cas_failure_prevents_token_and_post(self):
         self.initialize();self.run_cycle()
         self.store.fail=True
@@ -108,6 +120,26 @@ class GitAdapterTest(unittest.TestCase):
         self.assertEqual(writes[-1],("/git/refs/heads/"+remote.BRANCH,{"sha":new,"force":False}))
         with self.assertRaises(ValueError):store.save(old,raw)
         self.assertEqual(len(writes),4)
+
+    def test_witness_create_only(self):
+        head="1"*40; ref="refs/tags/"+remote.ATTEMPT_PREFIX+"3"; created=[]
+        def request(method,path,body=None):
+            if path=="":
+                return dict(id=remote.private.REPO_ID,full_name=remote.private.REPO,private=True,
+                    visibility="private",fork=False,has_pages=False,archived=False,disabled=False)
+            if path=="/git/ref/heads/"+remote.BRANCH:
+                return {"ref":"refs/heads/"+remote.BRANCH,"object":{"type":"commit","sha":head}}
+            witness={"ref":ref,"object":{"type":"commit","sha":head}}
+            if method=="POST":
+                self.assertEqual((path,body),("/git/refs",{"ref":ref,"sha":head}))
+                if created:raise ValueError("already exists")
+                created.append(True);return witness
+            self.assertEqual(path,"/git/ref/tags/"+remote.ATTEMPT_PREFIX+"3")
+            return witness
+        store=remote.GitState(request=request)
+        store.claim_attempt(head,3)
+        with self.assertRaises(ValueError):store.claim_attempt(head,3)
+        self.assertEqual(len(created),1)
 
     def test_public_repo_refused_before_any_write(self):
         def request(method,path,body=None):

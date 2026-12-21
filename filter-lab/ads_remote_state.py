@@ -21,6 +21,7 @@ import sequence_journal
 import trust_policy as trust
 
 BRANCH = "ads-renewal-state"
+ATTEMPT_PREFIX = "pepouz-ads-attempt-v1-"
 NAME = "ads-state.json"
 SCHEMA = "pepouz.ads.remote-state.v1"
 DB_LIMIT = 256 * 1024
@@ -104,6 +105,26 @@ class GitState:
             raise ValueError("state blob identity")
         if self.head()!=head: raise ValueError("state changed during read")
         return head, raw
+
+    def claim_attempt(self, head, sequence):
+        """Create-only witness, outside the mutable state branch.
+
+        Never accept an already existing ref, even when it points to the same
+        commit. Lost create responses are deliberately non-retryable.
+        """
+        sha(head)
+        if not trust.number(sequence,1): raise ValueError("invalid attempt sequence")
+        self.target()
+        if self.head()!=head: raise ValueError("attempt state changed")
+        ref="refs/tags/"+ATTEMPT_PREFIX+str(sequence)
+        result=self.request("POST","/git/refs",{"ref":ref,"sha":head})
+        def exact(value):
+            if (value.get("ref")!=ref or value.get("object",{}).get("type")!="commit" or
+                value["object"].get("sha")!=head):
+                raise ValueError("attempt witness identity")
+        exact(result)
+        exact(self.request("GET","/git/ref/tags/"+ATTEMPT_PREFIX+str(sequence)))
+        if self.head()!=head: raise ValueError("attempt state changed after witness")
 
     def save(self, expected, raw):
         sha(expected)
@@ -214,8 +235,13 @@ def cycle(store, seed, inputs, key_supplier, token_supplier, *, clock_ms,
             _,pin,pending,rp,_=checkpoint._read(db)
             if not consent:
                 return dict(result,state_commit=head)
+        def persist_attempt():
+            persist()
+            # This create-only witness survives an accidental rollback of the
+            # branch to an unattempted snapshot. No token before BOTH writes.
+            store.claim_attempt(head,pending["sequence"])
         result=publisher.publish(db,pin,rp,inputs,pages,directory/"attempt.json",
-            token_supplier,consent=consent,persist_attempt=persist,**network,
+            token_supplier,consent=consent,persist_attempt=persist_attempt,**network,
             **(transport_options or {}))
         if result["checkpoint_advanced"]: persist()
         return dict(result,state_commit=head)
