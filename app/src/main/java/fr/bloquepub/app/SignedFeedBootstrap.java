@@ -31,12 +31,17 @@ final class SignedFeedBootstrap {
     static final class Profile {
         final String source, body, manifest, publicKeySha256;
         final DelegatedFeedTrust delegation;
+        final PublicKey previousDirectKey;
         Profile(String source,String body,String manifest,String publicKeySha256) {
             this(source,body,manifest,publicKeySha256,null);
         }
         Profile(String source,String body,String manifest,String publicKeySha256,DelegatedFeedTrust delegation){
+            this(source,body,manifest,publicKeySha256,delegation,null);
+        }
+        private Profile(String source,String body,String manifest,String publicKeySha256,DelegatedFeedTrust delegation,
+                PublicKey previousDirectKey){
             this.source=source;this.body=body;this.manifest=manifest;this.publicKeySha256=publicKeySha256;
-            this.delegation=delegation;
+            this.delegation=delegation;this.previousDirectKey=previousDirectKey;
         }
     }
     /** Resolve a build-reviewed profile from public assets only. Both pins are
@@ -58,6 +63,41 @@ final class SignedFeedBootstrap {
                     rootPin,checkpoint,message,signature,now);
             return new Profile(profile.source,profile.body,profile.manifest,profile.publicKeySha256,trust);
         }catch(GeneralSecurityException e){throw new IOException("Invalid delegation root",e);}
+    }
+
+    /** Explicit V2-only profile loader; no fallback to the V1 envelope. */
+    static Profile scopedAdvertisingProfile(ExperimentalFeedBootstrap.Assets assets,Profile profile,
+            byte[] rootPin,byte[] checkpoint,long now)throws IOException{
+        return scopedAdvertisingProfile(assets,profile,rootPin,checkpoint,null,now);
+    }
+    /** Optional predecessor is separately pinned in the build, never discovered online. */
+    static Profile scopedAdvertisingProfile(ExperimentalFeedBootstrap.Assets assets,Profile profile,
+            byte[] rootPin,byte[] checkpoint,byte[] previousDirectPin,long now)throws IOException{
+        if(profile==null||profile.delegation!=null||assets==null)
+            throw new IOException("Invalid scoped profile input");
+        validate(profile,new HashSet<>());
+        var family=SecurityFeedManifest.Family.ADVERTISING;
+        PublicKey delegate=key(assets,profile,family);
+        byte[] der=ExperimentalFeedBootstrap.read(assets,"signed-root-public.der",1024);
+        try{
+            PublicKey root=KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(der));
+            if(!Arrays.equals(der,root.getEncoded()))throw new IOException("Noncanonical root key");
+            byte[] message=ExperimentalFeedBootstrap.read(assets,"signed-advertising-delegation-v2.txt",1024);
+            byte[] signature=ExperimentalFeedBootstrap.read(assets,"signed-advertising-delegation-v2.sig",512);
+            DelegatedFeedTrust trust=DelegatedFeedTrust.decodeV2(family,profile.source,delegate,root,
+                    rootPin,checkpoint,message,signature,now);
+            PublicKey previous=null;
+            if(previousDirectPin!=null){
+                byte[] prior=ExperimentalFeedBootstrap.read(assets,"signed-advertising-previous-direct.der",1024);
+                if(previousDirectPin.length!=32||!MessageDigest.isEqual(previousDirectPin,MessageDigest.getInstance("SHA-256").digest(prior)))
+                    throw new IOException("Previous direct key differs from build pin");
+                previous=KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(prior));
+                if(!Arrays.equals(prior,previous.getEncoded())||((RSAPublicKey)previous).getModulus().equals(((RSAPublicKey)root).getModulus()))
+                    throw new IOException("Invalid previous direct key");
+                trust.requireDirectMigration(previous,0);
+            }
+            return new Profile(profile.source,profile.body,profile.manifest,profile.publicKeySha256,trust,previous);
+        }catch(GeneralSecurityException e){throw new IOException("Invalid scoped root",e);}
     }
 
     static final class Configuration {
@@ -142,10 +182,28 @@ final class SignedFeedBootstrap {
             Profile profile,PublicKey key,SecurityFeedManifest.Family family)throws IOException {
         try {
             SecurityFeedStore store=profile.delegation==null?new SecurityFeedStore(dir,profile.source,key,family):new SecurityFeedStore(dir,profile.delegation);
-            if(store.floor()!=0)return; // retain even an expired authenticated rollback floor
+            boolean migrate=false;
+            try{
+                if(store.floor()!=0)return; // retain even an expired authenticated rollback floor
+            }catch(InterruptedIOException cancelled){throw cancelled;}
+            catch(IOException incompatible){
+                // Only an explicit build-reviewed V2 profile may try one-way
+                // migration. The old format and signature must authenticate;
+                // a corrupt or already delegated record cannot be replaced.
+                if(profile.previousDirectKey==null||profile.delegation==null||!profile.delegation.scoped())throw incompatible;
+                migrate=true;
+            }
             String prefix=prefix(family);
             SecurityManifestWire.Declaration declaration=SecurityManifestWire.decode(family,
                     ExperimentalFeedBootstrap.read(assets,prefix+"-manifest.txt",SecurityManifestWire.MAX_BYTES));
+            if(migrate){
+                // Scope and signature are verified again inside the locked
+                // migration, prior to replacing the authenticated old file.
+                profile.delegation.verifyFeed(declaration,0,clock.getAsLong());
+                byte[] body=ExperimentalFeedBootstrap.read(assets,prefix+"-domains.txt",declaration.length);
+                store.migrateDirectToScoped(profile.previousDirectKey,clock.getAsLong(),declaration,body);
+                return;
+            }
 
             SecurityFeedCoordinator.Download seed=(url,m)->{
                 if(!profile.body.equals(url)||m.family()!=family)throw new IOException("Unexpected seed route");

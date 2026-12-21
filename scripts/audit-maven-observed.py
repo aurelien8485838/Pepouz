@@ -22,11 +22,11 @@ LINT_PINS={
     'org.bouncycastle:bcprov-jdk18on':'1.87',
 }
 
-def evidence(raw, inventory, metadata):
+def evidence(raw, inventory, metadata, *, private_production=False):
     if not raw or len(raw)>MAX_GRAPH_BYTES: raise ValueError('Invalid graph evidence size')
     root,_,_=checks._validated_bytes(metadata)
     metadata_coords={(c.get('group')+':'+c.get('name'),c.get('version')) for c in root[1]}
-    expected=osv.inventory(osv.strict_json(inventory))
+    expected=osv.inventory(osv.strict_json(inventory), private_production=private_production)
     modules={}; lint_graphs=set(); paths=set()
     for line in raw.splitlines():
         row=osv.strict_json(line)
@@ -51,6 +51,8 @@ def evidence(raw, inventory, metadata):
         if path.startswith(':app:detachedConfiguration') and set(LINT_PINS.items())<=seen:
             lint_graphs.add(path)
     if not set(expected)<=set(modules):raise ValueError('Selected inventory not fully observed')
+    if private_production and (':app:releaseRuntimeClasspath' not in paths or ':app:debugRuntimeClasspath' in paths):
+        raise ValueError('Private production runtime graph not observed or Debug present')
     if not lint_graphs:raise ValueError('Patched detached Lint graph not observed')
     if len(modules)>osv.MAX_MODULES:raise ValueError('Too many observed modules')
     return {k:sorted(v) for k,v in sorted(modules.items())}, sorted(lint_graphs), len(paths)
@@ -60,12 +62,12 @@ def bounded(path,limit):
     if not raw or len(raw)>limit:raise ValueError('Invalid input length')
     return raw
 
-def run(graph,inventory,metadata,destination,query=osv.query_batch):
+def run(graph,inventory,metadata,destination,query=osv.query_batch, *, private_production=False):
     report={'schema':1,'approval':'UNREVIEWED','status':'incomplete','checked_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'source':osv.ENDPOINT}
     try:
         g=bounded(graph,MAX_GRAPH_BYTES); i=bounded(inventory,osv.MAX_RESPONSE); m=bounded(metadata,checks.MAX_METADATA_BYTES)
         report.update(graph_sha256=hashlib.sha256(g).hexdigest(),inventory_sha256=hashlib.sha256(i).hexdigest(),metadata_sha256=hashlib.sha256(m).hexdigest())
-        modules,lint,paths=evidence(g,i,m)
+        modules,lint,paths=evidence(g,i,m,private_production=private_production)
         rows=osv.audit(modules,query)
         count=sum(bool(r['advisories']) for r in rows)
         report.update(package_count=len(rows),affected_package_count=count,packages=rows,patched_detached_graphs=lint,graph_count=paths,status='findings' if count else 'clear')
@@ -78,4 +80,5 @@ def run(graph,inventory,metadata,destination,query=osv.query_batch):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for n in ('graph','inventory','metadata','report'):p.add_argument(n)
-    a=p.parse_args();raise SystemExit(run(a.graph,a.inventory,a.metadata,a.report))
+    p.add_argument('--private-production',action='store_true')
+    a=p.parse_args();raise SystemExit(run(a.graph,a.inventory,a.metadata,a.report,private_production=a.private_production))

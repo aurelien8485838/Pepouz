@@ -1,3 +1,7 @@
+## 21 décembre 2026 — lot intégré Pépouz’ + Filter Lab
+
+- CI76 Filter Lab verte (7130688d, 50804874406), CI741 Android échouée au graphe Debug absent en production (89f187a9, 50771569340), sans APK exporté. Raccord v2 Ads, migration atomique et correction de l’inventaire production explicite. Tests ciblés locaux réussis (2 suites Java, 12 tests Python). Qualification Android intégrée sans export en attente. Aucun profil v2 réel activé, aucune clé officielle ni publication. Voir `docs/codex/INTEGRATION-PEPOUZ-FILTER-LAB-20261221.md`.
+
 ## 21 décembre 2026 — contrôle du nouveau transport privé
 
 - CI740 (50771234933) interrompue au test hôte de la politique Maven : nom historique de l'étape 0.9.2 attendu. Aucun build ni transfert privé exécuté. Contrat de test synchronisé avec 0.9.3 ; contraintes supplémentaires sur le déclencheur exact, le chiffrement authentifié et l'export exclusivement CMS, sans clé privée ni APK clair. Huit contrôles Maven locaux réussis sur métadonnées admises exactes ; relance unique avec le même certificat public temporaire.

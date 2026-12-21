@@ -84,6 +84,7 @@ final class SecurityFeedStore {
             byte[] signature = new byte[sigLength]; in.readFully(signature);
             SecurityFeedManifest m = SecurityFeedManifest.verify(family, source, key, 0, 0, source,
                     sequence, expires, length, digest, signature);
+            if(delegation!=null)delegation.requireRecordScope(m);
             byte[] body = new byte[m.length()]; in.readFully(body);
             if (in.read() != -1) throw new IOException("Trailing security store data");
             // Reuse the parsed, immutable set; do not retain the body or parse it twice.
@@ -171,6 +172,28 @@ final class SecurityFeedStore {
             Record record = previous.read();
             if (record == null) throw new IOException("Missing previous authenticated record");
             commitLocked(now, sequence, expires, digest, signature, body, record.manifest.sequence());
+        }
+    }
+
+    /** One-way local migration, preserving the authenticated direct-key floor.
+     * Caller supplies the old approved public key and V2-approved replacement.
+     * No deletion, old-key fallback, or change of source/family. */
+    synchronized void migrateDirectToScoped(PublicKey previousKey,long now,
+            SecurityManifestWire.Declaration next,byte[] body)throws IOException{
+        if(delegation==null||!delegation.scoped()||next==null)
+            throw new IOException("Missing scoped migration configuration");
+        RuleParser.checkInterrupted();
+        try(FileChannel channel=FileChannel.open(directory.resolve(prefix+"-feed.lock"),
+                StandardOpenOption.CREATE,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS);
+             FileLock lock=acquire(channel)){
+            SecurityFeedStore old=new SecurityFeedStore(directory,source,previousKey,family);
+            Record record=old.read();
+            if(record==null)throw new IOException("Missing previous authenticated direct record");
+            long floor=record.manifest.sequence();
+            delegation.requireDirectMigration(previousKey,floor);
+            delegation.verifyFeed(next,floor,now);
+            if(body==null||body.length!=next.length)throw new IOException("Invalid migration body length");
+            commitLocked(now,next.sequence,next.expires,next.digest(),next.signature(),body,floor);
         }
     }
 

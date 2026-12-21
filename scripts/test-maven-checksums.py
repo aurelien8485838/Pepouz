@@ -74,22 +74,18 @@ class Policy(unittest.TestCase):
         policy = importlib.util.module_from_spec(spec); spec.loader.exec_module(policy)
         policy.check_release_lock(wf)
         self.assertNotIn('assembleRelease',release)
-        build = wf.split('      - name: Qualify private unsigned 0.9.3 candidate (one-time encrypted handoff)',1)[1].split('      - name: Transfer private 0.9.3 candidate encrypted only',1)[0]
-        transfer = wf.split('      - name: Transfer private 0.9.3 candidate encrypted only',1)[1].split('      - name: Export private 0.9.3 binary evidence only',1)[0]
-        evidence = wf.split('      - name: Export private 0.9.3 binary evidence only',1)[1].split('      - name: Export real corpus qualification identity only',1)[0]
-        once = "github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Deliver qualified Pepouz 0.9.3 private unsigned candidate once'"
-        for step in (build,transfer,evidence):
-            self.assertIn(once,step)
-            self.assertNotIn('secrets.',step)
-        self.assertIn('path: private-production-093.cms',transfer)
-        self.assertIn('retention-days: 1',transfer)
-        self.assertNotIn('.apk',transfer)
-        self.assertNotIn('.apk',evidence)
-        self.assertIn('openssl cms -encrypt -binary -aes-256-gcm',build)
-        self.assertIn('rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256',build)
-        self.assertIn('plaintext_apk_exported=False',build)
-        self.assertIn("'0.9.3',40,pin",build)
+        build = wf.split('      - name: Qualify integrated private production build (no export)',1)[1].split('      - name: Export real corpus qualification identity only',1)[0]
+        once = "github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Qualify integrated private production build without APK export'"
+        self.assertIn(once,build)
+        self.assertNotIn('secrets.',build)
+        self.assertNotIn('upload-artifact',build)
+        self.assertNotIn('private-production-093.cms',wf)
         self.assertNotIn('BEGIN PRIVATE KEY',build)
+        self.assertIn('plaintext_apk_exported=False',build)
+        self.assertIn('encrypted_transfer_requested=False',build)
+        self.assertIn('signing_performed=False',build)
+        self.assertIn('--private-production',build)
+        self.assertIn("'0.9.3',40,pin",build)
         gate = build.index('test -s "$work/source/gradle/verification-metadata.xml"')
         check = build.index('python3 scripts/check-maven-checksums.py "$work/source/gradle/verification-metadata.xml" --require-admitted')
         gradle = build.index('--dependency-verification strict')

@@ -38,11 +38,11 @@ def strict_json(raw):
     return json.loads(raw, object_pairs_hook=unique, parse_constant=invalid_constant)
 
 
-def inventory(data):
+def inventory(data, *, private_production=False):
     if not isinstance(data, dict) or set(data) != {'schema', 'scopes'} or type(data.get('schema')) is not int or data['schema'] != 1:
         raise ValueError('Unknown inventory schema')
     scopes = data.get('scopes')
-    if not isinstance(scopes, dict) or set(scopes) != SCOPES:
+    if not isinstance(scopes, dict) or set(scopes) != (SCOPES - {'debugRuntime'} if private_production else SCOPES):
         raise ValueError('Missing or unexpected inventory scope')
     modules = {}
     for scope, rows in scopes.items():

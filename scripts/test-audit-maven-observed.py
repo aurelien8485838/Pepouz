@@ -19,6 +19,18 @@ class Graphs(unittest.TestCase):
             with self.subTest(change=change):
                 rows=json.loads(json.dumps(self.rows));change(rows)
                 with self.assertRaises(ValueError):m.evidence(('\n'.join(json.dumps(x) for x in rows)).encode(),self.inventory,self.metadata)
+    def test_private_production_graph(self):
+        inv=json.loads(self.inventory);del inv['scopes']['debugRuntime']
+        private=json.dumps(inv).encode()
+        with self.assertRaises(ValueError):m.evidence(self.raw(),private,self.metadata)
+        with self.assertRaises(ValueError):m.evidence(self.raw(),self.inventory,self.metadata,private_production=True)
+        with self.assertRaises(ValueError):m.evidence(self.raw(),private,self.metadata,private_production=True)
+        self.rows.append(dict(path=':app:releaseRuntimeClasspath',unresolved=0,modules=[]))
+        self.assertEqual(len(m.evidence(self.raw(),private,self.metadata,private_production=True)[0]),129)
+        self.rows.append(dict(path=':app:debugRuntimeClasspath',unresolved=0,modules=[]))
+        with self.assertRaises(ValueError):m.evidence(self.raw(),private,self.metadata,private_production=True)
+        del inv['scopes']['releaseRuntime']
+        with self.assertRaises(ValueError):m.osv.inventory(inv,private_production=True)
     def test_osv_report(self):
         with tempfile.TemporaryDirectory() as d:
             p=pathlib.Path(d)
