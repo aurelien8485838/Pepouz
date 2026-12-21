@@ -1,3 +1,7 @@
+## 21 décembre 2026 — CI742, identifiant de protocole v2
+
+- CI742 (50808009714) : hôtes, licences, dépendances et quatre ABI réussis. Build Android arrêté avant Gradle par test UI historique n’autorisant que l’identifiant wire `pepouze.feed-delegation.v1`. La v2 est un identifiant cryptographique canonique non affiché, nécessaire à l’interopérabilité ; ajouter uniquement ce littéral à la liste déjà bornée, sans modifier la règle pour les chaînes visibles. Relance de la qualification de production sans export ; aucune signature ni publication.
+
 ## 21 décembre 2026 — lot intégré Pépouz’ + Filter Lab
 
 - CI76 Filter Lab verte (7130688d, 50804874406), CI741 Android échouée au graphe Debug absent en production (89f187a9, 50771569340), sans APK exporté. Raccord v2 Ads, migration atomique et correction de l’inventaire production explicite. Tests ciblés locaux réussis (2 suites Java, 12 tests Python). Qualification Android intégrée sans export en attente. Aucun profil v2 réel activé, aucune clé officielle ni publication. Voir `docs/codex/INTEGRATION-PEPOUZ-FILTER-LAB-20261221.md`.

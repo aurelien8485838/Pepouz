@@ -432,7 +432,7 @@ class UiPolicy(unittest.TestCase):
          'AuditExport.java': ['"# pepouze.audit.archive.v1\\n# SHA-256; intégrité, pas authenticité\\n"'],
          'AuditPortableComparison.java': ['"pepouze.comparison.declarations.v2\\nreference=UNAUTHENTICATED\\nprotocol="'],
          'CyberSelfTest.java': ['"pepouze-cyber-test-"'],
-         'DelegatedFeedTrust.java': ['"pepouze.feed-delegation.v1"'],
+         'DelegatedFeedTrust.java': ['"pepouze.feed-delegation.v1"', '"pepouze.feed-delegation.v2"'],
          'OfficialAdsRecipe.java': ['"https://pepouze-filters.pages.dev/"'],
          'RuleStaging.java': ['"pepouze-rules-"'],
          'Rules.java': ['"https://pepouze-filters.pages.dev/signed-advertising-domains.txt"',
