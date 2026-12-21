@@ -5,6 +5,7 @@ import unittest
 
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
 import ads_pages_layout as layout
+import ads_delegate_scope as scoped
 import renewal_authorization as renewal
 import renewal_cycle as host
 import trust_policy as trust
@@ -67,16 +68,24 @@ class AdsPagesLayoutTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out=pathlib.Path(tmp)/"candidate.zip"
             calls=[]
+            scope_inputs={k:self.inputs[k] for k in ("policy_document","policy_signature","root_key","root_pin",
+                "checkpoint","family_keys","authorization","authorization_signature","authorization_pin","now_ms")}
+            message,_,_=scoped.prepare(**scope_inputs)
+            scope_args=dict(scope_signature=self.fx.sign(message),scope_sha256=trust.digest(message))
             def key(family,der):
                 calls.append(family)
                 return self.fx.private["advertising"]
             with self.assertRaises(ValueError):
                 layout.stage_package(self.db,out,self.public,dict(self.pins,**{layout.NOTICE:"0"*64}),
-                                     key,clock_ms=lambda:NOW,**self.inputs)
+                                     key,clock_ms=lambda:NOW,**scope_args,**self.inputs)
             self.assertEqual(calls,[])
-            first=layout.stage_package(self.db,out,self.public,self.pins,key,clock_ms=lambda:NOW,**self.inputs)
+            with self.assertRaises(ValueError):
+                layout.stage_package(self.db,out,self.public,self.pins,key,clock_ms=lambda:NOW,
+                                     scope_signature=b"x",scope_sha256=scope_args["scope_sha256"],**self.inputs)
+            self.assertEqual(calls,[])
+            first=layout.stage_package(self.db,out,self.public,self.pins,key,clock_ms=lambda:NOW,**scope_args,**self.inputs)
             second=layout.stage_package(self.db,out,self.public,self.pins,
-                                         lambda *_:self.fail("repeat key access"),clock_ms=lambda:NOW,**self.inputs)
+                                         lambda *_:self.fail("repeat key access"),clock_ms=lambda:NOW,**scope_args,**self.inputs)
             self.assertEqual(first,second)
             self.assertEqual(calls,["advertising"])
             self.assertEqual(first[0][layout.ATTR],self.public[layout.ATTR])

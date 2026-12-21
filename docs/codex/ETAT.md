@@ -1,3 +1,7 @@
+## 21 décembre 2026 — mandat Ads délégué vérifiable par le futur client
+
+- Contre-audit en lecture seule du client v1 : absence de plafond de séquence et de pin du corps dans la délégation v1. Contrat v2 root-signé distinct, exact SHA256 du corpus, plage de séquences et échéance, plafond de conception de 90 jours/8 générations ; stage_package refuse l'accès à la clé sans scope v2 signée et épinglée. 3 tests RSA nouveaux, 4 pont et 4 transport réussis localement. Support Android et recette de transition indispensables avant secret réel/activation. Aucun code Android modifié ni publication. CI consolidée à constater.
+
 ## 21 décembre 2026 — CI73 verte ; raccordement délégué Ads vers Pages
 
 - CI73 Linux/Windows réussie (50775288283), rapport SHA-256 vérifié ; G3 VERIFIED, G4 NOT_DUE et CERT réconcilié (événement récent 766 s, publication toujours inconnue). PO accepte uniquement clé Ads déléguée dans GitHub Actions, racine hors ligne. Adaptateur exact des fichiers Pages (attribution historique conservée, notice de transformation recalculée), contrôle de l'inventaire et lecture des routes Security absentes, paquet privé réouvrable sans deuxième signature. 8 tests locaux ciblés réussis. CI exacte à constater. Aucun secret créé, accès production ni publication ; transition initiale/qualification Android et séparation des droits d'écriture encore nécessaires. Voir `FILTER-LAB-ADS-PAGES-DELEGATION-20261221.md`.

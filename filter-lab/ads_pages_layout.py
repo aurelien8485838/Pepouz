@@ -7,6 +7,7 @@ import importlib.util
 from pathlib import Path
 import re
 
+import ads_delegate_scope as scoped
 import host_readback
 import renewal_authorization as renewal
 import renewal_cycle as host
@@ -101,7 +102,7 @@ def stage_snapshot(journal, plan, signed_manifest, previous_public, previous_pub
                    "publication_authorized":False,"operational_approval":False}
 
 def stage_package(journal, output, previous_public, previous_public_pins,
-                  key_supplier, *, clock_ms, **inputs):
+                  key_supplier, *, clock_ms, scope_signature, scope_sha256, **inputs):
     """Sign or reopen the private handoff; return the real Pages payload.
 
     No key may be requested until the independently pinned live layout and
@@ -112,9 +113,18 @@ def stage_package(journal, output, previous_public, previous_public_pins,
     pins=dict(previous_public_pins)
     logical=logical_snapshot(public,pins)
     clock=package._clock(clock_ms,inputs.get("now_ms"))
+    scope_inputs={k:inputs[k] for k in ("policy_document","policy_signature","root_key","root_pin",
+        "checkpoint","family_keys","authorization","authorization_signature","authorization_pin")}
+    _,scope_report=scoped.verify_public_scope(scope_signature,scope_sha256,
+                                              **dict(scope_inputs,now_ms=clock()))
+    plan=renewal.reserve(journal,**dict(inputs,now_ms=clock()))
+    scoped.require_scope(scope_report,body_sha256=plan["body_sha256"],sequence=plan["sequence"],
+                         expires_ms=plan["expires_ms"],now_ms=clock())
     report=package.stage(journal,output,logical,host._inventory(logical),
                          key_supplier,clock_ms=clock,**inputs)
-    plan=report["plan"]
+    if report["plan"]!=plan:
+        raise ValueError("private package reservation changed")
+
     archive=package._read_archive(Path(output),logical)
     result,receipt=stage_snapshot(journal,plan,archive[MANIFEST],public,pins,
                                   **dict(inputs,now_ms=clock()))
