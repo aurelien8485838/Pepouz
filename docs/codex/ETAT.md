@@ -1,3 +1,7 @@
+## 21 décembre 2026 — CI73 verte ; raccordement délégué Ads vers Pages
+
+- CI73 Linux/Windows réussie (50775288283), rapport SHA-256 vérifié ; G3 VERIFIED, G4 NOT_DUE et CERT réconcilié (événement récent 766 s, publication toujours inconnue). PO accepte uniquement clé Ads déléguée dans GitHub Actions, racine hors ligne. Adaptateur exact des fichiers Pages (attribution historique conservée, notice de transformation recalculée), contrôle de l'inventaire et lecture des routes Security absentes, paquet privé réouvrable sans deuxième signature. 8 tests locaux ciblés réussis. CI exacte à constater. Aucun secret créé, accès production ni publication ; transition initiale/qualification Android et séparation des droits d'écriture encore nécessaires. Voir `FILTER-LAB-ADS-PAGES-DELEGATION-20261221.md`.
+
 ## 21 décembre 2026 — consolidation Filter Lab, chronologie Security
 
 - CI72 verte, cycle planifié 12 vérifié (50753802433) : G3 et continuité de la mémoire confirmées, aucune admission Security. Horodatage propre à l’acquisition historique CERT, validation des compteurs et alertes de recul/inactivité, compatibilité archives sans date d’observation avec âge indéterminé. 13 tests comparateur + 4 producteur locaux réussis ; CI exacte à constater. Porte de clôture et limites rassemblées dans `FILTER-LAB-CLOTURE-20261221.md`. Aucun changement Android, main, publication ou secret. G4 hors fenêtre ; délégation production non activée.

@@ -58,6 +58,12 @@ class HostReadbackTest(unittest.TestCase):
             return Fake
         self.assertEqual(m.fetch(name,host.LIMITS[name],connection(200,headers)),body)
         self.assertIsNone(m.fetch(name,host.LIMITS[name],connection(404,headers)))
+        for name in ('ATTRIBUTION.txt','PEPOUZE-CHANGES.txt'):
+            self.assertEqual(m.fetch(name,65536,connection(200,headers)),body)
+            with self.assertRaises(ValueError):m.fetch(name,65537,connection(200,headers))
+        with self.assertRaises(ValueError):m.fetch('private.pem',65536,connection(200,headers))
+        name='signed-advertising-manifest.txt'
+
         for status,hs in [(404,[]),(404,[x for x in headers if x[0]!='Age']+[('Age','60')]),(404,[('Cache-Control','max-age=600'),('X-Content-Type-Options','nosniff')]),(302,headers),(200,headers+[('Age','0')]),(200,[x for x in headers if x[0]!='X-Content-Type-Options']),
                           (200,headers+[('Content-Encoding','gzip')]),(200,[('Cache-Control','max-age=60')])]:
             with self.subTest(status=status,hs=hs),self.assertRaises(ValueError):

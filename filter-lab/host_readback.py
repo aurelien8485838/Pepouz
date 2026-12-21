@@ -12,10 +12,12 @@ import renewal_cycle as host
 import trust_policy as trust
 
 HOST='pepouze-filters.pages.dev'
+# Legacy public Ads notices are required by the existing Pages layout.
+PUBLIC_LIMITS={**host.LIMITS,'ATTRIBUTION.txt':65536,'PEPOUZE-CHANGES.txt':65536}
 
 
 def fetch(name,limit,connect=http.client.HTTPSConnection):
-    if name not in host.LIMITS or name=='_headers' or limit!=host.LIMITS[name]:
+    if name not in PUBLIC_LIMITS or name=='_headers' or limit!=PUBLIC_LIMITS[name]:
         raise ValueError('unknown static endpoint')
     conn=connect(HOST,443,timeout=7,context=ssl.create_default_context())
     try:
