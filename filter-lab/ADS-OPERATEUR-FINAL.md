@@ -43,7 +43,43 @@ limité et reste distinct de la clé. Pas de nouvelle dépense.
    direct sur smartphone, puis autoriser séparément le changement du canal
    public. Un ancien APK direct ne reconnaît pas le delegate : ne basculer le
    canal existant qu'après la recette et la décision sur la compatibilité des
-   anciens clients. Aucun mécanisme ici ne publie la première transition.
+   anciens clients. L'outil explicite ci-dessous prépare cette activation sans publication implicite.
+
+## Activation initiale du seed (après recette Android)
+Le nouvel outil `scripts/activate-ads-initial-transition.py` reprend les entrées
+de la préparation hors ligne : revue publique complète, ancien record et pin,
+ancien snapshot exact, clé directe **publique** et pin PEM, répertoire handoff
+complet et SHA-256 du rapport handoff validé indépendamment.
+
+Exemple de qualification, avec chemins et empreintes réels à substituer :
+
+```text
+python scripts/activate-ads-initial-transition.py --review-dir REVIEW --record OLD_RECORD --record-sha256 OLD_PIN --previous OLD_HOST --previous-direct-public DIRECT_PEM --previous-direct-sha256 DIRECT_PIN --handoff HANDOFF --handoff-sha256 HANDOFF_PIN --state PRIVATE_STATE --allow-network
+```
+
+- `PRIVATE_STATE` : répertoire privé existant hors checkout, unique et
+  conservé sur le PC opérateur. Aucun secret de signature nécessaire.
+- Le programme reconstruit cryptographiquement le handoff (Android, Pages,
+  prochain record) et relit le canal réel. Sans consentement de publication,
+  aucun jeton Pages n'est demandé. Résultat `QUALIFICATION_ONLY` si le
+  prédécesseur direct est encore présent.
+- Uniquement après recette de l'APK compatible et décision explicite quant
+  aux anciens clients, ajouter **les deux** options
+  `--migration-reviewed --execute-reviewed-publication`. Toutes les
+  écritures Pages doivent être suspendues ailleurs ; le jeton Pages est
+  lu depuis `CLOUDFLARE_API_TOKEN` et b3sum doit être disponible.
+- La tentative est persistée au même emplacement avant POST ; après
+  résultat ambigu, ne jamais changer de répertoire ni effacer le témoin.
+  Une cible exacte déjà hébergée peut être confirmée sans nouveau POST,
+  même si le prédécesseur a expiré, tant que la cible reste valide.
+- `worker_initialization_eligible: true` signifie exclusivement que la
+  cible déléguée exacte a été relue et vérifiée. Le record de départ du
+  worker est `HANDOFF/next-worker-record.json` avec le pin
+  `checkpoint_sha256` du rapport indépendant. L'initialisation distante
+  reste une opération séparée ; elle ne doit pas précéder cette relecture.
+- Aucun test ici ne constitue une preuve de compatibilité physique, ni une
+  autorisation de publication. La protection de l'ancien client direct
+  doit être résolue avant de changer le canal partagé.
 
 ## Cycle suivant, une fois le seed réellement hébergé et admis
 - `scripts/operate-ads-pages.py initialize` initialise deux SQLite privés
