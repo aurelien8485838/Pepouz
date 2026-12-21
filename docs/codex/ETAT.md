@@ -1,3 +1,7 @@
+## 21 décembre 2026 — CI734 verte : admission technique Maven
+
+- CI734 (50753829407, 2f791606474314d597742000412d174efaa248eb) : 10 jobs réussis, 3 ignorés, 0 échec. Rejeu strict à cache vierge et compilation/Lint/instrumentation réussis, audit OSV des graphes observés 139 coordonnées/22 configurations, aucun avis connu ; provenance CI733 519/519. XML exact admis pour compilation seulement, ancien candidat non admis et 20 JAR exclus. Verrou SHA-256 + audit observé intégrés à CI ordinaire et qualification privée 0.9.2 sans export binaire, comparaison à l’empreinte historique. 36 tests locaux réussis. Voir AUDIT-092-MAVEN-ADMISSION.md. Pas d’admission opérationnelle, signature, publication ni preuve physique nouvelle.
+
 ## 21 décembre 2026 — CI733 : provenance 519/519, correction Lint
 
 - CI733 (50686364948, c3e7fab7b22fbf33f7c249c5bcb67d7fcc22da54) : neuf jobs ordinaires verts ; provenance 519/519 vérifiée individuellement, audit historique 20 coordonnées en descripteurs seulement ; rejeu strict bloqué par cinq anciennes bibliothèques du graphe détaché Lint. Règles de métadonnées des variantes appliquant les versions corrigées ; rejeu strict et audit OSV des graphes réellement résolus préparés, sans nouvelle dépendance runtime ni admission. 35 tests locaux réussis ; comportement Gradle à constater. Voir AUDIT-092-MAVEN-OUTILS.md. Aucun APK officiel ni publication.

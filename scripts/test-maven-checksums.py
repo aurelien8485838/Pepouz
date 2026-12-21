@@ -49,6 +49,15 @@ class Policy(unittest.TestCase):
             with self.assertRaises(ValueError): m.make_negative_copy(source,source)
             source.write_text(GOOD)
             with self.assertRaises(ValueError): m.make_negative_copy(source,dest)
+    def test_admitted_exact_bytes(self):
+        source=pathlib.Path(__file__).resolve().parents[1]/'gradle/verification-metadata.xml'
+        self.assertEqual(m.check_admitted(source),(310,519))
+        with tempfile.TemporaryDirectory() as d:
+            target=pathlib.Path(d)/'different.xml'
+            target.write_bytes(source.read_bytes()+b'\n')
+            self.assertEqual(m.check(target),(310,519))
+            with self.assertRaisesRegex(ValueError,'does not match admitted'): m.check_admitted(target)
+            with self.assertRaises(OSError): m.check_admitted(target.with_name('absent.xml'))
     def test_workflow_gates(self):
         wf = (pathlib.Path(__file__).resolve().parents[1]/'.github/workflows/android.yml').read_text()
         job = wf.split('  maven-checksum-candidate:\n',1)[1].split('  maven-restricted-replay:\n',1)[0]
@@ -67,11 +76,18 @@ class Policy(unittest.TestCase):
         self.assertNotIn('assembleRelease',release)
         build = wf.split('      - name: Qualify private unsigned 0.9.2 candidate (binary only, no APK export)',1)[1].split('      - name: Export private 0.9.2 binary evidence only',1)[0]
         gate = build.index('test -s "$work/source/gradle/verification-metadata.xml"')
-        check = build.index('python3 scripts/check-maven-checksums.py "$work/source/gradle/verification-metadata.xml"')
+        check = build.index('python3 scripts/check-maven-checksums.py "$work/source/gradle/verification-metadata.xml" --require-admitted')
         gradle = build.index('--dependency-verification strict')
         self.assertLess(gate,check)
         self.assertLess(check,gradle)
         self.assertNotIn('verification-metadata.candidate.xml',build)
+        self.assertIn('python3 scripts/audit-maven-observed.py',build)
+        self.assertIn('identical_to_previous_unsigned',build)
+        ordinary = wf.split('      - name: Assemble unified debug and release APKs',1)[1].split('      - uses: actions/upload-artifact',1)[0]
+        self.assertIn('python3 scripts/check-maven-checksums.py gradle/verification-metadata.xml --require-admitted',ordinary)
+        self.assertIn('--init-script scripts/observe-maven-graphs.gradle',ordinary)
+        self.assertIn('python3 scripts/audit-maven-observed.py',ordinary)
+        self.assertNotIn('Maven SHA-256 metadata not yet approved',ordinary)
         host = wf.split('  host-test:',1)[1].split('  android-native:',1)[0]
         self.assertIn('python3 scripts/test-maven-checksums.py',host)
         review = wf.split('  maven-origin-review:\n',1)[1].split('  release:\n',1)[0]

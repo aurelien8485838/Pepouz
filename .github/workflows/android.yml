@@ -235,9 +235,7 @@ jobs:
           python3 scripts/test-maven-expanded.py
           python3 scripts/test-maven-origins.py
           python3 scripts/test-compare-endurance.py
-          if test -f gradle/verification-metadata.xml; then
-            python3 scripts/check-maven-checksums.py gradle/verification-metadata.xml
-          fi
+          python3 scripts/check-maven-checksums.py gradle/verification-metadata.xml --require-admitted
           python3 scripts/test-experimental-privacy.py
           python3 scripts/test-validate-j1.py
           python3 scripts/test-review-j1-acquisition.py
@@ -259,9 +257,6 @@ jobs:
           python3 scripts/test-probe-security-host.py
           python3 scripts/check-branding.py
           mkdir -p app/build/reports/security
-          if test ! -f gradle/verification-metadata.xml; then
-            echo "::warning::Maven SHA-256 metadata not yet approved; development build only"
-          fi
           gradle --version > app/build/reports/security/gradle-version.txt
           # Retry only explicit upstream throttling; preserve strict verification and fail closed.
           gradle_report() {
@@ -287,7 +282,8 @@ jobs:
           python3 scripts/check-gradle-reports.py app/build/reports/security
           python3 scripts/generate-j2-recipe-ads.py
           for attempt in 1 2 3; do
-            if gradle --no-daemon --dependency-verification strict --no-configuration-cache --console=plain :exportSecurityInventory :app:lintDebug :app:lintRelease :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest -PpepouzVpnRecipe=true > gradle-recipe.log 2>&1; then
+            export PEPOUZ_MAVEN_GRAPH_FILE="$PWD/app/build/reports/security/maven-graphs-$attempt.jsonl"
+            if gradle --init-script scripts/observe-maven-graphs.gradle --no-daemon --dependency-verification strict --no-configuration-cache --console=plain :exportSecurityInventory :app:lintDebug :app:lintRelease :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest -PpepouzVpnRecipe=true > gradle-recipe.log 2>&1; then
               cat gradle-recipe.log
               break
             fi
@@ -295,6 +291,7 @@ jobs:
             if [ "$attempt" -eq 3 ] || ! grep -Eq 'Received status code 429|Too Many Requests' gradle-recipe.log; then exit 1; fi
             sleep "$((attempt * 60))"
           done
+          python3 scripts/audit-maven-observed.py "$PEPOUZ_MAVEN_GRAPH_FILE" app/build/reports/security/maven-inventory.json gradle/verification-metadata.xml app/build/reports/security/maven-observed-audit.json
           apk=app/build/outputs/apk/debug/app-debug.apk
           test -s "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$apk" | tee app/build/reports/security/apk-alignment.txt
@@ -539,18 +536,23 @@ jobs:
           cp app/src/main/assets/RUST-NOTICES.txt "$work/source/app/src/main/assets/"
           # Production-identity builds require admitted metadata, never the unreviewed candidate.
           test -s "$work/source/gradle/verification-metadata.xml"
-          python3 scripts/check-maven-checksums.py "$work/source/gradle/verification-metadata.xml"
+          python3 scripts/check-maven-checksums.py "$work/source/gradle/verification-metadata.xml" --require-admitted
           python3 scripts/prepare-private-production.py --source "$work/source" --psl "$psl" --allow-network --consent-private-candidate --candidate-version 0.9.2
-          (cd "$work/source" && gradle --no-daemon --dependency-verification strict --no-configuration-cache --console=plain :app:lintRelease :app:assembleRelease -PpepouzPrivateProduction=true)
+          (cd "$work/source" && PEPOUZ_MAVEN_GRAPH_FILE="$work/production-graphs.jsonl" gradle --init-script scripts/observe-maven-graphs.gradle --no-daemon --dependency-verification strict --no-configuration-cache --console=plain :exportSecurityInventory :app:lintRelease :app:assembleRelease -PpepouzPrivateProduction=true)
+          python3 scripts/audit-maven-observed.py "$work/production-graphs.jsonl" "$work/source/app/build/reports/security/maven-inventory.json" "$work/source/gradle/verification-metadata.xml" "$work/production-graph-audit.json"
           apk="$work/source/app/build/outputs/apk/release/app-release-unsigned.apk"
           test -s "$apk"
-          python3 - "$apk" "$psl" <<'PY'
+          python3 - "$apk" "$psl" "$work/production-graph-audit.json" <<'PY'
           import hashlib,importlib.util,json,os,pathlib,sys
           spec=importlib.util.spec_from_file_location('verifier','scripts/verify-final-apk.py')
           m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
           apk=pathlib.Path(sys.argv[1]);pin=hashlib.sha256(apk.read_bytes()).hexdigest()
           report=m.inspect_unsigned(apk,pathlib.Path(os.environ['ANDROID_HOME']),pathlib.Path(sys.argv[2]),'0.9.2',39,pin)
-          report.update(commit=os.environ['GITHUB_SHA'],private_candidate=True,operational_approval=False,publication_authorized=False)
+          report.update(commit=os.environ['GITHUB_SHA'],private_candidate=True,operational_approval=False,publication_authorized=False,
+                        maven_metadata_sha256='adc6abd7aaed20b188358515dd2aa4ae086322eac1a87e7b2a9a928042032c81',
+                        previous_unsigned_sha256='7470e4d367f36579fd0faf8d2cb9813f88fd343fe60dbfd29ecc2239da4ac232',
+                        identical_to_previous_unsigned=(pin=='7470e4d367f36579fd0faf8d2cb9813f88fd343fe60dbfd29ecc2239da4ac232'))
+          pathlib.Path('private-candidate-092-maven-audit.json').write_bytes(pathlib.Path(sys.argv[3]).read_bytes())
           pathlib.Path('private-candidate-092-binary-review.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
           PY
       - name: Export private 0.9.2 binary evidence only
@@ -558,7 +560,9 @@ jobs:
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: Pepouze-private-092-binary-review
-          path: private-candidate-092-binary-review.json
+          path: |
+            private-candidate-092-binary-review.json
+            private-candidate-092-maven-audit.json
           retention-days: 1
           if-no-files-found: error
       - name: Export real corpus qualification identity only
