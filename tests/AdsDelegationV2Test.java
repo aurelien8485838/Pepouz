@@ -95,12 +95,18 @@ public final class AdsDelegationV2Test {
             var profile=new SignedFeedBootstrap.Profile("adaway","https://example.invalid/body",
                     "https://example.invalid/manifest",java.util.HexFormat.of().formatHex(hash(f.get("delegate"))));
             reject(()->SignedFeedBootstrap.scopedAdvertisingProfile(reader,profile,rootPin,checkpoint,new byte[32],NOW));
-            var selected=SignedFeedBootstrap.scopedAdvertisingProfile(reader,profile,rootPin,checkpoint,hash(f.get("direct")),NOW);
+            SignedFeedBootstrap.scopedAdvertisingProfile(reader,profile,rootPin,checkpoint,hash(f.get("direct")),NOW);
             // Without the V2 asset, the loader must never try the V1 filename.
             assets.remove("signed-advertising-delegation-v2.txt");
             reject(()->SignedFeedBootstrap.scopedAdvertisingProfile(reader,profile,rootPin,checkpoint,NOW));
             assets.put("signed-advertising-delegation-v2.txt",message);
-            var configuration=new SignedFeedBootstrap.Configuration(null,selected);
+            var hex=java.util.HexFormat.of();
+            var configuration=SignedFeedBootstrap.Configuration.scopedAdvertising(profile,hex.formatHex(rootPin),
+                    hex.formatHex(checkpoint),hex.formatHex(hash(f.get("direct"))));
+            var wrong=SignedFeedBootstrap.Configuration.scopedAdvertising(profile,hex.formatHex(rootPin),
+                    "0".repeat(64),hex.formatHex(hash(f.get("direct"))));
+            reject(()->SignedFeedBootstrap.create(bootstrapDir,reader,()->NOW,true,true,wrong,
+                (configured,requested,m)->{throw new AssertionError("Unexpected network for bad build pin");}));
             SignedFeedBootstrap.create(bootstrapDir,reader,()->NOW,true,true,configuration,
                 (configured,requested,m)->{throw new AssertionError("Unexpected network for local migration");});
             var store=new SecurityFeedStore(bootstrapDir,trust);
@@ -109,6 +115,12 @@ public final class AdsDelegationV2Test {
             SignedFeedBootstrap.create(bootstrapDir,reader,()->NOW,true,true,configuration,
                 (configured,requested,m)->{throw new AssertionError("Unexpected network for restart");});
             if(store.floor()!=3)throw new AssertionError("Restart changed floor");
+            var expired=SignedFeedBootstrap.create(bootstrapDir,reader,()->NOW+40*DAY,true,true,configuration,
+                (configured,requested,m)->{throw new AssertionError("Unexpected network on expired scope");});
+            if(!expired.usesSignedAdvertising()||store.floor()!=3)
+                throw new AssertionError("Expired scope lost signed mode or rollback floor");
+            expired.replaceBase(Collections.emptySet(),Collections.emptySet(),false,()->{},true,true);
+            reject(()->store.snapshot(NOW+40*DAY));
         }finally{
             try(var entries=Files.list(bootstrapDir)){for(Path p:entries.toArray(Path[]::new))Files.delete(p);}
             Files.delete(bootstrapDir);

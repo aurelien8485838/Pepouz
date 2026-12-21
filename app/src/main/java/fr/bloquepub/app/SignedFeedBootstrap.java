@@ -73,6 +73,10 @@ final class SignedFeedBootstrap {
     /** Optional predecessor is separately pinned in the build, never discovered online. */
     static Profile scopedAdvertisingProfile(ExperimentalFeedBootstrap.Assets assets,Profile profile,
             byte[] rootPin,byte[] checkpoint,byte[] previousDirectPin,long now)throws IOException{
+        return resolveScoped(assets,profile,rootPin,checkpoint,previousDirectPin,now,true);
+    }
+    private static Profile resolveScoped(ExperimentalFeedBootstrap.Assets assets,Profile profile,
+            byte[] rootPin,byte[] checkpoint,byte[] previousDirectPin,long now,boolean requireFresh)throws IOException{
         if(profile==null||profile.delegation!=null||assets==null)
             throw new IOException("Invalid scoped profile input");
         validate(profile,new HashSet<>());
@@ -84,8 +88,9 @@ final class SignedFeedBootstrap {
             if(!Arrays.equals(der,root.getEncoded()))throw new IOException("Noncanonical root key");
             byte[] message=ExperimentalFeedBootstrap.read(assets,"signed-advertising-delegation-v2.txt",1024);
             byte[] signature=ExperimentalFeedBootstrap.read(assets,"signed-advertising-delegation-v2.sig",512);
-            DelegatedFeedTrust trust=DelegatedFeedTrust.decodeV2(family,profile.source,delegate,root,
-                    rootPin,checkpoint,message,signature,now);
+            DelegatedFeedTrust trust=requireFresh?
+                    DelegatedFeedTrust.decodeV2(family,profile.source,delegate,root,rootPin,checkpoint,message,signature,now):
+                    DelegatedFeedTrust.decodeV2ForStore(family,profile.source,delegate,root,rootPin,checkpoint,message,signature);
             PublicKey previous=null;
             if(previousDirectPin!=null){
                 byte[] prior=ExperimentalFeedBootstrap.read(assets,"signed-advertising-previous-direct.der",1024);
@@ -102,9 +107,34 @@ final class SignedFeedBootstrap {
 
     static final class Configuration {
         final Profile security, advertising;
+        private final String rootPin, scopePin, previousDirectPin;
         Configuration(Profile security,Profile advertising) {
-            this.security=security;this.advertising=advertising;
+            this(security,advertising,null,null,null);
         }
+        private Configuration(Profile security,Profile advertising,String rootPin,String scopePin,String previousDirectPin){
+            this.security=security;this.advertising=advertising;
+            this.rootPin=rootPin;this.scopePin=scopePin;this.previousDirectPin=previousDirectPin;
+        }
+        /** Build-only entry point for an independently reviewed public V2 handoff.
+         * No I/O at class initialization and no remotely selected trust. */
+        static Configuration scopedAdvertising(Profile profile,String rootPin,String scopePin,String previousDirectPin){
+            if(profile==null||profile.delegation!=null||!isPin(rootPin)||!isPin(scopePin)||!isPin(previousDirectPin))
+                throw new IllegalArgumentException("Invalid build-pinned Ads scope");
+            return new Configuration(null,profile,rootPin,scopePin,previousDirectPin);
+        }
+        private Profile resolveAdvertising(ExperimentalFeedBootstrap.Assets assets,long now)throws IOException{
+            if(rootPin==null)return advertising;
+            // Keep the signed-only runtime and rollback floor when the scope
+            // expires. All actual feed/seed admission still requires wall time.
+            return resolveScoped(assets,advertising,pinBytes(rootPin),pinBytes(scopePin),
+                    pinBytes(previousDirectPin),now,false);
+        }
+    }
+    private static boolean isPin(String pin){return pin!=null&&pin.matches("[0-9a-f]{64}");}
+    private static byte[] pinBytes(String pin){
+        byte[] value=new byte[32];
+        for(int i=0;i<32;i++)value[i]=(byte)Integer.parseInt(pin.substring(2*i,2*i+2),16);
+        return value;
     }
     static boolean configured(){return APPROVED!=null;}
 
@@ -157,7 +187,7 @@ final class SignedFeedBootstrap {
         if(configuration==null||assets==null||clock==null||transport==null)
             throw new IOException("Signed distribution configuration unavailable");
         Set<String> routes=new HashSet<>();
-        Profile s=configuration.security,a=configuration.advertising;
+        Profile s=configuration.security,a=configuration.resolveAdvertising(assets,clock.getAsLong());
         if(s!=null)validate(s,routes);validate(a,routes);
         PublicKey sk=s==null?null:key(assets,s,SecurityFeedManifest.Family.SECURITY);
         PublicKey ak=key(assets,a,SecurityFeedManifest.Family.ADVERTISING);

@@ -116,6 +116,17 @@ final class DelegatedFeedTrust {
     }
     static DelegatedFeedTrust decodeV2(SecurityFeedManifest.Family family,String source,PublicKey key,
             PublicKey root,byte[] rootPin,byte[] checkpoint,byte[] message,byte[] signature,long now)throws IOException{
+        return decodeScoped(family,source,key,root,rootPin,checkpoint,message,signature,now,true);
+    }
+    /** Authenticate a build-pinned envelope for reading the store and retaining
+     * its floor even outside the validity window. Feed admission remains timed
+     * in requireScope/verifyFeed; this cannot authorize an expired feed. */
+    static DelegatedFeedTrust decodeV2ForStore(SecurityFeedManifest.Family family,String source,PublicKey key,
+            PublicKey root,byte[] rootPin,byte[] checkpoint,byte[] message,byte[] signature)throws IOException{
+        return decodeScoped(family,source,key,root,rootPin,checkpoint,message,signature,0,false);
+    }
+    private static DelegatedFeedTrust decodeScoped(SecurityFeedManifest.Family family,String source,PublicKey key,
+            PublicKey root,byte[] rootPin,byte[] checkpoint,byte[] message,byte[] signature,long now,boolean requireFresh)throws IOException{
         if(message==null||message.length==0||message.length>1024||rootPin==null||rootPin.length!=32||
                 checkpoint==null||checkpoint.length!=32||signature==null||signature.length<256||signature.length>512||
                 rsa(root).getModulus().equals(rsa(key).getModulus()))
@@ -130,7 +141,7 @@ final class DelegatedFeedTrust {
             long epoch=Long.parseLong(fields[3]),floor=Long.parseLong(fields[4]),issued=Long.parseLong(fields[5]),
                 expires=Long.parseLong(fields[6]),minimum=Long.parseLong(fields[9]),maximum=Long.parseLong(fields[10]);
             byte[] digest=unhex(fields[8]);
-            if(now<issued||now>=expires||!java.util.Arrays.equals(snapshot,
+            if((requireFresh&&(now<issued||now>=expires))||!java.util.Arrays.equals(snapshot,
                     canonicalV2(family,source,key,epoch,floor,issued,expires,digest,minimum,maximum)))
                 throw new IOException("Noncanonical or expired scoped delegation");
             if(!MessageDigest.isEqual(rootPin,hash(root.getEncoded()))||!MessageDigest.isEqual(checkpoint,hash(snapshot)))
