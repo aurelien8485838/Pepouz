@@ -6,6 +6,22 @@ dans une conversation. Seule la nouvelle clé Ads déléguée peut être placée
 dans l'environnement CI autorisé ; le jeton Pages doit être strictement
 limité et reste distinct de la clé. Pas de nouvelle dépense.
 
+## Kit opérateur Windows et revue indépendante
+
+Le kit expédié séparément regroupe les scripts exacts du commit, le PEM direct
+public et le PSL déjà revus. Vérifier son SHA-256 hors archive avant extraction.
+Les lanceurs numérotés 0 à 6 utilisent le même dossier local
+`%USERPROFILE%\Pepouz-Ads-Transition`. Les étapes 1–3 suffisent pour la
+première validation : capture HTTPS en lecture seule, clés créées hors ligne
+et export de `Revue-publique-Ads.zip`. Le nouveau
+`scripts/export-ads-offline-review.py` ne parcourt jamais le dossier privé :
+il vérifie la signature directe, le corpus, les notices, le PSL, les trois
+PEM/DER publics RSA-3072 distincts et les rapports exacts avant de créer le ZIP.
+La commande `verify` refait ces vérifications sans extraction du ZIP.
+L'opérateur transmet exclusivement ce fichier pour contrôle indépendant avant
+signature racine (étape 4). Les étapes suivantes nécessitent les empreintes
+confirmées séparément. Ne pas transmettre l'intégralité du dossier opérateur.
+
 ## Commande opérateur regroupée (PC Windows ou Linux)
 
 Utiliser le checkout revu, Python 3 et OpenSSL. Créer un dossier opérateur
