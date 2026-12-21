@@ -11,7 +11,7 @@
     <string name="filters_signed_state">Filtre publicitaire : %1$s.</string>
     <string name="filters_signed_valid">Filtre publicitaire vérifié (génération %1$d), valable jusqu’au %2$s.</string>
     <string name="filters_date">Filtres : %1$s</string>
-    <string name="auto_updates">Pépouz’ vérifie les mises à jour disponibles. Le renouvellement des filtres de cette version d’essai n’est pas encore opérationnel. Les mises à jour de l’application sont recherchées sur une connexion non facturée.</string>
+    <string name="auto_updates">Les vérifications sont programmées automatiquement. Les mises à jour de l’application sont téléchargées sur une connexion non facturée.</string>
     <string name="vpn_error">Erreur VPN : %1$s</string>
     <string name="app_name">Pépouz\'</string>
     <string name="enable_protection">Activer la protection</string>

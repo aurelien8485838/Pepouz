@@ -101,7 +101,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         confirmation.setOnDismissListener(d->{if(exceptionConfirmation==confirmation)exceptionConfirmation=null;});
         confirmation.show();
     }
-    private BrandUi.Card hero,protectionCard;private BrandUi.Section settings,vpnDetails,advancedSettings;private int heroBackground=-1,heroText=-1;private long lastBlocked=Long.MIN_VALUE,lastAdvertisingCount=Long.MIN_VALUE;private String lastRefreshStatus,lastFilterStatus,lastApkStatus,lastError;private ImageView logo,mascot,protectionMascot;private ImageButton homePause,homeRefresh;private TextView homeRefreshStatus;private Button toggle,install,diagnosticButton,appsButton;private final Handler h=new Handler(Looper.getMainLooper());private boolean resumed, checkingInstall;private long fastUntil,appsRequest,installRequest,diagnosticRequest;private String filterLabel;
+    private BrandUi.Card hero,protectionCard;private BrandUi.Section settings,vpnDetails,advancedSettings;private int heroBackground=-1,heroText=-1;private long lastBlocked=Long.MIN_VALUE,lastAdvertisingCount=Long.MIN_VALUE;private String lastRefreshStatus,lastFilterStatus,lastApkStatus,lastError;private ImageView logo,mascot,protectionMascot;private ImageButton homePause,homeRefresh;private TextView homeRefreshStatus;private Button toggle,install,diagnosticButton,appsButton;private final Handler h=new Handler(Looper.getMainLooper());private boolean resumed, checkingInstall;private long fastUntil,appsRequest,installRequest,diagnosticRequest;private String filterLabel;private long lastAdsCheck=Long.MIN_VALUE;
     private final Runnable tick=new Runnable(){public void run(){if(!resumed)return;render();h.postDelayed(this,UiRefresh.interval(DnsVpn.active,DnsVpn.recovering||DnsVpn.tcpHealth.state()==TcpHealth.State.STARTING||SystemClock.elapsedRealtime()<fastUntil));}};
     private void refreshSoon(){fastUntil=SystemClock.elapsedRealtime()+5000;if(resumed){h.removeCallbacks(tick);h.post(tick);}}
     private static void setIfChanged(TextView v,CharSequence value){if(!android.text.TextUtils.equals(v.getText(),value))v.setText(value);}
@@ -649,9 +649,13 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             homePause.setContentDescription(getText(pauseLabel));
             homePause.setImageResource(running?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play);
         }
+        Rules.ChoiceView choiceView=Rules.choiceView(this);
+        SecurityRulePublication.State actualSecurity=choiceView.actual;
+        String signedError=choiceView.advertisingRequested?Rules.maintenanceError(prefs,"signed_advertising_checked"):"";
+        String securityRenewalError=choiceView.securityRequested&&Rules.hasConfiguredSecurityFeed()?Rules.maintenanceError(prefs,"signed_security_checked"):"";
         String manualStatus=refreshStatus(prefs);
         if("Vérification terminée".equals(manualStatus)||manualStatus.startsWith("Vérification incomplète")){
-            String filterResult=prefs.getString("filter_status","");
+            String filterResult=actualSecurity.advertisingProtection==SecurityRulePublication.AdvertisingProtection.LEGACY?prefs.getString("filter_status",""):signedError;
             String appResult=prefs.getString("apk_status","");
             if(!filterResult.isEmpty())manualStatus+="\nDernier état des filtres : "+filterResult;
             if(!appResult.isEmpty())manualStatus+="\nDernier état de l’application : "+appResult;
@@ -660,8 +664,6 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         homeRefreshStatus.setVisibility(manualStatus.isEmpty()?View.GONE:View.VISIBLE);
         TcpHealth.State tcp=DnsVpn.tcpHealth.state();
         HomeUiState state=HomeUiState.resolve(active,recovering,tcp,!error.isEmpty(),DnsVpn.dnsOutage);
-        Rules.ChoiceView choiceView=Rules.choiceView(this);
-        SecurityRulePublication.State actualSecurity=choiceView.actual;
         // A ready tunnel alone is not enough for the positive overall indicator.
         boolean full=state.full();
         boolean securityWriteFailed=Rules.securityExceptionsWriteFailed(),securityPending=Rules.securityExceptionsPending();
@@ -813,7 +815,12 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         }
         }
         if(details!=null&&selectedTab==MainTab.SETTINGS){
-        String refresh=refreshStatus(prefs),filter=actualSecurity.advertisingProtection==SecurityRulePublication.AdvertisingProtection.LEGACY?prefs.getString("filter_status",""):"",apkStatus=prefs.getString("apk_status","");
+        String refresh=refreshStatus(prefs),filter=actualSecurity.advertisingProtection==SecurityRulePublication.AdvertisingProtection.LEGACY?prefs.getString("filter_status",""):signedError,apkStatus=prefs.getString("apk_status","");
+        if(!securityRenewalError.isEmpty())filter+=(filter.isEmpty()?"":"\n")+"Liste de sécurité : "+securityRenewalError;
+        long checked=actualSecurity.advertisingProtection==SecurityRulePublication.AdvertisingProtection.ACTIVE&&actualSecurity.advertisingManifest!=null?
+                RefreshPlan.confirmedCheck(Rules.lastCheck(prefs,"signed_advertising_checked"),
+                        Rules.lastCheck(prefs,"signed_advertising_checked_sequence"),
+                        actualSecurity.advertisingManifest.sequence(),System.currentTimeMillis()):0;
         String observedFilterLabel;
         if(!actualSecurity.loaded)observedFilterLabel=getString(R.string.experimental_advertising_wait);
         else if(actualSecurity.advertisingProtection==SecurityRulePublication.AdvertisingProtection.ACTIVE&&actualSecurity.advertisingManifest!=null){
@@ -824,14 +831,14 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         else observedFilterLabel=t==0?getString(R.string.filters_initial):getString(R.string.filters_date,DateFormat.getDateTimeInstance().format(new Date(t)));
         boolean dateChanged=!java.util.Objects.equals(filterLabel,observedFilterLabel);
         filterLabel=observedFilterLabel;
-        if(dateChanged||!java.util.Objects.equals(lastRefreshStatus,refresh)||!java.util.Objects.equals(lastFilterStatus,filter)||!java.util.Objects.equals(lastApkStatus,apkStatus)||!java.util.Objects.equals(lastError,error)){
+        if(dateChanged||lastAdsCheck!=checked||!java.util.Objects.equals(lastRefreshStatus,refresh)||!java.util.Objects.equals(lastFilterStatus,filter)||!java.util.Objects.equals(lastApkStatus,apkStatus)||!java.util.Objects.equals(lastError,error)){
             java.util.ArrayList<String> lines=new java.util.ArrayList<>();lines.add(filterLabel);
             for(String value:new String[]{refresh,filter,apkStatus})if(!value.isEmpty())lines.add(value);
-            long checked=prefs.getLong("signed_advertising_checked",0);
-            if(checked>0&&checked<=System.currentTimeMillis())lines.add("Dernière vérification publicitaire réussie : "+DateFormat.getDateTimeInstance().format(new Date(checked)));
+            if(checked>0)lines.add("Dernière vérification publicitaire réussie : "+DateFormat.getDateTimeInstance().format(new Date(checked)));
+            lines.add(getString(R.string.auto_updates));
             if(!error.isEmpty())lines.add(getString(R.string.vpn_error,error));
             setIfChanged(details,android.text.TextUtils.join("\n",lines));
-            lastRefreshStatus=refresh;lastFilterStatus=filter;lastApkStatus=apkStatus;lastError=error;
+            lastAdsCheck=checked;lastRefreshStatus=refresh;lastFilterStatus=filter;lastApkStatus=apkStatus;lastError=error;
         }
         }
         int visibility=Updates.apk(this).exists()?View.VISIBLE:View.GONE;if(install.getVisibility()!=visibility)install.setVisibility(visibility);

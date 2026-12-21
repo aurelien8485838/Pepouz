@@ -71,11 +71,11 @@ public final class UpdateHandoffTest {
             }
             // Both the public package identity and plain stable version are required before networking.
             c.pkg=PKG+".experimental";pm.current=info(c.pkg,"1.7.0",27,"cert-A");
-            ok(Updates.check(c).contains("indisponible"));ok(Net.requests==0);
+            ok(Updates.check(c,()->true).contains("indisponible"));ok(Net.requests==0);
             UpdatePolicy.Release injected=stage(c,"1.7.2",29,b);
             ok(Updates.verifiedUri(c)==null);denied(()->provider.openFile(ApkProvider.uri(injected),"r"));
             c.pkg=PKG;pm.current=info(PKG,"1.7.0-experimental",27,"cert-A");
-            ok(Updates.check(c).contains("indisponible"));ok(Net.requests==0);
+            ok(Updates.check(c,()->true).contains("indisponible"));ok(Net.requests==0);
             // Hold the cleanup monitor so simultaneous requests must coalesce.
             Thread worker;
             int requests=c.applicationContextRequests;

@@ -90,7 +90,12 @@ public final class RefreshJob extends JobService {
             }
             RuleParser.checkInterrupted();
             if(checksApp(id)){String outcome;
-                try{outcome=Updates.check(this);}catch(Exception e){fail=true;outcome="Mise à jour indisponible ou non vérifiée.";}
+                try{outcome=Updates.check(this,()->{
+                    try{
+                        android.net.ConnectivityManager cm=getSystemService(android.net.ConnectivityManager.class);
+                        return cm!=null&&cm.getActiveNetwork()!=null&&!cm.isActiveNetworkMetered();
+                    }catch(RuntimeException unavailable){return false;}
+                });}catch(Exception e){fail=true;outcome="Mise à jour indisponible ou non vérifiée.";}
                 if(!Thread.currentThread().isInterrupted())try{getSharedPreferences("bp",0).edit().putString("apk_status",outcome).apply();}
                 catch(RuntimeException unavailable){fail=true;}
             }

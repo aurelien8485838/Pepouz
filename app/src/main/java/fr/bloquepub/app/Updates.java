@@ -107,10 +107,10 @@ final class Updates {
         if (!(value instanceof Integer) && !(value instanceof Long)) throw new JSONException("Champ invalide: " + key);
         return ((Number) value).longValue();
     }
-    static String check(Context c) throws Exception {
-        synchronized (DOWNLOAD) { return download(c); }
+    static String check(Context c,java.util.function.BooleanSupplier unmetered) throws Exception {
+        synchronized (DOWNLOAD) { return download(c,unmetered); }
     }
-    private static String download(Context c) throws Exception {
+    private static String download(Context c,java.util.function.BooleanSupplier unmetered) throws Exception {
         String installed = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
         // Never contact the production distribution channel from an experimental build.
         if (!UpdatePolicy.eligible(c.getPackageName(), installed)) return "Canal officiel indisponible pour cette version.";
@@ -151,6 +151,9 @@ final class Updates {
             // Preserve a verified pending update until the replacement passes all checks.
             if (!pendingValid) invalidate(c);
         }
+        // Metadata is small; defer the APK transfer unless the current network is non-metered.
+        // Check at the transfer boundary even if the scheduler originally selected Wi-Fi.
+        if(!unmetered.getAsBoolean())return "Mise à jour disponible. Téléchargement prévu sur une connexion non facturée.";
         File tmp = partial(c), proof = partialReceipt(c);
         remove(tmp); remove(proof);
         try {

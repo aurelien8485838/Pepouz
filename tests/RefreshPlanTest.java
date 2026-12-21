@@ -54,6 +54,13 @@ public final class RefreshPlanTest {
         ok(signedDue(false,now,now,now+1));
         ok(signedDue(false,0,-1,Long.MAX_VALUE));
         ok(signedDue(false,Long.MAX_VALUE-2,Long.MAX_VALUE-2,Long.MAX_VALUE));
+        ok(confirmedCheck(10,3,3,10)==10);
+        ok(confirmedCheck(10,3,3,11)==10);
+        ok(confirmedCheck(10,2,3,11)==0);
+        ok(confirmedCheck(10,3,4,11)==0);
+        ok(confirmedCheck(10,3,3,9)==0);
+        ok(confirmedCheck(0,3,3,11)==0);
+        ok(confirmedCheck(10,0,0,11)==0);
         System.out.println("RefreshPlan: "+assertions+" assertions OK");
     }
 }

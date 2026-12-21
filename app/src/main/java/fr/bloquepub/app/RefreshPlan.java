@@ -27,6 +27,10 @@ final class RefreshPlan {
                 (security&&securityLast>0&&now>=securityLast&&now-securityLast>=SECURITY_PERIOD_MS)||
                 (advertising&&advertisingLast>0&&now>=advertisingLast&&now-advertisingLast>=FILTER_PERIOD_MS);
     }
+    /** A check receipt is display-only, and must match the currently authenticated generation. */
+    static long confirmedCheck(long checked,long checkedSequence,long observedSequence,long now){
+        return checked>0&&checked<=now&&observedSequence>0&&checkedSequence==observedSequence?checked:0;
+    }
     static boolean startupLegacyDue(long lastSuccess,long now){
         return lastSuccess<=0||now<lastSuccess||now-lastSuccess>=FILTER_PERIOD_MS;
     }

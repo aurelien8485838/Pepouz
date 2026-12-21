@@ -283,6 +283,17 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('String protectionText(){return protection.description();}',security)
 
 
+    def test_signed_maintenance_receipts_and_unmetered_apk(self):
+        main=source('MainActivity');rules=source('Rules');job=source('RefreshJob');updates=source('Updates')
+        self.assertIn('lastAdsCheck!=checked',main)
+        self.assertIn('RefreshPlan.confirmedCheck',main)
+        self.assertIn('signed_advertising_checked_sequence',main)
+        self.assertIn('Rules.maintenanceError',main)
+        self.assertIn('remove(key+"_error").commit()',rules)
+        self.assertIn('recordMaintenanceFailure(c,key)',rules)
+        self.assertIn('cm.isActiveNetworkMetered()',job)
+        self.assertLess(updates.index('if(!unmetered.getAsBoolean())'),updates.index('Net.get(r.url(), true'))
+
     def test_plain_language_keeps_protection_limits(self):
         strings={x.attrib['name']: x.text or '' for x in ET.parse(RES/'values/strings.xml').getroot().findall('string')}
         self.assertEqual(strings['protection_active'], 'Filtrage actif')

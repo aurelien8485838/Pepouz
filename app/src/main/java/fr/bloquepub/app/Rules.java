@@ -347,8 +347,16 @@ final class Rules {
                 lastCheck(prefs,"signed_security_checked"),advertisingRequested(c),
                 lastCheck(prefs,"signed_advertising_checked"),System.currentTimeMillis());
     }
-    private static long lastCheck(android.content.SharedPreferences prefs,String key){
+    static long lastCheck(android.content.SharedPreferences prefs,String key){
         try{return prefs.getLong(key,0);}catch(ClassCastException invalid){return 0;}
+    }
+    static String maintenanceError(android.content.SharedPreferences prefs,String key){
+        try{return prefs.getString(key+"_error","");}catch(ClassCastException invalid){return "";}
+    }
+    private static void recordMaintenanceFailure(Context c,String key){
+        if(Thread.currentThread().isInterrupted())return;
+        try{c.getSharedPreferences("bp",0).edit().putString(key+"_error","Vérification non aboutie. Nouvelle tentative prévue.").apply();}
+        catch(RuntimeException unavailable){/* no success claim */}
     }
     /** No network or index construction in the scheduler. No Security wakeup for the DNS-only profile. */
     static boolean hasConfiguredSecurityFeed(){
@@ -384,7 +392,7 @@ final class Rules {
             String key=security?"signed_security_checked":"signed_advertising_checked";
             try{
                 android.content.SharedPreferences prefs=c.getSharedPreferences("bp",0);
-                long last=lastCheck(prefs,key);
+                long last=maintenanceError(prefs,key).isEmpty()?lastCheck(prefs,key):0;
                 boolean requested=security?securityRequested(c):advertisingRequested(c);
                 RuleRuntime.SignedCheck result=target.maintainSigned(family,requested,manual,last,download);
                 RuleParser.checkInterrupted();
@@ -392,18 +400,20 @@ final class Rules {
                     // Record the actual authenticated generation, not merely a job completion.
                     SecurityRulePublication.State observed=target.current();
                     SecurityFeedManifest manifest=security?observed.manifest:observed.advertisingManifest;
-                    if(manifest==null){success=false;continue;}
+                    if(manifest==null){success=false;recordMaintenanceFailure(c,key);continue;}
                     if(!prefs.edit().putLong(key,checkedAt.getAsLong())
                             .putLong(key+"_sequence",manifest.sequence())
-                            .putString(key+"_trigger",manual?"manual":"scheduled").commit())success=false;
+                            .putString(key+"_trigger",manual?"manual":"scheduled").remove(key+"_error").commit()){
+                        success=false;recordMaintenanceFailure(c,key);
+                    }
                 }
             }catch(InterruptedIOException interrupted){
                 // A socket timeout is a family failure; explicit cancellation stops the batch.
                 if(Thread.currentThread().isInterrupted()||!(interrupted instanceof java.net.SocketTimeoutException)){
                     Thread.currentThread().interrupt();return false;
                 }
-                success=false;
-            }catch(IOException|RuntimeException failure){success=false;}
+                success=false;recordMaintenanceFailure(c,key);
+            }catch(IOException|RuntimeException failure){success=false;recordMaintenanceFailure(c,key);}
         }
         return success&&!Thread.currentThread().isInterrupted();
     }

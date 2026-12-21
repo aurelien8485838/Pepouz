@@ -1,0 +1,14 @@
+# Audit — maintenance automatique avant version finale (21/12/2026)
+
+Base exacte : 5b4db8cc41be9f66893b6c281cb50e4c5537057b (CI736, neuf jobs verts).
+
+## Corrections groupées
+- Reçu de contrôle signé Ads : l'horodatage n'est affiché que si sa séquence correspond à la génération active et si la date n'est pas future. Un contrôle authentifié inchangé rafraîchit l'interface sans annoncer un téléchargement ou un changement de règles.
+- L'échec d'une maintenance signée est enregistré indépendamment du dernier reçu et force la prochaine tentative à ne pas être coalescée. Effacement lié à la persistance du nouveau reçu. Annulation explicite non assimilée à un échec réseau.
+- Les métadonnées APK restent vérifiées ; le transfert est conditionné à un réseau actif non facturé au moment de débuter. Pas de nouvelle permission. Une bascule de réseau pendant le transfert reste à qualifier.
+- Texte d'information cohérent avec la planification, sans garantie de fréquence Android. Pas de changement de clés, filtre, tunnel, version ou publication.
+
+## Vérification
+- Contrôle statique de régression UI/maintenance : 1 test local réussi ; git diff --check propre.
+- Sept assertions JVM ajoutées à RefreshPlanTest. JDK compilateur absent localement ; suite JVM, Lint, compilation Android et tests réseau à vérifier en CI.
+- Restent obligatoires : mesure physique G3→G4, reprise après perte réseau, rejet de manifestes invalides, distinction Security distant/local, mise à niveau signée, endurance et multi-appareils. Aucun résultat de recette ou autorisation de publication déduit de ce lot.

@@ -1,3 +1,9 @@
+## 21 décembre 2026 — maintenance : état fiable et coût réseau
+
+- Base 5b4db8c, CI736 (50757709958) : 9 jobs réussis, publication ignorée. Correction de l’affichage du dernier contrôle Ads lorsque la génération reste identique ; reçu rattaché à la séquence authentifiée active, date future ou invalide ignorée. Les échecs de renouvellement sont conservés séparément du dernier reçu valide et effacés seulement lors d’une vérification réussie ; échec → contrôle non coalescé. Pas de modification des règles de confiance, du tunnel ni des permissions.
+- Téléchargement APK reporté lorsque le réseau actif n’est pas confirmé non facturé, même après programmation initiale ; contrôle des métadonnées conservé. Android peut différer les tâches ; aucune promesse de mise à jour instantanée. Le texte historique de version d’essai est remplacé par la politique réelle de programmation.
+- Tests hôte ciblés et CI complète à suivre ; preuve physique renouvellement G3→G4, reprise, changement de réseau, qualification APK et endurance 24 h toujours attendues. Aucune signature, publication ni admission opérationnelle.
+
 ## 21 décembre 2026 — priorité bloquante : maintenance automatique
 
 - Signalement opérateur 0.9.2 : Internet fonctionne, mais l'écran indique une attente de connexion. Audit : RefreshJob.manual écrit ce texte avant même la décision du JobScheduler ; ce n'est pas une mesure réseau. Remplacement par un état de programmation neutre, migration d'affichage des anciens états et affichage de la dernière vérification Ads authentifiée enregistrée. Suppression du texte répétitif dans le détail ; nouvelle tentative annoncée sans demander une action manuelle. Cause du retard de tâche non démontrée.
