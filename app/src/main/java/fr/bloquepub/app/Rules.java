@@ -344,14 +344,17 @@ final class Rules {
         }
         if(!approved&&!officialRecipe)return RefreshPlan.startupLegacyDue(lastCheck(prefs,"filters"),System.currentTimeMillis());
         return RefreshPlan.startupSignedDue(approved&&SignedFeedBootstrap.APPROVED.security!=null&&securityRequested(c),
-                lastCheck(prefs,"signed_security_checked"),advertisingRequested(c),
-                lastCheck(prefs,"signed_advertising_checked"),System.currentTimeMillis());
+                maintenanceLastCheck(prefs,"signed_security_checked"),advertisingRequested(c),
+                maintenanceLastCheck(prefs,"signed_advertising_checked"),System.currentTimeMillis());
     }
     static long lastCheck(android.content.SharedPreferences prefs,String key){
         try{return prefs.getLong(key,0);}catch(ClassCastException invalid){return 0;}
     }
     static String maintenanceError(android.content.SharedPreferences prefs,String key){
         try{return prefs.getString(key+"_error","");}catch(ClassCastException invalid){return "";}
+    }
+    private static long maintenanceLastCheck(android.content.SharedPreferences prefs,String key){
+        return maintenanceError(prefs,key).isEmpty()?lastCheck(prefs,key):0;
     }
     private static void recordMaintenanceFailure(Context c,String key){
         if(Thread.currentThread().isInterrupted())return;
@@ -392,7 +395,7 @@ final class Rules {
             String key=security?"signed_security_checked":"signed_advertising_checked";
             try{
                 android.content.SharedPreferences prefs=c.getSharedPreferences("bp",0);
-                long last=maintenanceError(prefs,key).isEmpty()?lastCheck(prefs,key):0;
+                long last=maintenanceLastCheck(prefs,key);
                 boolean requested=security?securityRequested(c):advertisingRequested(c);
                 RuleRuntime.SignedCheck result=target.maintainSigned(family,requested,manual,last,download);
                 RuleParser.checkInterrupted();

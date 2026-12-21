@@ -38,6 +38,10 @@ class Candidate(unittest.TestCase):
             self.assertIn("shrinkResources true",gradle)
             self.assertIn("'VPN_RECIPE_ROUTE', 'false'",gradle)
             self.assertNotIn('signingConfig',gradle)
+            strings=(root/'app/src/main/res/values/strings.xml').read_text()
+            self.assertIn('Les vérifications sont programmées automatiquement.',strings)
+            self.assertIn('Les listes signées sont vérifiées automatiquement.',strings)
+            self.assertNotIn('le renouvellement des filtres n’est pas encore opérationnel',strings)
             self.assertNotIn('experimental.lean',gradle)
             self.assertIn('PRIVATE_CANDIDATE_REVIEWED = true',(root/m.JAVA/'H4Admission.java').read_text())
             self.assertIn('RELEASE_REVIEWED = false',(root/m.JAVA/'H4Admission.java').read_text())
@@ -57,6 +61,15 @@ class Candidate(unittest.TestCase):
             self.assertIn("versionName '0.9.2'",gradle)
             self.assertNotIn('signingConfig',gradle)
             self.assertIn("versionCode 38",(ROOT/'app/build.gradle').read_text())
+    def test_unreviewed_maintenance_copy_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);self.copy(root)
+            p=root/'app/src/main/res/values/strings.xml'
+            p.write_text(p.read_text().replace('Les vérifications sont programmées automatiquement.', 'Tout est toujours à jour.'),encoding='utf-8')
+            with self.assertRaisesRegex(ValueError,'reviewed source decision has changed'):
+                m.source_overlay(root)
+            self.assertTrue((root/'.github').is_dir())
+            self.assertIn("applicationId 'fr.bloquepub.app.experimental'",(root/'app/build.gradle').read_text())
     def test_refusals(self):
         with self.assertRaises(ValueError):m.stage(ROOT,Path('psl'),allow_network=True)
         with tempfile.TemporaryDirectory() as tmp:

@@ -817,6 +817,11 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(details!=null&&selectedTab==MainTab.SETTINGS){
         String refresh=refreshStatus(prefs),filter=actualSecurity.advertisingProtection==SecurityRulePublication.AdvertisingProtection.LEGACY?prefs.getString("filter_status",""):signedError,apkStatus=prefs.getString("apk_status","");
         if(!securityRenewalError.isEmpty())filter+=(filter.isEmpty()?"":"\n")+"Liste de sécurité : "+securityRenewalError;
+        // Scheduling problems are independent of the last authenticated renewal.
+        for(String key:new String[]{"filter_schedule_status","security_schedule_status","initial_filter_schedule_status","apk_schedule_status"}){
+            String warning=prefs.getString(key,"");
+            if(!warning.isEmpty())filter+=(filter.isEmpty()?"":"\n")+warning;
+        }
         long checked=actualSecurity.advertisingProtection==SecurityRulePublication.AdvertisingProtection.ACTIVE&&actualSecurity.advertisingManifest!=null?
                 RefreshPlan.confirmedCheck(Rules.lastCheck(prefs,"signed_advertising_checked"),
                         Rules.lastCheck(prefs,"signed_advertising_checked_sequence"),

@@ -291,6 +291,12 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('Rules.maintenanceError',main)
         self.assertIn('remove(key+"_error").commit()',rules)
         self.assertIn('recordMaintenanceFailure(c,key)',rules)
+        startup=rules[rules.index('static boolean needsInitialFilterCheck'):rules.index('static long lastCheck')]
+        self.assertIn('maintenanceLastCheck(prefs,"signed_advertising_checked")',startup)
+        self.assertIn('maintenanceLastCheck(prefs,"signed_security_checked")',startup)
+        for key in ('filter_schedule_status','security_schedule_status','initial_filter_schedule_status','apk_schedule_status'):
+            self.assertIn('"'+key+'"',job)
+            self.assertIn('"'+key+'"',main)
         self.assertIn('cm.isActiveNetworkMetered()',job)
         self.assertLess(updates.index('if(!unmetered.getAsBoolean())'),updates.index('Net.get(r.url(), true'))
 

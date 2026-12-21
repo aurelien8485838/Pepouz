@@ -12,3 +12,7 @@ Base exacte : 5b4db8cc41be9f66893b6c281cb50e4c5537057b (CI736, neuf jobs verts).
 - Contrôle statique de régression UI/maintenance : 1 test local réussi ; git diff --check propre.
 - Sept assertions JVM ajoutées à RefreshPlanTest. JDK compilateur absent localement ; suite JVM, Lint, compilation Android et tests réseau à vérifier en CI.
 - Restent obligatoires : mesure physique G3→G4, reprise après perte réseau, rejet de manifestes invalides, distinction Security distant/local, mise à niveau signée, endurance et multi-appareils. Aucun résultat de recette ou autorisation de publication déduit de ce lot.
+
+## Reprise après CI737
+
+CI737 (50764810472) : deux échecs de test de l'overlay de préparation privée liés au libellé obsolète, audits licences/dépendances réussis, build non lancé. Contrat textuel exact synchronisé, test de refus d'un libellé non revu ajouté. Retour de l'échec de maintenance dans le calcul de rattrapage au redémarrage, statuts de planification indépendants par tâche, sans confusion avec un reçu authentifié. 5 tests de préparation privée et 1 test de politique UI réussis localement, diff propre, compilation Java/Android et suite complète attendues. La branche de qualification Filter Lab `codex/filter-lab-final` (692bc4e, CI72 réussie) reste distincte ; pas de déploiement G4.

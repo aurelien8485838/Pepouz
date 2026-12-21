@@ -11,26 +11,26 @@ public final class RefreshJob extends JobService {
         JobScheduler j;
         try{j=c.getSystemService(JobScheduler.class);}catch(RuntimeException unavailable){j=null;}
         ComponentName n=new ComponentName(c,RefreshJob.class);
-        if(!ensure(j,new JobInfo.Builder(FILTER,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .setPeriodic(FILTER_PERIOD_MS).setPersisted(true).build()))
-            record(c,"filter_status","Actualisation automatique du filtre non programmée.");
+        record(c,"filter_schedule_status",ensure(j,new JobInfo.Builder(FILTER,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setPeriodic(FILTER_PERIOD_MS).setPersisted(true).build())?"":"Actualisation automatique du filtre non programmée.");
         // Preserve six-hour Ads cadence. An additional job is installed only for a
         // locally configured signed Security feed; upstream protective DNS is not a feed.
         if(Rules.hasConfiguredSecurityFeed()){
-            if(!ensure(j,new JobInfo.Builder(SECURITY,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                    .setPeriodic(SECURITY_PERIOD_MS).setPersisted(true).build()))
-                record(c,"filter_status","Vérification horaire du filtre de sécurité non programmée.");
-        }else if(j!=null)try{if(j.getPendingJob(SECURITY)!=null)j.cancel(SECURITY);}catch(RuntimeException unavailable){/* no security feed */}
-        if(!ensure(j,new JobInfo.Builder(APK,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
-                .setPeriodic(APK_PERIOD_MS).setPersisted(true).build()))
-            record(c,"apk_status","Vérification automatique de l’application non programmée.");
+            record(c,"security_schedule_status",ensure(j,new JobInfo.Builder(SECURITY,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .setPeriodic(SECURITY_PERIOD_MS).setPersisted(true).build())?"":"Vérification horaire du filtre de sécurité non programmée.");
+        }else{
+            record(c,"security_schedule_status","");
+            if(j!=null)try{if(j.getPendingJob(SECURITY)!=null)j.cancel(SECURITY);}catch(RuntimeException unavailable){/* no security feed */}
+        }
+        record(c,"apk_schedule_status",ensure(j,new JobInfo.Builder(APK,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
+                .setPeriodic(APK_PERIOD_MS).setPersisted(true).build())?"":"Vérification automatique de l’application non programmée.");
         // First successful filter update, not merely first successful scheduling. Do not
         // download an APK automatically on metered networks through the manual job.
         try{
-            if(Rules.needsInitialFilterCheck(c)&&
-                    !ensure(j,new JobInfo.Builder(FILTER_NOW,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build()))
-                record(c,"filter_status","Première actualisation du filtre non programmée.");
-        }catch(RuntimeException unavailable){record(c,"filter_status","Première actualisation du filtre indisponible.");}
+            boolean due=Rules.needsInitialFilterCheck(c);
+            record(c,"initial_filter_schedule_status",!due||ensure(j,new JobInfo.Builder(FILTER_NOW,n)
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build())?"":"Actualisation de rattrapage non programmée.");
+        }catch(RuntimeException unavailable){record(c,"initial_filter_schedule_status","Actualisation de rattrapage indisponible.");}
     }
     /** Retry filter maintenance without downloading an APK, changing user choices,
      * or touching the tunnel. Reuse the initial job and its overlap/expiry policy. */
@@ -38,8 +38,10 @@ public final class RefreshJob extends JobService {
         try{
             JobScheduler j=c.getSystemService(JobScheduler.class);
             ComponentName n=new ComponentName(c,RefreshJob.class);
-            return ensure(j,new JobInfo.Builder(FILTER_NOW,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
-        }catch(RuntimeException unavailable){return false;}
+            boolean scheduled=ensure(j,new JobInfo.Builder(FILTER_NOW,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
+            record(c,"initial_filter_schedule_status",scheduled?"":"Actualisation de rattrapage non programmée.");
+            return scheduled;
+        }catch(RuntimeException unavailable){record(c,"initial_filter_schedule_status","Actualisation de rattrapage indisponible.");return false;}
     }
     private static boolean ensure(JobScheduler j,JobInfo job){
         if(j==null)return false;

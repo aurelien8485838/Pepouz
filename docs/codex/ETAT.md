@@ -1,3 +1,9 @@
+## 21 décembre 2026 — maintenance et synchronisation de la recette privée
+
+- CI737 (50764810472, ca6bcb9) : audit dépendances et licences réussis ; host-test interrompu par deux refus de l’overlay candidat privé, qui attendait l’ancien libellé d’actualisation. Pas de compilation Android dans cette exécution. Le contrôle strict est conservé et synchronisé avec le texte neutre commun ; test supplémentaire refusant une modification non revue du texte.
+- Un échec signé persistant déclenche maintenant le rattrapage dès la prochaine programmation de maintenance, même si le dernier succès est récent ; les erreurs JobScheduler sont séparées des résultats d’authentification, visibles dans les réglages, effacées après reprogrammation. Aucun changement de confiance, permission, endpoint ou publication.
+- Le passage G3→G4, l’endurance différée et la qualification opérationnelle restent à démontrer. Pas de nouveau binaire signé.
+
 ## 21 décembre 2026 — maintenance : état fiable et coût réseau
 
 - Base 5b4db8c, CI736 (50757709958) : 9 jobs réussis, publication ignorée. Correction de l’affichage du dernier contrôle Ads lorsque la génération reste identique ; reçu rattaché à la séquence authentifiée active, date future ou invalide ignorée. Les échecs de renouvellement sont conservés séparément du dernier reçu valide et effacés seulement lors d’une vérification réussie ; échec → contrôle non coalescé. Pas de modification des règles de confiance, du tunnel ni des permissions.
