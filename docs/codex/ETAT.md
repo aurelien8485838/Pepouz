@@ -1,3 +1,7 @@
+## 21 décembre 2026 — consolidation Filter Lab, chronologie Security
+
+- CI72 verte, cycle planifié 12 vérifié (50753802433) : G3 et continuité de la mémoire confirmées, aucune admission Security. Horodatage propre à l’acquisition historique CERT, validation des compteurs et alertes de recul/inactivité, compatibilité archives sans date d’observation avec âge indéterminé. 13 tests comparateur + 4 producteur locaux réussis ; CI exacte à constater. Porte de clôture et limites rassemblées dans `FILTER-LAB-CLOTURE-20261221.md`. Aucun changement Android, main, publication ou secret. G4 hors fenêtre ; délégation production non activée.
+
 ## 19 décembre 2026 — signature renouvellement déléguée raccordée, qualification uniquement
 
 - CI Android716 et FL50 réussies (Linux/Windows). Raccordement `sign_reserved` / `tick_delegated` : réserve immuable authentifiée, fournisseur de clé sélectionné par famille, dérivation de l'empreinte DER avant signature, rejet racine/peer et droits POSIX non privés, revalidation après attente du fournisseur et après signature, activation atomique locale. Pas de clé racine privée ni copie de fichier clé, clé PEM de test dédiée ; ACL et immutabilité du chemin sous responsabilité de l'hôte. 20 tests ciblés RSA jetables réussis, dont 5 nouvelles régressions. Aucun accès aux clés de production, aucun déploiement, aucune modification de main ou de la mémoire privée. La qualification CI exacte et la transition effective Android/serveur vers une délégation approuvée restent nécessaires.

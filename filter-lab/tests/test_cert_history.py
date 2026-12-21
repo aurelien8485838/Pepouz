@@ -12,6 +12,7 @@ class CertHistoryTest(unittest.TestCase):
     def test_reconciled_and_withdrawals(self):
         r=c.compare(BODY,{b'fixture.test'},AT)
         self.assertEqual(r['status'],'RECONCILED')
+        self.assertEqual(r['observed_utc'],'2026-12-20T12:00:00+00:00')
         self.assertEqual(r['active_domains'],1)
         self.assertEqual(r['withdrawn_only_domains'],1)
         self.assertEqual(r['relisted_domains'],1)

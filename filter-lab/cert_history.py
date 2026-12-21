@@ -62,6 +62,7 @@ def compare(raw,active_names,at):
     withdrawn=removed-active
     return {'schema':'pepouz-cert-history-screen-v1',
             'status':'RECONCILED' if active==active_names else 'DIFFERENT_SNAPSHOT',
+            'observed_utc':now.isoformat(),
             'rows':rows,'active_domains':len(active),'withdrawn_only_domains':len(withdrawn),
             'relisted_domains':len(active&removed),
             'active_only_in_history':len(active-active_names),

@@ -132,6 +132,9 @@ class SecurityEvolutionTest(unittest.TestCase):
               "rows":1050,"active_domains":1000,"active_only_in_history":0,
               "active_only_in_text":0,"withdrawn_only_domains":50,
               "withdrawn_only_still_in_text":0,"relisted_domains":0,
+              "latest_event_utc":"2026-12-20T05:30:00+00:00",
+              "oldest_insertion_utc":"2026-06-20T05:30:00+00:00",
+              "insertions_last_24h":8,"withdrawals_last_24h":2,"active_inserted_last_24h":7,
               "history_sha256":"b"*64,"label_freshness_attested":False,
               "independence_attested":False,"admissible":False,"publication_authorized":False}
         old["cert_history"]=dict(cert)
@@ -149,6 +152,58 @@ class SecurityEvolutionTest(unittest.TestCase):
         self.assertIn("RESEARCH_MISSING",self.alerts(m.compare(now,old)))
         now["cert_history"]=dict(cert,publication_authorized=True)
         self.assertEqual(m.compare(now)["status"],"CURRENT_REFUSED")
+
+    def test_cert_event_clock_separate_from_publication_clock(self):
+        old=report(6); now=report()
+        row={"schema":"pepouz-cert-history-screen-v1","status":"RECONCILED",
+             "rows":1050,"active_domains":1000,"active_only_in_history":0,
+             "active_only_in_text":0,"withdrawn_only_domains":50,
+             "withdrawn_only_still_in_text":0,"relisted_domains":0,
+             "latest_event_utc":"2026-12-20T05:30:00+00:00",
+             "oldest_insertion_utc":"2026-06-20T05:30:00+00:00",
+             "insertions_last_24h":8,"withdrawals_last_24h":2,"active_inserted_last_24h":7,
+             "history_sha256":"b"*64,"label_freshness_attested":False,
+             "independence_attested":False,"admissible":False,"publication_authorized":False}
+        old["cert_history"]=dict(row,observed_utc="2026-12-20T06:00:00Z")
+        row["observed_utc"]="2026-12-20T12:00:00Z"
+        now["cert_history"]=dict(row,latest_event_utc="2026-12-20T11:59:59.500000Z")
+        now["sources"]["cert-polska"]["publication_clock"].update(
+            state="UNKNOWN",published_utc=None,age_seconds=None)
+        result=m.compare(now,old)
+        self.assertIn("CLOCK_UNKNOWN",self.alerts(result))
+        observed=result["research"]["cert_history"]
+        self.assertEqual(observed["latest_event_age_seconds"],0)
+        self.assertEqual(observed["event_clock_state"],"RECENT_EVENT")
+        self.assertTrue(observed["event_clock_advanced"])
+        self.assertFalse(observed["label_freshness_attested"])
+        now["cert_history"]=dict(row,latest_event_utc="2026-12-20T04:30:00Z")
+        self.assertIn("EVENT_CLOCK_ROLLBACK", self.alerts(m.compare(now,old)))
+        now["cert_history"]=dict(row,latest_event_utc="2026-12-19T12:00:00Z",
+            insertions_last_24h=0,withdrawals_last_24h=0,active_inserted_last_24h=0)
+        result=m.compare(now,old)
+        self.assertIn("NO_RECENT_EVENT", self.alerts(result))
+        self.assertEqual(result["research"]["cert_history"]["latest_event_age_seconds"],86400)
+        # A newer event arriving during collection is valid with the later
+        # producer clock; the outer report timestamp must not reject it.
+        now["cert_history"]=dict(row,observed_utc="2026-12-20T12:01:00Z",latest_event_utc="2026-12-20T12:00:30Z")
+        self.assertEqual(m.compare(now,old)["research"]["cert_history"]["latest_event_age_seconds"],30)
+        del now["cert_history"]["observed_utc"]
+        legacy=m.compare(now,old)
+        self.assertIsNone(legacy["research"]["cert_history"]["latest_event_age_seconds"])
+        self.assertIn("EVENT_OBSERVATION_CLOCK_UNKNOWN",self.alerts(legacy))
+        for changes in ({"observed_utc":"2026-12-20T11:59:59Z"},
+                        {"observed_utc":"2026-12-20T12:15:01Z"},
+                        {"latest_event_utc":"2026-12-20T12:00:01Z"},
+                        {"latest_event_utc":"2026-12-20T11:00:00"},
+                        {"latest_event_utc":"2026-12-20T12:00:00+01:00"},
+                        {"oldest_insertion_utc":"2026-12-20T06:00:00Z"},
+                        {"active_inserted_last_24h":9},
+                        {"withdrawals_last_24h":51},
+                        {"insertions_last_24h":60},
+                        {"insertions_last_24h":0,"withdrawals_last_24h":0,"active_inserted_last_24h":0}):
+            with self.subTest(changes=changes):
+                now["cert_history"]=dict(row,**changes)
+                self.assertEqual(m.compare(now,old)["status"],"CURRENT_REFUSED")
 
     def test_curated_research_accounting_and_drift(self):
         old=report(6);now=report()

@@ -6,6 +6,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import re
 from pathlib import Path
 import subprocess
 import zipfile
@@ -57,7 +58,42 @@ def snapshot(report):
     return checked, result
 
 
-def research_snapshot(report, sources):
+def cert_event_stamp(value):
+    # The producer emits an explicit UTC ISO timestamp, possibly fractional.
+    if not isinstance(value, str) or not re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)", value
+    ):
+        raise ValueError("CERT event UTC")
+    return dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def cert_chronology(cert, checked, rows, active):
+    oldest = cert_event_stamp(cert["oldest_insertion_utc"])
+    latest = cert_event_stamp(cert["latest_event_utc"])
+    adds, removals, recent_active = (e.count(cert[k]) for k in (
+        "insertions_last_24h", "withdrawals_last_24h", "active_inserted_last_24h"))
+    # The source monitor's outer clock precedes network acquisition; the
+    # producer evaluates 24h counters using its own later observation clock.
+    max_observation = checked + dt.timedelta(minutes=15)
+    if not oldest <= latest <= max_observation:
+        raise ValueError("CERT event chronology")
+    if (adds > rows or removals > rows-active or recent_active > min(active, adds)
+        or adds-recent_active > rows-active):
+        raise ValueError("CERT recent event accounting")
+    if "observed_utc" not in cert:
+        # Legacy artifacts did not record the actual history acquisition time.
+        # Keep event ordering, but never invent an exact age or freshness.
+        return latest, None
+    observed = cert_event_stamp(cert["observed_utc"])
+    if not checked <= observed <= max_observation or latest > observed:
+        raise ValueError("CERT observation clock")
+    age = (observed-latest).total_seconds()
+    if (age < 86400) != bool(adds or removals):
+        raise ValueError("CERT recent event accounting")
+    return latest, int(age)
+
+
+def research_snapshot(report, sources, checked):
     """Validate optional aggregate evidence without treating event time as freshness."""
     result = {}
     cert = report.get("cert_history")
@@ -66,7 +102,7 @@ def research_snapshot(report, sources):
             raise ValueError("CERT research admission")
         status = cert["status"]
         if status == "REFUSED":
-            result["cert_history"] = (status, None)
+            result["cert_history"] = (status, None, None)
         elif status in ("RECONCILED", "DIFFERENT_SNAPSHOT"):
             if cert["schema"] != "pepouz-cert-history-screen-v1" or any(
                 cert[k] is not False for k in ("label_freshness_attested", "independence_attested")):
@@ -82,7 +118,7 @@ def research_snapshot(report, sources):
                 or (status == "RECONCILED") != (only_history == only_text == 0)):
                 raise ValueError("CERT history accounting")
             e.digest(cert["history_sha256"])
-            result["cert_history"] = (status, withdrawn)
+            result["cert_history"] = (status, withdrawn, cert_chronology(cert, checked, rows, active))
         else:
             raise ValueError("CERT history status")
     destroy = report.get("phishdestroy_research")
@@ -120,7 +156,7 @@ def compare(current, previous=None, history_status="NO_PREVIOUS_SUCCESS", run=No
            "operational_approval":False, "label_freshness_attested":False}
     try:
         now, sources = snapshot(current)
-        research = research_snapshot(current, sources)
+        research = research_snapshot(current, sources, now)
     except (ValueError, KeyError, TypeError, OverflowError):
         out["status"] = "CURRENT_REFUSED"
         return out
@@ -129,7 +165,7 @@ def compare(current, previous=None, history_status="NO_PREVIOUS_SUCCESS", run=No
     if previous is not None:
         try:
             then, before = snapshot(previous)
-            past_research = research_snapshot(previous, before)
+            past_research = research_snapshot(previous, before, then)
             if now <= then:
                 raise ValueError("history clock rollback")
             if now-then > dt.timedelta(hours=48):
@@ -185,10 +221,28 @@ def compare(current, previous=None, history_status="NO_PREVIOUS_SUCCESS", run=No
     for name in sorted(set(research) | set(past_research)):
         current_item = research.get(name)
         previous_item = past_research.get(name)
-        status, n = current_item or ("MISSING", None)
+        status, n = current_item[:2] if current_item else ("MISSING", None)
         old_n = previous_item[1] if previous_item else None
         out["research"][name] = {"status":status, "count_kind":"withdrawn_only_domains" if name == "cert_history" else "cert_overlap_registrable_groups",
                                     "count_delta":n-old_n if n is not None and old_n is not None else None}
+        if name == "cert_history":
+            chronology = current_item[2] if current_item else None
+            previous_chronology = previous_item[2] if previous_item else None
+            entry = out["research"][name]
+            entry["latest_event_age_seconds"] = chronology[1] if chronology else None
+            age = chronology[1] if chronology else None
+            entry["event_clock_state"] = ("UNKNOWN" if chronology is None else
+                                           "OBSERVATION_CLOCK_UNKNOWN" if age is None else
+                                           "RECENT_EVENT" if age < 86400 else "NO_RECENT_EVENT")
+            entry["event_clock_advanced"] = (chronology[0] > previous_chronology[0]
+                                               if chronology and previous_chronology else None)
+            entry["label_freshness_attested"] = False
+            if chronology and age is None:
+                out["alerts"].append({"source":name,"alert":"EVENT_OBSERVATION_CLOCK_UNKNOWN"})
+            if age is not None and age >= 86400:
+                out["alerts"].append({"source":name,"alert":"NO_RECENT_EVENT"})
+            if chronology and previous_chronology and chronology[0] < previous_chronology[0]:
+                out["alerts"].append({"source":name,"alert":"EVENT_CLOCK_ROLLBACK"})
         if status in ("REFUSED", "MISSING", "DIFFERENT_SNAPSHOT"):
             out["alerts"].append({"source":name,"alert":"RESEARCH_"+status})
         elif previous_item and previous_item[0] in ("REFUSED","DIFFERENT_SNAPSHOT"):
