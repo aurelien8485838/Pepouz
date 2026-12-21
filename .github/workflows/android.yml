@@ -522,8 +522,8 @@ jobs:
       # CI680 stabilized 0.9.0 private unsigned candidate received and verified; one-shot encrypted transfer retired.
       # CI695: verified private candidate received; one-shot encrypted transfer retired.
       # CI721: 0.9.2 code 39 verified and received; ephemeral encrypted transfer retired.
-      - name: Qualify private unsigned 0.9.2 candidate (binary only, no APK export)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Qualify private unsigned 0.9.2 candidate'
+      - name: Qualify private unsigned 0.9.3 candidate (one-time encrypted handoff)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Deliver qualified Pepouz 0.9.3 private unsigned candidate once'
         run: |
           set -euo pipefail
           work="$(mktemp -d)"
@@ -537,7 +537,7 @@ jobs:
           # Production-identity builds require admitted metadata, never the unreviewed candidate.
           test -s "$work/source/gradle/verification-metadata.xml"
           python3 scripts/check-maven-checksums.py "$work/source/gradle/verification-metadata.xml" --require-admitted
-          python3 scripts/prepare-private-production.py --source "$work/source" --psl "$psl" --allow-network --consent-private-candidate --candidate-version 0.9.2
+          python3 scripts/prepare-private-production.py --source "$work/source" --psl "$psl" --allow-network --consent-private-candidate --candidate-version 0.9.3
           (cd "$work/source" && PEPOUZ_MAVEN_GRAPH_FILE="$work/production-graphs.jsonl" gradle --init-script scripts/observe-maven-graphs.gradle --no-daemon --dependency-verification strict --no-configuration-cache --console=plain :exportSecurityInventory :app:lintRelease :app:assembleRelease -PpepouzPrivateProduction=true)
           python3 scripts/audit-maven-observed.py "$work/production-graphs.jsonl" "$work/source/app/build/reports/security/maven-inventory.json" "$work/source/gradle/verification-metadata.xml" "$work/production-graph-audit.json"
           apk="$work/source/app/build/outputs/apk/release/app-release-unsigned.apk"
@@ -547,22 +547,69 @@ jobs:
           spec=importlib.util.spec_from_file_location('verifier','scripts/verify-final-apk.py')
           m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
           apk=pathlib.Path(sys.argv[1]);pin=hashlib.sha256(apk.read_bytes()).hexdigest()
-          report=m.inspect_unsigned(apk,pathlib.Path(os.environ['ANDROID_HOME']),pathlib.Path(sys.argv[2]),'0.9.2',39,pin)
+          report=m.inspect_unsigned(apk,pathlib.Path(os.environ['ANDROID_HOME']),pathlib.Path(sys.argv[2]),'0.9.3',40,pin)
           report.update(commit=os.environ['GITHUB_SHA'],private_candidate=True,operational_approval=False,publication_authorized=False,
                         maven_metadata_sha256='adc6abd7aaed20b188358515dd2aa4ae086322eac1a87e7b2a9a928042032c81',
+                        previous_version='0.9.2',previous_version_code=39,
                         previous_unsigned_sha256='7470e4d367f36579fd0faf8d2cb9813f88fd343fe60dbfd29ecc2239da4ac232',
-                        identical_to_previous_unsigned=(pin=='7470e4d367f36579fd0faf8d2cb9813f88fd343fe60dbfd29ecc2239da4ac232'))
-          pathlib.Path('private-candidate-092-maven-audit.json').write_bytes(pathlib.Path(sys.argv[3]).read_bytes())
-          pathlib.Path('private-candidate-092-binary-review.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
+                        apk_exported=False,plaintext_apk_exported=False,encrypted_transfer_requested=True,signing_performed=False)
+          if pin==report['previous_unsigned_sha256']: raise ValueError('Candidate identity not advanced')
+          pathlib.Path('private-candidate-093-maven-audit.json').write_bytes(pathlib.Path(sys.argv[3]).read_bytes())
+          pathlib.Path('private-candidate-093-binary-review.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
           PY
-      - name: Export private 0.9.2 binary evidence only
-        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Qualify private unsigned 0.9.2 candidate'
+          # One-shot encrypted transfer: neither plaintext APK nor production credentials leave the job.
+          mkdir "$work/delivery"
+          cp "$apk" "$work/delivery/Pepouz-0.9.3-candidat-prive-unsigned.apk"
+          cp private-candidate-093-binary-review.json "$work/delivery/private-candidate-binary-review.json"
+          cp private-candidate-093-maven-audit.json "$work/delivery/private-candidate-maven-audit.json"
+          cp "$work/source/PRIVATE-CANDIDATE.json" "$work/delivery/"
+          cat > "$work/recipient.crt" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIESTCCArGgAwIBAgIUXJy3w0O2siOcg429Nq6yKih87/swDQYJKoZIhvcNAQEL
+          BQAwNDEyMDAGA1UEAwwpUGVwb3V6IDAuOS4zIG9uZS10aW1lIGVuY3J5cHRlZCB0
+          cmFuc3BvcnQwHhcNMjYxMjIxMDkzMjM1WhcNMjYxMjIzMDkzMjM1WjA0MTIwMAYD
+          VQQDDClQZXBvdXogMC45LjMgb25lLXRpbWUgZW5jcnlwdGVkIHRyYW5zcG9ydDCC
+          AaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGBAMtXOKAHliBndyf/lzFL/PSj
+          3at3xhR0UiB9Np4K1YBIBf1Ro0lfk/f3b5qKRJN7JBz1ZwIXMfl/5Oh4t3i/X8sl
+          vze07pcjByFUSOzWiI0TUegborD106IT96Hn87ucOs7FL8kH8mpY66YLx/Lrik99
+          ykHryIRKdVKXxt3Xhjggs39a6YLUV8avZ6MSBd68QPkeCiSwW/59v2TIf3KGKGVi
+          /Z0XWGWlqYPual0vovtvKU/jdH/dprOs2g51CZnjcDKiCoseq7ljffmU/onggvAp
+          c17Nmo4Znd2t7wqb4ZGjmol+9EYbuTHtZEMmCUmmx5hQBQGWaXVt135xb0jOkEy/
+          iMdG/iAtsHR25fJGQ2bKKnzn/Hdt2luS3Yh9dde1sbMQvJPIoj3UNd0xdCB47nxc
+          PdV6GXmlMJFc6ANsxb4bMa6X+vG1OrTYI2MqhZlXS0t9QS1dWSOfavyuG72rmC9M
+          wlQw/NOWkcHPK0MzfJaDV8MFzVQW2hnBhigxajPhyQIDAQABo1MwUTAdBgNVHQ4E
+          FgQUn/sEi7KUuAfhSj88LGKLx8N+37MwHwYDVR0jBBgwFoAUn/sEi7KUuAfhSj88
+          LGKLx8N+37MwDwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAYEAWJ9B
+          W7J6Gsl+NSMdK0sejjPquQk4qZ5l4CGgzwsii+lECtzqXMuxYGdRJM82SBaGhe8v
+          zR6SJyMgiLtc5LdQcClkGej6rnzSkoiNhtkFxdzNToB+xhXtt0z4n9QOuBD1gANu
+          80je4AznFFXqzmMbBcvfA2u0tVIoXNl+nweuro4izmkXTqSfTDNqmB8dmutFyYd3
+          +w9q5xPUexaCwus5sNYT2nLWoxBohkCir3p1kkrRY3eREXd7m+XT8VuL7lZvBFQs
+          6lN90PkDxhe5i2Rd8WNAIm34nDesWMDTxtgH1T1fPynpl3uV+S++AbuYclvCQiV2
+          0oBiqxKKrA5fjX+GVtRIvCcMDtS1HK8CXq+rNq48MiDdxokkE7i+1aoBTibtnAVg
+          ow9IgCZwJnxu0+4SN9Eqr+lSGcburI59o66d3vi4iZmvmfGrsCOBU/BHAFBjJHaY
+          BeHWXCdiBhlZsyl7YXFetr9FqmdQKaA6xwEjDT5XUQ7tAPPZL1n/1D+4LMJZ
+          -----END CERTIFICATE-----
+          CERT
+          openssl x509 -in "$work/recipient.crt" -noout -checkend 0
+          test "$(openssl x509 -in "$work/recipient.crt" -outform DER | sha256sum | cut -d ' ' -f1)" = "73f5d45877ee9650a8a29d6efcc9c28b28615b803820407fd72c4e03985d1a02"
+          (cd "$work/delivery" && zip -q "$work/delivery.zip" *)
+          openssl cms -encrypt -binary -aes-256-gcm -in "$work/delivery.zip" -outform DER -out private-production-093.cms -recip "$work/recipient.crt" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
+      - name: Transfer private 0.9.3 candidate encrypted only
+        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Deliver qualified Pepouz 0.9.3 private unsigned candidate once'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: Pepouze-private-092-binary-review
+          name: Pepouze-private-093-encrypted
+          path: private-production-093.cms
+          if-no-files-found: error
+          retention-days: 1
+      - name: Export private 0.9.3 binary evidence only
+        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Deliver qualified Pepouz 0.9.3 private unsigned candidate once'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Pepouze-private-093-binary-review
           path: |
-            private-candidate-092-binary-review.json
-            private-candidate-092-maven-audit.json
+            private-candidate-093-binary-review.json
+            private-candidate-093-maven-audit.json
           retention-days: 1
           if-no-files-found: error
       - name: Export real corpus qualification identity only

@@ -24,6 +24,14 @@ class Tests(unittest.TestCase):
             final.update(version='0.9.2',version_code=39)
             r.write_text(json.dumps(dict(review,version='0.9.2',version_code=39)))
             self.assertEqual(m.verify_local(args,verifier,lambda p:{'same':'hash'})['version_code'],39)
+            args.candidate_version='0.9.3'
+            with self.assertRaises(m.Refused):m.verify_local(args,verifier,lambda p:{'same':'hash'})
+            final.update(version='0.9.3',version_code=40)
+            r.write_text(json.dumps(dict(review,version='0.9.3',version_code=40)))
+            self.assertEqual(m.verify_local(args,verifier,lambda p:{'same':'hash'})['version_code'],40)
+            # Neither a different version/code pair nor a locally altered candidate is accepted.
+            r.write_text(json.dumps(dict(review,version='0.9.3',version_code=39)))
+            with self.assertRaises(m.Refused):m.verify_local(args,verifier,lambda p:{'same':'hash'})
             args.candidate_version='0.9.1'
             final.update(version='0.9.1',version_code=38)
             r.write_text(json.dumps(review));

@@ -20,7 +20,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 CI664 = '3af6e42c82eb5c097312fbf2c69b1b030dc945784bbf526db5ed4518c0789d2e'
 VERSION, CODE = '0.9.1', 38
-CANDIDATES = {'0.9.1':38,'0.9.2':39}
+CANDIDATES = {'0.9.1':38,'0.9.2':39,'0.9.3':40}
 JAVA = Path('app/src/main/java/fr/bloquepub/app')
 ASSETS = Path('app/src/main/assets')
 NATIVE = ('arm64-v8a','armeabi-v7a','x86','x86_64')

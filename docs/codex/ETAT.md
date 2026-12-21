@@ -1,3 +1,9 @@
+## 21 décembre 2026 — candidat privé consolidé 0.9.3 / code 40
+
+- CI739 (50768025664, b94b45e) : neuf jobs obligatoires réussis, dont quatre ABI, Android build/Lint et recette DoH ; aucune publication. 381 assertions JVM ciblées réussies en local (maintenance signée, planification et remise APK).
+- Candidat privé 0.9.3/code 40 pour qualifier les corrections de maintenance sur le téléphone sans réutiliser l'identité binaire 0.9.2/code 39. Préparation isolée, signature locale et recette physique versionnée adaptées ; anciennes preuves 0.9.2 conservées, 1.0.0 non admise. G3 exact (6538 domaines, ancre et droits inchangés) maintenu délibérément pour tester le passage réel vers G4 après autorisation.
+- Déclenchement CI unique sur message exact et branche de développement, métadonnées Maven admises strictes, audit du graphe observé, contrôle binaire avant transfert CMS AES-256-GCM/RSA-OAEP SHA256 à destinataire temporaire. Pas d'APK en clair dans les artefacts, pas de clé de signature officielle en CI, pas de fusion main, pas de publication. Réception, déchiffrement, vérification, retrait du transfert ponctuel et signature PC restent à constater.
+
 ## 21 décembre 2026 — validation comportementale de la maintenance signée
 
 - CI738 (50766079031, 08fd5a0) : sept jobs verts (tests hôte, licences, dépendances et quatre ABI) ; arrêt du job Android pendant la suite Java `RulesSignedMaintenanceTest` : le double historique refusait la lecture du nouvel état d’échec. La compilation Android complète et la recette DoH n'ont donc pas été exécutées.

@@ -61,6 +61,19 @@ class Candidate(unittest.TestCase):
             self.assertIn("versionName '0.9.2'",gradle)
             self.assertNotIn('signingConfig',gradle)
             self.assertIn("versionCode 38",(ROOT/'app/build.gradle').read_text())
+    def test_consolidated_candidate_identity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);self.copy(root);fake={n:b'synthetic' for n in m.load('verify-final-apk').G3}
+            self.assertEqual(m.CANDIDATES,signer.CANDIDATES)
+            with patch.object(m,'g3_inputs',return_value=(fake,{'sequence':3})):
+                r=m.stage(root,Path('psl'),allow_network=True,candidate_version='0.9.3')
+            self.assertEqual((r['version'],r['version_code']),('0.9.3',40))
+            self.assertFalse(r['publication_authorized']);self.assertFalse(r['operational_approval'])
+            gradle=(root/'app/build.gradle').read_text()
+            self.assertIn("versionCode 40",gradle)
+            self.assertIn("versionName '0.9.3'",gradle)
+            self.assertNotIn('signingConfig',gradle)
+            self.assertIn("versionCode 38",(ROOT/'app/build.gradle').read_text())
     def test_unreviewed_maintenance_copy_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);self.copy(root)
