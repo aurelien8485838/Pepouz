@@ -2,6 +2,10 @@
 """Offline review of candidate isolation, source transformation and failure paths."""
 import importlib.util
 import os
+import subprocess
+import time
+import io
+import zipfile
 from pathlib import Path
 import tempfile
 import unittest
@@ -101,4 +105,94 @@ class Candidate(unittest.TestCase):
     def test_signing_ci_refused(self):
         with patch.dict(os.environ,{'CI':'true'}):
             with self.assertRaisesRegex(ValueError,'local operator'):signer.sign(None)
+class ScopedCandidate(Candidate):
+    # Reuse the copy helper, not the inherited test cases.
+    @classmethod
+    def setUpClass(cls):
+        cls.dir=tempfile.TemporaryDirectory()
+        cls.work=Path(cls.dir.name);cls.v=load('scoped-ads-handoff')
+        cls.final=load('verify-final-apk')
+        cls.now=time.time_ns()//1000000
+        cls.psl=cls.work/'psl'
+        cls.psl.write_text('// ===BEGIN ICANN DOMAINS===\ncom\n*.ck\n// ===END ICANN DOMAINS===\n// ===BEGIN PRIVATE DOMAINS===\nexample.net\n// ===END PRIVATE DOMAINS===\n')
+        cls.psl_pin=cls.v.sha(cls.psl.read_bytes())
+        cls.keys={}
+        for name in ('root','delegate'):
+            key=cls.work/(name+'.key')
+            subprocess.run(['openssl','genpkey','-algorithm','RSA','-pkeyopt','rsa_keygen_bits:2048','-out',str(key)],check=True,capture_output=True)
+            cls.keys[name]=key
+        v=cls.v
+        der=lambda name:v.openssl('pkey','-in',cls.keys[name],'-pubout','-outform','DER')
+        cls.files={v.ROOT_KEY:der('root'),v.DELEGATE:der('delegate'),
+            v.DIRECT:v.openssl('pkey','-pubin','-in',ROOT/'docs/codex/anchors/ads-public.pem','-outform','DER'),
+            v.BODY:b'bad.example.com\n',v.ATTR:b'Attribution fixture\n'}
+        cls.original=b'Attribution fixture\n'
+        cls.notice=load('export-j3-static-hosting').transformation_notice('adaway',4,v.sha(cls.files[v.BODY]))
+        cls.files[v.ATTR]=cls.original+b'\n'+cls.notice
+        cls.expiry=cls.now+7*v.DAY
+        cls.files[v.SCOPE]=(f'pepouze.feed-delegation.v2\npepouze.advertising-feed.v1\nadaway\n1\n3\n{cls.now-1000}\n{cls.now+40*v.DAY}\n'
+            f'{v.sha(cls.files[v.DELEGATE])}\n{v.sha(cls.files[v.BODY])}\n4\n7\n').encode()
+        cls.files[v.SIGNATURE]=v.openssl('dgst','-sha256','-sign',cls.keys['root'],data=cls.files[v.SCOPE])
+        msg=f'pepouze.advertising-feed.v1\nadaway\n4\n{cls.expiry}\n{len(cls.files[v.BODY])}\n{v.sha(cls.files[v.BODY])}\n'.encode()
+        cls.files[v.MANIFEST]=msg+v.openssl('dgst','-sha256','-sign',cls.keys['delegate'],data=msg).hex().encode()+b'\n'
+    @classmethod
+    def tearDownClass(cls):cls.dir.cleanup()
+    def report_for(self,files):
+        v=self.v;pins={n:v.sha(b) for n,b in files.items()}
+        return dict(schema="pepouz.initial-ads-transition-handoff.v1",request_sha256="1"*64,
+            checkpoint_sha256="2"*64,assets_sha256=pins,hosting_sha256={
+                "_headers":"3"*64,v.MANIFEST:pins[v.MANIFEST],v.BODY:pins[v.BODY],
+                "ATTRIBUTION.txt":v.sha(self.original),"PEPOUZE-CHANGES.txt":v.sha(self.notice)},
+            sequence=4,expires_ms=self.expiry,local_seed_verified=True,host_readback_verified=False,
+            publication_authorized=False,operational_approval=False,**{k:pins[n] for k,n in v.PINS.items()})
+    def review(self,files=None):
+        v=self.v;files=self.files if files is None else files
+        raw=v.canonical(self.report_for(files));r=v.report(raw,v.sha(raw))
+        return v.review(files,r,self.psl,self.psl_pin,self.now)
+    def test_scoped_crypto(self):
+        self.assertEqual(self.review()['sequence'],4)
+        v=self.v
+        for n in (v.SIGNATURE,v.MANIFEST,v.BODY,v.SCOPE,v.DIRECT,v.ATTR):
+            bad=dict(self.files);bad[n]=bad[n][:-1]+(b'0' if bad[n][-1:]!=b'0' else b'1')
+            with self.subTest(asset=n),self.assertRaises((ValueError,subprocess.CalledProcessError)):
+                self.review(bad)
+        raw=v.canonical(self.report_for(self.files));r=v.report(raw,v.sha(raw))
+        with self.assertRaises(ValueError):v.report(raw,'0'*64)
+        with self.assertRaises(ValueError):v.review(self.files,r,self.psl,self.psl_pin,self.expiry)
+        with self.assertRaises(ValueError):v.review(self.files,r,self.psl,'0'*64,self.now)
+    def test_scoped_build_and_apk_inventory(self):
+        v=self.v;r=self.report_for(self.files);raw=v.canonical(r);pin=v.sha(raw)
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/'source';root.mkdir();self.copy(root)
+            handoff=Path(tmp)/'handoff';(handoff/'android').mkdir(parents=True)
+            (handoff/'handoff.json').write_bytes(raw)
+            for n,b in self.files.items():(handoff/'android'/n).write_bytes(b)
+            with self.assertRaises(ValueError):m.stage(root,self.psl,allow_network=True,candidate_version='0.9.4')
+            original=m.load
+            def load_patched(name):
+                return type('Final',(),{'PSL':self.psl_pin}) if name=='verify-final-apk' else original(name)
+            with patch.object(m,'load',side_effect=load_patched):
+                result=m.stage(root,self.psl,candidate_version='0.9.4',scoped_dir=handoff,scoped_pin=pin)
+            self.assertEqual((result['version'],result['version_code']),('0.9.4',41))
+            self.assertEqual(result['scoped_handoff_sha256'],pin)
+            self.assertIn(v.declaration(r),(root/m.JAVA/'SignedFeedBootstrap.java').read_text())
+            self.assertEqual({p.name for p in (root/m.ASSETS).iterdir()},set(v.LIMITS)|{'domains.txt','RUST-NOTICES.txt'})
+            self.assertEqual(self.final.scoped_report('0.9.4',41,(handoff/'handoff.json',pin)),r)
+            for version,code,scoped in [('0.9.4',41,None),('0.9.3',40,(handoff/'handoff.json',pin))]:
+                with self.assertRaises(ValueError):self.final.scoped_report(version,code,scoped)
+        def binary(pins=True,extra=False):
+            blob=io.BytesIO()
+            with zipfile.ZipFile(blob,'w') as z:
+                for n,b in self.files.items():z.writestr('assets/'+n,b)
+                z.writestr('assets/RUST-NOTICES.txt','fixture')
+                z.writestr('classes.dex',b' '.join(r[k].encode() for k in v.PINS) if pins else b'wrong')
+                if extra:z.writestr('assets/signed-root-extra.der',b'bad')
+            with zipfile.ZipFile(blob) as z:return self.final.contents(z,r['assets_sha256'])
+        self.assertEqual(binary(),self.files)
+        for kwargs in ({'pins':False},{'extra':True}):
+            with self.assertRaises(ValueError):binary(**kwargs)
+
+for name in Candidate.__dict__:
+    if name.startswith('test_'):setattr(ScopedCandidate,name,None)
+
 if __name__=='__main__':unittest.main(verbosity=2)

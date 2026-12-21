@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 import importlib.util
 ROOT=Path(__file__).resolve().parents[1]
-CANDIDATES={'0.9.1':38,'0.9.2':39,'0.9.3':40}
+CANDIDATES={'0.9.1':38,'0.9.2':39,'0.9.3':40,'0.9.4':41}
 def load(name):
     s=importlib.util.spec_from_file_location(name,ROOT/'scripts'/f'{name}.py')
     m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
@@ -33,6 +33,10 @@ def sign(a, passwords=None):
     if not re.fullmatch(r'[0-9a-f]{64}',a.cert_sha256) or not re.fullmatch(r'[0-9a-f]{64}',a.apk_sha256):
         raise ValueError('independently recorded SHA-256 pins required')
     verifier=load('verify-final-apk')
+    handoff=getattr(a,'scoped_handoff',None);handoff_pin=getattr(a,'scoped_handoff_sha256',None)
+    if (handoff is None)!=(handoff_pin is None):raise ValueError("independent scoped handoff pin required")
+    scoped=None if handoff is None else (handoff,handoff_pin)
+    verifier.scoped_report(version,code,scoped)
     payload=load('resign-j3-official-phone-apk').payload
     sdk=a.sdk.resolve()
     signer=sdk/'build-tools'/'35.0.0'/('apksigner.bat' if os.name=='nt' else 'apksigner')
@@ -42,7 +46,7 @@ def sign(a, passwords=None):
         with a.apk.open('rb') as f:raw=f.read(5*1024*1024+1)
         if not 0<len(raw)<5*1024*1024 or verifier.digest(raw)!=a.apk_sha256:raise ValueError('unsigned APK identity mismatch')
         source.write_bytes(raw)
-        verifier.inspect_unsigned(source,sdk,a.psl,version,code,a.apk_sha256)
+        verifier.inspect_unsigned(source,sdk,a.psl,version,code,a.apk_sha256,scoped=scoped)
         if passwords is None:
             passwords=(getpass.getpass('Mot de passe du keystore : '),
                        getpass.getpass('Mot de passe de la cle (entree si identique) : '))
@@ -59,7 +63,7 @@ def sign(a, passwords=None):
             env.pop('PEPOUZ_PRIVATE_STORE',None);env.pop('PEPOUZ_PRIVATE_KEY',None)
         if payload(source)!=payload(candidate): raise ValueError('APK payload changed during signing')
         pin=verifier.digest(candidate.read_bytes())
-        report=verifier.verify(candidate,sdk,a.psl,version,code,a.cert_sha256,pin)
+        report=verifier.verify(candidate,sdk,a.psl,version,code,a.cert_sha256,pin,scoped=scoped)
         report.update(source_unsigned_sha256=a.apk_sha256,payload_unchanged=True,private_candidate=True,operational_approval=False)
         out.mkdir()
         try:
@@ -75,6 +79,7 @@ def main():
     for name in ('apk-sha256','cert-sha256','alias'):p.add_argument('--'+name,required=True)
     p.add_argument('--consent-local-signing',action='store_true',required=True)
     p.add_argument('--candidate-version',choices=tuple(CANDIDATES),default='0.9.1')
+    p.add_argument('--scoped-handoff',type=Path);p.add_argument('--scoped-handoff-sha256')
     a=p.parse_args()
     try:sign(a)
     except (ValueError,OSError,KeyError,subprocess.SubprocessError) as e:

@@ -29,6 +29,20 @@ class Tests(unittest.TestCase):
             final.update(version='0.9.3',version_code=40)
             r.write_text(json.dumps(dict(review,version='0.9.3',version_code=40)))
             self.assertEqual(m.verify_local(args,verifier,lambda p:{'same':'hash'})['version_code'],40)
+            args.candidate_version='0.9.4'
+            with self.assertRaisesRegex(m.Refused,'SCOPED_HANDOFF'):m.verify_local(args,verifier,lambda p:{'same':'hash'})
+            args.scoped_handoff=root/'handoff.json';args.scoped_handoff_sha256=PIN
+            final.update(version='0.9.4',version_code=41,scoped_handoff_sha256=PIN)
+            r.write_text(json.dumps(dict(review,version='0.9.4',version_code=41,scoped_handoff_sha256=PIN)))
+            def scoped_check(*a,**kw):
+                self.assertEqual(kw,{'scoped':(args.scoped_handoff,PIN)})
+                return final
+            scoped_verifier=types.SimpleNamespace(inspect_unsigned=scoped_check,verify=scoped_check)
+            self.assertEqual(m.verify_local(args,scoped_verifier,lambda p:{'same':'hash'})['scoped_handoff_sha256'],PIN)
+            r.write_text(json.dumps(dict(review,version='0.9.4',version_code=41,scoped_handoff_sha256='0'*64)))
+            with self.assertRaisesRegex(m.Refused,'SCOPED_HANDOFF'):m.verify_local(args,scoped_verifier,lambda p:{'same':'hash'})
+            del final['scoped_handoff_sha256'];del args.scoped_handoff;del args.scoped_handoff_sha256
+            args.candidate_version='0.9.3'
             # Neither a different version/code pair nor a locally altered candidate is accepted.
             r.write_text(json.dumps(dict(review,version='0.9.3',version_code=39)))
             with self.assertRaises(m.Refused):m.verify_local(args,verifier,lambda p:{'same':'hash'})

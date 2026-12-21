@@ -3,7 +3,7 @@
 import argparse, datetime, hashlib, importlib.util, json, pathlib, re, secrets, statistics, subprocess, tempfile, time, zipfile
 ROOT=pathlib.Path(__file__).resolve().parent
 PKG='fr.bloquepub.app'; VERSION='0.9.1'; CODE=38
-CANDIDATES={'0.9.1':38,'0.9.2':39,'0.9.3':40}
+CANDIDATES={'0.9.1':38,'0.9.2':39,'0.9.3':40,'0.9.4':41}
 CERT='86e64eee08e3ba5995f2f0fe715cf6c5fd93129e7f12916c12af080dd581e0ed'
 PROBE='fr.pepouz.recette'; PROBE_SHA='3515c846851cc28b2ab2cdfdc9faa3680175f9df7b8c070db5dfb0fb8a7b573e'
 EXPECTED={(s,t,n) for s in ('10.231.0.2','fd42:4250::2') for t in ('TCP','UDP') for n in ('example.com','malware.testcategory.com','googleads.g.doubleclick.net')}
@@ -32,22 +32,29 @@ def verify_local(a,verifier=None,payload=None):
     need(version in CANDIDATES,'UNSUPPORTED_CANDIDATE')
     code=CANDIDATES[version]
     verifier=verifier or load('verify-final-apk');payload=payload or load('resign-j3-official-phone-apk').payload
+    handoff=getattr(a,'scoped_handoff',None);handoff_pin=getattr(a,'scoped_handoff_sha256',None)
+    need((handoff is None)==(handoff_pin is None) and ((version=='0.9.4')==(handoff is not None)),
+         'INDEPENDENT_SCOPED_HANDOFF_REQUIRED')
+    opts={} if handoff is None else {'scoped':(handoff,handoff_pin)}
     need(re.fullmatch('[a-f0-9]{64}',a.expected_unsigned_sha256) is not None,'INDEPENDENT_UNSIGNED_PIN_REQUIRED')
     raw=read_bounded(a.verification,65536);r=json.loads(raw,object_pairs_hook=unique)
     need(isinstance(r,dict),'SIGNING_REPORT_FORMAT')
     expected={'schema':'pepouz-final-apk-binary-review-v1','source_unsigned_sha256':a.expected_unsigned_sha256,'version':version,'version_code':code,'package':PKG,'signer_sha256':CERT,'binary_checks':'passed','payload_unchanged':True,'private_candidate':True,'operational_approval':False,'publication_authorized':False,'runtime_qualification':False}
     for k,v in expected.items():need(type(r.get(k)) is type(v) and r[k]==v,'SIGNING_REPORT_MISMATCH')
+    if handoff is not None:need(r.get('scoped_handoff_sha256')==handoff_pin,'SCOPED_HANDOFF_MISMATCH')
     pin=r.get('apk_sha256');need(isinstance(pin,str) and re.fullmatch('[a-f0-9]{64}',pin) is not None,'SIGNED_PIN')
     with tempfile.TemporaryDirectory(prefix='pepouz-private-qual-') as d:
         unsigned=pathlib.Path(d)/'unsigned.apk';signed=pathlib.Path(d)/'signed.apk'
         for path,src,sha in ((unsigned,a.unsigned_apk,a.expected_unsigned_sha256),(signed,a.signed_apk,pin)):
             data=read_bounded(src,5*1024*1024-1);need(hashlib.sha256(data).hexdigest()==sha,'APK_BYTES_MISMATCH');path.write_bytes(data)
-        first=verifier.inspect_unsigned(unsigned,a.sdk,a.psl,version,code,a.expected_unsigned_sha256)
-        final=verifier.verify(signed,a.sdk,a.psl,version,code,CERT,pin)
+        first=verifier.inspect_unsigned(unsigned,a.sdk,a.psl,version,code,a.expected_unsigned_sha256,**opts)
+        final=verifier.verify(signed,a.sdk,a.psl,version,code,CERT,pin,**opts)
         need(first['signed_ads']==final['signed_ads']==r['signed_ads'],'FILTER_IDENTITY_MISMATCH')
         need(payload(unsigned)==payload(signed),'SIGNED_PAYLOAD_CHANGED')
         need(all(type(r.get(k)) is type(v) and r[k]==v for k,v in final.items()),'VERIFICATION_REPORT_MISMATCH')
-    return {'apk_sha256':pin,'source_unsigned_sha256':a.expected_unsigned_sha256,'signer_sha256':CERT,'version':version,'version_code':code,'local_binary_reverified':True,'signing_report_sha256':hashlib.sha256(raw).hexdigest()}
+    result={'apk_sha256':pin,'source_unsigned_sha256':a.expected_unsigned_sha256,'signer_sha256':CERT,'version':version,'version_code':code,'local_binary_reverified':True,'signing_report_sha256':hashlib.sha256(raw).hexdigest()}
+    if handoff is not None:result['scoped_handoff_sha256']=handoff_pin
+    return result
 
 def bind_device(dev):
     # Freeze the selected transport. Never accept a replacement phone mid-session.
@@ -276,7 +283,8 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('unsigned-apk','signed-apk','verification','sdk','psl'):p.add_argument('--'+name,type=pathlib.Path,required=True)
     p.add_argument('--expected-unsigned-sha256',required=True)
-    p.add_argument('--candidate-version',choices=tuple(CANDIDATES),default=VERSION);p.add_argument('--postboot-only',action='store_true');a=p.parse_args()
+    p.add_argument('--candidate-version',choices=tuple(CANDIDATES),default=VERSION);p.add_argument('--postboot-only',action='store_true')
+    p.add_argument('--scoped-handoff',type=pathlib.Path);p.add_argument('--scoped-handoff-sha256');a=p.parse_args()
     try:identity=verify_local(a)
     except (ValueError,RuntimeError,OSError,TypeError,KeyError,zipfile.BadZipFile,subprocess.SubprocessError) as e:p.exit(1,'Verification locale refusee : '+type(e).__name__+'\n')
     out=pathlib.Path.home()/'Pepouz-Rapports-Final';out.mkdir(exist_ok=True)

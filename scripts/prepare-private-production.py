@@ -20,7 +20,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 CI664 = '3af6e42c82eb5c097312fbf2c69b1b030dc945784bbf526db5ed4518c0789d2e'
 VERSION, CODE = '0.9.1', 38
-CANDIDATES = {'0.9.1':38,'0.9.2':39,'0.9.3':40}
+CANDIDATES = {'0.9.1':38,'0.9.2':39,'0.9.3':40,'0.9.4':41}
 JAVA = Path('app/src/main/java/fr/bloquepub/app')
 ASSETS = Path('app/src/main/assets')
 NATIVE = ('arm64-v8a','armeabi-v7a','x86','x86_64')
@@ -34,9 +34,9 @@ def replace_once(text, old, new):
         raise ValueError('reviewed source decision has changed: '+old[:100])
     return text.replace(old, new)
 
-def source_overlay(source, candidate_version=VERSION):
+def source_overlay(source, candidate_version=VERSION, *, scoped_report=None):
     """Return all transformed texts first; no partial source edits on mismatch."""
-    if candidate_version not in CANDIDATES: raise ValueError('unsupported private candidate version')
+    if candidate_version not in CANDIDATES or ((candidate_version=='0.9.4')!=(scoped_report is not None)): raise ValueError('unsupported private candidate version or profile')
     paths = [Path('app/build.gradle'), JAVA/'SignedFeedBootstrap.java', JAVA/'H4Admission.java',
              Path('app/src/main/res/values/strings.xml')]
     gradle, bootstrap, admission, strings = [(source/p).read_text(encoding='utf-8') for p in paths]
@@ -90,12 +90,15 @@ tasks.matching { it.name == 'preReleaseBuild' }.configureEach { dependsOn verify
 '''
     gradle = replace_once(gradle,"versionCode 38",f"versionCode {CANDIDATES[candidate_version]}")
     gradle = replace_once(gradle,"versionName '0.9.1'",f"versionName '{candidate_version}'")
-    boot = replace_once(bootstrap,'static final Configuration APPROVED = null;',
-        '''// Private candidate trust only, approved for qualification on 2026-12-18.
-    static final Configuration APPROVED = new Configuration(null, new Profile("adaway",
-            "https://pepouze-filters.pages.dev/signed-advertising-domains.txt",
-            "https://pepouze-filters.pages.dev/signed-advertising-manifest.txt",
-            "416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10"));''')
+    if scoped_report is not None:
+        boot=replace_once(bootstrap,'static final Configuration APPROVED = null;',load('scoped-ads-handoff').declaration(scoped_report))
+    else:
+        boot = replace_once(bootstrap,'static final Configuration APPROVED = null;',
+            '''// Private candidate trust only, approved for qualification on 2026-12-18.
+        static final Configuration APPROVED = new Configuration(null, new Profile("adaway",
+                "https://pepouze-filters.pages.dev/signed-advertising-domains.txt",
+                "https://pepouze-filters.pages.dev/signed-advertising-manifest.txt",
+                "416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10"));''')
     admission = replace_once(admission,'static final boolean APPROVED_ROUTE = RELEASE_REVIEWED &&',
         '''// The owner authorizes these two reviewed providers in this isolated candidate only.
     private static final boolean PRIVATE_CANDIDATE_REVIEWED = true;
@@ -149,22 +152,30 @@ def g3_inputs(psl, work, lean=None, local_bundle=None):
         raise ValueError('G3 review failed')
     return files,verified
 
-def stage(source, psl, *, lean=None, local_bundle=None, allow_network=False, candidate_version=VERSION):
+def stage(source, psl, *, lean=None, local_bundle=None, allow_network=False, candidate_version=VERSION, scoped_dir=None, scoped_pin=None):
     source=source.resolve()
     if source==ROOT or ROOT in source.parents or (source/'.git').exists() or not (source/'AGENTS.md').is_file():
         raise ValueError('require a separate disposable source export without .git')
-    if sum((lean is not None,local_bundle is not None,allow_network))!=1: raise ValueError('choose exactly one reviewed input route')
+    if (scoped_dir is None)!=(scoped_pin is None): raise ValueError("independent scoped handoff pin required")
+    if sum((lean is not None,local_bundle is not None,allow_network,scoped_dir is not None))!=1: raise ValueError('choose exactly one reviewed input route')
     if os.environ.get('BP_KEYSTORE'): raise ValueError('no production credentials')
     if any(p.is_symlink() for p in source.rglob('*')): raise ValueError('no symlinks in candidate source')
-    overlay=source_overlay(source,candidate_version)
+    reviewed=None
+    if scoped_dir is not None:
+        v2=load('scoped-ads-handoff')
+        reviewed=v2.load_report(scoped_dir/'handoff.json',scoped_pin)
+        files=v2.read_assets(scoped_dir/'android',reviewed)
+        verified=v2.review(files,reviewed,psl,load('verify-final-apk').PSL,time.time_ns()//1000000)
+    overlay=source_overlay(source,candidate_version,scoped_report=reviewed)
     assets=source/ASSETS
     if not (assets/'RUST-NOTICES.txt').is_file(): raise ValueError('verified Rust notices required')
     if not all((source/'app/src/main/jniLibs'/abi/'libbloquepub_tcp_spike.so').is_file() for abi in NATIVE):
         raise ValueError('all four verified native libraries required')
     allowed={'domains.txt','RUST-NOTICES.txt','experimental-domains.txt','experimental-manifest.txt','experimental-public.der'}
     if {p.name for p in assets.iterdir()}!=allowed: raise ValueError('unexpected source asset inventory')
-    with tempfile.TemporaryDirectory(prefix='pepouz-private-g3-') as tmp:
-        files,verified=g3_inputs(psl,Path(tmp),lean,local_bundle)
+    if reviewed is None:
+        with tempfile.TemporaryDirectory(prefix='pepouz-private-g3-') as tmp:
+            files,verified=g3_inputs(psl,Path(tmp),lean,local_bundle)
     # No automatic publication workflow accompanies the candidate source.
     if (source/'.github').exists(): shutil.rmtree(source/'.github')
     for p in assets.glob('experimental-*'): p.unlink()
@@ -175,6 +186,7 @@ def stage(source, psl, *, lean=None, local_bundle=None, allow_network=False, can
             'publication_authorized':False,'operational_approval':False,
             'assets_sha256':{n:hashlib.sha256(raw).hexdigest() for n,raw in files.items()},
             'changed_source_sha256':{str(p):hashlib.sha256((source/p).read_bytes()).hexdigest() for p in overlay}}
+    if reviewed is not None: result['scoped_handoff_sha256']=scoped_pin
     (source/'PRIVATE-CANDIDATE.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\n',encoding='utf-8')
     return result
 
@@ -184,9 +196,11 @@ def main():
     inputs=p.add_mutually_exclusive_group(required=True)
     inputs.add_argument('--lean',type=Path);inputs.add_argument('--local-bundle',type=Path)
     inputs.add_argument('--allow-network',action='store_true')
+    inputs.add_argument('--scoped-dir',type=Path)
+    p.add_argument('--scoped-handoff-sha256')
     p.add_argument('--consent-private-candidate',required=True,action='store_true')
     p.add_argument('--candidate-version',choices=tuple(CANDIDATES),default=VERSION)
     a=p.parse_args()
-    stage(a.source,a.psl,lean=a.lean,local_bundle=a.local_bundle,allow_network=a.allow_network,candidate_version=a.candidate_version)
+    stage(a.source,a.psl,lean=a.lean,local_bundle=a.local_bundle,allow_network=a.allow_network,candidate_version=a.candidate_version,scoped_dir=a.scoped_dir,scoped_pin=a.scoped_handoff_sha256)
     print('PEPOUZ_PRIVATE_PRODUCTION_SOURCE_PASS (unsigned source only)')
 if __name__=='__main__':main()
