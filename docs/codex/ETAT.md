@@ -1,3 +1,7 @@
+## 21 décembre 2026 — CI733 : provenance 519/519, correction Lint
+
+- CI733 (50686364948, c3e7fab7b22fbf33f7c249c5bcb67d7fcc22da54) : neuf jobs ordinaires verts ; provenance 519/519 vérifiée individuellement, audit historique 20 coordonnées en descripteurs seulement ; rejeu strict bloqué par cinq anciennes bibliothèques du graphe détaché Lint. Règles de métadonnées des variantes appliquant les versions corrigées ; rejeu strict et audit OSV des graphes réellement résolus préparés, sans nouvelle dépendance runtime ni admission. 35 tests locaux réussis ; comportement Gradle à constater. Voir AUDIT-092-MAVEN-OUTILS.md. Aucun APK officiel ni publication.
+
 ## 20 décembre 2026 — CI732 : neuf jobs verts, restriction Maven avant admission
 
 - CI732 (50684298608, 7630850e2a71359291662a88285efb07bd8f1671) : neuf jobs ordinaires réussis, revue Maven supplémentaire en échec (140 empreintes concordantes, 399 incomplets HTTP 429 ; 20 coordonnées affectées sur 310, toutes hors inventaire sélectionné). Rapport authentique conservé ; essai restrictif retire les 20 JAR concernés, 519 empreintes restantes, descripteurs conservés et avis non masqués. Rejeu strict à cache vierge et revue de provenance avec limitation de débit et arrêt sur 429 préparés. 24 tests locaux réussis. Voir AUDIT-092-MAVEN-RESTRICTION.md. Pas d’admission, aucune nouvelle preuve physique ni publication.

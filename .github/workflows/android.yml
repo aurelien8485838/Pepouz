@@ -111,6 +111,7 @@ jobs:
           python3 scripts/test-prepare-release-channel-review.py
           python3 scripts/test-maven-checksums.py
           python3 scripts/test-restrict-maven-candidate.py
+          python3 scripts/test-audit-maven-observed.py
       - name: Validate partial probe diagnosis offline
         run: python3 scripts/test-diagnose-j4-lean-smoke.py
       - name: Validate encrypted offline Ads key creation
@@ -712,7 +713,7 @@ jobs:
           path: maven-evidence/
           if-no-files-found: error
   maven-restricted-replay:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Qualify restricted Maven artifacts without admission'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Qualify patched Maven tool graphs with verified hashes'
     needs: [android-native, license-evidence]
     permissions:
       contents: read
@@ -767,7 +768,8 @@ jobs:
           python3 scripts/bundle-rust-notices.py rust-notice-evidence experimental/smoltcp/Cargo.lock app/src/main/assets/RUST-NOTICES.txt
           python3 scripts/generate-j2-recipe-ads.py
           for attempt in 1 2 3; do
-            if gradle --no-daemon --no-configuration-cache --console=plain --dependency-verification strict :exportSecurityInventory :app:lintDebug :app:lintRelease :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest -PpepouzVpnRecipe=true > maven-replay-evidence/gradle.log 2>&1; then
+            export PEPOUZ_MAVEN_GRAPH_FILE="$PWD/maven-replay-evidence/graphs-$attempt.jsonl"
+            if gradle --init-script scripts/observe-maven-graphs.gradle --no-daemon --no-configuration-cache --console=plain --dependency-verification strict :exportSecurityInventory :app:lintDebug :app:lintRelease :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest -PpepouzVpnRecipe=true > maven-replay-evidence/gradle.log 2>&1; then
               break
             fi
             if [ "$attempt" -eq 3 ] || ! grep -Eq 'Received status code 429|Too Many Requests' maven-replay-evidence/gradle.log; then exit 1; fi
@@ -775,7 +777,10 @@ jobs:
           done
           cmp gradle/verification-metadata.xml maven-replay-evidence/restricted.xml
           cmp "$inventory" app/build/reports/security/maven-inventory.json
+          cp app/build/reports/security/maven-inventory.json maven-replay-evidence/maven-inventory.json
           printf '%s\n' 'STRICT_REPLAY_PASS; approval=UNREVIEWED' > maven-replay-evidence/STATUS.txt
+          python3 scripts/audit-maven-observed.py "$PEPOUZ_MAVEN_GRAPH_FILE" "$inventory" maven-replay-evidence/restricted.xml maven-replay-evidence/observed-audit.json
+          printf '%s\n' 'OBSERVED_OSV_CLEAR; approval=UNREVIEWED' >> maven-replay-evidence/STATUS.txt
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
