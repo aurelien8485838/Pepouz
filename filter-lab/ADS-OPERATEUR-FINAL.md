@@ -49,6 +49,11 @@ python $op sign --workspace $w --record-sha256 PIN_RECORD --request-sha256 PIN_R
   refuse une génération mélangée, expirée ou inattendue. Le PSL exact du kit
   CI744 est utilisable s'il correspond au pin déjà revu. La capture requiert
   une connexion réseau sur le PC et les cinq fichiers vérifiés, pas une clé privée.
+  Relancer la capture est permis : si le dossier existe, sa liste exacte de
+  fichiers et tous ses octets doivent correspondre à une nouvelle observation
+  HTTPS et à la vérification cryptographique (y compris échéance). Le dossier
+  est alors conservé sans réécriture. Sinon, arrêt explicite ; ne supprimer
+  ni remplacer aucun fichier ou clé pour contourner le refus.
 - Le dossier `private/` contient les trois rôles chiffrés séparés : root,
   delegate et security-reserved. Chaque clé demande sa propre passphrase.
   Le script préserve les rôles déjà créés ; ne pas effacer un dossier partiel

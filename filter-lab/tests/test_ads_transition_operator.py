@@ -126,6 +126,51 @@ class OperatorTest(fixture.TransitionTest):
             capture.capture(self.directory/"mixed",self.direct_file,self.fx.psl,3,None,**kw)
         self.assertFalse((self.directory/"mixed").exists())
 
+    def test_capture_retry_preserves_bytes_and_rechecks_live(self):
+        dest=self.directory/"capture"
+        kw=dict(now_ms=NOW,fetcher=lambda n,l:self.public.get(n),
+                expected_key=self.direct_pin,expected_der=trust.digest(transition.public_der(self.direct_public)),
+                expected_psl=self.fx.ph,inventory=layout.identity(self.public))
+        report=capture.capture(dest,self.direct_file,self.fx.psl,3,None,**kw)
+        def snapshot():
+            return {p.relative_to(dest):(p.read_bytes(),p.stat().st_mtime_ns)
+                    for p in dest.rglob("*") if p.is_file()}
+        before=snapshot()
+        self.assertEqual(capture.capture(dest,self.direct_file,self.fx.psl,3,None,**kw),report)
+        self.assertEqual(snapshot(),before)
+        with self.assertRaises(ValueError):
+            capture.capture(dest,self.direct_file,self.fx.psl,3,None,
+                            **dict(kw,fetcher=lambda n,l:b"changed" if n==layout.MANIFEST else self.public.get(n)))
+        self.assertEqual(snapshot(),before)
+        with self.assertRaises(ValueError):
+            capture.capture(dest,self.direct_file,self.fx.psl,3,None,
+                            **dict(kw,now_ms=NOW+365*fixture.DAY))
+        self.assertEqual(snapshot(),before)
+        receipt=dest/"capture.json"
+        receipt.write_bytes(b"tampered")
+        tampered=snapshot()
+        with self.assertRaisesRegex(ValueError,"existing public capture differs"):
+            capture.capture(dest,self.direct_file,self.fx.psl,3,None,**kw)
+        self.assertEqual(snapshot(),tampered)
+        receipt.unlink()
+        with self.assertRaisesRegex(ValueError,"existing capture inventory"):
+            capture.capture(dest,self.direct_file,self.fx.psl,3,None,**kw)
+        self.assertFalse(receipt.exists())
+        receipt.write_bytes(before[pathlib.Path("capture.json")][0])
+        extra=dest/"unexpected.txt"
+        extra.write_bytes(b"preserve")
+        with self.assertRaisesRegex(ValueError,"existing capture inventory"):
+            capture.capture(dest,self.direct_file,self.fx.psl,3,None,**kw)
+        self.assertEqual(extra.read_bytes(),b"preserve")
+        extra.unlink()
+        receipt.unlink()
+        outside=self.directory/"unchanged.json"
+        outside.write_bytes(before[pathlib.Path("capture.json")][0])
+        receipt.symlink_to(outside)
+        with self.assertRaisesRegex(ValueError,"existing public capture differs"):
+            capture.capture(dest,self.direct_file,self.fx.psl,3,None,**kw)
+        self.assertTrue(receipt.is_symlink())
+
     def test_ci_decryption_only_for_seed_and_matching_encrypted_delegate(self):
         materializer=load("materialize-ads-delegate")
         signed=self.msg+self.fx.sign(self.msg,"advertising").hex().encode()+b"\n"

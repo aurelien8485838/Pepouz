@@ -41,15 +41,40 @@ def pins_for(generation, manifest_pin=None):
             layout.NOTICE: trust.digest(layout.exporter.transformation_notice("adaway", generation, official.BODY))}
 
 
+def linked(path):
+    # Windows directory junctions are not necessarily reported as symlinks.
+    return path.is_symlink() or getattr(path, "is_junction", lambda: False)()
+
+
+def verify_existing(dest, expected, previous):
+    """Compare only fixed public names and bounded bytes; never write here."""
+    if (linked(dest) or not dest.is_dir()
+            or set(p.name for p in dest.iterdir()) != set(expected) | {"previous"}):
+        raise ValueError("existing capture inventory incomplete or unexpected; preserve it")
+    before = dest / "previous"
+    if (linked(before) or not before.is_dir()
+            or set(p.name for p in before.iterdir()) != set(previous)):
+        raise ValueError("existing predecessor inventory incomplete or unexpected; preserve it")
+    for folder, files in ((dest, expected), (before, previous)):
+        for name, data in files.items():
+            path = folder / name
+            if (linked(path) or not path.is_file() or path.stat().st_size != len(data)
+                    or worker.bounded(path, len(data)) != data):
+                raise ValueError("existing public capture differs from verified live inputs; preserve it")
+
+
 def capture(output, direct_public, psl, generation, manifest_pin, *, now_ms,
             allow_network=False, fetcher=None, expected_key=official.KEY,
             expected_der=DIRECT_DER, expected_psl=reference.PSL, inventory=None):
     """No secret or credential input. The public host never establishes trust."""
     output = Path(output)
     dest = output.resolve()
-    if (output.is_symlink() or dest.exists() or dest == ROOT or ROOT in dest.parents
+    if (linked(output) or linked(output.parent) or dest == ROOT or ROOT in dest.parents
             or not dest.parent.is_dir()):
-        raise ValueError("new public output outside source checkout required")
+        raise ValueError("public output outside source checkout required")
+    existing = dest.exists()
+    if existing and not dest.is_dir():
+        raise ValueError("existing public output is not a directory; preserve it")
     pins = pins_for(generation, manifest_pin) if inventory is None else inventory
     direct = worker.bounded(direct_public, 16384)
     psl_bytes = worker.bounded(psl, worker.PUBLIC_INPUTS["public_suffix_list.dat"])
@@ -84,12 +109,17 @@ def capture(output, direct_public, psl, generation, manifest_pin, *, now_ms,
               "direct_der_sha256": expected_der, "psl_sha256": expected_psl,
               "expires_ms": verified["expires_ms"], "domains": verified["domains"],
               "publication_authorized": False, "operational_approval": False}
+    expected = {"previous-pins.json": raw, "direct-public.pem": direct,
+                "public_suffix_list.dat": psl_bytes, "capture.json": trust.canonical(report)}
+    if existing:
+        verify_existing(dest, expected, files)
+        return report
+    # Exclusive creation: a concurrent or partial capture is never overwritten.
     dest.mkdir(mode=0o700)
     (dest / "previous").mkdir()
     for name, data in files.items():
         (dest / "previous" / name).write_bytes(data)
-    for name, data in {"previous-pins.json": raw, "direct-public.pem": direct,
-                       "public_suffix_list.dat": psl_bytes, "capture.json": trust.canonical(report)}.items():
+    for name, data in expected.items():
         with (dest / name).open("xb") as f:
             f.write(data)
     return report
@@ -105,12 +135,22 @@ def main():
     p.add_argument("--allow-network", action="store_true", required=True)
     a = p.parse_args()
     try:
+        existing = a.output.exists()
         report = capture(a.output, a.direct_public, a.psl, a.generation, a.manifest_sha256,
                          now_ms=time.time_ns() // 1000000, allow_network=a.allow_network)
+        if existing:
+            print("Existing public capture reverified against live signed inputs; preserved.")
         print(json.dumps(report, indent=2, sort_keys=True))
         return 0
-    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
-        print("Public capture refused. No hosting or private key changes.")
+    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as exc:
+        # Capture handles public data only. Do not emit arbitrary exception
+        # details from transport, OS or cryptographic subprocesses.
+        if isinstance(exc, ValueError) and str(exc).startswith(("existing ", "public output ")):
+            print("Capture refused:", str(exc))
+        else:
+            print("Capture refused:", type(exc).__name__,
+                  "- public host, pinned inputs, signature or expiry verification failed.")
+        print("No hosting or private key changes; preserve existing capture.")
         return 1
 
 
