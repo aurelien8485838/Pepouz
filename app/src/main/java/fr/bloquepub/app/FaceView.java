@@ -55,10 +55,10 @@ final class FaceView extends View {
         if(look!=null){shown=CURVES[look.ordinal()];invalidate();}
     }
     @Override protected void onDetachedFromWindow(){stop();super.onDetachedFromWindow();}
-    private float units(){return peek?22f:74f;}
+    private float units(){return peek?26f:74f;}
     @Override protected void onMeasure(int widthSpec,int heightSpec){
         int width=MeasureSpec.getSize(widthSpec);
-        int limit=Math.round(getResources().getDisplayMetrics().heightPixels*(peek?0.13f:0.42f));
+        int limit=Math.round(getResources().getDisplayMetrics().heightPixels*(peek?0.15f:0.42f));
         setMeasuredDimension(width,Math.min(Math.round(width*units()/WIDTH),limit));
     }
     @Override protected void onDraw(Canvas canvas){

@@ -134,7 +134,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         page(host,MainTab.SETTINGS,R.id.ui_scroll_settings);
         setContentView(root);
         buildBottomNavigation(root);
-        brand=text(getString(R.string.app_name),22);brand.setGravity(Gravity.START);bold(brand);
+        brand=text(getString(R.string.app_name).replace('\'','’'),22);brand.setGravity(Gravity.START);bold(brand);
         LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
         l.addView(header,new LinearLayout.LayoutParams(-1,-2));
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1f));
@@ -463,6 +463,12 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         dialog.setOnDismissListener(d->{if(welcomeDialog==dialog)welcomeDialog=null;});
         welcomeDialog=dialog;
         dialog.show();
+        // Same native dialog and actions, dressed like the rest of the application.
+        TextView message=dialog.findViewById(android.R.id.message);
+        if(message!=null){message.setTypeface(BrandUi.font(this,false));message.setTextSize(17);message.setTextColor(getColor(R.color.pepouze_onsurface));}
+        Button go=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        BrandUi.paint(go,getColor(R.color.pepouze_primary),getColor(R.color.pepouze_onprimary));
+        go.setTypeface(BrandUi.font(this,true));go.setTextSize(18);go.setMinHeight(dp(56));go.setPadding(dp(24),dp(8),dp(24),dp(8));
     }
     private void supportMail(boolean bug){
         if(!resumed||isFinishing()||isDestroyed())return;
