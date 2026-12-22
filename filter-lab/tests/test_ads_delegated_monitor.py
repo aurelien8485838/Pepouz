@@ -9,7 +9,9 @@ import unittest
 import zipfile
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
 import ads_delegated_monitor as monitor
+import ads_delegate_scope as scoped
 import ads_pages_layout as layout
+import ads_pages_worker as worker
 import ads_remote_state as remote
 import renewal_authorization as renewal
 import test_ads_pages_worker as fixture
@@ -40,6 +42,15 @@ class ProductionSeedTest(unittest.TestCase):
         self.assertEqual(r["observed_files_sha256"],self.seed["snapshot_sha256"])
         self.assertTrue(monitor.healthy(r))
         self.assertFalse(r["publication_authorized"] or r["signing_performed"] or r["operational_approval"])
+
+    def test_android_mandate_wire_is_frozen(self):
+        """Same bytes and pin as Android's AdsMandateRenewalTest."""
+        assets,_=scoped.verify_public_scope(self.inputs["scope_signature"],self.inputs["scope_sha256"],
+            **dict({k:self.inputs[k] for k in worker.SCOPE_FIELDS},now_ms=self.now))
+        parts=[assets["signed-advertising-delegation-v2."+x] for x in ("txt","sig")]
+        self.assertEqual(trust.digest(scoped.mandate_wire(*parts)),"2203cc5bea6ad86aaa300c046f19228fd392dc38944e7bc8f264b2cd4210ff06")
+        for bad in ((parts[0][:-1],parts[1]),(parts[0],b"x"),(b"",parts[1])):
+            with self.assertRaises(ValueError):scoped.mandate_wire(*bad)
 
     def test_no_private_material_committed(self):
         for p in monitor.PRODUCTION.rglob("*"):

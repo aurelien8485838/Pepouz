@@ -85,6 +85,14 @@ def verify_public_scope(signature, independent_scope_pin, **inputs):
     return assets,report
 
 
+def mandate_wire(message, signature):
+    """Public single-file mandate read by Android: scope, then one hex signature line."""
+    if (type(message) is not bytes or not 0 < len(message) <= 1024 or not message.endswith(b"\n")
+            or type(signature) is not bytes or not 256 <= len(signature) <= 512):
+        raise ValueError("mandate wire bounds")
+    return message + signature.hex().encode("ascii") + b"\n"
+
+
 def require_scope(report, *, body_sha256, sequence, expires_ms, now_ms):
     """Reference bounds check for tests; caller must use a verified scope."""
     if (report.get("schema")!="pepouz.filterlab.ads-delegate-scope-verified.v1"
