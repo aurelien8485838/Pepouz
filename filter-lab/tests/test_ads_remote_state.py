@@ -13,12 +13,12 @@ import trust_policy as trust
 class FakeStore:
     """Independent runs, with CAS and fixture-only Git storage."""
     def __init__(self):
-        self.h="a"*40;self.raw=None;self.fail=False;self.writes=0;self.tags={}
+        self.h="a"*40;self.tree=remote.EMPTY_TREE;self.raw=None;self.fail=False;self.writes=0;self.tags={}
     def target(self): pass
     def head(self): return self.h
     def request(self,method,path):
-        if path.startswith("/git/commits/"):return {"sha":self.h,"tree":{"sha":"b"*40}}
-        return {"sha":"b"*40,"truncated":False,"tree":[]}
+        if path.startswith("/git/commits/"):return {"sha":self.h,"tree":{"sha":self.tree}}
+        raise AssertionError("empty tree endpoint must not be called")
     def load(self): return self.h,self.raw
     def claim_attempt(self,head,sequence):
         if head!=self.h or sequence in self.tags:raise ValueError("attempt witness exists")
@@ -48,6 +48,16 @@ class RemoteTest(fixture.WorkerTest):
             fetcher=lambda n,l:self.live.get(n),transport_options=dict(call=api,key=lambda b:hashlib.sha256(b).hexdigest()[:32],sleep=lambda _:None),**kwargs)
     def initialize(self):
         self.assertEqual(self.run_cycle(initialize_head=self.store.h)["status"],"REMOTE_INITIALIZED")
+    def test_nonempty_bootstrap_refused(self):
+        self.store.tree="b"*40
+        with self.assertRaises(ValueError):self.initialize()
+        self.assertEqual(self.store.writes,0)
+        self.assertEqual(self.calls,[])
+    def test_empty_tree_identity(self):
+        self.assertEqual(remote.EMPTY_TREE,hashlib.sha1(b"tree 0\x00",usedforsecurity=False).hexdigest())
+        self.initialize()
+        self.assertEqual(self.store.writes,1)
+        self.assertEqual(self.calls,[])
     def test_restart_and_ambiguous_post(self):
         self.initialize()
         self.assertEqual(self.run_cycle()["status"],"STAGED_PRIVATE")

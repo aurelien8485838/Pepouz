@@ -27,6 +27,7 @@ SCHEMA = "pepouz.ads.remote-state.v1"
 DB_LIMIT = 256 * 1024
 LIMIT = 2 * worker.ARCHIVE_LIMIT + 4 * DB_LIMIT + 65536
 SHA = re.compile(r"[0-9a-f]{40}")
+EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
 
 def sha(value):
@@ -212,9 +213,9 @@ def cycle(store, seed, inputs, key_supplier, token_supplier, *, clock_ms,
             if head!=sha(initialize_head): raise ValueError("bootstrap head conflict")
             commit=store.request("GET","/git/commits/"+head)
             tree=sha(commit["tree"]["sha"])
-            listing=store.request("GET","/git/trees/"+tree)
-            if (commit.get("sha")!=head or listing.get("sha")!=tree or
-                listing.get("truncated") is not False or listing.get("tree")!=[]):
+            # GitHub may not expose the canonical empty tree via its Trees API.
+            # The pinned commit and exact Git object identity prove emptiness.
+            if commit.get("sha")!=head or tree!=EMPTY_TREE:
                 raise ValueError("initialization requires an empty dedicated branch")
             worker.inspect(seed,inputs,**network)
             checkpoint.initialize(db,seed,worker.record_identity(seed))
