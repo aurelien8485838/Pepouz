@@ -62,6 +62,25 @@ class DeployTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):self.run_promotion()
         with self.assertRaises(ValueError):self.run_promotion()
         self.assertEqual(self.calls.count(m.PROJECT+"/deployments"),1)
+    def test_transient_staging_failures_do_not_burn_the_attempt(self):
+        original=self.api;failed=set()
+        def flaky(path,token,body=None,content_type=None):
+            if path!=m.PROJECT+"/deployments" and path not in failed:
+                failed.add(path);raise RuntimeError("temporary outage")
+            return original(path,token,body,content_type)
+        self.api=flaky
+        self.assertTrue(self.run_promotion()["public_readback_verified"])
+        self.assertEqual(len(failed),4)
+        self.assertEqual(self.calls.count(m.PROJECT+"/deployments"),1)
+
+    def test_persistent_credential_refusal_stops_before_attempt_record(self):
+        def refused(path,*args):
+            self.calls.append(path);raise RuntimeError("refused")
+        self.api=refused
+        with self.assertRaises(RuntimeError):self.run_promotion()
+        self.assertEqual(self.calls,[m.PROJECT]*3)
+        self.assertFalse(self.attempt.exists())
+
     def test_window_closed_before_credential_access(self):
         for now in (m.pre.host.G3_EXPIRY-7*m.pre.DAY-1,m.pre.host.G3_EXPIRY):
             self.now=now

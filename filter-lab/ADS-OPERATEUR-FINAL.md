@@ -233,3 +233,49 @@ le prédécesseur. Les tags ne doivent jamais être modifiés ou supprimés.
 Ce mécanisme ne protège pas contre un administrateur qui restaure aussi les
 tags ou falsifie tout le dépôt ; la politique d'accès reste indispensable.
 Aucune référence réelle n'a été créée par la qualification.
+
+## Mise en service automatique (22 décembre 2026) — cette section prime
+
+G4 est hébergée et l'état privé est initialisé. `filter-lab/production-ads/`
+contient les seules pièces publiques nécessaires : `seed-record.json`, la revue
+signée `review/` et l'image G4 `seed-hosting/`. Aucune clé privée.
+
+### Surveillance
+`qualify-official-ads-host.py --monitor` n'épingle plus une génération. Il
+authentifie G4 à G7 par la signature déléguée, le mandat racine, le corpus
+inchangé et la seule échéance que le worker peut produire. Il échoue si l'hôte
+n'est pas vérifiable ou si un renouvellement a plus de 48 h de retard. Un retour
+à une génération antérieure est donc visible au plus tard à ce moment-là.
+
+### Calendrier du mandat actuel (heure de Paris)
+| Génération | Expire | Renouvelable à partir du |
+|---|---|---|
+| G4 | 15 janvier 2027, 08:20 | 8 janvier 2027 |
+| G5 | 7 février 2027, 08:20 | 31 janvier 2027 |
+| G6 | 2 mars 2027, 08:20 | 23 février 2027 |
+| G7 (dernière) | 12 mars 2027, 08:42 | mandat à remplacer |
+
+**Limite de l'autonomie.** Le mandat signé est embarqué dans l'APK. Renouveler
+la racine côté serveur ne suffit pas : après le 12 mars 2027, un téléphone
+n'acceptera de nouveaux filtres Ads qu'avec une APK portant un nouveau mandat.
+Le corpus aussi est fixé par ce mandat : aucune nouvelle règle Ads ne peut être
+diffusée sans lui. La distribution distante de mandats signés par la racine est
+un changement de politique de confiance, soumis à l'accord du propriétaire.
+
+### Contrôle des accès avant activation
+`operate-ads-remote.py --check-access` vérifie en lecture seule le jeton Pages,
+la clé déléguée et sa phrase secrète, l'état privé et l'hôte. Il ne signe,
+n'enregistre et ne publie rien. Le droit d'écriture du jeton d'état n'est
+prouvé que par une écriture réelle ; elle a lieu avant toute tentative Pages.
+Chaque cycle de publication revérifie aussi le jeton Pages avant de consommer
+la tentative unique. Les envois idempotents sont repris en cas de coupure ; le
+POST de déploiement ne l'est jamais.
+
+### Reprise après une tentative non confirmée
+1. Ne modifier ni la branche d'état ni ses tags.
+2. Relancer le workflow : si la cible est en ligne, elle est confirmée sans POST.
+3. Sinon, l'archive exacte est dans `ads-state.json` (champ `pages`). Un
+   opérateur peut redéployer ces mêmes octets, puis relancer le workflow.
+
+GitHub peut suspendre les tâches planifiées d'un dépôt public resté 60 jours
+sans activité. Vérifier leur état avant toute longue pause du projet.

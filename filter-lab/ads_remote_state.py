@@ -196,6 +196,22 @@ def restore(raw, db, journal, pages, seed):
     snapshot(db,journal,pages,seed)
 
 
+def verify_access(store, seed, inputs, *, clock_ms, allow_network=False, fetcher=None):
+    """Restore the private state and authenticate its host; no write of any kind."""
+    from contextlib import closing
+    import tempfile
+    with tempfile.TemporaryDirectory() as work, closing(sqlite3.connect(":memory:",isolation_level=None)) as db, closing(sqlite3.connect(":memory:",isolation_level=None)) as journal:
+        head,raw=store.load()
+        restore(raw,db,journal,Path(work)/"pages.zip",seed)
+        record,pin,pending,_,attempted=checkpoint._read(db)
+        if pending is not None:
+            return {"status":"RECONCILE_REQUIRED","state_commit":head,"checkpoint_sha256":pin,
+                    "attempted":attempted,"signing_performed":False,"deployment_performed":False}
+        _,report=worker.inspect(record,inputs,clock_ms=clock_ms,allow_network=allow_network,fetcher=fetcher)
+        return dict(report,status="ACCESS_VERIFIED",renewal_status=report["status"],state_commit=head,
+                    signing_performed=False,deployment_performed=False)
+
+
 def cycle(store, seed, inputs, key_supplier, token_supplier, *, clock_ms,
           allow_network=False, consent=False, fetcher=None, transport_options=None,
           initialize_head=None):

@@ -1,3 +1,10 @@
+## 22 décembre 2026 — surveillance Ads déléguée G4 à G7 et renouvellement prêt à qualifier
+
+- CI86 (51080962149) : échec causé par le moniteur resté épinglé sur G3 ; job Windows réussi. Le moniteur authentifie désormais la génération réellement servie par le mandat racine, la signature déléguée, le corpus revu et l'échéance déterministe. Pièces publiques G4 dans `filter-lab/production-ads/`.
+- Transport Pages : jeton contrôlé en lecture seule avant de consommer la tentative unique, reprise des seuls envois idempotents, POST jamais répété. Option `--check-access` sans signature ni écriture.
+- Preuves locales : 560 tests, dont la vie complète d'un mandat de fixture avec panne ; état privé réel ac78cf88 restauré et authentifié hors ligne (G4, NOT_DUE). CI exacte à constater.
+- Limite : le mandat embarqué dans l'APK expire le 12 mars 2027 et fige le corpus. Workflow de production non installé ; aucun renouvellement réel démontré.
+
 ## 21 décembre 2026 — CI75 verte ; travailleur et confirmation Ads privés unifiés
 
 - CI75 Linux/Windows réussie (50778324820), archive de revue vérifiée, G3 VERIFIED/G4 NOT_DUE. Travailleur Ads réel-layout : contrôle public v2 sans clé, décision NOT_DUE/MANDATE_EXHAUSTED, staging privé idempotent, relecture après signature, ZIP Pages immuable avec reçu, confirmation du seul successeur pré-épinglé et génération du prochain record sans l'installer. Sept tests locaux RSA jetables réussis, deux renouvellements successifs avec reprise après expiration du prédécesseur. CI exacte à constater. CAS durable externe et publication séparée/migration Android v2 encore nécessaires ; aucune activation de secret ni publication. Voir FILTER-LAB-ADS-PAGES-DELEGATION-20261221.md.

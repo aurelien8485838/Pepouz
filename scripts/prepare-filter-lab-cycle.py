@@ -17,13 +17,13 @@ PSL = "16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3"
 SOURCE_BASELINE = "ab12df220d2c20e659b66e65f8a015cb4c6eafa863d7312c605d7efefbe93d55"
 BASELINE = "89884d23414c56418ebc2701b2503fa3875d808ccd68aa72831a456c57c7fb3c"
 ATTRIBUTION = "46d6408668a2af79659a16b55b83b68bf5cd0d8aebfdb532a7d84539eea1e301"
-# G4 renewal is a separate operator gate, not a promotion of AdGuard or heuristics.
-G3_EXPIRY_MS = 1798788048995
-G4_MIN_EXTENSION_MS = 7 * 86400000
 
-def renewal_preflight(report):
-    """Report exact continuation eligibility and independent evidence, never authority."""
-    now = int(datetime.datetime.fromisoformat(report["collected_utc"]).timestamp() * 1000)
+def corpus_continuity(report):
+    """Compare this acquisition with the exact corpus covered by the Ads mandate.
+
+    Deadlines belong to the delegated host monitor. A changed source is review
+    information, never a promotion of AdGuard, heuristics or a new body.
+    """
     unchanged = (report["source_sha256"], report["candidate_sha256"],
                  report["attribution_sha256"], report["candidate_domains"], report["psl_sha256"]) == (
                      SOURCE_BASELINE, BASELINE, ATTRIBUTION, 6538, PSL)
@@ -37,15 +37,11 @@ def renewal_preflight(report):
     if report.get("offline_reconstruction_verified") is not True: reasons.append("RECONSTRUCTION_UNVERIFIED")
     if not public_ok: reasons.append("INDEPENDENT_PUBLIC_SERVICE_SCREEN_INCOMPLETE_OR_CONFLICT")
     if not witness_ok: reasons.append("DOCUMENTED_AD_COVERAGE_UNCONFIRMED")
-    if now >= G3_EXPIRY_MS: reasons.append("G3_EXPIRED")
-    early = now + G4_MIN_EXTENSION_MS < G3_EXPIRY_MS
-    return {"schema": "pepouz-g4-renewal-preflight-v1", "target_sequence": 4,
-            "baseline_sha256": report["candidate_sha256"], "g3_expiry_ms": G3_EXPIRY_MS,
-            "minimum_window_open_ms": G3_EXPIRY_MS-G4_MIN_EXTENSION_MS,
-            "status": "REVIEW_REQUIRED" if reasons else "WINDOW_NOT_OPEN" if early else "OPERATOR_REVIEW_REQUIRED",
+    return {"schema": "pepouz-ads-corpus-continuity-v1",
+            "baseline_sha256": report["candidate_sha256"],
+            "status": "REVIEW_REQUIRED" if reasons else "CORPUS_UNCHANGED",
             "reasons": reasons, "baseline_unchanged": unchanged,
             "independent_public_service_screen_passed": public_ok, "documented_ad_spot_check_passed": witness_ok,
-            "fresh_local_acquisition_required": True, "separate_signature_consent_required": True,
             "adguard_or_heuristic_promotion": False, "signature_authorized": False,
             "operational_approval": False, "publication_authorized": False}
 
@@ -169,7 +165,7 @@ def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heu
             report["adguard"]["reference_matches_reviewed_g3"] = not (source_changed or changed or attribution_changed)
             report["adguard"]["reference_change_requires_review"] = source_changed or changed or attribution_changed
             report["review_required"] = True
-        report["g4_renewal_preflight"] = renewal_preflight(report)
+        report["ads_corpus_continuity"] = corpus_continuity(report)
         with output.open("x", encoding="utf-8") as f:
             json.dump(report, f, sort_keys=True, indent=2)
             f.write("\n")

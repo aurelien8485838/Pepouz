@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only qualification of the reviewed official Ads generation 2 or 3."""
+"""Read-only qualification of historic direct G2/G3 and delegated Ads monitoring."""
 import argparse
 import datetime
 import hashlib
@@ -7,6 +7,7 @@ import http.client
 import importlib.util
 import json
 import re
+import sys
 from pathlib import Path
 import tempfile
 import subprocess
@@ -19,9 +20,8 @@ MANIFESTS = {2: "555608541e15e1a386f3edb828596c9d06fef73a9d4be0a4d6260b802486ab4
              3: "ce6afbb1023cf1bffd0b8430b025c22154b945f1105e26547a804ea5a558ab98"}
 BODY = "89884d23414c56418ebc2701b2503fa3875d808ccd68aa72831a456c57c7fb3c"
 # These are reference expiry times, not evidence of live availability.
-# Only G3 is monitored until the next generation receives independent review.
+# G3 is the last direct generation; production monitoring uses the delegated mandate.
 G3_EXPIRY = 1798788048995
-RENEWAL_WINDOW_MS = 7 * 86400000
 # Independent references from the authorized G3 deployment workflow.
 G3_NOTICES = {
     "ATTRIBUTION.txt": "46d6408668a2af79659a16b55b83b68bf5cd0d8aebfdb532a7d84539eea1e301",
@@ -166,24 +166,17 @@ def documented_ad_status(candidate):
     return "DOCUMENTED_AD_COVERAGE_REGRESSION" if hits<8 else None
 
 
-def predecessor_verified(checked):
-    return (isinstance(checked,dict) and checked.get("signature_verified") is True
-            and checked.get("sequence")==3 and checked.get("expires_ms")==G3_EXPIRY
-            and checked.get("manifest_sha256")==MANIFESTS[3]
-            and checked.get("body_sha256")==BODY and checked.get("public_key_sha256")==KEY
-            and checked.get("manifest_stable_during_read") is True
-            and checked.get("observed_files_sha256")=={"signed-advertising-manifest.txt":MANIFESTS[3],
-                "signed-advertising-domains.txt":BODY,**G3_NOTICES})
+def corpus_status(candidate_report, now):
+    """Compare a fresh acquisition with the corpus covered by the Ads mandate.
 
-
-def renewal_readiness(candidate_report, checked, now):
-    """Public aggregate G4 preflight; never a signing or rights authorization."""
-    spec = importlib.util.spec_from_file_location("g4_reference", ROOT/"scripts/qualify-g4-local.py")
+    A changed source is review information: the mandate only renews the exact
+    corpus. This never authorizes a new body, a signature or a publication.
+    """
+    spec = importlib.util.spec_from_file_location("corpus_reference", ROOT/"scripts/qualify-g4-local.py")
     ref = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ref)
-    if (ref.KEY, ref.G3, ref.BODY, ref.PRIOR_EXPIRY)!=(KEY, MANIFESTS[3], BODY, G3_EXPIRY):
-        raise ValueError("G4 reference mismatch")
-    state = "CANDIDATE_UNAVAILABLE"
+    if ref.BODY!=BODY:
+        raise ValueError("corpus reference mismatch")
     try:
         with Path(candidate_report).open("rb") as f:
             raw=f.read(4*1024*1024+1)
@@ -208,74 +201,28 @@ def renewal_readiness(candidate_report, checked, now):
         if collected.tzinfo is None or collected.utcoffset()!=datetime.timedelta(0) or not datetime.timedelta(0)<=at-collected<=datetime.timedelta(hours=24):
             raise ValueError("stale acquisition")
         if tuple(c[k] for k in fields)!=(ref.SOURCE,ref.BODY,ref.ATTR) or c["candidate_domains"]!=6538:
-            state="SOURCE_CHANGED_REVIEW_REQUIRED"
-        elif now>=G3_EXPIRY:
-            state="REFERENCE_EXPIRED"
-        elif not predecessor_verified(checked):
-            state="PREDECESSOR_UNVERIFIED"
-        elif public_service_status(c) is not None:
-            state=public_service_status(c)
-        elif documented_ad_status(c) is not None:
-            state=documented_ad_status(c)
-        elif not ref.signing_window(now):
-            state="WAIT_SIGNING_WINDOW"
-        else:
-            state="LOCAL_REVIEW_REQUIRED"
+            return "SOURCE_CHANGED_REVIEW_REQUIRED"
+        return public_service_status(c) or documented_ad_status(c) or "CORPUS_UNCHANGED"
     except (ValueError,OSError,TypeError,OverflowError,RecursionError):
-        pass
-    return dict(schema="pepouz-g4-readiness-v1",status=state,next_sequence=4,
-                signing_window_opens_ms=G3_EXPIRY-RENEWAL_WINDOW_MS,
-                predecessor_expires_ms=G3_EXPIRY,local_signature_required=True,
-                explicit_rights_review_required=True,signing_performed=False,
-                operational_approval=False,publication_authorized=False)
+        return "CANDIDATE_UNAVAILABLE"
 
 
-def monitor(report, *, fetch=None, clock=None, candidate_report=None):
-    """Report authenticated availability or an explicit refusal; never publish."""
+def monitor(report, *, fetcher=None, clock=None, candidate_report=None, production=None):
+    """Write the delegated-channel report, including an explicit refusal."""
+    sys.path.insert(0,str(ROOT/"filter-lab"))
+    import ads_delegated_monitor as delegated
     report = Path(report)
     if report.exists():
         raise ValueError("report already exists")
     clock = (lambda: time.time_ns() // 1000000) if clock is None else clock
-    now = clock()
-    if type(now) is not int or not 0 <= now < 2**63:
-        raise ValueError("invalid monitoring time")
-    checked = None
-    failure = None
-    with tempfile.TemporaryDirectory(prefix="pepouz-ads-monitor-") as tmp:
-        try:
-            checked = qualify(Path(tmp) / "host.json", generation=3, fetch=fetch)
-        except (ValueError, OSError, http.client.HTTPException, subprocess.SubprocessError):
-            failure = "HOST_QUALIFICATION_REFUSED"
-    if checked is not None:
-        if not predecessor_verified(checked):
-            checked = None
-            failure = "REFERENCE_MISMATCH"
-        else:
-            now = max(now, checked["checked_ms"])
-    remaining = G3_EXPIRY - now
-    renewal = ("EXPIRED_REFERENCE" if remaining <= 0 else
-               "RENEWAL_DUE" if remaining <= RENEWAL_WINDOW_MS else "NOT_DUE")
-    status = "VERIFIED" if checked is not None and remaining > 0 else "UNVERIFIED"
-    result = {
-        "schema": "pepouz-official-ads-monitor-v1",
-        "checked_ms": now,
-        "reference_sequence": 3,
-        "reference_expires_ms": G3_EXPIRY,
-        "remaining_ms": remaining,
-        "renewal_status": renewal,
-        "hosting_status": status,
-        "qualification": checked,
-        "failure_category": failure,
-        "operational_approval": False,
-        "signing_performed": False,
-        "publication_authorized": False,
-    }
+    seed, inputs = delegated.load_production() if production is None else production
+    result = delegated.monitor(seed, inputs, clock_ms=clock, fetcher=fetcher, allow_network=True)
     if candidate_report is not None:
-        result["renewal_readiness"]=renewal_readiness(candidate_report, checked, now)
+        result["corpus_status"] = corpus_status(candidate_report, result["checked_ms"])
     with report.open("x", encoding="utf-8") as f:
         json.dump(result, f, indent=2, sort_keys=True)
         f.write("\n")
-    return result
+    return result, delegated.healthy(result)
 
 
 def main():
@@ -283,17 +230,18 @@ def main():
     p.add_argument("--generation", type=int, choices=tuple(MANIFESTS), default=3)
     p.add_argument("--report", type=Path, required=True)
     p.add_argument("--allow-network", action="store_true", required=True)
-    p.add_argument("--monitor", action="store_true", help="Write a G3 expiry and availability report, including refusal")
-    p.add_argument("--candidate-report",type=Path,help="Optional same-cycle aggregate report for G4 preflight")
+    p.add_argument("--monitor", action="store_true", help="Authenticate the delegated production generation and report its deadlines")
+    p.add_argument("--candidate-report",type=Path,help="Optional same-cycle aggregate report for corpus continuity")
     args = p.parse_args()
     if args.monitor:
-        if args.generation != 3:
-            p.error("monitor supports only the reviewed G3 reference")
-        result = monitor(args.report,candidate_report=args.candidate_report)
+        result, healthy = monitor(args.report,candidate_report=args.candidate_report)
         if args.candidate_report is not None:
-            print("G4 preflight:",result["renewal_readiness"]["status"])
-        print("Hosting:", result["hosting_status"], "Renewal:", result["renewal_status"])
-        return 0 if result["hosting_status"] == "VERIFIED" else 1
+            print("Corpus:",result["corpus_status"])
+        print("Hosting:", result["hosting_status"], "Generation:", result.get("sequence", "unknown"),
+              "Renewal:", result["renewal_status"], "Mandate:", result["mandate_status"])
+        if result["failure_category"]:
+            print("Failure:", result["failure_category"])
+        return 0 if healthy else 1
     if args.candidate_report is not None:
         p.error("candidate report requires monitoring mode")
     qualify(args.report, generation=args.generation)

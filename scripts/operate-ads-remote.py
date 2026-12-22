@@ -25,7 +25,12 @@ def main():
     p.add_argument("--initialize-head")
     p.add_argument("--allow-network",action="store_true",required=True)
     p.add_argument("--execute-reviewed-publication",action="store_true")
+    p.add_argument("--check-access",action="store_true",
+        help="Verify every production access read-only; no signature, state write or publication")
     a=p.parse_args()
+    if a.check_access and (a.execute_reviewed_publication or a.initialize_head or not a.encrypted_delegate_env):
+        p.error("access check is read-only and needs the encrypted delegate environment")
+    stage="PREREQUISITES"
     secret_dir=None
     loaded=None
     encrypted=None
@@ -53,9 +58,26 @@ def main():
         if a.encrypted_delegate_env:
             encrypted=os.environ.pop("PEPOUZ_ADS_DELEGATE_PEM","").encode("utf-8")
             password=os.environ.pop("PEPOUZ_ADS_DELEGATE_PASSPHRASE","")
-        if not shutil.which("openssl") or (a.execute_reviewed_publication and not shutil.which("b3sum")):
+        if not shutil.which("openssl") or ((a.execute_reviewed_publication or a.check_access) and not shutil.which("b3sum")):
             raise ValueError("required reviewed tools unavailable")
         seed,inputs=worker.load_request(a.review_dir,a.seed,a.seed_sha256)
+        if a.execute_reviewed_publication or a.check_access:
+            # A refused Pages credential must be found before the worker burns
+            # its single create-only attempt for the next generation.
+            stage="PAGES_ACCESS"
+            pages=remote.publisher.transport
+            pages_token=os.environ["CLOUDFLARE_API_TOKEN"]
+            pages.transient(lambda:pages.project_branch(pages_token),time.sleep)
+            pages.transient(lambda:pages.upload_credential(pages_token),time.sleep)
+        if a.check_access:
+            stage="ADS_DELEGATE"
+            key("advertising",None)
+            stage="STATE_AND_HOST"
+            result=remote.verify_access(remote.GitState(os.environ["PEPOUZ_ADS_STATE_TOKEN"]),seed,inputs,
+                clock_ms=lambda:time.time_ns()//1000000,allow_network=True)
+            print(json.dumps(dict(result,pages_access_verified=True,delegate_verified=True),sort_keys=True))
+            return 0
+        stage="CYCLE"
         result=remote.cycle(remote.GitState(os.environ["PEPOUZ_ADS_STATE_TOKEN"]),seed,inputs,key,
             lambda:os.environ["CLOUDFLARE_API_TOKEN"],clock_ms=lambda:time.time_ns()//1000000,
             allow_network=True,consent=a.execute_reviewed_publication,initialize_head=a.initialize_head)
@@ -63,7 +85,7 @@ def main():
         return 1 if result.get("status")=="MANDATE_EXHAUSTED" else 0
     except Exception:
         # Never emit token, URL, response body or key path. No retry.
-        print("Ads remote operation refused or unconfirmed; preserve branch and reconcile.")
+        print("Ads remote operation refused or unconfirmed at "+stage+"; preserve branch and reconcile.")
         return 1
     finally:
         if secret_dir is not None:secret_dir.cleanup()

@@ -109,13 +109,13 @@ class CycleTest(unittest.TestCase):
                 self.assertEqual(exc.exception.code,2)
                 load.assert_not_called()
 
-    def test_g4_preflight_refuses_missing_mismatched_and_expired_evidence(self):
+    def test_corpus_continuity_refuses_missing_or_mismatched_evidence(self):
         import datetime
         report={"collected_utc":"2026-12-19T12:00:00+00:00",
                 "source_sha256":m.SOURCE_BASELINE,"candidate_sha256":m.BASELINE,
                 "attribution_sha256":m.ATTRIBUTION,"candidate_domains":6538,"psl_sha256":m.PSL,
                 "offline_reconstruction_verified":True}
-        self.assertEqual(m.renewal_preflight(report)["status"],"REVIEW_REQUIRED")
+        self.assertEqual(m.corpus_continuity(report)["status"],"REVIEW_REQUIRED")
         report["adguard"]={"public_services_screen":{"schema":"pepouz-independent-public-services-v1","status":"SCREENED","baseline_screen_passed":True,
             "registered_controls":25190,"baseline_matches":0,"baseline_sha256":m.BASELINE,
             "sources":{"us_gov":{"status":"SCREENED","unique_domains":22000,"baseline_matches":0},
@@ -125,19 +125,15 @@ class CycleTest(unittest.TestCase):
                 "groups":{k:{"controls":v,"baseline_matches":v-(k=="snapchat_ad_measurement")} for k,v in
                     {"google_ad_serving":3,"google_ad_requests":1,"microsoft_ad_measurement":1,
                      "tiktok_ad_measurement":1,"linkedin_ad_measurement":2,"snapchat_ad_measurement":1}.items()}}}
-        self.assertEqual(m.renewal_preflight(report)["status"],"WINDOW_NOT_OPEN")
-        report["collected_utc"]="2026-12-26T12:00:00+00:00"
-        result=m.renewal_preflight(report)
-        self.assertEqual(result["status"],"OPERATOR_REVIEW_REQUIRED")
+        result=m.corpus_continuity(report)
+        self.assertEqual(result["status"],"CORPUS_UNCHANGED")
         self.assertFalse(result["signature_authorized"])
         self.assertFalse(result["publication_authorized"])
         report["adguard"]["public_services_screen"]["baseline_sha256"]="0"*64
-        self.assertEqual(m.renewal_preflight(report)["status"],"REVIEW_REQUIRED")
+        self.assertEqual(m.corpus_continuity(report)["status"],"REVIEW_REQUIRED")
         report["adguard"]["public_services_screen"]["baseline_sha256"]=m.BASELINE
-        report["collected_utc"]="2027-01-02T00:00:00+00:00"
-        self.assertIn("G3_EXPIRED",m.renewal_preflight(report)["reasons"])
         report["candidate_domains"]=6539
-        self.assertIn("BASELINE_CHANGED_OR_UNPINNED",m.renewal_preflight(report)["reasons"])
+        self.assertIn("BASELINE_CHANGED_OR_UNPINNED",m.corpus_continuity(report)["reasons"])
 
     def test_public_services_independent_screen(self):
         us=b"Domain name,Domain type,Organization name,Security contact email\n"+b"".join(

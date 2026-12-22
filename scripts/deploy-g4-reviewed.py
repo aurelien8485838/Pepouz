@@ -5,6 +5,7 @@ No signing. No deploy unless separately authorized; never retries a deployment P
 import argparse
 import base64
 import hashlib
+import http.client
 import importlib.util
 import json
 import os
@@ -56,6 +57,33 @@ def asset_key(encoded):
         raise ValueError("unexpected BLAKE3 output")
     return result[:32]
 
+def transient(operation, sleep, attempts=3):
+    """Retry a read or content-addressed upload; never used for a deployment."""
+    for i in range(attempts):
+        try:
+            return operation()
+        except (RuntimeError,OSError,http.client.HTTPException):
+            if i==attempts-1:raise
+            sleep(5*(i+1))
+
+def project_branch(token, call=api):
+    """Read-only project identity check, before trusting a Pages credential."""
+    project=call(PROJECT,token)
+    if (type(project) is not dict or project.get("name")!="pepouze-filters"
+            or project.get("subdomain")!="pepouze-filters.pages.dev" or project.get("source")):
+        raise ValueError("unexpected Pages project")
+    branch=project.get("production_branch")
+    if not isinstance(branch,str) or not re.fullmatch(r"[A-Za-z0-9._/-]{1,100}",branch):
+        raise ValueError("invalid production branch")
+    return branch
+
+def upload_credential(token, call=api):
+    data=call(PROJECT+"/upload-token",token)
+    jwt=data.get("jwt") if type(data) is dict else None
+    if not isinstance(jwt,str) or not re.fullmatch(r"[A-Za-z0-9._~-]{16,8192}",jwt):
+        raise ValueError("invalid scoped upload credential")
+    return jwt
+
 def promotion(observe, expected_inventory, *, consent, token_supplier, attempt,
               call=api, key=asset_key, sleep=time.sleep, clock_ms=lambda:time.time_ns()//1000000):
     def check_window():
@@ -91,17 +119,8 @@ def _promotion(observe, expected_inventory, *, consent, token_supplier, attempt,
     if attempt.exists() or attempt.is_symlink() or not attempt.parent.is_dir():
         raise ValueError("prior or invalid attempt record; reconcile before retrying")
     token=token_supplier()
-    project=call(PROJECT,token)
-    if (type(project) is not dict or project.get("name")!="pepouze-filters"
-            or project.get("subdomain")!="pepouze-filters.pages.dev" or project.get("source")):
-        raise ValueError("unexpected Pages project")
-    branch=project.get("production_branch")
-    if not isinstance(branch,str) or not re.fullmatch(r"[A-Za-z0-9._/-]{1,100}",branch):
-        raise ValueError("invalid production branch")
-    data=call(PROJECT+"/upload-token",token)
-    jwt=data.get("jwt") if type(data) is dict else None
-    if not isinstance(jwt,str) or not re.fullmatch(r"[A-Za-z0-9._~-]{16,8192}",jwt):
-        raise ValueError("invalid scoped upload credential")
+    branch=transient(lambda:project_branch(token,call),sleep)
+    jwt=transient(lambda:upload_credential(token,call),sleep)
     mapping={};assets={}
     for name in sorted(pre.LIMITS):
         encoded=base64.b64encode(files[name]);k=key(encoded)
@@ -112,7 +131,8 @@ def _promotion(observe, expected_inventory, *, consent, token_supplier, attempt,
             raise ValueError("asset hash collision")
         assets[k]=asset;mapping["/"+name]=k
     def post(path,obj):
-        return call(path,jwt,json.dumps(obj,separators=(",",":")).encode("ascii"))
+        # Content-addressed asset staging is idempotent and invisible to clients.
+        return transient(lambda:call(path,jwt,json.dumps(obj,separators=(",",":")).encode("ascii")),sleep)
     missing=post("/pages/assets/check-missing",{"hashes":list(assets)})
     if type(missing) is not list or any(type(x) is not str or x not in assets for x in missing) or len(set(missing))!=len(missing):
         raise ValueError("unexpected missing hashes")
@@ -120,7 +140,7 @@ def _promotion(observe, expected_inventory, *, consent, token_supplier, attempt,
         post("/pages/assets/upload",[assets[k] for k in missing])
     post("/pages/assets/upsert-hashes",{"hashes":list(assets)})
     # Reject any host mutation since the initial read, even after asset upload.
-    fresh,second=observe()
+    fresh,second=transient(observe,sleep)
     if fresh!=files or second["target_files_sha256"]!=pins:
         raise ValueError("staged candidate changed")
     if second["status"]=="ALREADY_PRESENT":
@@ -146,7 +166,7 @@ def _promotion(observe, expected_inventory, *, consent, token_supplier, attempt,
         finally:os.close(fd)
     # After recording the attempt, recheck the complete public predecessor and
     # the wall clock. A failure keeps the record and prevents blind retries.
-    final,third=observe()
+    final,third=transient(observe,sleep)
     if final!=files or third["target_files_sha256"]!=pins or third.get("signature_verified") is not True:
         raise ValueError("candidate changed before deployment")
     if third["status"]=="ALREADY_PRESENT":

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline boundary and failure tests for the G3 monitor."""
+"""Offline tests: historic direct snapshots, corpus evidence and monitor wiring."""
 import datetime
 import hashlib
 import importlib.util
@@ -9,14 +9,10 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("host", Path(__file__).with_name("qualify-official-ads-host.py"))
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
-
-def snapshot_proof():
-    return dict(manifest_stable_during_read=True,observed_files_sha256={
-        "signed-advertising-manifest.txt":m.MANIFESTS[3],
-        "signed-advertising-domains.txt":m.BODY,**m.G3_NOTICES})
 
 class MonitorTest(unittest.TestCase):
     def test_complete_static_snapshot_and_race(self):
@@ -46,33 +42,10 @@ class MonitorTest(unittest.TestCase):
             with self.assertRaises(OSError):
                 m.read_snapshot(3,lambda url,limit: (_ for _ in ()).throw(OSError("offline")))
 
-    def test_snapshot_proof_required_for_renewal(self):
-        q=dict(sequence=3,expires_ms=m.G3_EXPIRY,signature_verified=True,
-               manifest_sha256=m.MANIFESTS[3],body_sha256=m.BODY,public_key_sha256=m.KEY,**snapshot_proof())
-        self.assertTrue(m.predecessor_verified(q))
-        self.assertFalse(m.predecessor_verified(dict(q,manifest_stable_during_read=False)))
-        self.assertFalse(m.predecessor_verified(dict(q,observed_files_sha256={})))
-        bad=dict(q["observed_files_sha256"],**{"ATTRIBUTION.txt":"0"*64})
-        self.assertFalse(m.predecessor_verified(dict(q,observed_files_sha256=bad)))
-
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.path = Path(tmp.name) / "monitor.json"
-
-    def run_monitor(self, remaining, reject=False):
-        now = m.G3_EXPIRY - remaining
-        qualified = {"checked_ms": now, "expires_ms": m.G3_EXPIRY,
-                     "sequence": 3, "signature_verified": True, "manifest_sha256":m.MANIFESTS[3], "body_sha256":m.BODY,"public_key_sha256":m.KEY,**snapshot_proof()}
-        opts = {"side_effect": ValueError("refused")} if reject else {"return_value": qualified}
-        with patch.object(m, "qualify", **opts) as q:
-            report = m.monitor(self.path, clock=lambda: now)
-            q.assert_called_once()
-        self.assertEqual(report, json.loads(self.path.read_text()))
-        self.assertFalse(report["operational_approval"])
-        self.assertFalse(report["publication_authorized"])
-        self.assertFalse(report["signing_performed"])
-        return report
 
     def candidate(self, now, **changes):
         refspec=importlib.util.spec_from_file_location("ref",Path(__file__).with_name("qualify-g4-local.py"))
@@ -93,92 +66,66 @@ class MonitorTest(unittest.TestCase):
         p=self.path.with_name("cycle.json");p.write_text(json.dumps(dict(c,**changes)),encoding="utf-8")
         return p
 
-    def test_readiness_wait_and_local_review(self):
-        for remaining,expected in ((m.RENEWAL_WINDOW_MS+1,"WAIT_SIGNING_WINDOW"),
-                                   (m.RENEWAL_WINDOW_MS,"LOCAL_REVIEW_REQUIRED")):
-            now=m.G3_EXPIRY-remaining
-            q=dict(sequence=3,expires_ms=m.G3_EXPIRY,signature_verified=True,manifest_sha256=m.MANIFESTS[3],body_sha256=m.BODY,public_key_sha256=m.KEY,checked_ms=now,**snapshot_proof())
-            with self.subTest(remaining=remaining):
-                if self.path.exists():self.path.unlink()
-                with patch.object(m,"qualify",return_value=q):
-                    result=m.monitor(self.path,clock=lambda:now,candidate_report=self.candidate(now))
-                r=result["renewal_readiness"]
-                self.assertEqual(r["status"],expected)
-                for flag in ("signing_performed","operational_approval","publication_authorized"):
-                    self.assertIs(r[flag],False)
+    NOW = 1798000000000
 
-    def test_changed_source_even_if_body_is_identical(self):
-        now=m.G3_EXPIRY-1000
-        q=dict(sequence=3,expires_ms=m.G3_EXPIRY,signature_verified=True,manifest_sha256=m.MANIFESTS[3],body_sha256=m.BODY,public_key_sha256=m.KEY,**snapshot_proof())
+    def status(self, **changes):
+        return m.corpus_status(self.candidate(self.NOW, **changes), self.NOW)
+
+    def test_unchanged_and_changed_corpus(self):
+        self.assertEqual(self.status(), "CORPUS_UNCHANGED")
         for field in ("source_sha256","candidate_sha256","attribution_sha256"):
-            self.assertEqual(m.renewal_readiness(self.candidate(now,**{field:"0"*64}),q,now)["status"],"SOURCE_CHANGED_REVIEW_REQUIRED")
+            self.assertEqual(self.status(**{field:"0"*64}), "SOURCE_CHANGED_REVIEW_REQUIRED")
+        self.assertEqual(self.status(candidate_domains=6539), "SOURCE_CHANGED_REVIEW_REQUIRED")
 
-    def test_preflight_invalid_or_stale_is_not_ready(self):
-        now=m.G3_EXPIRY-1000
-        q=dict(sequence=3,expires_ms=m.G3_EXPIRY,signature_verified=True,manifest_sha256=m.MANIFESTS[3],body_sha256=m.BODY,public_key_sha256=m.KEY,**snapshot_proof())
+    def test_invalid_or_stale_candidate(self):
         for changes in ({"psl_sha256":"0"*64},{"candidate_domains":True},{"publication_authorized":True},
                         {"collected_utc":"2020-01-01T00:00:00+00:00"},{"collected_utc":"2090-01-01T00:00:00+00:00"},
                         {"schema":"other"},{"source_sha256":"not-a-pin"},{"offline_reconstruction_verified":False}):
-            self.assertEqual(m.renewal_readiness(self.candidate(now,**changes),q,now)["status"],"CANDIDATE_UNAVAILABLE")
-        self.assertEqual(m.renewal_readiness(self.candidate(now),None,now)["status"],"PREDECESSOR_UNVERIFIED")
-        self.assertEqual(m.renewal_readiness(self.path,None,now)["status"],"CANDIDATE_UNAVAILABLE")
-        self.assertEqual(m.renewal_readiness(self.candidate(m.G3_EXPIRY),None,m.G3_EXPIRY)["status"],"REFERENCE_EXPIRED")
+            with self.subTest(changes=changes):
+                self.assertEqual(self.status(**changes), "CANDIDATE_UNAVAILABLE")
+        self.assertEqual(m.corpus_status(self.path, self.NOW), "CANDIDATE_UNAVAILABLE")
 
-    def test_readiness_public_service_gate(self):
-        now=m.G3_EXPIRY-1000
-        q=dict(sequence=3,expires_ms=m.G3_EXPIRY,signature_verified=True,manifest_sha256=m.MANIFESTS[3],body_sha256=m.BODY,public_key_sha256=m.KEY,**snapshot_proof())
-        p=self.candidate(now,adguard={})
-        self.assertEqual(m.renewal_readiness(p,q,now)["status"],"PUBLIC_SERVICE_SCREEN_UNAVAILABLE")
-        p=self.candidate(now);c=json.loads(p.read_text())
-        r=c["adguard"]["public_services_screen"]
-        r.update(baseline_matches=1,baseline_screen_passed=False)
-        r["sources"]["us_gov"]["baseline_matches"]=1
-        p.write_text(json.dumps(c))
-        self.assertEqual(m.renewal_readiness(p,q,now)["status"],"PUBLIC_SERVICE_CONFLICT")
-        r["baseline_sha256"]="0"*64;p.write_text(json.dumps(c))
-        self.assertEqual(m.renewal_readiness(p,q,now)["status"],"PUBLIC_SERVICE_SCREEN_UNAVAILABLE")
+    def edited(self, change):
+        p=self.candidate(self.NOW);c=json.loads(p.read_text());change(c["adguard"]);p.write_text(json.dumps(c))
+        return m.corpus_status(p, self.NOW)
 
-    def test_witness_and_predecessor_fail_closed(self):
-        now=m.G3_EXPIRY-1000
-        q=dict(sequence=3,expires_ms=m.G3_EXPIRY,signature_verified=True,manifest_sha256=m.MANIFESTS[3],body_sha256=m.BODY,public_key_sha256=m.KEY,**snapshot_proof())
-        for pin in ("manifest_sha256","body_sha256","public_key_sha256"):
-            self.assertEqual(m.renewal_readiness(self.candidate(now),dict(q,**{pin:"0"*64}),now)["status"],"PREDECESSOR_UNVERIFIED")
+    def test_public_service_gate(self):
+        self.assertEqual(self.status(adguard={}), "PUBLIC_SERVICE_SCREEN_UNAVAILABLE")
+        def conflict(a):
+            r=a["public_services_screen"];r.update(baseline_matches=1,baseline_screen_passed=False)
+            r["sources"]["us_gov"]["baseline_matches"]=1
+        self.assertEqual(self.edited(conflict), "PUBLIC_SERVICE_CONFLICT")
+        self.assertEqual(self.edited(lambda a:a["public_services_screen"].update(baseline_sha256="0"*64)),
+                         "PUBLIC_SERVICE_SCREEN_UNAVAILABLE")
+
+    def test_advertising_witness_gate(self):
         for field,value in (("schema","wrong"),("baseline_matches",9),("controls",True),("groups",{}),("network_requests_to_endpoints",1)):
-            p=self.candidate(now);c=json.loads(p.read_text());c["adguard"]["documented_ad_screen"][field]=value;p.write_text(json.dumps(c))
-            self.assertEqual(m.renewal_readiness(p,q,now)["status"],"DOCUMENTED_AD_SCREEN_UNAVAILABLE")
-        p=self.candidate(now);c=json.loads(p.read_text());r=c["adguard"]["documented_ad_screen"]
-        r["groups"]["google_ad_serving"]["baseline_matches"]=2;r["baseline_matches"]=7;p.write_text(json.dumps(c))
-        self.assertEqual(m.renewal_readiness(p,q,now)["status"],"DOCUMENTED_AD_COVERAGE_REGRESSION")
+            with self.subTest(field=field):
+                self.assertEqual(self.edited(lambda a:a["documented_ad_screen"].update({field:value})),
+                                 "DOCUMENTED_AD_SCREEN_UNAVAILABLE")
+        def regression(a):
+            r=a["documented_ad_screen"];r["groups"]["google_ad_serving"]["baseline_matches"]=2;r["baseline_matches"]=7
+        self.assertEqual(self.edited(regression), "DOCUMENTED_AD_COVERAGE_REGRESSION")
 
-    def test_before_window(self):
-        r = self.run_monitor(m.RENEWAL_WINDOW_MS + 1)
-        self.assertEqual((r["hosting_status"], r["renewal_status"]), ("VERIFIED", "NOT_DUE"))
-
-    def test_window_boundary(self):
-        self.assertEqual(self.run_monitor(m.RENEWAL_WINDOW_MS)["renewal_status"], "RENEWAL_DUE")
-
-    def test_failed_host_retains_report(self):
-        r = self.run_monitor(1, reject=True)
-        self.assertEqual((r["hosting_status"], r["renewal_status"]), ("UNVERIFIED", "RENEWAL_DUE"))
-        self.assertIsNone(r["qualification"])
-
-    def test_expired_reference(self):
-        r = self.run_monitor(0, reject=True)
-        self.assertEqual((r["hosting_status"], r["renewal_status"]), ("UNVERIFIED", "EXPIRED_REFERENCE"))
-
-    def test_never_overwrite(self):
-        self.path.write_text("existing")
-        with patch.object(m, "qualify") as q, self.assertRaises(ValueError):
-            m.monitor(self.path)
-        q.assert_not_called()
-        self.assertEqual(self.path.read_text(), "existing")
-
-    def test_unknown_reference_does_not_pass(self):
-        with patch.object(m, "qualify", return_value={"checked_ms": 1, "expires_ms": 2}):
-            r = m.monitor(self.path, clock=lambda: 1)
-        self.assertEqual(r["hosting_status"], "UNVERIFIED")
-        self.assertEqual(r["failure_category"], "REFERENCE_MISMATCH")
-        self.assertTrue(self.path.exists())
+    def test_monitor_real_public_seed_and_refusal(self):
+        live = ROOT/"filter-lab/production-ads/seed-hosting"
+        def fetcher(name, limit):
+            p = live/name
+            return p.read_bytes() if p.is_file() else None
+        result, healthy = m.monitor(self.path, fetcher=fetcher, clock=lambda:self.NOW,
+                                    candidate_report=self.candidate(self.NOW))
+        self.assertTrue(healthy)
+        self.assertEqual((result["hosting_status"],result["sequence"],result["corpus_status"]),
+                         ("VERIFIED",4,"CORPUS_UNCHANGED"))
+        self.assertEqual(result, json.loads(self.path.read_text()))
+        with self.assertRaises(ValueError):
+            m.monitor(self.path, fetcher=fetcher, clock=lambda:self.NOW)
+        self.path.unlink()
+        def offline(name, limit): raise OSError("offline")
+        result, healthy = m.monitor(self.path, fetcher=offline, clock=lambda:self.NOW)
+        self.assertFalse(healthy)
+        self.assertEqual(result["failure_category"], "HOST_UNREACHABLE")
+        self.assertTrue(self.path.is_file())
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
