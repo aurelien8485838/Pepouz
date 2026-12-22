@@ -93,4 +93,91 @@ class Tests(unittest.TestCase):
             mutated=copy.deepcopy(r);change(mutated);self.assertEqual(m.report_status(mutated),'INCOMPLETE_OR_FAIL')
     def test_report_status_incomplete(self):
         self.assertEqual(m.report_status({'dns':[],'memory':[],'visual':{}}),'INCOMPLETE_OR_FAIL')
+
+
+class AdsRenewalEvidence(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.renew=m.load('qualify-ads-renewal-device')
+
+    def test_ui_only_exact_package_and_single_sequence(self):
+        import xml.sax.saxutils as xml
+        v=self.renew
+        label="Filtre publicitaire vérifié (génération 5), valable jusqu’au 20 janvier 2027."
+        text=label+"\nDernière vérification publicitaire réussie : 13 janv. 2027."
+        def node(package,value):
+            return '<node package='+xml.quoteattr(package)+' text='+xml.quoteattr(value)+'/>'
+        def tree(*nodes):
+            return '<?xml version="1.0"?><hierarchy>'+''.join(nodes)+'</hierarchy>UI hierarchy dumped to: /dev/tty'
+        self.assertEqual(v.parse_ui(tree(node(m.PKG,text))),{"sequence":5,"successful_check_shown":True})
+        self.assertEqual(v.parse_ui(tree(node(m.PKG,label)))["successful_check_shown"],False)
+        for raw in (tree(node('other.app',text)),tree(node(m.PKG,text),node(m.PKG,text)),
+                    '<!DOCTYPE hierarchy>'+tree(node(m.PKG,text)),tree(node(m.PKG,'Filtre publicitaire indisponible')),
+                    'garbage',tree(node(m.PKG,text))+tree(node(m.PKG,text))):
+            with self.assertRaises((ValueError,v.ET.ParseError)):v.parse_ui(raw)
+
+    def test_collection_exact_ui_and_vpn_no_mutating_commands(self):
+        v=self.renew
+        commands=[]
+        def adb(*args):
+            commands.append(args)
+            if args==('get-serialno',):return 'private-serial'
+            if args==('shell','uiautomator','dump','/dev/tty'):
+                return '<hierarchy><node package="fr.bloquepub.app" text="Filtre publicitaire vérifié (génération 5), valable jusqu’au 20 janvier 2027. Dernière vérification publicitaire réussie : oui"/></hierarchy>'
+            raise AssertionError(args)
+        dev=types.SimpleNamespace(adb=adb)
+        samples=iter([{'boot_id':'boot','uptime_seconds':10,'vpn_owner_observation':True},
+                      {'boot_id':'boot','uptime_seconds':11,'vpn_owner_observation':True}])
+        with patch.object(v.recipe,'bind_device',return_value='0'), \
+             patch.object(v.recipe,'snapshot',side_effect=lambda *a:next(samples)):
+            row=v.collect(dev,None,{'apk_sha256':PIN},'1'*32,5,after=True)
+        self.assertEqual(commands,[('get-serialno',),('shell','uiautomator','dump','/dev/tty')])
+        self.assertEqual(row['sequence'],5)
+        self.assertNotIn('private-serial',json.dumps(row))
+
+    def test_baseline_requires_independent_pin_and_same_interval(self):
+        v=self.renew
+        identity={'apk_sha256':PIN,'version':'0.9.4','scoped_handoff_sha256':'b'*64}
+        o={'sequence':4,'device_binding':'c'*64,'boot_id':'boot','uptime_before':10,
+           'uptime_after':11,'vpn_owner_before':True,'vpn_owner_after':True,'successful_check_shown':False}
+        baseline=dict(schema='pepouz.ads-renewal-device.v1',status='BASELINE_OBSERVED',
+                      identity=identity,seed_sequence=4,nonce='1'*32,observed_ms=100,observation=o)
+        with tempfile.TemporaryDirectory() as d:
+            p=pathlib.Path(d)/'before.json';raw=v.canonical(baseline);p.write_bytes(raw)
+            self.assertEqual(v.baseline_read(p,hashlib.sha256(raw).hexdigest(),identity,4),baseline)
+            with self.assertRaises(ValueError):v.baseline_read(p,'0'*64,identity,4)
+        after=dict(o,sequence=5,uptime_before=20,uptime_after=21,successful_check_shown=True)
+        v.compare(baseline,after,200)
+        for change in (dict(sequence=4),dict(sequence=6),dict(boot_id='changed'),dict(device_binding='d'*64),
+                       dict(uptime_before=10),dict(successful_check_shown=False)):
+            with self.assertRaises(ValueError):v.compare(baseline,dict(after,**change),200)
+
+    def test_real_signed_successor_scope_and_expiry(self):
+        v=self.renew
+        fixture=m.load('test-private-production').ScopedCandidate
+        fixture.setUpClass()
+        self.addCleanup(fixture.tearDownClass)
+        f=fixture();s=f.v;files=f.files
+        raw=s.canonical(f.report_for(files));pin=s.sha(raw)
+        handoff=f.work/'hand';(handoff/'android').mkdir(parents=True)
+        report=handoff/'handoff.json';report.write_bytes(raw)
+        for n,b in files.items():(handoff/'android'/n).write_bytes(b)
+        manifest=f.work/'next-manifest'
+        def wire(seq,expiry,key):
+            text=(f'pepouze.advertising-feed.v1\nadaway\n{seq}\n{expiry}\n{len(files[s.BODY])}\n'
+                  f'{s.sha(files[s.BODY])}\n').encode()
+            return text+s.openssl('dgst','-sha256','-sign',f.keys[key],data=text).hex().encode()+b'\n'
+        original=v.load
+        def loader(name):
+            return types.SimpleNamespace(PSL=f.psl_pin) if name=='verify-final-apk' else original(name)
+        with patch.object(v,'load',side_effect=loader):
+            good=wire(5,f.now+20*s.DAY,'delegate');manifest.write_bytes(good)
+            self.assertEqual(v.verify_successor(report,pin,manifest,s.sha(good),f.psl,f.now)['sequence'],5)
+            with self.assertRaises(ValueError):v.verify_successor(report,pin,manifest,'0'*64,f.psl,f.now)
+            for bad in (wire(4,f.now+20*s.DAY,'delegate'),wire(6,f.now+20*s.DAY,'delegate'),
+                        wire(5,f.expiry,'delegate'),wire(5,f.now+20*s.DAY,'root')):
+                manifest.write_bytes(bad)
+                with self.assertRaises((ValueError,v.subprocess.CalledProcessError)):
+                    v.verify_successor(report,pin,manifest,s.sha(bad),f.psl,f.now)
+
 if __name__=='__main__':unittest.main(verbosity=2)
