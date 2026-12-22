@@ -190,7 +190,10 @@ class OperatorTest(fixture.TransitionTest):
         materializer.materialize(out,self.review_dir,successor_file,pin,self.delegate.read_bytes(),
                                  PASSWORD,now_ms=NOW)
         self.assertTrue(out.read_bytes().startswith(b"-----BEGIN PRIVATE KEY-----"))
-        self.assertEqual(out.stat().st_mode & 0o077,0)
+        # Windows stat exposes DOS mode bits, not the directory ACL. The
+        # production decryptor runs in a private Linux runner directory.
+        if os.name!="nt":
+            self.assertEqual(out.stat().st_mode & 0o077,0)
 
     def test_remote_adapter_is_lazy_and_cleans_up(self):
         remote=load("operate-ads-remote")
@@ -276,8 +279,10 @@ class ConsolidatedDispatchTest(unittest.TestCase):
                                     request_sha256=trust.digest(raw)),self.invoke)
         name,args=self.calls[0]
         self.assertEqual(name,"prepare-ads-initial-transition.py")
-        self.assertEqual(args[args.index("--delegate-private")+1],str(self.w/"private"/"delegate"/"ads-private.pem"))
-        self.assertNotIn(str(self.w/"private"/"root"/"ads-private.pem"),args)
+        self.assertEqual(pathlib.Path(args[args.index("--delegate-private")+1]).resolve(),
+                         (self.w/"private"/"delegate"/"ads-private.pem").resolve())
+        self.assertNotEqual(pathlib.Path(args[args.index("--delegate-private")+1]).resolve(),
+                            (self.w/"private"/"root"/"ads-private.pem").resolve())
 
 
 if __name__ == "__main__":

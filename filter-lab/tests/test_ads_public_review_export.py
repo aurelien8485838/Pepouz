@@ -92,7 +92,7 @@ class PublicReviewTest(fixture.TransitionTest):
     def test_crlf_public_anchor_receipt(self):
         files=dict(self.files)
         name="root-anchor/anchor-review.json"
-        files[name]=files[name].replace(b"\n",b"\r\n")
+        files[name]=files[name].replace(b"\r\n",b"\n").replace(b"\n",b"\r\n")
         report=self.review(files)
         self.assertFalse(report["publication_authorized"])
         self.assertEqual(report["anchors"]["root"]["pem_sha256"],
