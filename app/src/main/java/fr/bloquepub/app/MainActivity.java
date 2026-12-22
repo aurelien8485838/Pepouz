@@ -47,8 +47,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         securityEnable.setEnabled(enabled);securityDisable.setEnabled(enabled);
         advertisingEnable.setEnabled(enabled);advertisingDisable.setEnabled(enabled);
         // Offer the one useful action. Keep both whenever the saved choice is not confirmed as applied.
-        boolean securityUnclear=!available||view.securityMismatch()||command.securityFailure!=null;
-        boolean advertisingUnclear=!available||view.advertisingMismatch()||command.advertisingFailure!=null;
+        boolean securityUnclear=!view.actual.loaded||view.securityMismatch()||command.securityFailure!=null;
+        boolean advertisingUnclear=!view.actual.loaded||view.advertisingRequested!=view.actual.advertisingEnabled||command.advertisingFailure!=null;
         show(securityEnable,securityUnclear||!view.securityRequested);show(securityDisable,securityUnclear||view.securityRequested);
         show(advertisingEnable,advertisingUnclear||!view.advertisingRequested);show(advertisingDisable,advertisingUnclear||view.advertisingRequested);
         StringBuilder message=new StringBuilder();
