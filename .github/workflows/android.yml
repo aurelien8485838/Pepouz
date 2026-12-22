@@ -673,7 +673,8 @@ jobs:
           if-no-files-found: error
       - name: Show Android Lint findings in the job log
         if: always()
-        run: find app/build -name 'lint-results-*.txt' -path '*lint_intermediate_text_report*' -exec grep -hE ' (Error|Warning): ' {} + | sort -u | cut -c1-400 || true
+        run: |
+          find app/build -name 'lint-results-*.txt' -path '*lint_intermediate_text_report*' -exec grep -hE ' (Error|Warning): ' {} + | sort -u | cut -c1-400 || true
       - name: Export Android Lint and security reports
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
