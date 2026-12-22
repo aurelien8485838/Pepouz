@@ -127,4 +127,5 @@ def declaration(r):
             '            "https://pepouze-filters.pages.dev/signed-advertising-domains.txt",\n'
             '            "https://pepouze-filters.pages.dev/signed-advertising-manifest.txt",\n'
             f'            "{r["delegate_der_sha256"]}"), "{r["root_der_sha256"]}",\n'
-            f'            "{r["scope_sha256"]}", "{r["previous_direct_der_sha256"]}");')
+            f'            "{r["scope_sha256"]}", "{r["previous_direct_der_sha256"]}",\n'
+            '            "https://pepouze-filters.pages.dev/signed-advertising-mandate.txt");')

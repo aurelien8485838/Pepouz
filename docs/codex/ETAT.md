@@ -1,3 +1,12 @@
+## 22 décembre 2026 — mandats Ads renouvelables à distance (accord du propriétaire)
+
+- Constat : le mandat embarqué dans la 0.9.4 expire le 12 mars 2027 et fige le corpus. Le propriétaire a autorisé la réception de mandats ultérieurs signés par la racine hors ligne.
+- Moteur : route fixe `signed-advertising-mandate.txt`, consultée seulement si le mandat courant n'autorise pas le filtre annoncé. Le fichier contient la portée V2 canonique puis la signature racine en hexadécimal. Exigés : racine épinglée, même source, même clé déléguée, époque strictement supérieure, plancher et date d'émission non décroissants, corpus et séquence couverts.
+- Stockage : mandat et filtre écrits dans un seul enregistrement atomique (`PAF3`). Les enregistrements `PAF2` de la 0.9.4 restent lus. Tout refus laisse filtre, plancher et mandat inchangés.
+- Contrainte : la prochaine APK doit conserver le mandat G4 embarqué ; un enregistrement `PAF2` ne porte que l'identité de ce mandat. Changer de clé déléguée ou de racine exige toujours une APK.
+- Preuves hôte : `AdsMandateRenewalTest` (mise à niveau 0.9.4, 17 refus, bascule atomique, deux ans simulés, installation tardive, vrai mandat G4) et suites existantes. CI exacte à constater ; aucune preuve sur téléphone.
+- Reste côté Filter Lab : outil de succession (nouveau mandat hors ligne, hébergement du fichier, transition de l'état privé) à livrer avant mi-février 2027. Aucune APK 0.9.5 construite, aucune publication.
+
 ## 21 décembre 2026 — remise privée 0.9.3 reçue et vérifiée
 
 - CI744 (50893955049, a94c51c0) : Android build réussi, transport CMS unique reçu, SHA-256 de l'archive GitHub vérifié. Déchiffrement réussi ; APK non signé 2385183 octets, SHA256 9a3172cc3c054aac9ba02a77627ee17cc5b0e407252b8324662308d153e00ea3, identique CI743. Contrôles locaux exacts G3/RSA/PSL, assets, packaging et absence de signature réussis. Vérification SDK sur CI réussie, à répéter sur PC avant signature. ZIP opérateur privé intégrité 845b5531fd8acd27414347fea20a0064a0c5ee428183f5df61e89df31d71de6f. Clé temporaire de transport 744 supprimée après remise privée; workflow de transfert retiré, qualification sans export rétablie. Aucun APK signé, aucune publication. DoH CI744 encore en cours lors de la remise, CI743 réussie.

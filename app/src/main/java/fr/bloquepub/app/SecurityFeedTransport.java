@@ -27,9 +27,23 @@ final class SecurityFeedTransport {
         return receiveManifest(family, Net.open(endpoint.toExternalForm()), budget);
     }
 
+    /** Fetch an untrusted root-signed mandate; the local trust authenticates it. */
+    static byte[] downloadMandate(String configuredEndpoint, String requestedEndpoint) throws IOException {
+        URL endpoint = authorized(configuredEndpoint, requestedEndpoint);
+        Net.Budget budget = new Net.Budget(10_000);
+        budget.check();
+        return receiveEnvelope(Net.open(endpoint.toExternalForm()), budget, DelegatedFeedTrust.MAX_MANDATE_BYTES);
+    }
+
     static byte[] receiveManifest(SecurityFeedManifest.Family family, HttpsURLConnection connection, Net.Budget budget) throws IOException {
+        if (family == null) { connection.disconnect(); throw new IOException("Missing locally configured feed family"); }
+        byte[] envelope = receiveEnvelope(connection, budget, SecurityManifestWire.MAX_BYTES);
+        SecurityManifestWire.decode(family, envelope); // local family, structural validation only; authenticate separately
+        return envelope;
+    }
+
+    private static byte[] receiveEnvelope(HttpsURLConnection connection, Net.Budget budget, int limit) throws IOException {
         try {
-            if (family == null) throw new IOException("Missing locally configured feed family");
             budget.configure(connection, 5000, 7000);
             connection.setInstanceFollowRedirects(false);
             connection.setUseCaches(false);
@@ -39,9 +53,8 @@ final class SecurityFeedTransport {
             if (connection.getResponseCode() != 200) throw new IOException("Security manifest HTTP status rejected");
             budget.check();
             if (!Net.freshAge(connection.getHeaderField("Age"))) throw new IOException("Cached security manifest rejected");
-            byte[] envelope = Net.read(Net.body(connection, budget, SecurityManifestWire.MAX_BYTES), SecurityManifestWire.MAX_BYTES);
+            byte[] envelope = Net.read(Net.body(connection, budget, limit), limit);
             budget.check();
-            SecurityManifestWire.decode(family, envelope); // local family, structural validation only; authenticate separately
             return envelope;
         } finally { connection.disconnect(); }
     }

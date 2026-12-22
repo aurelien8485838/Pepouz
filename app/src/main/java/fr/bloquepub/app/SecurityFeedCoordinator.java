@@ -12,6 +12,8 @@ import java.util.function.LongSupplier;
 /** Experimental orchestration. Disk is authoritative; no VPN publication here. */
 final class SecurityFeedCoordinator {
     interface Download { byte[] fetch(String endpoint, SecurityFeedManifest manifest) throws IOException; }
+    /** Untrusted mandate bytes from a locally configured route. */
+    interface MandateSource { byte[] fetch() throws IOException; }
     private final String source, endpoint;
     private final Trust trust;
     private final SecurityFeedManifest.Family family;
@@ -101,7 +103,7 @@ final class SecurityFeedCoordinator {
                              byte[] digest, byte[] signature) throws IOException {
         RuleParser.checkInterrupted();
         try (FileChannel channel = openOperationLock(); FileLock lock = SecurityFeedStore.acquire(channel)) {
-            updateLocked(declaredSource, sequence, expires, length, digest, signature, null);
+            updateLocked(declaredSource, sequence, expires, length, digest, signature, null, null);
         }
     }
 
@@ -110,12 +112,15 @@ final class SecurityFeedCoordinator {
     }
 
     private void requireScope(SecurityFeedManifest manifest,long now)throws IOException {
+        requireScope(manifest,now,delegation);
+    }
+    private void requireScope(SecurityFeedManifest manifest,long now,DelegatedFeedTrust trust)throws IOException {
         SecurityFeedManifest.requireFresh(family,manifest.expires(),now);
-        if(delegation!=null)delegation.requireScope(manifest,now);
+        if(trust!=null)trust.requireScope(manifest,now);
     }
 
     private void updateLocked(String declaredSource, long sequence, long expires, int length,
-                              byte[] digest, byte[] signature, SecurityRulePublication.Inputs inputs) throws IOException {
+                              byte[] digest, byte[] signature, SecurityRulePublication.Inputs inputs, DelegatedFeedTrust successor) throws IOException {
         RuleParser.checkInterrupted();
         byte[] hash = digest == null ? null : digest.clone();
         byte[] sig = signature == null ? null : signature.clone();
@@ -124,7 +129,7 @@ final class SecurityFeedCoordinator {
         SecurityFeedManifest m = SecurityFeedManifest.verify(family,source, key, store.floor(), now,
                 declaredSource, sequence, expires, length, hash, sig);
         // Authentication and rollback-floor parsing can take time; recheck before opening the connection.
-        requireScope(m,clock.getAsLong());
+        requireScope(m,clock.getAsLong(),successor!=null?successor:store.trust());
         RuleParser.checkInterrupted();
         byte[] body = download.fetch(endpoint, m);
         if (body == null || body.length != length) throw new IOException("Invalid security download length");
@@ -143,7 +148,7 @@ final class SecurityFeedCoordinator {
                 SecurityDomainFeed.read(new ByteArrayInputStream(body)),inputs == null ? Collections.emptySet() : inputs.securityAllow,
                 inputs==null?0:inputs.originalExactCount());
         RuleParser.checkInterrupted();
-        store.commit(clock.getAsLong(), sequence, expires, hash, sig, body);
+        store.commit(clock.getAsLong(), sequence, expires, hash, sig, body, successor);
     }
 
     /** Update and publish against the installed baseline under one operation lock. */
@@ -154,7 +159,7 @@ final class SecurityFeedCoordinator {
         RuleParser.checkInterrupted();
         try(FileChannel channel=openOperationLock();FileLock lock=SecurityFeedStore.acquire(channel)) {
             gate.requireInstalled(inputs);
-            updateLocked(declaredSource,sequence,expires,length,digest,signature,inputs);
+            updateLocked(declaredSource,sequence,expires,length,digest,signature,inputs,null);
             gate.publish(inputs,recoverCandidate(inputs),clock);
         }
     }
@@ -193,7 +198,7 @@ final class SecurityFeedCoordinator {
             }
             // Older sequences and invalid signatures are still rejected by the strict path.
             updateLocked(declaration.source,declaration.sequence,declaration.expires,declaration.length,
-                    declaration.digest(),declaration.signature(),inputs);
+                    declaration.digest(),declaration.signature(),inputs,null);
             gate.publish(inputs,recoverCandidate(inputs),clock);
             return RenewalResult.UPDATED;
         }
@@ -202,6 +207,11 @@ final class SecurityFeedCoordinator {
     /** Stage a signed advertising record without exposing it to the active index.
      * Equality is accepted only with the same authenticated fresh declaration. */
     synchronized RenewalResult renewAdvertising(SecurityManifestWire.Declaration declaration)throws IOException {
+        return renewAdvertising(declaration,null);
+    }
+    /** The mandate route is consulted only when the current mandate cannot authorize the
+     * announced feed. Any refusal leaves the stored feed, floor and mandate untouched. */
+    synchronized RenewalResult renewAdvertising(SecurityManifestWire.Declaration declaration,MandateSource mandates)throws IOException {
         if(family!=SecurityFeedManifest.Family.ADVERTISING||declaration.family!=family)
             throw new IOException("Wrong advertising renewal family");
         RuleParser.checkInterrupted();
@@ -214,12 +224,22 @@ final class SecurityFeedCoordinator {
                         declaration.source,declaration.sequence,declaration.expires,declaration.length,
                         declaration.digest(),declaration.signature());
                 if(!previous.sameRecord(same))throw new IOException("Conflicting advertising declaration");
-                requireScope(same,clock.getAsLong());
+                requireScope(same,clock.getAsLong(),store.trust());
                 RuleParser.checkInterrupted();
                 return RenewalResult.UNCHANGED;
             }
+            DelegatedFeedTrust successor=null;
+            if(mandates!=null&&delegation!=null&&delegation.scoped()&&declaration.sequence>floor){
+                DelegatedFeedTrust trust=store.trust();
+                if(!trust.admits(declaration,clock.getAsLong())){
+                    successor=delegation.decodeMandate(mandates.fetch());
+                    RuleParser.checkInterrupted();
+                    successor.requireSuccessorOf(trust);
+                    successor.verifyFeed(declaration,floor,clock.getAsLong());
+                }
+            }
             updateLocked(declaration.source,declaration.sequence,declaration.expires,declaration.length,
-                    declaration.digest(),declaration.signature(),null);
+                    declaration.digest(),declaration.signature(),null,successor);
             return RenewalResult.UPDATED;
         }
     }
@@ -230,7 +250,7 @@ final class SecurityFeedCoordinator {
         RuleParser.checkInterrupted();
         try(FileChannel channel=openOperationLock();FileLock lock=SecurityFeedStore.acquire(channel)) {
             SecurityFeedStore.Snapshot snapshot=store.snapshot(clock.getAsLong());
-            requireScope(snapshot.manifest,clock.getAsLong());
+            requireScope(snapshot.manifest,clock.getAsLong(),snapshot.trust);
             RuleParser.checkInterrupted();
             return snapshot;
         }
@@ -256,7 +276,7 @@ final class SecurityFeedCoordinator {
             AdvertisingRecord record;
             try {
                 SecurityFeedStore.Snapshot snapshot=store.snapshot(clock.getAsLong());
-                requireScope(snapshot.manifest,clock.getAsLong());
+                requireScope(snapshot.manifest,clock.getAsLong(),snapshot.trust);
                 record=new AdvertisingRecord(trust,snapshot);
             }catch(IOException unavailable){
                 if(!allowUnavailable||unavailable instanceof InterruptedIOException||Thread.currentThread().isInterrupted())throw unavailable;

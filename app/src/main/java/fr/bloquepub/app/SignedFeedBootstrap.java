@@ -107,20 +107,26 @@ final class SignedFeedBootstrap {
 
     static final class Configuration {
         final Profile security, advertising;
-        private final String rootPin, scopePin, previousDirectPin;
+        private final String rootPin, scopePin, previousDirectPin, mandate;
         Configuration(Profile security,Profile advertising) {
-            this(security,advertising,null,null,null);
+            this(security,advertising,null,null,null,null);
         }
-        private Configuration(Profile security,Profile advertising,String rootPin,String scopePin,String previousDirectPin){
+        private Configuration(Profile security,Profile advertising,String rootPin,String scopePin,String previousDirectPin,String mandate){
+            this.mandate=mandate;
             this.security=security;this.advertising=advertising;
             this.rootPin=rootPin;this.scopePin=scopePin;this.previousDirectPin=previousDirectPin;
         }
         /** Build-only entry point for an independently reviewed public V2 handoff.
          * No I/O at class initialization and no remotely selected trust. */
         static Configuration scopedAdvertising(Profile profile,String rootPin,String scopePin,String previousDirectPin){
+            return scopedAdvertising(profile,rootPin,scopePin,previousDirectPin,null);
+        }
+        /** The embedded mandate stays the pinned starting point. Later mandates come
+         * only from this fixed route and only with the pinned root's signature. */
+        static Configuration scopedAdvertising(Profile profile,String rootPin,String scopePin,String previousDirectPin,String mandate){
             if(profile==null||profile.delegation!=null||!isPin(rootPin)||!isPin(scopePin)||!isPin(previousDirectPin))
                 throw new IllegalArgumentException("Invalid build-pinned Ads scope");
-            return new Configuration(null,profile,rootPin,scopePin,previousDirectPin);
+            return new Configuration(null,profile,rootPin,scopePin,previousDirectPin,mandate);
         }
         private Profile resolveAdvertising(ExperimentalFeedBootstrap.Assets assets,long now)throws IOException{
             if(rootPin==null)return advertising;
@@ -175,6 +181,9 @@ final class SignedFeedBootstrap {
 
     interface BodyTransport {
         byte[] fetch(String configured,String requested,SecurityFeedManifest manifest)throws IOException;
+        default byte[] mandate(String configured)throws IOException{
+            return SecurityFeedTransport.downloadMandate(configured,configured);
+        }
     }
     static RuleRuntime create(Path directory,ExperimentalFeedBootstrap.Assets assets,LongSupplier clock,
             boolean security,boolean advertising,Configuration configuration)throws IOException {
@@ -189,6 +198,8 @@ final class SignedFeedBootstrap {
         Set<String> routes=new HashSet<>();
         Profile s=configuration.security,a=configuration.resolveAdvertising(assets,clock.getAsLong());
         if(s!=null)validate(s,routes);validate(a,routes);
+        String mandate=configuration.mandate;
+        if(mandate!=null&&!routes.add(route(mandate)))throw new IOException("Distinct signed distribution routes required");
         PublicKey sk=s==null?null:key(assets,s,SecurityFeedManifest.Family.SECURITY);
         PublicKey ak=key(assets,a,SecurityFeedManifest.Family.ADVERTISING);
         if(sk!=null&&((RSAPublicKey)sk).getModulus().equals(((RSAPublicKey)ak).getModulus()))
@@ -202,6 +213,7 @@ final class SignedFeedBootstrap {
                 s==null?null:s.delegation,a.delegation);
         runtime.initializeSecurityChoice(security);
         runtime.initializeAdvertisingChoice(advertising);
+        if(mandate!=null)runtime.initializeAdvertisingMandates(()->transport.mandate(mandate));
         // Seed independent empty stores from signed APK assets only. An expired or
         // missing seed is unavailable until authenticated renewal; no historical fallback.
         if(s!=null)seed(directory,assets,clock,s,sk,SecurityFeedManifest.Family.SECURITY);

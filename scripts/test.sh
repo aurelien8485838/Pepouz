@@ -129,6 +129,8 @@ javac --release 17 -encoding UTF-8 -cp "$out" -d "$out" tests/DelegatedFeedTrust
 java -cp "$out" fr.bloquepub.app.DelegatedFeedTrustTest
 javac --release 17 -encoding UTF-8 -cp "$out" -d "$out" "$src/ExperimentalFeedBootstrap.java" "$src/SignedFeedBootstrap.java" tests/AdsDelegationV2Test.java
 java -cp "$out" fr.bloquepub.app.AdsDelegationV2Test
+javac --release 17 -encoding UTF-8 -cp "$out" -d "$out" tests/AdsMandateRenewalTest.java
+java -cp "$out" fr.bloquepub.app.AdsMandateRenewalTest
 java -cp "$out" fr.bloquepub.app.SecurityManifestWireTest
 
 java -cp "$out" fr.bloquepub.app.SecurityFeedTransportTest

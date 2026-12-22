@@ -18,6 +18,8 @@ final class RuleRuntime {
     private final SecurityFeedCoordinator coordinator, advertisingCoordinator;
     private final LongSupplier clock;
     private final String manifestEndpoint, advertisingManifestEndpoint;
+    // Null unless an approved build configures renewable root-signed mandates.
+    private SecurityFeedCoordinator.MandateSource advertisingMandates;
     private boolean replacing;
     private boolean securityEnabled=true;
     private boolean advertisingEnabled=true;
@@ -95,6 +97,13 @@ final class RuleRuntime {
     synchronized void initializeAdvertisingChoice(boolean enabled)throws IOException {
         if(gate==null||installed!=null||replacing)throw new IOException("Advertising initialization unavailable");
         advertisingEnabled=enabled;
+    }
+
+    /** Initialization only. The source must be bound to one build-approved route. */
+    synchronized void initializeAdvertisingMandates(SecurityFeedCoordinator.MandateSource source)throws IOException {
+        if(advertisingCoordinator==null||installed!=null||replacing||advertisingMandates!=null)
+            throw new IOException("Mandate initialization unavailable");
+        advertisingMandates=Objects.requireNonNull(source);
     }
 
     SecurityRulePublication.State current(){return gate==null?ordinary:gate.current(clock);}
@@ -350,7 +359,7 @@ final class RuleRuntime {
             byte[] envelope=Objects.requireNonNull(download).fetch(SecurityFeedManifest.Family.ADVERTISING,advertisingManifestEndpoint);
             RuleParser.checkInterrupted();
             SecurityManifestWire.Declaration declaration=SecurityManifestWire.decode(SecurityFeedManifest.Family.ADVERTISING,envelope);
-            SecurityFeedCoordinator.RenewalResult staged=advertisingCoordinator.renewAdvertising(declaration);
+            SecurityFeedCoordinator.RenewalResult staged=advertisingCoordinator.renewAdvertising(declaration,advertisingMandates);
             boolean changed=applyAdvertisingRecordLocked();
             return staged==SecurityFeedCoordinator.RenewalResult.UPDATED?staged:
                     changed?SecurityFeedCoordinator.RenewalResult.RECOVERED:SecurityFeedCoordinator.RenewalResult.UNCHANGED;

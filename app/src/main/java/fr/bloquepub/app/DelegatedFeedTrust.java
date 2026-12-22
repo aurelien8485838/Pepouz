@@ -19,10 +19,15 @@ final class DelegatedFeedTrust {
     private final long epoch, floor, issued, expires;
     private final byte[] rootPin, scopedDigest;
     private final long minimum, maximum;
+    // Scoped trust only: the pinned root and the exact signed mandate it authenticated.
+    private final PublicKey root;
+    private final byte[] mandate;
+    static final int MAX_MANDATE_BYTES=2049;
     private DelegatedFeedTrust(SecurityFeedManifest.Family family,String source,PublicKey key,long epoch,long floor,long issued,long expires,byte[] rootPin){
-        this(family,source,key,epoch,floor,issued,expires,rootPin,null,0,0);
+        this(family,source,key,epoch,floor,issued,expires,rootPin,null,0,0,null,null);
     }
-    private DelegatedFeedTrust(SecurityFeedManifest.Family family,String source,PublicKey key,long epoch,long floor,long issued,long expires,byte[] rootPin,byte[] digest,long minimum,long maximum){
+    private DelegatedFeedTrust(SecurityFeedManifest.Family family,String source,PublicKey key,long epoch,long floor,long issued,long expires,byte[] rootPin,byte[] digest,long minimum,long maximum,PublicKey root,byte[] mandate){
+        this.root=root;this.mandate=mandate;
         this.family=family;this.source=source;this.key=key;this.epoch=epoch;this.floor=floor;this.issued=issued;this.expires=expires;this.rootPin=rootPin.clone();
         this.scopedDigest=digest==null?null:digest.clone();this.minimum=minimum;this.maximum=maximum;
     }
@@ -149,11 +154,55 @@ final class DelegatedFeedTrust {
             Signature verifier=Signature.getInstance("SHA256withRSA");
             verifier.initVerify(root);verifier.update(snapshot);
             if(!verifier.verify(signature.clone()))throw new IOException("Invalid scoped delegation signature");
-            return new DelegatedFeedTrust(family,source,key,epoch,floor,issued,expires,rootPin,digest,minimum,maximum);
+            return new DelegatedFeedTrust(family,source,key,epoch,floor,issued,expires,rootPin,digest,minimum,maximum,root,
+                    (new String(snapshot,StandardCharsets.US_ASCII)+hex(signature)+"\n").getBytes(StandardCharsets.US_ASCII));
         }catch(NumberFormatException|GeneralSecurityException e){throw new IOException("Scoped delegation verification failed",e);}
     }
 
     boolean scoped(){return scopedDigest!=null;}
+
+    /** Canonical scope followed by its root signature in one bounded line. */
+    byte[] mandate()throws IOException{
+        if(!scoped())throw new IOException("Scoped mandate required");
+        return mandate.clone();
+    }
+    /** Authenticate another mandate for the same root, source and delegated key.
+     * The build-pinned root signature is the authority, so no build checkpoint is
+     * needed for later mandates. Timeless: use is still bounded by verifyFeed. */
+    DelegatedFeedTrust decodeMandate(byte[] wire)throws IOException{
+        if(!scoped()||wire==null||wire.length==0||wire.length>MAX_MANDATE_BYTES)throw new IOException("Invalid mandate size");
+        byte[] snapshot=wire.clone();
+        int end=snapshot.length-1,start=end;
+        while(start>0&&snapshot[start-1]!='\n')start--;
+        int digits=end-start;
+        if(snapshot[end]!='\n'||start==0||digits<512||digits>1024||digits%2!=0)throw new IOException("Invalid mandate envelope");
+        byte[] signature=new byte[digits/2];
+        for(int i=0;i<signature.length;i++)signature[i]=(byte)(nibble(snapshot[start+2*i])<<4|nibble(snapshot[start+2*i+1]));
+        byte[] message=java.util.Arrays.copyOf(snapshot,start);
+        try{
+            DelegatedFeedTrust decoded=decodeV2ForStore(family,source,key,root,rootPin,hash(message),message,signature);
+            if(decoded.epoch==epoch&&!MessageDigest.isEqual(decoded.checkpointIdentity(),checkpointIdentity()))
+                throw new IOException("Conflicting mandate at same epoch");
+            return decoded;
+        }catch(GeneralSecurityException e){throw new IOException(e);}
+    }
+    private static int nibble(byte v)throws IOException{
+        if(v>='0'&&v<='9')return v-'0';
+        if(v>='a'&&v<='f')return v-'a'+10;
+        throw new IOException("Invalid mandate signature encoding");
+    }
+    boolean newerThan(DelegatedFeedTrust other){return epoch>other.epoch;}
+    /** One-way succession: a replayed, sideways or loosened mandate is refused. */
+    void requireSuccessorOf(DelegatedFeedTrust previous)throws IOException{
+        if(previous==null||!scoped()||!previous.scoped()||family!=previous.family||!source.equals(previous.source)||
+                !MessageDigest.isEqual(rootPin,previous.rootPin)||!MessageDigest.isEqual(key.getEncoded(),previous.key.getEncoded())||
+                epoch<=previous.epoch||issued<previous.issued||floor<previous.floor)
+            throw new IOException("Mandate does not succeed current trust");
+    }
+    /** Exact pre-download question; an unauthenticated declaration is never admitted. */
+    boolean admits(SecurityManifestWire.Declaration declaration,long now){
+        try{verifyFeed(declaration,0,now);return true;}catch(IOException refused){return false;}
+    }
     void requireDirectMigration(PublicKey prior,long acceptedFloor)throws IOException{
         if(!scoped()||acceptedFloor<0||floor<acceptedFloor||rsa(prior).getModulus().equals(rsa(key).getModulus()))
             throw new IOException("Invalid direct-to-scoped migration");
