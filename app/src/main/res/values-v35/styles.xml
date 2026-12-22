@@ -2,4 +2,7 @@
     <style name="AppTheme" parent="PepouzeBase">
         <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
     </style>
+    <style name="PepouzSheet" parent="PepouzSheetBase">
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
 </resources>

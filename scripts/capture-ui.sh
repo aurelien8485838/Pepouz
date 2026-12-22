@@ -88,7 +88,7 @@ adb shell cmd statusbar expand-notifications; sleep 2; shot 18-notification
 adb shell cmd statusbar collapse; sleep 2
 # The real one-gesture pause: button of the notification, then the resumed state.
 adb shell cmd statusbar expand-notifications; sleep 2
-if tap 'Mettre en pause'; then sleep 5; shot 19-notification-pause; fi
+tap 'Mettre en pause'; sleep 5; adb shell cmd statusbar expand-notifications; sleep 2; shot 19-notification-pause
 adb shell cmd statusbar collapse; sleep 1
 adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3
 adb shell input keyevent 4; adb shell input keyevent 4; adb shell input keyevent 4; sleep 1
@@ -110,5 +110,5 @@ adb shell input keyevent 3; sleep 2; adb shell input swipe 540 1900 540 500 300;
 if ! command -v montage > /dev/null; then sudo apt-get update -qq; sudo apt-get install -y -qq imagemagick > /dev/null; fi
 montage "$out"/*.png -resize 400x -tile 6x -geometry +12+12 -background '#808080' "$out/pepouz-ecrans.png"
 # Public demonstration screens only; lets a reviewer read the sheet from the job log.
-convert "$out/pepouz-ecrans.png" -quality 80 "$RUNNER_TEMP/sheet.jpg"
+convert "$out/pepouz-ecrans.png" -quality 86 "$RUNNER_TEMP/sheet.jpg"
 echo PEPOUZ_SHEET_BEGIN; base64 -w 1000 "$RUNNER_TEMP/sheet.jpg"; echo PEPOUZ_SHEET_END

@@ -191,9 +191,11 @@ final class BrandUi {
         if (focus != 0) d.setStroke(dp(c, 3), focus);
         return d;
     }
-    private static android.graphics.drawable.InsetDrawable thumb(Context c, int color) {
-        GradientDrawable d = new GradientDrawable(); d.setShape(GradientDrawable.OVAL); d.setColor(color); d.setSize(dp(c, 28), dp(c, 28));
-        return new android.graphics.drawable.InsetDrawable(d, dp(c, 4));
+    private static GradientDrawable thumb(Context c, int color) {
+        // The transparent stroke keeps a 4 dp margin inside the track without adding padding to the switch.
+        GradientDrawable d = new GradientDrawable(); d.setShape(GradientDrawable.OVAL); d.setColor(color);
+        d.setSize(dp(c, 36), dp(c, 36)); d.setStroke(dp(c, 8), 0);
+        return d;
     }
     /** A native button exposes an optional group without adding a screen or a gesture-only control. */
     static final class Section {

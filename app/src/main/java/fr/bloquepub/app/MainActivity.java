@@ -996,7 +996,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(first&&getSharedPreferences("bp",0).getBoolean("welcome_v3_seen",false))return;
         Dialog dialog=new Dialog(this,R.style.PepouzWelcome);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(getColor(R.color.visage_active_bg));
-        LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(dp(24),dp(24),dp(24),dp(20));scroll.addView(l,new FrameLayout.LayoutParams(-1,-2));
+        LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(dp(24),dp(24),dp(24),dp(20));l.setClipToPadding(false);l.setClipChildren(false);scroll.addView(l,new FrameLayout.LayoutParams(-1,-2));
         FaceView smile=new FaceView(this,false);smile.show(VisageLook.ACTIVE,false);
         LinearLayout.LayoutParams wide=new LinearLayout.LayoutParams(-1,-2);wide.setMargins(-dp(24),0,-dp(24),dp(8));l.addView(smile,wide);
         TextView title=words(getText(R.string.welcome_title),40);title.setIncludeFontPadding(false);BrandUi.heading(title);l.addView(title);

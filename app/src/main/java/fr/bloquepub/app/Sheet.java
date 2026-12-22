@@ -9,6 +9,7 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -37,14 +38,16 @@ final class Sheet {
         GradientDrawable surface=new GradientDrawable();float r=BrandUi.dp(a,32);
         surface.setColor(a.getColor(R.color.pepouze_surface));surface.setCornerRadii(new float[]{r,r,r,r,0,0,0,0});
         scroll.setBackground(surface);scroll.setClipToOutline(true);
-        dialog.setContentView(scroll);dialog.setCanceledOnTouchOutside(true);
+        // The transparent window covers the screen, so the white surface reaches its very bottom.
+        FrameLayout frame=new FrameLayout(a);frame.setOnClickListener(v->dialog.cancel());frame.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        scroll.setClickable(true);
+        int wide=a.getResources().getConfiguration().screenWidthDp>=720?BrandUi.dp(a,680):FrameLayout.LayoutParams.MATCH_PARENT;
+        FrameLayout.LayoutParams place=new FrameLayout.LayoutParams(wide,FrameLayout.LayoutParams.WRAP_CONTENT,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);place.topMargin=BrandUi.dp(a,24);
+        frame.addView(scroll,place);dialog.setContentView(frame);
         Window window=dialog.getWindow();
         if(window!=null){
-            window.setGravity(Gravity.BOTTOM);
-            // On a wide screen the sheet keeps a readable width.
-            int wide=a.getResources().getConfiguration().screenWidthDp>=720?BrandUi.dp(a,680):WindowManager.LayoutParams.MATCH_PARENT;
-            window.setLayout(wide,WindowManager.LayoutParams.WRAP_CONTENT);
-            window.setNavigationBarColor(a.getColor(R.color.pepouze_surface));
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT);
+            window.setStatusBarColor(0);window.setNavigationBarColor(a.getColor(Build.VERSION.SDK_INT>=27?R.color.pepouze_surface:R.color.pepouze_primary));
             if(Build.VERSION.SDK_INT>=27)window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         }
         if(Build.VERSION.SDK_INT>=28)scroll.setAccessibilityPaneTitle(title);
