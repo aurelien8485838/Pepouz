@@ -78,7 +78,7 @@ for folder in ('mipmap-anydpi','mipmap-anydpi-v33'):
     for name in ('ic_launcher','ic_launcher_round'):
         node = ET.parse(res/folder/(name+'.xml')).getroot(); assert node.tag == 'adaptive-icon'
         assert node.find('foreground').get(ns+'drawable') == '@drawable/pepouz_launcher_foreground'
-        assert node.find('background').get(ns+'drawable') == '@color/visage_active_bg'
+        assert node.find('background').get(ns+'drawable') == '@color/pepouze_primary'
         if folder.endswith('v33'): assert node.find('monochrome').get(ns+'drawable') == '@drawable/pepouz_launcher_monochrome'
 for density in ('mdpi','hdpi','xhdpi','xxhdpi','xxxhdpi'):
     for name in ('ic_launcher','ic_launcher_round'): assert (res/('mipmap-'+density)/(name+'.png')).is_file()

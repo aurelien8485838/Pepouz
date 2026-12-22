@@ -21,9 +21,11 @@ L’écran d’accueil devient le visage de Pépouz’ : fond plein écran, yeux
 Cette version remplace les points contraires ci-dessus.
 
 - **Une seule apparence claire** : thème sombre et réglage « Apparence » supprimés, assombrissement forcé d’Android refusé.
-- **Icône, icônes de la barre du haut, notifications et écran de lancement** harmonisés avec le visage (icône n° 1 : visage et anneau). Les fichiers approuvés sont figés dans `ressources-verrouillees.json`. L’ancienne identité reste archivée dans `docs/branding/V2.8`.
+- **Icône, icônes de la barre du haut, notifications et écran de lancement** harmonisés avec le visage (icône C, validée le 23 décembre 2026 : bouclier souriant deux tons sur bleu nuit). Les fichiers approuvés sont figés dans `ressources-verrouillees.json`. L’ancienne identité reste archivée dans `docs/branding/V2.8`.
 - **Pages** : Accueil, Activité, Réglages, puis Sites autorisés, Applications exclues, Sécurité du téléphone, Aide et contact, Soutenir Pépouz’, À propos. « Options de protection », « Outils avancés », l’export du bilan et les exceptions de sécurité sont supprimés.
 - **Pause** en un geste : 5, 15, 30 minutes, 1 heure ou jusqu’à 8 h. Depuis la notification ou les réglages rapides : 15 minutes.
 - **Pourboire** : ouverture du site du Dépanneur Numérique dans le navigateur. Aucun paiement, SDK ni identifiant dans l’application.
 - **Animations** : clignement toutes les 5 secondes environ sur l’accueil protégé, changement d’expression et de couleur, feuilles glissantes. Toutes finies, arrêtées hors écran et désactivées en économie d’énergie.
 - Aucune nouvelle permission. Deux composants : `QuickReceiver` (privé) et `QuickTile` (réservé au système).
+
+Captures réelles validées par le propriétaire le 23 décembre 2026. Page des pourboires et du partage : https://www.ledepanneurnumerique.fr/pepouz/
