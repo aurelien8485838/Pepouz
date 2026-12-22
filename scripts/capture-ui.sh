@@ -66,22 +66,49 @@ PY
   echo "UI control not found: $1" >&2; return 1
 }
 adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"
-sleep 5; shot 1-bienvenue
-tap 'Activer ma protection !'; sleep 15; shot 2-accueil
-tap 'Activité'; tap 'Accueil'; shot 2b-accueil-retour
-tap 'Activité'; shot 3-activite
-tap 'Réglages'; shot 4-reglages
-scroll 1700 500; shot 5-reglages-bas
-scroll 500 1700
-tap 'Options de protection'; scroll 1700 1200; shot 6-protection
-tap 'Accueil'; tap 'Mettre en pause'; tap '5 minutes'; tap 'Mettre en pause'; sleep 6; shot 7-pause
-tap "Réactiver la protection" || tap 'Réactiver la protection'; sleep 12
-adb shell cmd uimode night yes; sleep 4
-tap 'Accueil'; shot 8-accueil-sombre
-tap 'Activité'; shot 9-activite-sombre
-tap 'Réglages'; shot 91-reglages-sombre
+sleep 5; shot 01-bienvenue
+tap 'Activer ma protection'; sleep 15; shot 02-accueil
+tap 'Activité'; sleep 3; shot 03-activite
+tap 'Réglages'; shot 04-reglages
+tap 'Sites autorisés'; tap 'Adresse du site'; adb shell input text exemple.fr; tap 'Ajouter'; adb shell input keyevent 111; shot 05-sites
+tap 'Réglages'; shot 06-quitter-sans-enregistrer
+tap 'Rester'; tap 'Enregistrer'; sleep 2; tap 'Réglages'
+tap 'Applications exclues'; sleep 4; shot 07-applications; tap 'Réglages'
+tap 'Sécurité du téléphone'; shot 08-securite
+tap 'Autorisations des applis'; sleep 5; shot 09-autorisations; tap 'Réglages'
+tap 'Aide et contact'; shot 10-aide
+tap 'La protection s’arrête ?'; shot 11-batterie; adb shell input keyevent 4
+tap 'Signaler un problème'; shot 12-signaler; adb shell input keyevent 4
+tap 'Désactiver la protection'; shot 13-desactiver; tap 'Annuler'; tap 'Réglages'
+tap 'Soutenir Pépouz’'; shot 14-soutenir; tap 'Réglages'
+tap 'À propos'; shot 15-a-propos
+tap 'Vos données'; shot 16-donnees; adb shell input keyevent 4
+tap 'Ce que Pépouz’ ne fait pas'; shot 17-limites
+adb shell cmd statusbar expand-notifications; sleep 2; shot 18-notification
+adb shell cmd statusbar collapse; sleep 2
+# The real one-gesture pause: button of the notification, then the resumed state.
+adb shell cmd statusbar expand-notifications; sleep 2
+if tap 'Mettre en pause'; then sleep 5; shot 19-notification-pause; fi
+adb shell cmd statusbar collapse; sleep 1
+adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3
+adb shell input keyevent 4; adb shell input keyevent 4; adb shell input keyevent 4; sleep 1
+adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3
+tap 'Accueil'; sleep 2; shot 20-pause
+tap 'Reprendre'; sleep 12
+# The demonstration build has no approved security route: switch that layer off to reach the pause sheet.
+tap 'Réglages'; tap 'Sites dangereux'; sleep 4; shot 20b-reglage-coupe; tap 'Accueil'; tap 'Mettre en pause'; shot 20c-choix-pause
+tap 'Jusqu’à demain, 8 h'; sleep 5; shot 20d-pause-demain; tap 'Reprendre'; sleep 10
+tap 'Réglages'; tap 'Sites dangereux'; sleep 3
+# A forced dark phone must not change the application.
+adb shell cmd uimode night yes; sleep 4; tap 'Accueil'; shot 21-telephone-sombre; adb shell cmd uimode night no; sleep 3
+adb shell cmd statusbar add-tile "$pkg/fr.bloquepub.app.QuickTile" || true
+adb shell cmd statusbar expand-settings; sleep 4; shot 22-reglages-rapides; adb shell cmd statusbar collapse; sleep 1
+adb shell settings put system font_scale 1.5; sleep 4
+adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; tap 'Accueil'; shot 23-accueil-grand-texte; tap 'Réglages'; shot 24-reglages-grand-texte
+adb shell settings put system font_scale 1.0; sleep 2
+adb shell input keyevent 3; sleep 2; adb shell input swipe 540 1900 540 500 300; sleep 2; shot 25-icone
 if ! command -v montage > /dev/null; then sudo apt-get update -qq; sudo apt-get install -y -qq imagemagick > /dev/null; fi
-montage "$out"/*.png -resize 480x -tile 4x -geometry +12+12 -background '#808080' "$out/pepouz-ecrans.png"
+montage "$out"/*.png -resize 400x -tile 6x -geometry +12+12 -background '#808080' "$out/pepouz-ecrans.png"
 # Public demonstration screens only; lets a reviewer read the sheet from the job log.
 convert "$out/pepouz-ecrans.png" -quality 80 "$RUNNER_TEMP/sheet.jpg"
 echo PEPOUZ_SHEET_BEGIN; base64 -w 1000 "$RUNNER_TEMP/sheet.jpg"; echo PEPOUZ_SHEET_END

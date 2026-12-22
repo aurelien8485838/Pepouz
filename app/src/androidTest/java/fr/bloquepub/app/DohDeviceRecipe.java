@@ -26,6 +26,8 @@ public final class DohDeviceRecipe extends Instrumentation {
     private static Object field(Object target,String name)throws Exception{
         Field f=MainActivity.class.getDeclaredField(name);f.setAccessible(true);return f.get(target);
     }
+    private static Object page(MainActivity a,MainTab tab)throws Exception{return ((Object[])field(a,"pages"))[tab.ordinal()];}
+    private static int built(MainActivity a)throws Exception{int n=0;for(Object p:(Object[])field(a,"pages"))if(p!=null)n++;return n;}
     private static void require(boolean value,String label){if(!value)throw new AssertionError(label);}
     private static void select(MainActivity a,MainTab tab)throws Exception{
         Method m=MainActivity.class.getDeclaredMethod("selectTab",MainTab.class);m.setAccessible(true);m.invoke(a,tab);
@@ -51,17 +53,15 @@ public final class DohDeviceRecipe extends Instrumentation {
             runOnMainSync(()->{
                 try{
                     require(field(first,"selectedTab")==MainTab.HOME,"initial HOME");
-                    require(field(first,"settings")==null&&field(first,"protectionCard")==null&&field(first,"activityCount")==null,"secondary pages not built at launch");
+                    require(built(first)==1,"secondary pages not built at launch");
                     select(first,MainTab.SETTINGS);
-                    Object settings=field(first,"settings");
-                    require(settings!=null&&field(first,"protectionCard")==null&&field(first,"activityCount")==null,"settings only");
-                    ((BrandUi.Section)field(first,"advancedSettings")).setExpanded(true);
-                    select(first,MainTab.PROTECTION);
-                    require(field(first,"protectionCard")!=null&&field(first,"activityCount")==null,"protection only");
-                    select(first,MainTab.ACTIVITY);
-                    require(field(first,"activityCount")!=null,"activity built");
-                    select(first,MainTab.SETTINGS);
-                    require(settings==field(first,"settings"),"visited page reused");
+                    Object settings=page(first,MainTab.SETTINGS);
+                    require(settings!=null&&built(first)==2,"settings only");
+                    // Every page of the application opens on a real Android view tree.
+                    for(MainTab tab:MainTab.values()){select(first,tab);require(page(first,tab)!=null&&field(first,"selectedTab")==tab,"page "+tab);}
+                    require(page(first,MainTab.SITES)==null&&page(first,MainTab.APPS)==null,"drafts not kept");
+                    select(first,MainTab.HELP);
+                    require(settings==page(first,MainTab.SETTINGS),"visited page reused");
                     app.registerActivityLifecycleCallbacks(callbacks);
                     first.recreate();
                 }catch(Throwable failure){error.set(failure);resumed.countDown();}
@@ -72,9 +72,7 @@ public final class DohDeviceRecipe extends Instrumentation {
             runOnMainSync(()->{
                 try{
                     MainActivity a=replacement.get();
-                    require(a!=null&&field(a,"selectedTab")==MainTab.SETTINGS,"selected page restored");
-                    require(field(a,"protectionCard")!=null&&field(a,"activityCount")!=null,"visited pages restored");
-                    require(((BrandUi.Section)field(a,"advancedSettings")).isExpanded(),"expanded section restored");
+                    require(a!=null&&field(a,"selectedTab")==MainTab.HELP,"selected page restored");
                     select(a,MainTab.HOME);
                     require(field(a,"selectedTab")==MainTab.HOME,"back home");
                 }catch(Throwable failure){error.set(failure);}

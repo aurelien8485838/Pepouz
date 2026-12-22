@@ -19,6 +19,8 @@ final class FaceView extends View {
         {38,54,45,45,52,54, 83,50,83,54,83,58, 53,73,64,80,75,73}, // STARTING
         {45,48,45,53,45,58, 83,52,83,55,83,58, 57,76,64,72,71,76}, // CHECK
     };
+    private static final float[] CLOSED={38,53,45,53.5f,52,53, 76,53,83,53.5f,90,53};
+    static final long BLINK_MS=240L;
     private static final float LEFT=25f,WIDTH=78f;
     private final boolean peek;
     private final Paint ink=stroke(),ring=stroke();
@@ -45,6 +47,18 @@ final class FaceView extends View {
         morph.addUpdateListener(a->{
             float k=a.getAnimatedFraction();float[] step=new float[to.length];
             for(int i=0;i<step.length;i++)step[i]=from[i]+(to[i]-from[i])*k;
+            shown=step;invalidate();
+        });
+        morph.start();
+    }
+    /** One short blink of the smiling face. Finite, and silent when the system asks for no motion. */
+    void blink(){
+        if(peek||look!=VisageLook.ACTIVE||morph!=null&&morph.isRunning()||!UiMotion.allowed(this))return;
+        final float[] open=CURVES[VisageLook.ACTIVE.ordinal()];
+        morph=ValueAnimator.ofFloat(0f,1f,0f);morph.setDuration(BLINK_MS);
+        morph.addUpdateListener(a->{
+            float k=(Float)a.getAnimatedValue();float[] step=open.clone();
+            for(int i=0;i<12;i++)step[i]=open[i]+(CLOSED[i]-open[i])*k;
             shown=step;invalidate();
         });
         morph.start();

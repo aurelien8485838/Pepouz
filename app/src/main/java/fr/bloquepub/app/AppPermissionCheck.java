@@ -10,9 +10,10 @@ final class AppPermissionCheck {
     static final class Observation {
         final boolean known;
         final int granted, notGranted;
-        final String detail;
-        private Observation(boolean known, int granted, int notGranted, String detail) {
-            this.known = known; this.granted = granted; this.notGranted = notGranted; this.detail = detail;
+        final String detail, grantedNames;
+        private Observation(boolean known, int granted, int notGranted, String detail) { this(known, granted, notGranted, detail, ""); }
+        private Observation(boolean known, int granted, int notGranted, String detail, String grantedNames) {
+            this.grantedNames = grantedNames; this.known = known; this.granted = granted; this.notGranted = notGranted; this.detail = detail;
         }
     }
     // Special access is not a runtime permission grant. Never infer its effective
@@ -22,13 +23,18 @@ final class AppPermissionCheck {
     private static final String[] SPECIAL_LABELS = {"Superposition d’écran", "Installation d’APK",
             "Accès aux données d’utilisation", "Accès étendu aux fichiers", "Exemption d’optimisation de batterie"};
     static String specialDeclarations(String[] names) {
+        String declared = specialNames(names);
+        return declared.isEmpty() ? "" : "\nAccès spéciaux déclarés (activation non vérifiée) : "+declared
+                + ". Vérifiez les paramètres Android si nécessaire.";
+    }
+    /** Declared special access only; its effective activation is not known here. */
+    static String specialNames(String[] names) {
         if (names == null) return "";
         Set<String> declared = new LinkedHashSet<>();
         for (int i=0;i<SPECIAL_NAMES.length;i++)
             for (String name:names)
                 if (("android.permission."+SPECIAL_NAMES[i]).equals(name)) declared.add(SPECIAL_LABELS[i]);
-        return declared.isEmpty() ? "" : "\nAccès spéciaux déclarés (activation non vérifiée) : "+String.join(", ",declared)
-                + ". Vérifiez les paramètres Android si nécessaire.";
+        return String.join(", ",declared);
     }
     /** Display-only grouping, not a risk score or malware verdict. */
     static int reviewGroup(Observation observation, String special) {
@@ -64,7 +70,7 @@ final class AppPermissionCheck {
         }
         if (granted.isEmpty() && notGranted.isEmpty()) return empty();
         return new Observation(true, granted.size(), notGranted.size(), "Accordées selon Android : " + (granted.isEmpty() ? "aucune ciblée" : String.join(", ", granted))
-                + "\nDemandées mais non accordées : " + (notGranted.isEmpty() ? "aucune ciblée" : String.join(", ", notGranted)));
+                + "\nDemandées mais non accordées : " + (notGranted.isEmpty() ? "aucune ciblée" : String.join(", ", notGranted)), String.join(", ", granted));
     }
     /** Counts only; no package identifiers or permission-level details retained. */
     static final class Summary {

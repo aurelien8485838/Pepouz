@@ -15,9 +15,9 @@ final class DeviceSecurityCheck {
         try { return source.get(); } catch (RuntimeException e) { return null; }
     }
     static Finding lock(Boolean secure) {
-        if (secure == null) return new Finding(State.UNKNOWN, "Verrouillage sécurisé non vérifiable.");
-        return secure ? new Finding(State.OBSERVED, "Code, schéma ou mot de passe configuré pour cet utilisateur.")
-                : new Finding(State.REVIEW, "Aucun verrouillage sécurisé détecté. Configurez un code ou un mot de passe.");
+        if (secure == null) return new Finding(State.UNKNOWN, "Verrouillage : non vérifiable.");
+        return secure ? new Finding(State.OBSERVED, "Verrouillage de l’écran : OK")
+                : new Finding(State.REVIEW, "Ajoutez un code ou un mot de passe à votre téléphone.");
     }
     static Finding patch(String date, LocalDate today) {
         if (date == null || today == null || !date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) return unknownPatch();
@@ -25,62 +25,41 @@ final class DeviceSecurityCheck {
         if (patch == null || patch.getYear() < 2015 || patch.isAfter(today)) return unknownPatch();
         long age = ChronoUnit.DAYS.between(patch, today);
         return new Finding(age > 90 ? State.REVIEW : State.OBSERVED,
-                "Correctif déclaré : " + patch + " (" + age + " j). " +
-                (age > 90 ? "Recherchez les mises à jour disponibles. " : "") +
-                "Date indicative, sans preuve de couverture des vulnérabilités.");
+                age > 90 ? "Dernière mise à jour de sécurité : " + patch.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ". Cherchez-en une plus récente."
+                        : "Mises à jour Android : OK");
     }
     // Android DevicePolicyManager.ENCRYPTION_STATUS_* public values.
     static Finding encryption(Integer status) {
-        if (status == null) return new Finding(State.UNKNOWN, "État du chiffrement non vérifiable.");
+        if (status == null) return new Finding(State.UNKNOWN, "Chiffrement : non vérifiable.");
         switch (status) {
-            case 0: return new Finding(State.REVIEW, "Chiffrement déclaré non pris en charge. Vérifiez les paramètres de sécurité.");
-            case 1: return new Finding(State.REVIEW, "Chiffrement déclaré inactif. Vérifiez les paramètres de sécurité.");
-            case 2: return new Finding(State.REVIEW, "Activation du chiffrement signalée. Vérifiez son achèvement.");
-            case 3: return new Finding(State.OBSERVED, "Chiffrement déclaré actif, sans précision sur la protection de la clé.");
-            case 4: return new Finding(State.REVIEW, "Chiffrement déclaré actif, mais clé non protégée par les identifiants utilisateur. Vérifiez le verrouillage.");
-            case 5: return new Finding(State.OBSERVED, "Chiffrement déclaré actif avec clé liée à l’utilisateur ou au profil.");
-            default: return new Finding(State.UNKNOWN, "État du chiffrement non reconnu.");
+            case 0: return new Finding(State.REVIEW, "Vérifiez le chiffrement dans les réglages Android.");
+            case 1: return new Finding(State.REVIEW, "Vérifiez le chiffrement dans les réglages Android.");
+            case 2: return new Finding(State.REVIEW, "Vérifiez le chiffrement dans les réglages Android.");
+            case 3: return new Finding(State.OBSERVED, "Chiffrement : OK");
+            case 4: return new Finding(State.REVIEW, "Chiffrement actif. Ajoutez un code pour mieux le protéger.");
+            case 5: return new Finding(State.OBSERVED, "Chiffrement : OK");
+            default: return new Finding(State.UNKNOWN, "Chiffrement : non vérifiable.");
         }
     }
     static Finding administrators(Boolean present) {
-        if (present == null) return new Finding(State.UNKNOWN, "Administrateurs non vérifiables. Consultez les paramètres Android.");
-        return present ? new Finding(State.REVIEW, "Au moins un administrateur actif signalé. Vérifiez son rôle ; une gestion professionnelle peut être légitime.")
-                : new Finding(State.OBSERVED, "Aucun administrateur actif signalé pour cet utilisateur. Ce constat ne couvre pas tous les profils.");
+        if (present == null) return new Finding(State.UNKNOWN, "Administrateurs : non vérifiables.");
+        return present ? new Finding(State.REVIEW, "Une application a des droits d’administrateur. C’est normal sur un téléphone professionnel. Sinon, vérifiez-la.")
+                : new Finding(State.OBSERVED, "Administrateurs : OK");
     }
     static Finding accessibility(Integer enabled) {
         if (enabled == null || enabled < 0)
-            return new Finding(State.UNKNOWN, "Services d’accessibilité non vérifiables. Consultez les paramètres Android.");
+            return new Finding(State.UNKNOWN, "Accessibilité : non vérifiable.");
         if (enabled == 0)
-            return new Finding(State.OBSERVED, "Aucun service d’accessibilité activé signalé pour cet utilisateur.");
-        return new Finding(State.REVIEW, enabled + " service(s) d’accessibilité activé(s). Vérifiez que vous les reconnaissez. "
-                + "Ces services peuvent être indispensables aux personnes en situation de handicap ; ne les désactivez pas sans raison.");
+            return new Finding(State.OBSERVED, "Accessibilité : OK");
+        return new Finding(State.REVIEW, (enabled == 1 ? "1 service d’accessibilité actif. Vérifiez que vous le connaissez. Ne le coupez pas s’il vous aide."
+                : enabled + " services d’accessibilité actifs. Vérifiez que vous les connaissez. Ne les coupez pas s’ils vous aident."));
     }
     static Finding usbDebugging(Integer setting) {
         if (setting == null || (setting != 0 && setting != 1))
-            return new Finding(State.UNKNOWN, "État du débogage USB non vérifiable.");
+            return new Finding(State.UNKNOWN, "Débogage USB : non vérifiable.");
         return setting == 1
-                ? new Finding(State.REVIEW, "Débogage USB signalé activé. Désactivez-le si vous n’en avez pas besoin.")
-                : new Finding(State.OBSERVED, "Débogage USB signalé désactivé.");
+                ? new Finding(State.REVIEW, "Le débogage USB est actif. Coupez-le si vous ne vous en servez pas.")
+                : new Finding(State.OBSERVED, "Débogage USB : OK");
     }
-    private static String line(String label, Finding finding) {
-        String state = finding.state == State.OBSERVED ? "Observé" : finding.state == State.REVIEW ? "À vérifier" : "Indéterminé";
-        return label + " — " + state + " : " + finding.detail;
-    }
-    static String report(Boolean secure, String date, LocalDate today, Integer encryptionStatus, Boolean administratorsPresent) {
-        return report(secure,date,today,encryptionStatus,administratorsPresent,null,null);
-    }
-    static String report(Boolean secure, String date, LocalDate today, Integer encryptionStatus,
-                         Boolean administratorsPresent, Integer accessibilityCount, Integer usbDebuggingState) {
-        return "Pépouz' — bilan de sécurité Android (format 2)\n"
-                + "Observations locales — pas une analyse antivirus.\n\n"
-                + line("Verrouillage", lock(secure)) + "\n\n"
-                + line("Correctifs", patch(date, today)) + "\n\n"
-                + line("Chiffrement", encryption(encryptionStatus)) + "\n\n"
-                + line("Administration", administrators(administratorsPresent)) + "\n\n"
-                + line("Accessibilité", accessibility(accessibilityCount)) + "\n\n"
-                + line("Débogage USB", usbDebugging(usbDebuggingState))
-                + "\n\nContrôles manuels : vérifiez les applications autorisées à installer des APK, les superpositions, les administrateurs et les applications par défaut dans les paramètres Android."
-                + "\n\nAucun de ces indices ne prouve une infection. Périmètre limité aux informations accessibles au moment de la collecte.\n";
-    }
-    private static Finding unknownPatch() { return new Finding(State.UNKNOWN, "Date du correctif ou horloge non exploitable. Vérifiez les mises à jour dans Android."); }
+    private static Finding unknownPatch() { return new Finding(State.UNKNOWN, "Vérifiez les mises à jour dans Android."); }
 }

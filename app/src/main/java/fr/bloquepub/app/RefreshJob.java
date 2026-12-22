@@ -12,25 +12,25 @@ public final class RefreshJob extends JobService {
         try{j=c.getSystemService(JobScheduler.class);}catch(RuntimeException unavailable){j=null;}
         ComponentName n=new ComponentName(c,RefreshJob.class);
         record(c,"filter_schedule_status",ensure(j,new JobInfo.Builder(FILTER,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .setPeriodic(FILTER_PERIOD_MS).setPersisted(true).build())?"":"Actualisation automatique du filtre non programmée.");
+                .setPeriodic(FILTER_PERIOD_MS).setPersisted(true).build())?"":"La mise à jour automatique est arrêtée. Redémarrez Pépouz’.");
         // Preserve six-hour Ads cadence. An additional job is installed only for a
         // locally configured signed Security feed; upstream protective DNS is not a feed.
         if(Rules.hasConfiguredSecurityFeed()){
             record(c,"security_schedule_status",ensure(j,new JobInfo.Builder(SECURITY,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                    .setPeriodic(SECURITY_PERIOD_MS).setPersisted(true).build())?"":"Vérification horaire du filtre de sécurité non programmée.");
+                    .setPeriodic(SECURITY_PERIOD_MS).setPersisted(true).build())?"":"La mise à jour automatique est arrêtée. Redémarrez Pépouz’.");
         }else{
             record(c,"security_schedule_status","");
             if(j!=null)try{if(j.getPendingJob(SECURITY)!=null)j.cancel(SECURITY);}catch(RuntimeException unavailable){/* no security feed */}
         }
         record(c,"apk_schedule_status",ensure(j,new JobInfo.Builder(APK,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
-                .setPeriodic(APK_PERIOD_MS).setPersisted(true).build())?"":"Vérification automatique de l’application non programmée.");
+                .setPeriodic(APK_PERIOD_MS).setPersisted(true).build())?"":"La mise à jour automatique est arrêtée. Redémarrez Pépouz’.");
         // First successful filter update, not merely first successful scheduling. Do not
         // download an APK automatically on metered networks through the manual job.
         try{
             boolean due=Rules.needsInitialFilterCheck(c);
             record(c,"initial_filter_schedule_status",!due||ensure(j,new JobInfo.Builder(FILTER_NOW,n)
-                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build())?"":"Actualisation de rattrapage non programmée.");
-        }catch(RuntimeException unavailable){record(c,"initial_filter_schedule_status","Actualisation de rattrapage indisponible.");}
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build())?"":"La mise à jour automatique est arrêtée. Redémarrez Pépouz’.");
+        }catch(RuntimeException unavailable){record(c,"initial_filter_schedule_status","La mise à jour automatique est arrêtée. Redémarrez Pépouz’.");}
     }
     /** Retry filter maintenance without downloading an APK, changing user choices,
      * or touching the tunnel. Reuse the initial job and its overlap/expiry policy. */
@@ -39,9 +39,9 @@ public final class RefreshJob extends JobService {
             JobScheduler j=c.getSystemService(JobScheduler.class);
             ComponentName n=new ComponentName(c,RefreshJob.class);
             boolean scheduled=ensure(j,new JobInfo.Builder(FILTER_NOW,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
-            record(c,"initial_filter_schedule_status",scheduled?"":"Actualisation de rattrapage non programmée.");
+            record(c,"initial_filter_schedule_status",scheduled?"":"La mise à jour automatique est arrêtée. Redémarrez Pépouz’.");
             return scheduled;
-        }catch(RuntimeException unavailable){record(c,"initial_filter_schedule_status","Actualisation de rattrapage indisponible.");return false;}
+        }catch(RuntimeException unavailable){record(c,"initial_filter_schedule_status","La mise à jour automatique est arrêtée. Redémarrez Pépouz’.");return false;}
     }
     private static boolean ensure(JobScheduler j,JobInfo job){
         if(j==null)return false;
@@ -56,11 +56,11 @@ public final class RefreshJob extends JobService {
         try{
             JobScheduler j=c.getSystemService(JobScheduler.class);
             if(j!=null&&j.getPendingJob(MANUAL)!=null)return true;
-            c.getSharedPreferences("bp",0).edit().putString("refresh_status","Vérification programmée…").apply();
+            c.getSharedPreferences("bp",0).edit().putString("refresh_status","Vérification en cours…").apply();
             if(ensure(j,new JobInfo.Builder(MANUAL,new ComponentName(c,RefreshJob.class))
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build()))return true;
-            c.getSharedPreferences("bp",0).edit().putString("refresh_status","La vérification n’a pas pu démarrer.").apply();
-        }catch(RuntimeException unavailable){record(c,"refresh_status","Impossible de programmer la vérification.");}
+            c.getSharedPreferences("bp",0).edit().putString("refresh_status","La vérification n’a pas démarré. Réessayez.").apply();
+        }catch(RuntimeException unavailable){record(c,"refresh_status","La vérification n’a pas démarré. Réessayez.");}
         return false;
     }
     @Override public boolean onStartJob(JobParameters p){
@@ -81,7 +81,7 @@ public final class RefreshJob extends JobService {
                     long legacyLast=0;
                     if(!signed)try{legacyLast=getSharedPreferences("bp",0).getLong("filters",0);}catch(RuntimeException invalid){/* retry */}
                     if(!signed&&fetchFilters(id,legacyLast,System.currentTimeMillis())){String outcome;
-                        try{Rules.refresh(this);outcome="Filtre publicitaire mis à jour.";}catch(Exception e){fail=true;outcome="Impossible de mettre à jour le filtre publicitaire.";}
+                        try{Rules.refresh(this);outcome="Filtres mis à jour.";}catch(Exception e){fail=true;outcome="Les filtres n’ont pas pu être mis à jour.";}
                         if(!Thread.currentThread().isInterrupted())try{getSharedPreferences("bp",0).edit().putString("filter_status",outcome).apply();}
                         catch(RuntimeException unavailable){fail=true;}
                     }
@@ -97,7 +97,7 @@ public final class RefreshJob extends JobService {
                         android.net.ConnectivityManager cm=getSystemService(android.net.ConnectivityManager.class);
                         return cm!=null&&cm.getActiveNetwork()!=null&&!cm.isActiveNetworkMetered();
                     }catch(RuntimeException unavailable){return false;}
-                });}catch(Exception e){fail=true;outcome="Mise à jour indisponible ou non vérifiée.";}
+                });}catch(Exception e){fail=true;outcome="Mise à jour indisponible pour l’instant.";}
                 if(!Thread.currentThread().isInterrupted())try{getSharedPreferences("bp",0).edit().putString("apk_status",outcome).apply();}
                 catch(RuntimeException unavailable){fail=true;}
             }
@@ -115,7 +115,7 @@ public final class RefreshJob extends JobService {
                     boolean retry=false;
                     try{get();}catch(InterruptedException interrupted){Thread.currentThread().interrupt();retry=true;}
                     catch(ExecutionException failed){retry=true;}
-                    if(id==MANUAL)record(RefreshJob.this,"refresh_status",retry?"Vérification incomplète. Nouvelle tentative prévue.":"Vérification terminée");
+                    if(id==MANUAL)record(RefreshJob.this,"refresh_status",retry?"Pépouz’ réessaiera tout seul.":"Tout est à jour.");
                     jobFinished(p,retry);
                 });
             }
@@ -123,6 +123,6 @@ public final class RefreshJob extends JobService {
         if(id==MANUAL)record(this,"refresh_status","Vérification en cours…");
         running.put(id,task);executor.execute(task);return true;
     }
-    @Override public boolean onStopJob(JobParameters p){executor.cancel(running.remove(p.getJobId()));if(p.getJobId()==MANUAL)record(this,"refresh_status","Vérification interrompue. Nouvelle tentative prévue.");return true;}
+    @Override public boolean onStopJob(JobParameters p){executor.cancel(running.remove(p.getJobId()));if(p.getJobId()==MANUAL)record(this,"refresh_status","Pépouz’ réessaiera tout seul.");return true;}
     @Override public void onDestroy(){for(FutureTask<?> f:running.values())executor.cancel(f);running.clear();executor.shutdownNow();super.onDestroy();}
 }

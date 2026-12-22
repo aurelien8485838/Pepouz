@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="PepouzeBase" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">@font/gabarito</item>
         <item name="android:colorAccent">@color/pepouze_primary</item>
@@ -15,5 +15,6 @@
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:textColorPrimary">@color/pepouze_onsurface</item>
         <item name="android:textColorSecondary">@color/pepouze_onsurfacevariant</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
     </style>
 </resources>

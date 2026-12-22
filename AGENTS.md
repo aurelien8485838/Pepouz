@@ -8,6 +8,8 @@ Pépouz’ est développée par Le Dépanneur Numérique (https://www.ledepanneu
 
 > **Avenant PO V1.1 prioritaire (7 décembre 2026)** : lire `docs/codex/REFERENTIEL-V1.1/` (cahier des charges, mandat, feuille de route et matrices). Les portes antérieures sont historiques ; les exigences finales restent inchangées hors arbitrage simplicité antérieur.
 
+> **Interface Visage V2 (22 décembre 2026)** : `docs/branding/V3-VISAGE/DECISION.md` prévaut sur les mentions Branding V2.8, thème sombre et arrêt en « avancé » ci-dessous.
+
 # Pépouz' — consignes permanentes pour Codex
 
 ## Cahier des charges maître V1.0 — validé par le PO le 6 décembre 2026

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/pepouze_background" />
-    <!-- Reuse the locked logotype. Its night-qualified variant resolves automatically. -->
-    <item android:width="240dp" android:height="64dp" android:gravity="center"
-        android:drawable="@drawable/pepouz_brand_logo" />
+    <item android:drawable="@color/visage_active_bg" />
+    <!-- The same face as the launcher icon, on the same colour. -->
+    <item android:width="216dp" android:height="216dp" android:gravity="center"
+        android:drawable="@drawable/pepouz_launcher_foreground" />
 </layer-list>

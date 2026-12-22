@@ -49,8 +49,9 @@ java -cp "$out" fr.bloquepub.app.LocalAdvertisingCounterTest
 mkdir "$out/boot"
 javac --release 17 -d "$out/boot" tests/host-boot/android/content/*.java tests/host-boot/android/net/*.java tests/host-boot/android/os/*.java \
     tests/host-android/android/content/SharedPreferences.java tests/host-boot/fr/bloquepub/app/*.java \
-    "$src"/{AutoStart,BootReceiver}.java tests/BootReceiverTest.java
+    "$src"/{AutoStart,BootReceiver,PauseText}.java tests/{BootReceiverTest,PauseTextTest}.java
 java -cp "$out/boot" fr.bloquepub.app.BootReceiverTest
+java -cp "$out/boot" fr.bloquepub.app.PauseTextTest
 
 # Isolated Android/transport doubles: no actual installer or network use.
 mkdir "$out/updates"

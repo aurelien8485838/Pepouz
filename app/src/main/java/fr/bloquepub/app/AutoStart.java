@@ -9,7 +9,9 @@ final class AutoStart {
     private static final String FILE="vpn_boot", KEY="resume", PAUSE="pause_until";
     static final long PAUSE_MS=300_000L;
     private static final String PAUSE_DURATION="pause_duration";
-    static boolean validDuration(long ms){return ms==PAUSE_MS||ms==900_000L||ms==1_800_000L||ms==3_600_000L;}
+    private static final long MORNING_MIN=2*3_600_000L, MORNING_MAX=28*3_600_000L;
+    /** Four presets, or a pause until the next 8 a.m.; nothing longer can be stored. */
+    static boolean validDuration(long ms){return ms==PAUSE_MS||ms==900_000L||ms==1_800_000L||ms==3_600_000L||ms>=MORNING_MIN&&ms<=MORNING_MAX;}
     private static Boolean inProcess,pendingPause;
     private static long elapsedDeadline=-1;
     private AutoStart() {}
@@ -28,6 +30,9 @@ final class AutoStart {
     }
     static synchronized boolean pause(Context context,int minutes){
         return pauseAt(context,System.currentTimeMillis(),SystemClock.elapsedRealtime(),minutes*60_000L);
+    }
+    static synchronized boolean pauseUntilMorning(Context context){
+        return pauseAt(context,System.currentTimeMillis(),SystemClock.elapsedRealtime(),PauseText.untilMorning(java.time.ZonedDateTime.now()));
     }
     static synchronized boolean pauseAt(Context context,long wall,long elapsed,long duration){
         if(!validDuration(duration)||!requested(context)||wall<=0||elapsed<0||wall>Long.MAX_VALUE-duration||elapsed>Long.MAX_VALUE-duration)return false;

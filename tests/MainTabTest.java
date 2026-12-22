@@ -4,15 +4,21 @@ public final class MainTabTest {
     private static int checks;
     private static void check(boolean condition){checks++;if(!condition)throw new AssertionError("navigation assertion "+checks);}
     public static void main(String[] args){
-        check(MainTab.values().length==4);
+        check(MainTab.values().length==13);
         check(MainTab.restore(null)==MainTab.HOME);
         for(String invalid:new String[]{"", "home", "UNKNOWN", "999", " Accueil "})check(MainTab.restore(invalid)==MainTab.HOME);
-        MainTab[] expected={MainTab.HOME,MainTab.PROTECTION,MainTab.ACTIVITY,MainTab.SETTINGS};
-        for(int i=0;i<expected.length;i++){
-            MainTab tab=MainTab.values()[i];check(tab==expected[i]);check(MainTab.restore(tab.name())==tab);
-            check(tab.backTarget()==(tab==MainTab.HOME?null:tab==MainTab.PROTECTION?MainTab.SETTINGS:MainTab.HOME));
-            check(tab.primary()==(tab==MainTab.PROTECTION?MainTab.SETTINGS:tab));
+        for(MainTab tab:MainTab.values()){
+            check(MainTab.restore(tab.name())==tab);
+            boolean main=tab==MainTab.HOME||tab==MainTab.ACTIVITY||tab==MainTab.SETTINGS;
+            check(tab.primary()==(main?tab:MainTab.SETTINGS));
+            // Back always reaches Home, in at most three steps, without a loop.
+            MainTab at=tab;int steps=0;while(at.backTarget()!=null){at=at.backTarget();check(++steps<=3);}
+            check(at==MainTab.HOME);
         }
+        // A page removed by an update must not strand the restored screen.
+        check(MainTab.restore("PROTECTION")==MainTab.HOME);
+        check(MainTab.PERMISSIONS.backTarget()==MainTab.SECURITY);check(MainTab.BATTERY.backTarget()==MainTab.HELP);
+        check(MainTab.DATA.backTarget()==MainTab.ABOUT);check(MainTab.LIMITS.backTarget()==MainTab.ABOUT);
         System.out.println("MainTab: "+checks+" assertions OK");
     }
 }

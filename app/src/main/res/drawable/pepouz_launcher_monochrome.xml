@@ -1,1 +1,9 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="128" android:viewportHeight="128"><group android:scaleX="0.52" android:scaleY="0.52" android:translateX="30.72" android:translateY="30.72"><path android:pathData="M64 13 C49 23 34 27 23 30 Q18 32 19 39 C22 72 38 98 64 113 C90 98 106 72 109 39 Q110 32 105 30 C94 27 79 23 64 13Z" android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="9" android:strokeLineJoin="round" /><path android:pathData="M38 52 Q45 43 52 52 M76 52 Q83 43 90 52 M49 67 Q64 81 79 67" android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="5.6" android:strokeLineCap="round" /></group></vector>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Visage: the smiling face and its ring, as on the home screen. The 72 dp centre holds the whole face. -->
+    <group android:translateX="18" android:translateY="18" android:scaleX="0.5625" android:scaleY="0.5625">
+        <path android:pathData="M-40 62L-10 92C20 122 100 104 140 62L180 20" android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeAlpha="0.45" android:strokeWidth="11" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+        <group android:translateX="1.28" android:translateY="-0.76" android:scaleX="0.98" android:scaleY="0.98">
+            <path android:pathData="M36 53Q44 42 52 53M76 53Q84 42 92 53M46 70Q64 88 82 70" android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="8.5" android:strokeLineCap="round"/>
+        </group>
+    </group>
+</vector>

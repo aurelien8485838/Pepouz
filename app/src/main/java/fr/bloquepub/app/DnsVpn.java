@@ -207,31 +207,45 @@ public final class DnsVpn extends VpnService {
         }
         return applyChoice();
     }
-    private static int notificationIcon(int message){
+    static boolean warningMessage(int message){
+        return message==R.string.ui_partial_threats||message==R.string.ui_partial_ads||message==R.string.dns_outage||message==R.string.dns_outage_udp_only||message==R.string.tcp_degraded||message==R.string.experimental_no_filter_title||message==R.string.error_title;
+    }
+    /** Last state observed by the running service; presentation only. */
+    static int shownMessage(){DnsVpn service=instance.get();return service==null?0:service.lastNotificationMessage;}
+    static int notificationIcon(int message){
         if(message==R.string.ui_filters_active)return R.drawable.ic_pepouze_notify_active;
         if(message==R.string.ui_pause_active)return R.drawable.ic_pepouze_notify_pause;
         if(message==R.string.experimental_no_filter_title||message==R.string.error_title)return R.drawable.ic_pepouze_notify_error;
-        if(message==R.string.ui_filters_partial||message==R.string.dns_outage||message==R.string.dns_outage_udp_only||message==R.string.tcp_degraded)return R.drawable.ic_pepouze_notify_warning;
+        if(warningMessage(message))return R.drawable.ic_pepouze_notify_warning;
         if(message==R.string.ui_filters_checking)return R.drawable.ic_pepouze_notify_unknown;
         return R.drawable.ic_pepouze_notify_progress;
     }
+    private static int notificationColor(int message){
+        if(message==R.string.ui_filters_active)return R.color.visage_active_bg;
+        if(message==R.string.ui_pause_active)return R.color.visage_paused_bg;
+        if(message==R.string.experimental_no_filter_title||message==R.string.error_title)return R.color.visage_error_bg;
+        if(warningMessage(message))return R.color.visage_limited_bg;
+        return R.color.visage_active_bg;
+    }
     private Notification tunnelNotification(int message){
-        int title=message,body=R.string.notification_start_message;
-        if(message==R.string.ui_filters_active)body=excludedAppsApplied||Rules.current().index.hasSecurityExceptions()?R.string.notification_exception_message:R.string.notification_active_message;
-        else if(message==R.string.ui_pause_active)body=R.string.notification_pause_message;
-        else if(message==R.string.ui_filters_checking)body=R.string.notification_unknown_message;
-        else if(message==R.string.experimental_no_filter_title||message==R.string.error_title){title=R.string.error_title;body=R.string.notification_incident_message;}
-        else if(notificationIcon(message)==R.drawable.ic_pepouze_notify_warning){title=R.string.ui_filters_partial;body=R.string.notification_limited_message;}
+        int title=message;String body=getString(R.string.ui_starting_detail);
+        if(message==R.string.ui_filters_active)body=getString(excludedAppsApplied?R.string.brand_active_detail:R.string.ui_protection_normal);
+        else if(message==R.string.ui_pause_active)body=PauseText.clock(AutoStart.remaining(this),java.time.ZonedDateTime.now());
+        else if(message==R.string.ui_filters_checking)body=getString(R.string.notification_unknown_message);
+        else if(message==R.string.experimental_no_filter_title)body=getString(R.string.notification_incident_message);
+        else if(message==R.string.error_title)body=getString(R.string.notification_incident_message);
+        else if(message==R.string.ui_partial_threats||message==R.string.ui_partial_ads){title=R.string.ui_filters_partial;body=getString(message);}
+        else if(message==R.string.dns_outage||message==R.string.dns_outage_udp_only){title=R.string.dns_outage;body=getString(R.string.dns_outage_detail);}
+        else if(message==R.string.tcp_degraded)body=getString(R.string.notification_incident_message);
+        else if(message==R.string.protection_reconnecting)body=getString(R.string.brand_reconnecting_detail);
         else title=R.string.tcp_starting;
         Notification.Builder builder=new Notification.Builder(this,"vpn").setOnlyAlertOnce(true).setSmallIcon(notificationIcon(message))
-                .setContentTitle(getString(title)).setContentText(getString(body))
-                .setStyle(new Notification.BigTextStyle().bigText(getString(body))).setOngoing(true)
+                .setColor(getColor(notificationColor(message))).setShowWhen(false)
+                .setContentTitle(getString(title)).setContentText(body)
+                .setStyle(new Notification.BigTextStyle().bigText(body)).setOngoing(true)
                 .setContentIntent(Notifications.main(this));
-        if(message==R.string.ui_pause_active){
-            builder.addAction(new Notification.Action.Builder(null,getString(R.string.ui_tab_home),Notifications.main(this)).build());
-        }else if(active||recovering){
-            builder.addAction(new Notification.Action.Builder(null,getString(R.string.ui_home_shortcuts),Notifications.main(this)).build());
-        }
+        if(message==R.string.ui_pause_active)builder.addAction(Notifications.action(this,QuickAction.RESUME,R.string.ui_resume_now));
+        else if(active||recovering)builder.addAction(Notifications.action(this,QuickAction.PAUSE,R.string.pause_protection));
         return builder.build();
     }
     private void tcpReady(long token,TcpHealth health,int family){
@@ -257,7 +271,7 @@ public final class DnsVpn extends VpnService {
                         HomeUiState.securityCoverage(view.actual.protection==SecurityRulePublication.Protection.ACTIVE,
                             H4Admission.APPROVED_ROUTE,protectiveRouteConfigured()))){
                     case BOTH: message=R.string.ui_filters_active;break;
-                    case PARTIAL: message=R.string.ui_filters_partial;break;
+                    case PARTIAL: message=view.actual.advertisingActive()?R.string.ui_partial_threats:R.string.ui_partial_ads;break;
                     case NONE: message=R.string.experimental_no_filter_title;break;
                     default: message=R.string.ui_filters_checking;break;
                 }
@@ -267,10 +281,10 @@ public final class DnsVpn extends VpnService {
         }
         updateTunnelNotification(message);
     }
-    private int lastNotificationMessage;
+    private volatile int lastNotificationMessage;
     private boolean lastNotificationExceptions;
     private void updateTunnelNotification(int message){
-        boolean exceptions=message==R.string.ui_filters_active&&(excludedAppsApplied||Rules.current().index.hasSecurityExceptions());
+        boolean exceptions=message==R.string.ui_filters_active&&excludedAppsApplied;
         if(lastNotificationMessage==message&&lastNotificationExceptions==exceptions)return;
         NotificationManager nm=getSystemService(NotificationManager.class);
         if(nm!=null)try{nm.notify(1,tunnelNotification(message));lastNotificationMessage=message;lastNotificationExceptions=exceptions;}catch(SecurityException ignored){}
@@ -278,7 +292,8 @@ public final class DnsVpn extends VpnService {
     private int requestedDnsRoute(){
         if(!H4Admission.routeEnabled((BuildConfig.DEBUG || BuildConfig.LEAN_QUALIFICATION) && BuildConfig.VPN_RECIPE_ROUTE))return 0;
         if(!Rules.securityRequested(this))return 0;
-        return Rules.securityExceptionsRequested(this).trim().isEmpty()?1:2;
+        // Security exceptions no longer exist; an old saved list must never suspend resolution.
+        return 1;
     }
     private int startTunnel(boolean retry){
         try{
@@ -328,7 +343,7 @@ public final class DnsVpn extends VpnService {
         TcpVpnWorker tcp4=null,tcp6=null;
         String phase="rules-load";
         try{
-            Rules.load(this);phase="tun-open";if(generation!=token)return;FileInputStream in=new FileInputStream(fd.getFileDescriptor());FileOutputStream out=new FileOutputStream(fd.getFileDescriptor());byte[] buf=new byte[Packet.MTU + 1];
+            Rules.retireSecurityExceptions(this);Rules.load(this);phase="tun-open";if(generation!=token)return;FileInputStream in=new FileInputStream(fd.getFileDescriptor());FileOutputStream out=new FileOutputStream(fd.getFileDescriptor());byte[] buf=new byte[Packet.MTU + 1];
             try{
                 TcpVpnWorker.Send output=packet->{synchronized(out){if(generation==token&&health.running())out.write(packet);}};
                 java.util.function.Consumer<Throwable> failure=e->degradeTcp(token,health);

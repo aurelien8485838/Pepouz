@@ -26,6 +26,13 @@ TREE="""  E: manifest (line=1)
       E: receiver (line=19)
         A: android:name(0x01010003)="BootReceiver" (Raw: "BootReceiver")
         A: android:exported(0x01010010)=(type 0x12)0x0
+      E: receiver (line=20)
+        A: android:name(0x01010003)=".QuickReceiver" (Raw: ".QuickReceiver")
+        A: android:exported(0x01010010)=(type 0x12)0x0
+      E: service (line=21)
+        A: android:name(0x01010003)=".QuickTile" (Raw: ".QuickTile")
+        A: android:permission(0x01010006)="android.permission.BIND_QUICK_SETTINGS_TILE" (Raw: "android.permission.BIND_QUICK_SETTINGS_TILE")
+        A: android:exported(0x01010010)=(type 0x12)0xffffffff
       E: service (line=22)
         A: android:name(0x01010003)=".RefreshJob" (Raw: ".RefreshJob")
         A: android:permission(0x01010006)="android.permission.BIND_JOB_SERVICE" (Raw: "android.permission.BIND_JOB_SERVICE")

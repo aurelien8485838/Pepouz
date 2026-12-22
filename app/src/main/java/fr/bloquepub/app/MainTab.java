@@ -2,12 +2,21 @@ package fr.bloquepub.app;
 
 /** Stable destination names, independent of display labels and Android lifecycle. */
 enum MainTab {
-    HOME, PROTECTION, ACTIVITY, SETTINGS;
+    HOME, ACTIVITY, SETTINGS, SITES, APPS, SECURITY, PERMISSIONS, HELP, BATTERY, SUPPORT, ABOUT, DATA, LIMITS;
     static MainTab restore(String saved){
         if(saved!=null)for(MainTab tab:values())if(tab.name().equals(saved))return tab;
         return HOME;
     }
-    /** Three primary destinations; protection remains nested under settings. */
-    MainTab primary(){return this==PROTECTION?SETTINGS:this;}
-    MainTab backTarget(){return this==HOME?null:this==PROTECTION?SETTINGS:HOME;}
+    /** Three primary destinations; every other page is nested under Settings. */
+    MainTab primary(){return this==HOME||this==ACTIVITY?this:SETTINGS;}
+    MainTab backTarget(){
+        switch(this){
+            case HOME:return null;
+            case ACTIVITY:case SETTINGS:return HOME;
+            case PERMISSIONS:return SECURITY;
+            case BATTERY:return HELP;
+            case DATA:case LIMITS:return ABOUT;
+            default:return SETTINGS;
+        }
+    }
 }

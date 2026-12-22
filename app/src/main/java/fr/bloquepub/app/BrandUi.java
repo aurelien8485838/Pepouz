@@ -52,14 +52,15 @@ final class BrandUi {
         v.setGravity(Gravity.START);
         if (Build.VERSION.SDK_INT >= 28) v.setAccessibilityHeading(true);
     }
-    static TextView heading(LinearLayout parent, int label) {
+    static TextView heading(LinearLayout parent, int label) { return heading(parent, label, 26, 8, 4); }
+    /** One large title per page. */
+    static TextView title(LinearLayout parent, int label) { return heading(parent, label, 40, 4, 8); }
+    private static TextView heading(LinearLayout parent, int label, int size, int above, int below) {
         Context c = parent.getContext();
         TextView v = new TextView(c);
-        // One large title per page; quiet accent labels introduce its groups.
-        boolean page = label == R.string.ui_tab_protection || label == R.string.ui_tab_activity || label == R.string.ui_tab_settings;
-        v.setText(label); v.setTextSize(page ? 40 : 22);
+        v.setText(label); v.setTextSize(size); v.setIncludeFontPadding(false);
         v.setTextColor(c.getColor(R.color.pepouze_onsurface));
-        v.setPadding(0, dp(c, page ? 8 : 24), 0, dp(c, page ? 8 : 4)); heading(v);
+        v.setPadding(0, dp(c, above), 0, dp(c, below)); heading(v);
         parent.addView(v, new LinearLayout.LayoutParams(-1, -2));
         return v;
     }
@@ -146,58 +147,53 @@ final class BrandUi {
         b.setBackground(new RippleDrawable(ColorStateList.valueOf((ink & 0x00ffffff) | 0x30000000), states, null));
         b.setTextColor(enabled ? ink : bg);
     }
-    /** Four labeled shortcuts, no separate click layer or fixed text height. */
-    static void shortcuts(LinearLayout parent,int[] labels,int[] icons,Runnable[] actions){
-        Context c=parent.getContext();
-        if(labels.length!=4||icons.length!=4||actions.length!=4)throw new IllegalArgumentException("four shortcuts");
-        android.content.res.Configuration config=c.getResources().getConfiguration();
-        // Prefer one column when available width or enlarged text makes two columns cramped.
-        int columns=config.screenWidthDp>=360&&config.fontScale<1.3f?2:1;
-        for(int i=0;i<labels.length;i+=columns){
-            LinearLayout row=new LinearLayout(c);row.setOrientation(LinearLayout.HORIZONTAL);
-            LinearLayout.LayoutParams rowParams=new LinearLayout.LayoutParams(-1,-2);
-            if(i+columns==labels.length)rowParams.bottomMargin=dp(c,CARD_GAP_DP);
-            parent.addView(row,rowParams);
-            for(int j=0;j<columns;j++){
-                int index=i+j;
-                Button b=button(row,c.getString(labels[index]),actions[index],0,false);
-                b.setMinimumWidth(0);b.setMinWidth(0);b.setGravity(Gravity.CENTER);
-                b.setCompoundDrawablesRelativeWithIntrinsicBounds(0,icons[index],0,0);
-                b.setCompoundDrawableTintList(b.getTextColors());b.setCompoundDrawablePadding(dp(c,4));
-                b.setPadding(dp(c,8),dp(c,12),dp(c,8),dp(c,12));
-                b.setMinHeight(dp(c,80));b.setMinimumHeight(dp(c,80));
-                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1f);
-                lp.topMargin=dp(c,CARD_GAP_DP);if(j>0)lp.setMarginStart(dp(c,CARD_GAP_DP));
-                b.setLayoutParams(lp);
-            }
-        }
+    /** Second choice of a sheet: words only, same touch target. */
+    static void quiet(Button b) {
+        Context c = b.getContext(); GradientDrawable mask = shape(c, R.color.pepouze_onsurface, BUTTON_RADIUS_DP);
+        StateListDrawable states = new StateListDrawable();
+        GradientDrawable focused = new GradientDrawable(); focused.setCornerRadius(dp(c, BUTTON_RADIUS_DP)); focused.setStroke(dp(c, 3), c.getColor(R.color.pepouze_onsurface));
+        states.addState(new int[]{android.R.attr.state_focused}, focused);
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(c.getColor(R.color.pepouze_onsurface) & 0xffffff | 0x20000000), states, mask));
+        b.setTypeface(font(c, false));
     }
-    /** One native, labeled, keyboard-focusable control per main destination. */
-    static Button navigationButton(LinearLayout parent,int label,int icon,Runnable action){
-        Context c=parent.getContext();Button b=new Button(c);
-        int ink=c.getColor(R.color.pepouze_onsurface),selectedInk=c.getColor(R.color.pepouze_onprimarycontainer);
-        b.setText(label);b.setTextSize(12);b.setAllCaps(false);b.setLetterSpacing(0f);
-        b.setSingleLine(false);b.setMaxLines(Integer.MAX_VALUE);b.setGravity(Gravity.CENTER);
-        b.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
-        b.setMinimumWidth(0);b.setMinWidth(0);b.setMinimumHeight(dp(c,48));b.setMinHeight(dp(c,48));
-        b.setBackgroundTintList(null);b.setStateListAnimator(null);
-        StateListDrawable states=new StateListDrawable();
-        for(boolean selected:new boolean[]{true,false}){
-            int bg=selected?R.color.pepouze_primarycontainer:R.color.pepouze_surface;
-            GradientDrawable focused=shape(c,bg,BUTTON_RADIUS_DP);focused.setStroke(dp(c,2),selected?selectedInk:ink);
-            int selection=selected?android.R.attr.state_selected:-android.R.attr.state_selected;
-            states.addState(new int[]{android.R.attr.state_focused,selection},focused);
-            GradientDrawable normal=shape(c,bg,BUTTON_RADIUS_DP);
-            if(selected)normal.setStroke(dp(c,1),selectedInk);
-            states.addState(new int[]{selection},normal);
+    /** Turns a row into a line with its state on the right and an optional explanation under its name. */
+    static void state(Button row, CharSequence name, CharSequence state, int color, CharSequence detail) {
+        Context c = row.getContext();
+        android.text.SpannableStringBuilder words = new android.text.SpannableStringBuilder(name);
+        if (detail != null && detail.length() != 0) {
+            int from = words.length() + 1; words.append('\n').append(detail);
+            words.setSpan(new android.text.style.RelativeSizeSpan(0.8f), from, words.length(), 0);
+            words.setSpan(new android.text.style.ForegroundColorSpan(c.getColor(R.color.pepouze_onsurfacevariant)), from, words.length(), 0);
         }
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf((ink&0xffffff)|0x20000000),states,null));
-        b.setTextColor(new ColorStateList(new int[][]{new int[]{android.R.attr.state_selected},new int[]{}},new int[]{selectedInk,ink}));
-        b.setCompoundDrawablesRelativeWithIntrinsicBounds(0,icon,0,0);b.setCompoundDrawableTintList(b.getTextColors());
-        b.setCompoundDrawablePadding(dp(c,2));b.setPadding(dp(c,2),dp(c,5),dp(c,2),dp(c,5));
-        b.setOnClickListener(v->action.run());
-        parent.addView(b,new LinearLayout.LayoutParams(0,-2,1f));
-        return b;
+        row.setText(words); row.setContentDescription(name + ", " + state + (detail == null ? "" : ". " + detail));
+        TextView mark = text(c, state, 17, Gravity.END); mark.setTypeface(font(c, true)); mark.setTextColor(c.getColor(color));
+        mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); mark.setMinWidth(dp(c, 48)); mark.setPadding(dp(c, 12), 0, 0, 0);
+        LinearLayout parent = (LinearLayout) row.getParent(); int at = parent.indexOfChild(row); parent.removeView(row);
+        LinearLayout line = new LinearLayout(c); line.setGravity(Gravity.CENTER_VERTICAL);
+        row.setCompoundDrawablesRelative(null, null, null, null);
+        line.addView(row, new LinearLayout.LayoutParams(0, -2, 1f)); line.addView(mark, new LinearLayout.LayoutParams(-2, -2));
+        parent.addView(line, at, new LinearLayout.LayoutParams(-1, -2));
+    }
+    /** Navy track, turquoise thumb. Only the look: the native switch keeps its semantics. */
+    static void paint(android.widget.Switch control) {
+        Context c = control.getContext(); int navy = c.getColor(R.color.pepouze_primary), off = c.getColor(R.color.pepouze_outline);
+        StateListDrawable track = new StateListDrawable();
+        track.addState(new int[]{android.R.attr.state_focused, android.R.attr.state_checked}, track(c, navy, c.getColor(R.color.pepouze_onprimary)));
+        track.addState(new int[]{android.R.attr.state_focused}, track(c, off, navy));
+        track.addState(new int[]{android.R.attr.state_checked}, track(c, navy, 0)); track.addState(new int[]{}, track(c, off, 0));
+        StateListDrawable thumb = new StateListDrawable();
+        thumb.addState(new int[]{android.R.attr.state_checked}, thumb(c, c.getColor(R.color.pepouze_onprimary))); thumb.addState(new int[]{}, thumb(c, 0xffffffff));
+        control.setTrackTintList(null); control.setThumbTintList(null); control.setTrackDrawable(track); control.setThumbDrawable(thumb);
+        control.setShowText(false); control.setSwitchMinWidth(dp(c, 60)); control.setThumbTextPadding(0); control.setSwitchPadding(0);
+    }
+    private static GradientDrawable track(Context c, int color, int focus) {
+        GradientDrawable d = new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(c, 18)); d.setSize(dp(c, 60), dp(c, 36));
+        if (focus != 0) d.setStroke(dp(c, 3), focus);
+        return d;
+    }
+    private static android.graphics.drawable.InsetDrawable thumb(Context c, int color) {
+        GradientDrawable d = new GradientDrawable(); d.setShape(GradientDrawable.OVAL); d.setColor(color); d.setSize(dp(c, 28), dp(c, 28));
+        return new android.graphics.drawable.InsetDrawable(d, dp(c, 4));
     }
     /** A native button exposes an optional group without adding a screen or a gesture-only control. */
     static final class Section {

@@ -19,16 +19,14 @@ public final class DeviceSecurityCheckTest {
         for(int code:new int[]{0,1,2,4})check(DeviceSecurityCheck.encryption(code).state==DeviceSecurityCheck.State.REVIEW);
         for(int code:new int[]{3,5})check(DeviceSecurityCheck.encryption(code).state==DeviceSecurityCheck.State.OBSERVED);
         for(Integer code:new Integer[]{null,-1,6,Integer.MAX_VALUE})check(DeviceSecurityCheck.encryption(code).state==DeviceSecurityCheck.State.UNKNOWN);
-        check(DeviceSecurityCheck.encryption(4).detail.contains("non protégée"));
+        check(DeviceSecurityCheck.encryption(4).detail.contains("Ajoutez un code"));
         check(DeviceSecurityCheck.administrators(true).state==DeviceSecurityCheck.State.REVIEW);
         check(DeviceSecurityCheck.administrators(false).state==DeviceSecurityCheck.State.OBSERVED);
         check(DeviceSecurityCheck.administrators(null).state==DeviceSecurityCheck.State.UNKNOWN);
-        check(DeviceSecurityCheck.administrators(true).detail.contains("légitime"));
-        String report=DeviceSecurityCheck.report(false,"private.example",today,5,true);
-        check(report.startsWith("Pépouz' — bilan de sécurité Android (format 2)\n"));
+        check(DeviceSecurityCheck.administrators(true).detail.contains("normal"));
         check(DeviceSecurityCheck.accessibility(0).state==DeviceSecurityCheck.State.OBSERVED);
         check(DeviceSecurityCheck.accessibility(2).state==DeviceSecurityCheck.State.REVIEW);
-        check(DeviceSecurityCheck.accessibility(2).detail.contains("indispensables"));
+        check(DeviceSecurityCheck.accessibility(2).detail.contains("aident"));
         check(DeviceSecurityCheck.accessibility(null).state==DeviceSecurityCheck.State.UNKNOWN);
         check(DeviceSecurityCheck.accessibility(-1).state==DeviceSecurityCheck.State.UNKNOWN);
         check(DeviceSecurityCheck.usbDebugging(0).state==DeviceSecurityCheck.State.OBSERVED);
@@ -36,19 +34,6 @@ public final class DeviceSecurityCheckTest {
         check(DeviceSecurityCheck.usbDebugging(null).state==DeviceSecurityCheck.State.UNKNOWN);
         check(DeviceSecurityCheck.usbDebugging(-1).state==DeviceSecurityCheck.State.UNKNOWN);
         check(DeviceSecurityCheck.usbDebugging(2).state==DeviceSecurityCheck.State.UNKNOWN);
-        String extended=DeviceSecurityCheck.report(true,today.toString(),today,5,false,2,1);
-        check(extended.contains("Accessibilité — À vérifier"));
-        check(extended.contains("Débogage USB — À vérifier"));
-        check(report.contains("Verrouillage — À vérifier"));
-        check(report.contains("Correctifs — Indéterminé"));
-        check(report.contains("Chiffrement — Observé"));
-        check(report.contains("Administration — À vérifier"));
-        check(!report.contains("private.example"));
-        check(report.contains("ne prouve une infection"));
-        check(report.endsWith("\n"));
-        String unknown=DeviceSecurityCheck.report(null,null,null,null,null);
-        check(unknown.split("Indéterminé",-1).length==7);
-        check(unknown.equals(DeviceSecurityCheck.report(null,null,null,null,null)));
         System.out.println("DeviceSecurityCheckTest OK: "+n+" assertions");
     }
 }

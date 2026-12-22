@@ -5,6 +5,15 @@
 - Police Gabarito (OFL 1.1) embarquée et épinglée par empreinte. Aucune permission, dépendance ni requête réseau ajoutée. Moteur, filtres et chaîne de confiance non modifiés.
 - Preuve attendue : CI et captures sur émulateur. Reste : recette sur téléphone, fluidité, batterie, grandes tailles de texte.
 
+## Interface « Visage », version 2 — 22 décembre 2026
+
+Écrans et 349 textes validés par le propriétaire, puis codés sur `codex/jalon-2-recette`. Détail : `docs/branding/V3-VISAGE/DECISION.md`.
+- Exceptions de sécurité supprimées. Une liste enregistrée par une ancienne version est vidée au démarrage de la protection et la route DNS l’ignore : lue dans le code, elle bloquait toute la navigation avec la route protectrice approuvée.
+- Un filtre coupé volontairement garde le bouton « Mettre en pause ». Un filtre en panne propose « Réessayer ».
+- Règles d’interface réécrites pour les nouveaux écrans ; suites moteur, confidentialité, identité et candidat privé conservées.
+- Non prouvé : réception sur téléphone réel, tuile et notifications selon les marques, TalkBack, fluidité, batterie, accueil turquoise de l’APK de production.
+- **Aucune APK officielle** avant la validation des captures par le propriétaire. La 0.9.5 devra aussi remplacer la clé Ads déléguée.
+
 ## 22 décembre 2026 — interface rafraîchie et renouvellement Ads en service
 
 - Filter Lab : environnement `filter-lab-ads` limité à `main`, quatre secrets saisis par le propriétaire, renouvellement activé. Contrôle d'accès 51146083570 réussi ; premier passage réel 51146361027 réussi, `NOT_DUE`, G4 vérifiée, état inchangé. Non prouvé : premier renouvellement réel G5 (dès le 8 janvier 2027), écriture du jeton d'état, réception sur téléphone.

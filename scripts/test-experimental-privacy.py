@@ -93,7 +93,7 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         start=main.split('private void startVpn(){',1)[1].split('private void maybeAskNotifications()',1)[0]
         self.assertLess(start.index('AutoStart.remember(this,true)'),start.index('deliverChoice()'))
         self.assertIn('AutoStart.pause(this,minutes)',main)
-        self.assertIn('new int[]{5,15,30,60}',main)
+        self.assertIn('minutes={5,15,30,60}',main)
         self.assertIn('if(!validDuration(duration)||!requested(context)',pref)
         self.assertIn('getLong(PAUSE_DURATION,PAUSE_MS)',pref)
         self.assertIn('SystemClock.elapsedRealtime()',pref)
@@ -112,9 +112,8 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertEqual(notification.count('builder.addAction('),2)
         for action in notification.splitlines():
             if 'builder.addAction(' in action:
-                self.assertIn('Notifications.main(this)',action)
-        self.assertNotIn('PendingIntent.getService',notification)
-        self.assertNotIn('PendingIntent.getBroadcast',notification)
+                self.assertIn('Notifications.action(this,QuickAction.',action)
+        self.assertNotIn('PendingIntent.',notification)
         for forbidden in ('startActivity(', 'Net.', 'openConnection(', 'new Thread', 'requestPermissions('):
             self.assertNotIn(forbidden,boot)
 
@@ -135,7 +134,7 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertIn('if(job!=FILTER&&job!=FILTER_NOW)return false;',plan)
         self.assertIn('now<lastSuccess',plan)
         self.assertIn('RefreshJob.schedule(this)',main)
-        self.assertEqual(main.count('RefreshJob.manual(this)'),2) # explicit Home and Advanced actions
+        self.assertEqual(main.count('RefreshJob.manual(this)'),1) # one explicit action, in About
         self.assertIn('homeRefresh=homeAction(',main)
         self.assertIn('selectedTab!=MainTab.HOME||isFinishing()||isDestroyed()',main)
         self.assertIn('homePause=homeAction(',main)
@@ -240,17 +239,40 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertLess(rules.index('saveProtectionPreference(c,SECURITY_CHOICE,Boolean.toString(previous),Boolean.toString(enabled))'), rules.index('runtime.setSecurityEnabled(enabled)'))
         self.assertIn('runtime.initializeSecurityChoice(enabled)', boot)
 
+
     def test_security_choice_ui_command(self):
-        main = (policy.JAVA/'MainActivity.java').read_text()
+        main=(policy.JAVA/'MainActivity.java').read_text();controller=(policy.JAVA/'SecurityChoiceCommand.java').read_text();rules=(policy.JAVA/'Rules.java').read_text()
         self.assertIn('private static final SecurityChoiceCommand SECURITY_COMMAND', main)
         self.assertIn('value->Rules.setSecurityRequested(app,value)', main)
+        self.assertIn('value->Rules.setAdvertisingRequested(app,value)', main)
         self.assertIn('task->new Thread(task,"bp-security-choice").start()', main)
-        self.assertIn('securityEnable.setEnabled(enabled);securityDisable.setEnabled(enabled)', main)
-        self.assertIn('renderSecurityChoice(choiceView)', main)
-        self.assertIn('renderSecurityChoice(Rules.choiceView(this))',main)
-        self.assertIn('command.busy==null', main)
-        self.assertIn('selectedTab!=MainTab.PROTECTION||isFinishing()||isDestroyed()', main)
+        self.assertIn('if(!usable()||selectedTab!=MainTab.SETTINGS)return;', main)
+        self.assertIn('boolean idle=command.busy==null;', main)
+        self.assertIn('command.advertisingFailure!=null||idle&&view.advertisingMismatch()', main)
+        self.assertIn('command.securityFailure!=null||idle&&view.securityMismatch()', main)
         self.assertNotIn('renewSecurity(', main)
+        self.assertIn('stable&&available()&&advertisingRequested!=actual.advertisingEnabled', rules)
+        self.assertIn('stable&&available()&&securityRequested!=securityConfigured()', rules)
+        self.assertIn('layer==Layer.SECURITY?failure:before.securityFailure',controller)
+        self.assertIn('layer==Layer.ADVERTISING?failure:before.advertisingFailure',controller)
+
+    def test_two_layer_presentation(self):
+        main=(policy.JAVA/'MainActivity.java').read_text();report=(policy.JAVA/'TestCenterActivity.java').read_text()
+        self.assertIn('state.coverage(settled,actualSecurity.loaded,actualSecurity.advertisingActive(),securityCovered)',main)
+        self.assertIn('boolean localSecurity=actualSecurity.protection==SecurityRulePublication.Protection.ACTIVE;',main)
+        self.assertIn('boolean remoteSecurity=choiceView.securityRequested&&DnsVpn.protectiveRouteConfigured();',main)
+        self.assertIn('case NONE:title=getText(R.string.error_title);description=getText(R.string.experimental_no_filter_detail)',main)
+        self.assertIn('!actual.advertisingActive()?"Indisponible."',(policy.JAVA/'Rules.java').read_text())
+        self.assertIn('SecurityRulePublication.State rules=choiceView.actual;',report)
+        self.assertIn('choiceView.reportText(tunnelState.full())',report)
+
+    def test_retired_security_exceptions_only_restore_protection(self):
+        rules=(policy.JAVA/'Rules.java').read_text();vpn=(policy.JAVA/'DnsVpn.java').read_text()
+        body=rules.split('static void retireSecurityExceptions(Context c){',1)[1].split('\n    }',1)[0]
+        self.assertIn('setSecurityExceptions(c,saved,"")',body)
+        self.assertIn('Rules.retireSecurityExceptions(this);Rules.load(this)',vpn)
+        for p in policy.JAVA.glob('*.java'):
+            if p.name!='Rules.java':self.assertNotIn('setSecurityExceptions(',p.read_text(),p.name)
 
     def test_advertising_choice_contract(self):
         rules = (policy.JAVA/'Rules.java').read_text()
@@ -261,31 +283,9 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertIn('static synchronized void setAdvertisingRequested', rules)
         self.assertLess(rules.index('saveProtectionPreference(c,ADVERTISING_CHOICE,Boolean.toString(previous),Boolean.toString(enabled))'),rules.index('runtime.setAdvertisingEnabled(enabled)'))
         self.assertIn('runtime.initializeAdvertisingChoice(advertising)', boot)
-        self.assertIn('SECURITY_COMMAND.submit(SecurityChoiceCommand.Layer.ADVERTISING,enabled,value->Rules.setAdvertisingRequested(app,value)',main)
-        self.assertIn('advertisingEnable.setEnabled(enabled);advertisingDisable.setEnabled(enabled)',main)
-        self.assertIn('actualSecurity.advertisingEnabled',main)
-        self.assertIn('case NONE:title=R.string.error_title;description=R.string.experimental_no_filter_detail',main)
+        self.assertIn('SECURITY_COMMAND.submit(layer,enabled,value->Rules.setAdvertisingRequested(app,value)',main)
+        self.assertIn('settingsAds.setEnabled(idle);settingsThreats.setEnabled(idle);',main)
 
-    def test_two_layer_presentation(self):
-        main = (policy.JAVA/'MainActivity.java').read_text()
-        report = (policy.JAVA/'TestCenterActivity.java').read_text()
-        self.assertIn('state.coverage(settled,actualSecurity.loaded,actualSecurity.advertisingActive(),',main)
-        self.assertIn('boolean localSecurity=actualSecurity.protection==SecurityRulePublication.Protection.ACTIVE;',main)
-        self.assertIn('boolean remoteSecurity=choiceView.securityRequested&&DnsVpn.protectiveRouteConfigured();',main)
-        self.assertIn('HomeUiState.securityCoverage(localSecurity,H4Admission.APPROVED_ROUTE,remoteSecurity));',main)
-        self.assertIn('boolean settled=choiceView.stable&&!choiceView.securityMismatch()&&!choiceView.advertisingMismatch()',main)
-        self.assertIn('switch(state.displayTone(coverage))',main)
-        self.assertIn('case NONE:title=R.string.error_title',main)
-        self.assertIn('case PARTIAL:title=R.string.ui_filters_partial',main)
-        self.assertIn('actualSecurity.homeProtectionText(full&&choiceView.stable&&!securityPending&&!securityWriteFailed&&!securityBusy)',main)
-        self.assertIn('setIfChanged(advertisingStatus,advertisingMessage)',main)
-        self.assertIn('setIfChanged(homeAdvertisingStatus,advertisingMessage)',main)
-        self.assertIn('!actualSecurity.advertisingActive()?R.string.ui_advertising_unavailable',main)
-        self.assertIn('!actual.advertisingActive()?"Indisponible."',(policy.JAVA/'Rules.java').read_text())
-        self.assertIn('!actual.loaded?"non chargé":actual.advertisingProtection.description()',(policy.JAVA/'Rules.java').read_text())
-        self.assertIn('SecurityRulePublication.State rules=choiceView.actual;',report)
-        self.assertIn('choiceView.reportText(tunnelState.full())',report)
-        self.assertIn('VPN actif — consultez les filtres', (policy.MAIN/'res/values/strings.xml').read_text())
 
     def test_prestart_choice_and_refresh_contract(self):
         rules = (policy.JAVA/'Rules.java').read_text()
@@ -300,25 +300,9 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
             self.assertLess(body.index('saveProtectionPreference(c,'),body.index('confirmed'+layer+'Choice=enabled'))
         self.assertIn('static synchronized void publishRefresh',rules)
         self.assertIn('publishRefresh(c,staged)',rules)
-        self.assertIn('boolean enabled=command.busy==null;',main)
-        self.assertIn('view.advertisingRequested?R.string.experimental_advertising_saved_on',main)
-        self.assertIn('view.securityRequested?R.string.experimental_security_saved_on',main)
+        self.assertIn('settingsAds.setChecked(view.advertisingRequested)',main)
+        self.assertIn('settingsThreats.setChecked(view.securityRequested)',main)
 
-    def test_independent_choice_errors(self):
-        main = (policy.JAVA/'MainActivity.java').read_text()
-        self.assertIn('SECURITY_COMMAND.submit(SecurityChoiceCommand.Layer.SECURITY,enabled', main)
-        rules = (policy.JAVA/'Rules.java').read_text()
-        controller = (policy.JAVA/'SecurityChoiceCommand.java').read_text()
-        self.assertIn('appendChoiceFailure(message,command.securityFailure', main)
-        self.assertIn('appendChoiceFailure(message,command.advertisingFailure', main)
-        self.assertIn('if(view.advertisingMismatch())appendChoiceMessage', main)
-        self.assertIn('if(view.securityMismatch())appendChoiceMessage', main)
-        self.assertIn('stable&&available()&&advertisingRequested!=actual.advertisingEnabled', rules)
-        self.assertIn('stable&&available()&&securityRequested!=securityConfigured()', rules)
-        self.assertIn('actual.protection!=SecurityRulePublication.Protection.DISABLED',rules)
-        self.assertIn('if(available&&command.busy==null)', main)
-        self.assertIn('layer==Layer.SECURITY?failure:before.securityFailure',controller)
-        self.assertIn('layer==Layer.ADVERTISING?failure:before.advertisingFailure',controller)
 
     def test_choice_recovery_proof(self):
         rules = (policy.JAVA/'Rules.java').read_text()
@@ -337,7 +321,7 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertEqual(rules.count('publicationCompleted();'),2)
         self.assertIn('!saved()||!available||requested!=target||configured!=target||completedPublication<=publication',controller)
         self.assertIn('if(snapshot!=observed||observed.busy!=null)return snapshot;',controller)
-        self.assertIn('SECURITY_COMMAND.reconcile(SECURITY_COMMAND.snapshot(),available,',main)
+        self.assertIn('SECURITY_COMMAND.reconcile(SECURITY_COMMAND.snapshot(),view.available(),',main)
 
     def test_choice_observation_not_writer_lock(self):
         rules = (policy.JAVA/'Rules.java').read_text()
@@ -361,7 +345,7 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertIn('HomeUiState.ACTIVE.coverage(settled,view.actual.loaded,view.actual.advertisingActive()',vpn)
         self.assertIn('view.actual.protection==SecurityRulePublication.Protection.ACTIVE',vpn)
         self.assertIn('case BOTH: message=R.string.ui_filters_active;',vpn)
-        self.assertIn('case PARTIAL: message=R.string.ui_filters_partial;',vpn)
+        self.assertIn('case PARTIAL: message=view.actual.advertisingActive()?R.string.ui_partial_threats:R.string.ui_partial_ads;',vpn)
         self.assertIn('case NONE: message=R.string.experimental_no_filter_title;',vpn)
         self.assertIn('default: message=R.string.ui_filters_checking;',vpn)
         self.assertIn('setSmallIcon(notificationIcon(message))',vpn)
@@ -372,7 +356,6 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertNotIn('case ACTIVE: message=R.string.brand_notification;',vpn)
         self.assertIn('case DNS_OUTAGE: message=R.string.dns_outage;',vpn)
         self.assertIn('case DEGRADED: message=R.string.tcp_degraded;',vpn)
-        self.assertIn('VPN actif — consultez les filtres',(policy.MAIN/'res/values/strings.xml').read_text())
 
     def test_experimental_build_isolation(self):
         gradle = (policy.ROOT/'app/build.gradle').read_text()
@@ -387,36 +370,20 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertIn('bash scripts/test-experimental-feed.sh', ci)
         self.assertEqual({p.name for p in (policy.MAIN/'assets').glob('experimental-*')}, {'experimental-domains.txt','experimental-manifest.txt','experimental-public.der'})
 
-    def test_security_exception_persistence_is_separate_and_local(self):
-        rules=(policy.JAVA/'Rules.java').read_text()
-        main=(policy.JAVA/'MainActivity.java').read_text()
-        body=rules.split('static synchronized void setSecurityExceptions(',1)[1].split('private static final class Prepared',1)[0]
-        self.assertIn('SECURITY_EXCEPTIONS="security_exceptions"',rules)
-        self.assertIn('saveProtectionPreference(c,SECURITY_EXCEPTIONS,previous,raw)',body)
-        self.assertIn('confirmedSecurityExceptions=previous',body)
-        self.assertIn('if(!previous.equals(expected))',body)
-        self.assertIn('confirmedSecurityExceptions=raw;securityExceptionsWriteFailed=false;securityExceptionsPending=true;',body)
-        self.assertEqual(rules.count('merged.rules.allow,merged.securityAllow,'),2)
-        self.assertIn('securityExceptionSet(securityExceptionsRequested(c))',rules)
-        self.assertNotIn('Net.',body)
-        self.assertNotIn('securityExceptionsRequested',rules.split('String reportText(',1)[1].split('static ChoiceView choiceView',1)[0])
-        draft=main.split('private void openSecurityExceptions()',1)[1].split('private void exceptions()',1)[0]
-        for forbidden in ('Bundle','Log.','Net.','Clipboard'):
-            self.assertNotIn(forbidden,draft)
 
     def test_dns_provider_privacy_notice_matches_build_admission(self):
         main=(policy.JAVA/'MainActivity.java').read_text()
-        self.assertIn('protectionHelp(options,H4Admission.routeEnabled((BuildConfig.DEBUG || BuildConfig.LEAN_QUALIFICATION) && BuildConfig.VPN_RECIPE_ROUTE)',main)
+        self.assertIn('paragraph(page,H4Admission.routeEnabled((BuildConfig.DEBUG || BuildConfig.LEAN_QUALIFICATION) && BuildConfig.VPN_RECIPE_ROUTE)',main)
         self.assertIn('?R.string.ui_dns_privacy_protective:R.string.ui_dns_privacy_standard)',main)
         import xml.etree.ElementTree as ET
         strings=ET.parse(policy.ROOT/'app/src/main/res/values/strings.xml').getroot()
         values={x.get('name'):x.text for x in strings if x.tag=='string'}
         for key,providers in (('ui_dns_privacy_standard',('Cloudflare','Google')),
-                              ('ui_dns_privacy_protective',('Cloudflare Security','CleanBrowsing Security','Google'))):
+                              ('ui_dns_privacy_protective',('Cloudflare','CleanBrowsing','Google'))):
             for provider in providers:
                 self.assertIn(provider,values[key])
             self.assertIn('chiffrée',values[key])
-            self.assertIn('confidentialité',values[key])
+        self.assertIn('propres règles',values['privacy_rules'])
 
     def test_hybrid_qualification_and_activation_guard(self):
         net=(policy.JAVA/'Net.java').read_text()

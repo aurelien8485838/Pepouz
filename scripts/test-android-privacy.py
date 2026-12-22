@@ -36,6 +36,9 @@ def check_manifest(manifest, allow_boot=False, center_in_main=True):
         expected['.TestCenterActivity'] = ('activity','false',None)
     if allow_boot:
         expected['.BootReceiver'] = ('receiver','false',None)
+        # Notification buttons (private) and the optional quick-settings tile (system-only binding).
+        expected['.QuickReceiver'] = ('receiver','false',None)
+        expected['.QuickTile'] = ('service','true','android.permission.BIND_QUICK_SETTINGS_TILE')
     actual = {c.get(A+'name'):(c.tag,c.get(A+'exported'),c.get(A+'permission'))
               for c in app if c.tag in {'activity','activity-alias','service','receiver','provider'}}
     assert actual == expected
@@ -202,11 +205,11 @@ class PrivacyPolicy(unittest.TestCase):
         self.assertIn('PrivacyUi.copySensitive(this',main)
     def test_visible_permissions_scope(self):
         main=(JAVA/'SecurityDiagnosticActivity.java').read_text()
-        code=main.split('private void visiblePermissions()',1)[1].split('protected final void deviceSecurity()',1)[0]
+        code=main.split('protected final void visiblePermissions()',1)[1].split('protected final List<Check> deviceSecurity()',1)[0]
         for marker in ('Intent.CATEGORY_LAUNCHER', 'queryIntentActivities(launcher,0)',
                        'PackageManager.GET_PERMISSIONS', 'REQUESTED_PERMISSION_GRANTED',
                        'rows.size()>=500', 'request!=permissionsRequest', 'isDestroyed()',
-                       'entries[0]=message', 'ACTION_APPLICATION_DETAILS_SETTINGS'):
+                       'onAppPermissions(ordered,incomplete)'):
             self.assertIn(marker,code)
         for forbidden in ('getInstalledApplications', 'getInstalledPackages', 'getSharedPreferences',
                           'Log.', 'openConnection', 'FileOutputStream'):
@@ -214,36 +217,13 @@ class PrivacyPolicy(unittest.TestCase):
         self.assertIn('invalidateSecurityDelivery();',main.split('void onPause()',1)[1].split('}',1)[0])
         self.assertIn('permissionsRequest++;',main.split('void invalidateSecurityDelivery()',1)[1].split('}',1)[0])
 
-    def test_permission_report_explicit_aggregate_export(self):
-        main=(JAVA/'SecurityDiagnosticActivity.java').read_text()
-        inventory=main.split('private void visiblePermissions()',1)[1].split('private void exportSecurityReport(',1)[0]
-        chooser=main.split('private void exportSecurityReport(',1)[1].split('private void receiveSecurityExport(',1)[0]
-        receiver=main.split('private void receiveSecurityExport(',1)[1].split('protected final void deviceSecurity()',1)[0]
-        self.assertIn('final String aggregate=summary.report(partial);',inventory)
-        self.assertIn('setMessage(aggregate)',inventory)
-        self.assertIn('exportSecurityReport(aggregate,"pépouz-permissions.txt")',inventory)
-        self.assertEqual(main.count('exportSecurityReport('),4)
-        self.assertIn('exportSecurityReport(delivered,"pépouz-autotests-cyber.txt")',main)
-        self.assertIn('Le service de fichiers choisi peut conserver ou synchroniser ce rapport.',chooser)
-        self.assertIn('aucun identifiant d’application ni d’administrateur',chooser)
-        self.assertLess(chooser.index('setPositiveButton("Choisir la destination"'),chooser.index('Intent.ACTION_CREATE_DOCUMENT'))
-        self.assertIn('setType("text/plain")',chooser)
-        self.assertIn('String report=pendingSecurityReport;pendingSecurityReport=null;',receiver)
-        self.assertLess(receiver.index('if(code!=RESULT_OK)return;'),receiver.index('SECURITY_REPORT_IO.export('))
-        self.assertLess(receiver.index('!"content".equals(destination.getScheme())'),receiver.index('SECURITY_REPORT_IO.export('))
-        self.assertIn('()->app.getContentResolver().openOutputStream(destination,"wt")',receiver)
-        for forbidden in ('packages[','rows.','getSharedPreferences','takePersistableUriPermission','Log.', 'FileOutputStream'):
-            self.assertNotIn(forbidden,chooser+receiver)
-        self.assertNotIn('onSaveInstanceState(',main)
-        for host in ('MainActivity','TestCenterActivity'):
-            self.assertNotIn('pendingSecurityReport',(JAVA/(host+'.java')).read_text())
 
     def test_device_security_observations_only(self):
         main=(JAVA/'SecurityDiagnosticActivity.java').read_text()
-        code=main.split('protected final void deviceSecurity()',1)[1].split('@Override protected void onResume()',1)[0]
+        code=main.split('protected final List<Check> deviceSecurity()',1)[1].split('@Override protected void onResume()',1)[0]
         for marker in ('getStorageEncryptionStatus()', 'getActiveAdmins()',
                        'return active!=null&&!active.isEmpty();', 'DeviceSecurityCheck.observe(',
-                       'DeviceSecurityCheck.report(', 'setMessage(report)', 'exportSecurityReport(report,"pépouz-securite-android.txt")'):
+                       'DeviceSecurityCheck.administrators(admins)'):
             self.assertIn(marker,code)
         for forbidden in ('getPackageName()', 'flattenToString(', 'getSharedPreferences',
                           'Log.', 'openConnection', 'removeActiveAdmin(', 'setStorageEncryption('):

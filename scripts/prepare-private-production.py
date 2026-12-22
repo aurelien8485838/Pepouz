@@ -105,13 +105,8 @@ tasks.matching { it.name == 'preReleaseBuild' }.configureEach { dependsOn verify
     static final boolean APPROVED_ROUTE = (RELEASE_REVIEWED || PRIVATE_CANDIDATE_REVIEWED) &&''')
     # The shared maintenance copy is now neutral in both builds. Verify its
     # exact reviewed wording without rewriting it or weakening the overlay gate.
-    maintenance_copy = ('<string name="auto_updates">Les vérifications sont programmées automatiquement. '
-        'Les mises à jour de l’application sont téléchargées sur une connexion non facturée.</string>')
+    maintenance_copy = '<string name="auto_updates">Les mises à jour se font toutes seules.</string>'
     strings = replace_once(strings,maintenance_copy,maintenance_copy)
-    strings = replace_once(strings,'Dans cette version d’essai, le renouvellement des filtres n’est pas encore opérationnel.',
-        'Les listes signées sont vérifiées automatiquement.')
-    strings = replace_once(strings,'Version expérimentale : certaines protections et les mises à jour des filtres restent à qualifier.',
-        'Candidat privé de production : qualification en cours. Ne pas redistribuer.')
     return dict(zip(paths,(gradle,boot,admission,strings)))
 
 def g3_inputs(psl, work, lean=None, local_bundle=None):

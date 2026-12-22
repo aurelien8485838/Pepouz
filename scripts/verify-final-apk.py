@@ -38,6 +38,8 @@ COMPONENTS = {
     ('service','DnsVpn'):(True,'android.permission.BIND_VPN_SERVICE'),
     ('service','RefreshJob'):(True,'android.permission.BIND_JOB_SERVICE'),
     ('receiver','BootReceiver'):(False,None),
+    ('receiver','QuickReceiver'):(False,None),
+    ('service','QuickTile'):(True,'android.permission.BIND_QUICK_SETTINGS_TILE'),
     ('provider','ApkProvider'):(False,None),
 }
 

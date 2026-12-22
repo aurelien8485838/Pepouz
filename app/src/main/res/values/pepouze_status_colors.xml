@@ -1,4 +1,0 @@
-<resources>
-    <!-- Active initialization text; retired status fills and warning ink are archived outside res. -->
-    <color name="pepouze_status_info_ink">#245BA9</color>
-</resources>

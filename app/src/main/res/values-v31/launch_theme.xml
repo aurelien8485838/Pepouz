@@ -2,7 +2,7 @@
 <resources>
     <!-- Android 12+ owns the splash lifecycle and adaptive-icon mask. -->
     <style name="PepouzLaunchTheme" parent="AppTheme">
-        <item name="android:windowSplashScreenBackground">@color/pepouze_background</item>
+        <item name="android:windowSplashScreenBackground">@color/visage_active_bg</item>
         <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
     </style>
 </resources>

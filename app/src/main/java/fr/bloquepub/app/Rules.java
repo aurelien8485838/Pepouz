@@ -136,6 +136,12 @@ final class Rules {
         // A confirmed change must be applied through the same full publication path as refresh.
         load(c);
     }
+    /** Security exceptions were removed from the application. A list saved by an older version
+     * is emptied once, on a worker; the DNS route already ignores it if this write fails. */
+    static void retireSecurityExceptions(Context c){
+        String saved=securityExceptionsRequested(c);
+        if(!saved.isEmpty())try{setSecurityExceptions(c,saved,"");}catch(IOException|RuntimeException retryNextStart){/* no success claim */}
+    }
     private static final class Prepared {
         final RuleParser.Parsed rules;
         final Object revision;
