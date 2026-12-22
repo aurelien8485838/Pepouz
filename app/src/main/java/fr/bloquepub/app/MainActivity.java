@@ -469,6 +469,9 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         Button go=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
         BrandUi.paint(go,getColor(R.color.pepouze_primary),getColor(R.color.pepouze_onprimary));
         go.setTypeface(BrandUi.font(this,true));go.setTextSize(18);go.setMinHeight(dp(56));go.setPadding(dp(24),dp(8),dp(24),dp(8));
+        if(go.getLayoutParams() instanceof ViewGroup.MarginLayoutParams){
+            ViewGroup.MarginLayoutParams edge=(ViewGroup.MarginLayoutParams)go.getLayoutParams();edge.setMargins(0,dp(12),dp(8),dp(12));go.setLayoutParams(edge);
+        }
     }
     private void supportMail(boolean bug){
         if(!resumed||isFinishing()||isDestroyed())return;
@@ -564,7 +567,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         int bg=getColor(look.bg),ink=getColor(look.ink);
         pages[MainTab.HOME.ordinal()].setBackgroundColor(bg);hero.setSurfaceColor(look.bg);
         for(TextView v:new TextView[]{brand,homeRefreshStatus,status,statusDetail,securityStatus,homeAdvertisingStatus,homeAdvertisingCount,homeCountLabel,exceptionStatus})v.setTextColor(ink);
-        homePause.setColorFilter(ink);homeRefresh.setColorFilter(ink);BrandUi.paint(toggle,ink,bg);
+        homePause.setColorFilter(ink);homeRefresh.setColorFilter(ink);
         face.show(look,resumed&&changed);for(FaceView eyes:peeks)eyes.show(look,resumed&&changed);
         refreshBottomNavigation();
     }
@@ -876,7 +879,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         displayedAction=temporaryPause?R.string.ui_resume_now:state==HomeUiState.STARTING||state==HomeUiState.RECONNECTING?R.string.ui_activation_button:state==HomeUiState.TRANSITION?R.string.ui_verify_protection:state.warning()||coverage==HomeUiState.Coverage.PARTIAL||coverage==HomeUiState.Coverage.NONE?R.string.retry:full&&!both?R.string.ui_verify_protection:active?R.string.pause_protection:R.string.enable_protection;
         // The header shortcut stays only when pausing is possible but is not already the main action.
         show(homePause,running&&displayedAction!=R.string.pause_protection);
-        setIfChanged(toggle,displayedAction);toggle.setEnabled(displayedAction!=R.string.ui_activation_button);
+        setIfChanged(toggle,displayedAction);boolean ready=displayedAction!=R.string.ui_activation_button;
+        if(repaint||toggle.isEnabled()!=ready){toggle.setEnabled(ready);BrandUi.paint(toggle,getColor(look.ink),getColor(look.bg));}
         if(protectionToggle!=null){setIfChanged(protectionToggle,displayedAction);protectionToggle.setEnabled(toggle.isEnabled());}
         // Lifetime advertising decisions are separate from the technical session counter.
         AdvertisingCounter counter=((PepouzeApp)getApplication()).advertisingCounter();

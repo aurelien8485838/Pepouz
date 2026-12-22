@@ -135,16 +135,16 @@ final class BrandUi {
     }
     /** Repaint one full-width action in the colours of the current state. */
     static void paint(Button b, int bg, int ink) {
-        Context c = b.getContext();
+        // Read the state now: a drawable swapped while the button changes state must never keep the old look.
+        Context c = b.getContext(); boolean enabled = b.isEnabled();
         GradientDrawable off = new GradientDrawable(); off.setCornerRadius(dp(c, BUTTON_RADIUS_DP)); off.setStroke(dp(c, 2), bg);
         GradientDrawable focused = new GradientDrawable(); focused.setCornerRadius(dp(c, BUTTON_RADIUS_DP)); focused.setColor(bg); focused.setStroke(dp(c, 4), ink);
         GradientDrawable on = new GradientDrawable(); on.setCornerRadius(dp(c, BUTTON_RADIUS_DP)); on.setColor(bg);
         StateListDrawable states = new StateListDrawable();
-        states.addState(new int[]{-android.R.attr.state_enabled}, off);
-        states.addState(new int[]{android.R.attr.state_focused}, focused);
-        states.addState(new int[]{}, on);
+        if (enabled) states.addState(new int[]{android.R.attr.state_focused}, focused);
+        states.addState(new int[]{}, enabled ? on : off);
         b.setBackground(new RippleDrawable(ColorStateList.valueOf((ink & 0x00ffffff) | 0x30000000), states, null));
-        b.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled}, new int[]{}}, new int[]{bg, ink}));
+        b.setTextColor(enabled ? ink : bg);
     }
     /** Four labeled shortcuts, no separate click layer or fixed text height. */
     static void shortcuts(LinearLayout parent,int[] labels,int[] icons,Runnable[] actions){

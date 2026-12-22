@@ -68,6 +68,7 @@ PY
 adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"
 sleep 5; shot 1-bienvenue
 tap 'Activer ma protection !'; sleep 15; shot 2-accueil
+tap 'Activité'; tap 'Accueil'; shot 2b-accueil-retour
 tap 'Activité'; shot 3-activite
 tap 'Réglages'; shot 4-reglages
 scroll 1700 500; shot 5-reglages-bas

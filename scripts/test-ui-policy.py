@@ -895,6 +895,11 @@ class UiPolicy(unittest.TestCase):
             c={x.get('name'):x.text for x in ET.parse(RES/folder/'visage_colors.xml').getroot()}
             for state in ('active','limited','error','paused','starting','check'):
                 self.assertGreaterEqual(contrast(c[f'visage_{state}_ink'],c[f'visage_{state}_bg']),4.5,(folder,state))
+    def test_main_action_repaints_with_its_enabled_state(self):
+        s=source('MainActivity')
+        self.assertIn('if(repaint||toggle.isEnabled()!=ready){toggle.setEnabled(ready);BrandUi.paint(toggle,',s)
+        self.assertEqual(s.count('toggle.setEnabled('),1)
+        self.assertIn('b.setTextColor(enabled ? ink : bg);',source('BrandUi'))
     def test_settings_switches_only_request_and_show_observed_state(self):
         s=source('MainActivity')
         self.assertIn('control.setOnClickListener(v->request.accept(control.isChecked()))',s)
