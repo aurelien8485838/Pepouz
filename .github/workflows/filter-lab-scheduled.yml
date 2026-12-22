@@ -29,11 +29,11 @@ jobs:
     if: ${{ github.repository == 'aurelien8485838/Pepouze' && github.ref == 'refs/heads/main' }}
     environment: filter-lab-state
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: 5eb6c693166b34228dfab69ae5d5bf970d8f1791 # qualified CI87 Linux and Windows
+          ref: a02b532d965ec6135720a3e3592b63c28dd23744 # qualified CI89 Linux and Windows
           persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
