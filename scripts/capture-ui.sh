@@ -2,7 +2,7 @@
 # Visual review only: disposable emulator, demonstration APK, no qualification verdict.
 set -euo pipefail
 apk="$1"; out="$2"; mkdir -p "$out"
-pkg=fr.bloquepub.app.experimental
+pkg="${PEPOUZ_CAPTURE_PACKAGE:-fr.bloquepub.app.experimental}"
 for attempt in 1 2 3; do
   sdkmanager 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64' > /dev/null && break
   test "$attempt" -lt 3; sleep 10

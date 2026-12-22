@@ -177,7 +177,8 @@ class ScopedCandidate(Candidate):
             self.assertIn(v.declaration(r),(root/m.JAVA/'SignedFeedBootstrap.java').read_text())
             self.assertEqual({p.name for p in (root/m.ASSETS).iterdir()},set(v.LIMITS)|{'domains.txt','RUST-NOTICES.txt'})
             self.assertEqual(self.final.scoped_report('0.9.4',41,(handoff/'handoff.json',pin)),r)
-            for version,code,scoped in [('0.9.4',41,None),('0.9.3',40,(handoff/'handoff.json',pin))]:
+            self.assertEqual(self.final.scoped_report('0.9.5',42,(handoff/'handoff.json',pin)),r)
+            for version,code,scoped in [('0.9.4',41,None),('0.9.5',42,None),('0.9.5',41,(handoff/'handoff.json',pin)),('0.9.4',42,(handoff/'handoff.json',pin)),('0.9.3',40,(handoff/'handoff.json',pin))]:
                 with self.assertRaises(ValueError):self.final.scoped_report(version,code,scoped)
         def binary(pins=True,extra=False):
             blob=io.BytesIO()
