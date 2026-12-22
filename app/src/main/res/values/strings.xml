@@ -136,7 +136,7 @@
         <item quantity="other">%d applications examinées</item>
     </plurals>
     <plurals name="security_points">
-        <item quantity="one">Un point à vérifier.</item>
+        <item quantity="one">%d point à vérifier.</item>
         <item quantity="many">%d points à vérifier.</item>
         <item quantity="other">%d points à vérifier.</item>
     </plurals>

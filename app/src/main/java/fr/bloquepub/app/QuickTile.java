@@ -27,6 +27,8 @@ public final class QuickTile extends TileService {
         if(failure!=0)Toast.makeText(this,failure,Toast.LENGTH_LONG).show();
         show();
     }
+    // The older call is reached only below Android 14, where the replacement does not exist.
+    @android.annotation.SuppressLint("StartActivityAndCollapseDeprecated")
     @SuppressWarnings("deprecation")
     private void open(){
         if(Build.VERSION.SDK_INT>=34)startActivityAndCollapse(Notifications.main(this));
