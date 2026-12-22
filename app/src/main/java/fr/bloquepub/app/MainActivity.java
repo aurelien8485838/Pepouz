@@ -469,8 +469,9 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         Button go=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
         BrandUi.paint(go,getColor(R.color.pepouze_primary),getColor(R.color.pepouze_onprimary));
         go.setTypeface(BrandUi.font(this,true));go.setTextSize(18);go.setMinHeight(dp(56));go.setPadding(dp(24),dp(8),dp(24),dp(8));
-        if(go.getLayoutParams() instanceof ViewGroup.MarginLayoutParams){
-            ViewGroup.MarginLayoutParams edge=(ViewGroup.MarginLayoutParams)go.getLayoutParams();edge.setMargins(0,dp(12),dp(8),dp(12));go.setLayoutParams(edge);
+        // Room comes from the bar, not from the button: a margin inside this native bar clips the button.
+        if(go.getParent() instanceof LinearLayout){
+            LinearLayout bar=(LinearLayout)go.getParent();bar.setBaselineAligned(false);bar.setPadding(dp(16),dp(12),dp(16),dp(16));
         }
     }
     private void supportMail(boolean bug){
