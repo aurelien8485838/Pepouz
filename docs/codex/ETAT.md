@@ -11,6 +11,7 @@
 - Exceptions de sécurité supprimées. Une liste enregistrée par une ancienne version est vidée au démarrage de la protection et la route DNS l’ignore : lue dans le code, elle bloquait toute la navigation avec la route protectrice approuvée.
 - Un filtre coupé volontairement garde le bouton « Mettre en pause ». Un filtre en panne propose « Réessayer ».
 - Règles d’interface réécrites pour les nouveaux écrans ; suites moteur, confidentialité, identité et candidat privé conservées.
+- CI complète verte sur `ea123ce45aa32035a26f06d77610660032556b47` (exécution 51191237684) : 28 captures réelles sur émulateur Android 15, dont pause depuis la notification, pause jusqu’à 8 h, tuile, texte agrandi à 150 % et téléphone en mode sombre.
 - Non prouvé : réception sur téléphone réel, tuile et notifications selon les marques, TalkBack, fluidité, batterie, accueil turquoise de l’APK de production.
 - **Aucune APK officielle** avant la validation des captures par le propriétaire. La 0.9.5 devra aussi remplacer la clé Ads déléguée.
 
