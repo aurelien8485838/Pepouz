@@ -15,7 +15,7 @@ final class UiMotion {
         view.animate().cancel();
         view.setAlpha(1f);view.setTranslationY(0f);
     }
-    private static boolean allowed(View view){
+    static boolean allowed(View view){
         if(!view.isShown()||!view.isAttachedToWindow()||!ValueAnimator.areAnimatorsEnabled())return false;
         PowerManager power=(PowerManager)view.getContext().getSystemService(Context.POWER_SERVICE);
         return power!=null&&!power.isPowerSaveMode();

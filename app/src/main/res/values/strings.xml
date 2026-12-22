@@ -329,6 +329,9 @@
     <string name="about_source_code">Dépôt du projet : https://github.com/aurelien8485838/Pepouze</string>
     <string name="ui_protection_normal">Votre protection fonctionne normalement</string>
     <string name="ui_lifetime_title">Blocages effectués</string>
+    <string name="ui_home_count_label">blocages depuis l’installation</string>
+    <string name="ui_session_rest">Requêtes traitées : %1$,d\nRequêtes en échec : %2$,d</string>
+    <string name="about_font">Police de l’interface : Gabarito, © 2023 The Gabarito Project Authors, sous licence SIL Open Font License 1.1, reproduite ci-dessous.</string>
     <string name="ui_lifetime_scope">Depuis l’installation</string>
     <string name="ui_verify_protection">Vérifier la protection</string>
     <string name="ui_activation_button">Activation en cours…</string>

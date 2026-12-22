@@ -53,8 +53,8 @@ import re,sys,xml.etree.ElementTree as E
 try: nodes=list(E.parse(sys.argv[1]).iter('node'))
 except E.ParseError: nodes=[]
 norm=lambda v:v.replace('\u2019',"'").replace('\u00a0',' ').casefold().strip()
-for n in reversed(nodes):
-    if n.get('clickable')=='true' and norm(sys.argv[2]) in (norm(n.get('text')),norm(n.get('content-desc'))):
+for n in [n for n in reversed(nodes) if n.get('clickable')=='true']+nodes:
+    if norm(sys.argv[2]) in (norm(n.get('text')),norm(n.get('content-desc'))):
         a=list(map(int,re.findall(r'\d+',n.get('bounds')))); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
 PY
 )"
@@ -73,9 +73,12 @@ tap 'Réglages'; shot 4-reglages
 scroll 1700 500; shot 5-reglages-bas
 scroll 500 1700
 tap 'Options de protection'; scroll 1700 1200; shot 6-protection
+tap 'Accueil'; tap 'Mettre en pause'; tap '5 minutes'; tap 'Mettre en pause'; sleep 6; shot 7-pause
+tap "Réactiver la protection" || tap 'Réactiver la protection'; sleep 12
 adb shell cmd uimode night yes; sleep 4
-tap 'Accueil'; shot 7-accueil-sombre
-tap 'Réglages'; shot 8-reglages-sombre
+tap 'Accueil'; shot 8-accueil-sombre
+tap 'Activité'; shot 9-activite-sombre
+tap 'Réglages'; shot 91-reglages-sombre
 if ! command -v montage > /dev/null; then sudo apt-get update -qq; sudo apt-get install -y -qq imagemagick > /dev/null; fi
 montage "$out"/*.png -resize 480x -tile 4x -geometry +12+12 -background '#808080' "$out/pepouz-ecrans.png"
 # Public demonstration screens only; lets a reviewer read the sheet from the job log.

@@ -10,17 +10,19 @@ import android.widget.TextView;
 final class AdaptiveCounterView extends TextView {
     private final TextPaint measurement=new TextPaint();
     private final boolean allowCompact;
-    private static final int[] SIZES={44,36,32,28,24};
+    private final int[] sizes;
     private String exact="",compact="";
     AdaptiveCounterView(Context context,boolean allowCompact){
         super(context);
         this.allowCompact=allowCompact;
+        // Home reads as one line with its label; Activity shows the number as the subject of the page.
+        sizes=allowCompact?new int[]{34,30,28,24}:new int[]{104,88,72,56,44,36,32,28,24};
         setTextColor(context.getColor(R.color.pepouze_onsurface));
-        setGravity(Gravity.CENTER);
+        setGravity(Gravity.START);setIncludeFontPadding(false);
         int pad=BrandUi.dp(context,4);
         setPadding(0,pad,0,pad);
-        setTypeface(getTypeface(),android.graphics.Typeface.BOLD);
-        setTextSize(SIZES[0]);
+        setTypeface(BrandUi.font(context,true));
+        setTextSize(sizes[0]);
     }
     void show(long value){
         java.util.Locale locale=getResources().getConfiguration().getLocales().get(0);
@@ -43,11 +45,11 @@ final class AdaptiveCounterView extends TextView {
         String display=exact;
         int size=24;
         boolean fitted=false;
-        for(int sp:SIZES){
+        for(int sp:sizes){
             if(fits(exact,sp,width)){size=sp;fitted=true;break;}
         }
         if(!fitted&&allowCompact&&!exact.equals(compact)){
-            for(int sp:SIZES){
+            for(int sp:sizes){
                 if(fits(compact,sp,width)){display=compact;size=sp;break;}
             }
         }

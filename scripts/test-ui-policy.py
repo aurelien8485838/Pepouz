@@ -393,7 +393,7 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('if(displayedAction!=R.string.pause_protection&&(DnsVpn.active||DnsVpn.recovering))',main)
         self.assertIn('if(displayedAction==R.string.pause_protection&&!DnsVpn.active&&!DnsVpn.recovering)',main)
         self.assertIn('activityStats.passiveTotals()',main)
-        self.assertIn('session.total,session.blocked,session.failed',main)
+        self.assertIn('session.total,session.failed',main)
         self.assertLess(main.index('if(!ok){Toast.makeText'),main.index('setTitle(R.string.ui_install_confirm_title)'))
         self.assertIn('setContentTitle(getString(title)).setContentText(getString(body))',vpn)
         self.assertIn('R.string.notification_exception_message:R.string.notification_active_message',vpn)
@@ -528,30 +528,32 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('if (Build.VERSION.SDK_INT >= 28) v.setAccessibilityHeading(true)',source('BrandUi'))
     def test_touch_target_and_text_wrap(self):
         s=source('BrandUi')
-        for marker in ('b.setMinimumHeight(dp(c, BUTTON_MIN_HEIGHT_DP))','b.setMinHeight(dp(c, BUTTON_MIN_HEIGHT_DP))','BUTTON_MIN_HEIGHT_DP = 52','b.setSingleLine(false)','b.setMaxLines(Integer.MAX_VALUE)','b.setTextSize(16)','new LinearLayout.LayoutParams(-1, -2)'):
+        for marker in ('b.setMinimumHeight(dp(c, BUTTON_MIN_HEIGHT_DP))','b.setMinHeight(dp(c, BUTTON_MIN_HEIGHT_DP))','BUTTON_MIN_HEIGHT_DP = 52','b.setSingleLine(false)','b.setMaxLines(Integer.MAX_VALUE)','b.setTextSize(row ? 20 : 18)','new LinearLayout.LayoutParams(-1, -2)'):
             self.assertIn(marker,s)
         t=source('TestCenterActivity')
         self.assertIn('return BrandUi.button(parent,label,task,0,false)',t)
         self.assertIn('return BrandUi.button(parent,label,task,0,true)',t)
     def test_approved_shared_geometry(self):
         s=source('BrandUi'); home=source('MainActivity')
-        self.assertIn('BUTTON_RADIUS_DP = 24',s)
+        self.assertIn('BUTTON_RADIUS_DP = 32',s)
         self.assertIn('CARD_RADIUS_DP = 24',s)
         self.assertIn('int radius = BUTTON_RADIUS_DP',s)
         self.assertIn('surface = shape(c, color, CARD_RADIUS_DP)',s)
         self.assertIn('hero.setSurfaceColor(bg)',home)
         self.assertIn('CARD_PADDING_DP = 16',s)
         self.assertIn('int pad = dp(c, CARD_PADDING_DP)',s)
-        self.assertIn('setPadding(pad, pad, pad, pad)',s)
+        self.assertIn('setPadding(0, pad / 2, 0, pad / 2)',s)
+        self.assertIn('PRIMARY_MIN_HEIGHT_DP = 64',s)
         self.assertNotIn('rounded(bg,24)',home)
         self.assertNotIn('card(l,R.color.pepouze_surface,24)',home)
     def test_card_shared_and_noninteractive(self):
         s=source('BrandUi'); home=source('MainActivity')
         card=s.split('static final class Card extends LinearLayout',1)[1].split('static Button button(',1)[0]
-        for marker in ('surface.setStroke(dp(c, 1), outline)','setBackground(surface)','lp.bottomMargin = dp(c, CARD_GAP_DP)','surface.setColor(getContext().getColor(color))'):
+        for marker in ('setBackground(surface)','lp.bottomMargin = dp(c, CARD_GAP_DP)','surface.setColor(getContext().getColor(color))'):
             self.assertIn(marker,card)
         self.assertNotIn('setOnClickListener',card)
-        self.assertEqual(home.count('BrandUi.card(l,R.color.pepouze_surface)'),2)
+        self.assertNotIn('setStroke',card) # Visage: no frame around a group
+        self.assertEqual(home.count('BrandUi.card(l,R.color.pepouze_surface)'),1)
         self.assertIn('body = card(parent, R.color.pepouze_surface)',s)
         self.assertIn('if(heroBackground!=bg){hero.setSurfaceColor(bg);if(protectionCard!=null)protectionCard.setSurfaceColor(bg);heroBackground=bg;}',home)
         self.assertNotIn('hero.setBackground(',home)
@@ -647,7 +649,7 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('status.setAccessibilityLiveRegion',s)
         self.assertIn('if(!android.text.TextUtils.equals(v.getText(),value))v.setText(value)',s)
         self.assertIn('setIfChanged(status,',s)
-        self.assertIn('mascot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO)',s)
+        self.assertIn('setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO)',source('FaceView'))
     def test_manual_labels_and_state(self):
         s=source('TestCenterActivity')
         self.assertIn('result.setSaveEnabled(false)',s)
@@ -675,9 +677,9 @@ class UiPolicy(unittest.TestCase):
             p={x.get('name').removeprefix('pepouze_'):x.text for x in ET.parse(RES/folder/'pepouze_colors.xml').getroot()}
             for fg,bg,limit in (('outline','background',3),('outline','surface',3),('error','surface',4.5),('primary','primarycontainer',3),('primary','surface',3)):
                 self.assertGreaterEqual(contrast(p[fg],p[bg]),limit,(folder,fg,bg))
-    def test_palette_matches_approved_celadon_charter(self):
+    def test_palette_matches_approved_visage_charter(self):
         import json
-        tokens=json.loads((ROOT/'docs/branding/V2.9/tokens.json').read_text())['colors']
+        tokens=json.loads((ROOT/'docs/branding/V3-VISAGE/tokens.json').read_text())['colors']
         for folder,mode in (('values','light'),('values-night','dark')):
             p={x.get('name').removeprefix('pepouze_'):x.text for x in ET.parse(RES/folder/'pepouze_colors.xml').getroot()}
             for name,color in p.items():
@@ -888,17 +890,30 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('pepouz_active.xml',spec)
         self.assertNotIn('Réutiliser `pepouze_happy.png`',spec)
         self.assertNotIn('Gris neutre à l’arrêt volontaire : recommandation distincte à confirmer',spec)
+    def test_visage_state_contrasts_both_themes(self):
+        for folder in ('values','values-night'):
+            c={x.get('name'):x.text for x in ET.parse(RES/folder/'visage_colors.xml').getroot()}
+            for state in ('active','limited','error','paused','starting','check'):
+                self.assertGreaterEqual(contrast(c[f'visage_{state}_ink'],c[f'visage_{state}_bg']),4.5,(folder,state))
+    def test_settings_switches_only_request_and_show_observed_state(self):
+        s=source('MainActivity')
+        self.assertIn('control.setOnClickListener(v->request.accept(control.isChecked()))',s)
+        self.assertNotIn('setOnCheckedChangeListener',s)
+        self.assertIn('renderSettingsChoices(choiceView,advertisingMessage,securityMessage);',s)
+        self.assertIn('settingsAds.setEnabled(idle);settingsThreats.setEnabled(idle);',s)
     def test_status_tone_rendering(self):
         s=source('MainActivity')
         for role,ink,drawable in (('ACTIVE','pepouze_onprimarycontainer','pepouz_active'),('WARNING','pepouz_status_warning_text','pepouz_warning'),('ERROR','pepouze_error','pepouz_error'),('INFO','pepouze_status_info_ink','pepouz_initializing'),('PAUSED','pepouze_onsurface','pepouz_disabled')):
             self.assertIn(f'case {role}: fg=R.color.{ink};mascotId=R.drawable.{drawable};break;',s)
-        self.assertIn('if(!Integer.valueOf(mascotId).equals(mascot.getTag()))',s)
-        self.assertIn('mascot.setImageDrawable(null);mascot.setTag(null)',s)
+        look=source('VisageLook')
+        for tone,face in (('ACTIVE','ACTIVE'),('WARNING','LIMITED'),('ERROR','ERROR'),('PAUSED','PAUSED')):
+            self.assertIn(f'case {tone}:return {face};',look)
+        self.assertIn('switch(state.displayTone(coverage))',look)
+        self.assertIn('look=VisageLook.of(state,coverage);',s)
         self.assertIn('setIfChanged(statusDetail,description)',s)
     def test_v28_status_and_dual_card_lifecycle(self):
         s=source('MainActivity')
-        for marker in ('logo.setImageResource(R.drawable.pepouz_brand_logo)',
-                       'protectionMascot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO)',
+        for marker in ('protectionMascot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO)',
                        'protectionMascot.setImageResource(mascotId)',
                        'protectionMascot.setImageDrawable(null)',
                        'protectionCard.setSurfaceColor(bg)',
@@ -916,7 +931,7 @@ class UiPolicy(unittest.TestCase):
         locked=json.loads((ROOT/'docs/branding/V2.8/ressources-verrouillees.json').read_text())
         files={k.removeprefix('overlay/'):v for k,v in locked.items() if k.startswith('overlay/')}
         self.assertEqual(len(files),29)
-        palette_pins=json.loads((ROOT/'docs/branding/V2.9/palette-sha256.json').read_text())
+        palette_pins=json.loads((ROOT/'docs/branding/V3-VISAGE/palette-sha256.json').read_text())
         self.assertEqual(set(palette_pins),{'app/src/main/res/values/pepouze_colors.xml','app/src/main/res/values-night/pepouze_colors.xml'})
         for name,digest in files.items():
             digest=palette_pins.get(name,digest)
@@ -934,7 +949,7 @@ class UiPolicy(unittest.TestCase):
     def test_home_essential_order_and_advanced_actions(self):
         s=source('MainActivity')
         home=s.split('setContentView(root);',1)[1].split('BrandUi.heading(protection,R.string.ui_tab_protection)',1)[0]
-        markers=('hero=BrandUi.card(l,','hero.addView(status)','hero.addView(securityStatus)','hero.addView(homeAdvertisingStatus)','toggle=button(hero,','counterCard.addView(homeAdvertisingCount)','l.addView(exceptionStatus)','install=button(l,')
+        markers=('hero=BrandUi.card(l,','hero.addView(status)','hero.addView(securityStatus)','hero.addView(homeAdvertisingStatus)','hero.addView(counterRow)','toggle=button(hero,','l.addView(exceptionStatus)','install=button(l,')
         positions=[home.index(m) for m in markers]
         self.assertEqual(positions,sorted(positions))
         for forbidden in ('BrandUi.shortcuts(', 'ui_home_shortcuts','ui_blocked_label','ui_home_no_history','brand_version','brand_slogan'):
@@ -970,7 +985,7 @@ class UiPolicy(unittest.TestCase):
     def test_lifetime_advertising_counter_on_home(self):
         s=source('MainActivity')
         strings={n.get('name'):n.text for n in ET.parse(RES/'values/strings.xml').getroot() if n.tag=='string'}
-        for marker in ('homeAdvertisingCount=new AdaptiveCounterView(this,true)', 'counterCard.addView(homeAdvertisingCount)', 'AdvertisingCounter counter=((PepouzeApp)getApplication()).advertisingCounter()', 'long lifetimeAdvertising=counter.total()',
+        for marker in ('homeAdvertisingCount=new AdaptiveCounterView(this,true)', 'counterRow.addView(homeAdvertisingCount,', 'hero.addView(counterRow)', 'AdvertisingCounter counter=((PepouzeApp)getApplication()).advertisingCounter()', 'long lifetimeAdvertising=counter.total()',
                        'if(lifetimeAdvertising!=lastAdvertisingCount)',
                        'homeAdvertisingCount.show(lifetimeAdvertising)',
                        'R.string.ui_lifetime_title',
@@ -1043,9 +1058,14 @@ class UiPolicy(unittest.TestCase):
 
     def test_system_font_and_button_outline(self):
         s=source('BrandUi')
-        for marker in ('Typeface.create("sans-serif-medium", Typeface.NORMAL)','b.setLetterSpacing(0f)','normal.setStroke(dp(c, 1), c.getColor(destructive ? R.color.pepouze_error : R.color.pepouze_outline))','b.setCompoundDrawableTintList(b.getTextColors())'):
+        for marker in ('c.getResources().getFont(R.font.gabarito)','b.setLetterSpacing(0f)','if (destructive) normal.setStroke(dp(c, 1), c.getColor(R.color.pepouze_error))','b.setCompoundDrawableTintList(b.getTextColors())'):
             self.assertIn(marker,s)
-        self.assertFalse(any(RES.rglob('*.ttf')))
+        # Only the approved open-licence family, byte for byte, with its licence.
+        import hashlib
+        pins={'gabarito_400.ttf': '1a6e4b5d7c1931d6f8c830176609580cc272c30ae6b575bc3014c12779cd2d4d', 'gabarito_600.ttf': 'c21ba6c8e0c21d54dbdbd7c99f8910df2df32024e4180361410dd49e1b04cc9d', 'gabarito_700.ttf': 'b243d42d60ac7279160cff0ed7fe5771946d2851fc8e95a9af1c15aaa9d8e2cb'}
+        self.assertEqual({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in RES.rglob('*.ttf')},pins)
+        self.assertIn('SIL OPEN FONT LICENSE Version 1.1',(RES/'raw/gabarito_ofl.txt').read_text())
+        self.assertIn('R.raw.gabarito_ofl',source('MainActivity'))
         self.assertFalse(any(RES.rglob('*.otf')))
     def test_exception_field_label_and_privacy(self):
         s=source('MainActivity').split('private void exceptions()',1)[1].split('private void appExceptions()',1)[0]
@@ -1302,17 +1322,20 @@ class UiPolicy(unittest.TestCase):
     def test_motion_only_on_changed_visible_state_and_cancels(self):
         s=source('MainActivity')
         render=s.split('private void render()',1)[1]
-        self.assertIn('if(!Integer.valueOf(mascotId).equals(mascot.getTag()))',render)
+        self.assertIn('boolean repaint=look!=shownLook||',render)
+        self.assertIn('if(repaint)applyLook();',render)
+        self.assertIn('if(!homeArt)face.stop();',render)
+        face=source('FaceView')
+        for marker in ('if(next==look)return;','if(!animate||!UiMotion.allowed(this))','setDuration(UiMotion.STATUS_MS)','morph.cancel()','onDetachedFromWindow(){stop();'):
+            self.assertIn(marker,face)
+        for marker in ('setRepeatCount','Handler','postDelayed','postInvalidateDelayed'):
+            self.assertNotIn(marker,face)
         self.assertIn('if(resumed&&changed)',render)
         self.assertIn('boolean homeArt=artworkStarted&&selectedTab==MainTab.HOME;',render)
         self.assertIn('boolean protectionArt=artworkStarted&&selectedTab==MainTab.PROTECTION;',render)
-        self.assertLess(render.index('if(homeArt){'),render.index('mascot.setImageResource(mascotId)'))
-        self.assertLess(render.index('mascot.setImageResource(mascotId)'),render.index('UiMotion.statusChanged(mascot)'))
         self.assertLess(render.index('if(protectionArt&&protectionMascot!=null){'),render.index('protectionMascot.setImageResource(mascotId)'))
         self.assertLess(render.index('protectionMascot.setImageResource(mascotId)'),render.index('UiMotion.statusChanged(protectionMascot)'))
-        self.assertIn('mascot.setImageDrawable(null);mascot.setTag(null)',render)
         self.assertIn('protectionMascot.setImageDrawable(null);protectionMascot.setTag(null)',render)
-        self.assertIn('if(logo.getDrawable()!=null)logo.setImageDrawable(null)',render)
         self.assertIn('selectedTab=next;\n        refreshBottomNavigation();\n        if(artworkStarted)render();\n        pages[next.ordinal()].setVisibility(View.VISIBLE);',s)
         self.assertIn('super.onStart();artworkStarted=true;render();',s)
         self.assertIn('if(protectionMascot!=null){protectionMascot.setImageDrawable(null);protectionMascot.setTag(null);}artworkStarted=false;super.onStop();',s)
@@ -1321,7 +1344,7 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('if(resumed)UiMotion.enterPage(pages[next.ordinal()])',select)
         pause=s.split('protected void onPause()',1)[1].split('protected void onStop()',1)[0]
         self.assertIn('for(ScrollView page:pages)UiMotion.reset(page)',pause)
-        self.assertIn('UiMotion.reset(mascot);UiMotion.reset(protectionMascot)',pause)
+        self.assertIn('face.stop();for(FaceView eyes:peeks)eyes.stop();UiMotion.reset(protectionMascot)',pause)
 
     def test_accessible_navigation_layout_and_panes(self):
         s=source('MainActivity')

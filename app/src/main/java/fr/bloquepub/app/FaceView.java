@@ -1,0 +1,80 @@
+package fr.bloquepub.app;
+
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.view.View;
+import android.view.animation.DecelerateInterpolator;
+
+/** The official mascot's eyes, mouth and ring, drawn large. Decorative: the text carries the state. */
+final class FaceView extends View {
+    // Left eye, right eye, mouth: quadratic curves in the mascot's own 128-unit space.
+    private static final float[][] CURVES={
+        {38,54,45,45,52,54, 76,54,83,45,90,54, 49,69,64,83,79,69}, // ACTIVE
+        {45,50,45,55,45,60, 83,50,83,55,83,60, 53,77,64,77,75,77}, // LIMITED
+        {39,48,45,52,51,56, 77,56,83,52,89,48, 51,79,64,68,77,79}, // ERROR
+        {38,51,45,60,52,51, 76,51,83,60,90,51, 55,73,64,73,73,73}, // PAUSED
+        {38,54,45,45,52,54, 83,50,83,54,83,58, 53,73,64,80,75,73}, // STARTING
+        {45,48,45,53,45,58, 83,52,83,55,83,58, 57,76,64,72,71,76}, // CHECK
+    };
+    private static final float LEFT=25f,WIDTH=78f;
+    private final boolean peek;
+    private final Paint ink=stroke(),ring=stroke();
+    private final Path path=new Path();
+    private float[] shown=CURVES[VisageLook.PAUSED.ordinal()];
+    private VisageLook look;
+    private ValueAnimator morph;
+    FaceView(Context context,boolean peek){
+        super(context);this.peek=peek;
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+    }
+    private static Paint stroke(){
+        Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);return p;
+    }
+    void show(VisageLook next,boolean animate){
+        if(next==look)return;
+        look=next;ink.setColor(getContext().getColor(next.ink));ring.setColor(getContext().getColor(next.ring));
+        stop();
+        if(peek)setBackgroundColor(getContext().getColor(next.bg));
+        final float[] from=shown,to=CURVES[next.ordinal()];
+        if(!animate||!UiMotion.allowed(this)){shown=to;invalidate();return;}
+        // Finite: one short change of expression per real state change.
+        morph=ValueAnimator.ofFloat(0f,1f);morph.setDuration(UiMotion.STATUS_MS);morph.setInterpolator(new DecelerateInterpolator());
+        morph.addUpdateListener(a->{
+            float k=a.getAnimatedFraction();float[] step=new float[to.length];
+            for(int i=0;i<step.length;i++)step[i]=from[i]+(to[i]-from[i])*k;
+            shown=step;invalidate();
+        });
+        morph.start();
+    }
+    void stop(){
+        if(morph==null)return;
+        morph.cancel();morph=null;
+        if(look!=null){shown=CURVES[look.ordinal()];invalidate();}
+    }
+    @Override protected void onDetachedFromWindow(){stop();super.onDetachedFromWindow();}
+    private float units(){return peek?22f:74f;}
+    @Override protected void onMeasure(int widthSpec,int heightSpec){
+        int width=MeasureSpec.getSize(widthSpec);
+        int limit=Math.round(getResources().getDisplayMetrics().heightPixels*(peek?0.13f:0.42f));
+        setMeasuredDimension(width,Math.min(Math.round(width*units()/WIDTH),limit));
+    }
+    @Override protected void onDraw(Canvas canvas){
+        float unit=getHeight()/units(),x=(getWidth()-WIDTH*unit)/2f-LEFT*unit,y=-(peek?40f:34f)*unit;
+        if(!peek){
+            // The ring always crosses the whole width, whatever the screen ratio.
+            float w=getWidth()/WIDTH;
+            path.rewind();path.moveTo(-LEFT*w,y+86*unit);
+            path.cubicTo((14-LEFT)*w,y+112*unit,(82-LEFT)*w,y+98*unit,(111-LEFT)*w,y+66*unit);
+            ring.setStrokeWidth(8*unit);canvas.drawPath(path,ring);
+        }
+        ink.setStrokeWidth(5.6f*unit);
+        for(int i=0;i<(peek?12:18);i+=6){
+            path.rewind();path.moveTo(x+shown[i]*unit,y+shown[i+1]*unit);
+            path.quadTo(x+shown[i+2]*unit,y+shown[i+3]*unit,x+shown[i+4]*unit,y+shown[i+5]*unit);
+            canvas.drawPath(path,ink);
+        }
+    }
+}

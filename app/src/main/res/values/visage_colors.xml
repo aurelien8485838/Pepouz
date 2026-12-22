@@ -1,0 +1,24 @@
+<resources>
+    <!-- Visage: one full-screen colour, ink and ring per protection state. -->
+    <color name="visage_active_bg">#22C3AF</color>
+    <color name="visage_active_ink">#0B2545</color>
+    <color name="visage_active_ring">#8FE6D9</color>
+    <color name="visage_limited_bg">#FFB63D</color>
+    <color name="visage_limited_ink">#0B2545</color>
+    <color name="visage_limited_ring">#FFD792</color>
+    <color name="visage_error_bg">#FF7A66</color>
+    <color name="visage_error_ink">#0B2545</color>
+    <color name="visage_error_ring">#FFB1A4</color>
+    <color name="visage_paused_bg">#0B2545</color>
+    <color name="visage_paused_ink">#CFE3F2</color>
+    <color name="visage_paused_ring">#1D3D66</color>
+    <color name="visage_starting_bg">#A9E9E0</color>
+    <color name="visage_starting_ink">#0B2545</color>
+    <color name="visage_starting_ring">#D8F6F1</color>
+    <color name="visage_check_bg">#B9D4F5</color>
+    <color name="visage_check_ink">#0B2545</color>
+    <color name="visage_check_ring">#DCEAFB</color>
+    <color name="visage_session_blocked">#22C3AF</color>
+    <color name="visage_session_allowed">#C3D8E0</color>
+    <color name="visage_session_failed">#F5A524</color>
+</resources>

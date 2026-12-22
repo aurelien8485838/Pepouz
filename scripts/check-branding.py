@@ -82,7 +82,7 @@ assert len(installed)==29
 smile_rel='app/src/main/res/drawable/pepouz_initializing.xml'
 neutral=b'M51 72 H77'
 smile=b'M51 69 Q64 83 77 69'
-palette_pins=json.loads((root/'docs/branding/V2.9/palette-sha256.json').read_text())
+palette_pins=json.loads((root/'docs/branding/V3-VISAGE/palette-sha256.json').read_text())
 assert set(palette_pins)=={'app/src/main/res/values/pepouze_colors.xml','app/src/main/res/values-night/pepouze_colors.xml'}
 for rel,expected in installed.items():
     expected=palette_pins.get(rel,expected)
@@ -143,7 +143,7 @@ for p in (root/'app/src/main').rglob('*'):
         for name in legacy_names:
             assert not re.search(r'(?:@drawable/|R\.drawable\.)'+re.escape(name)+r'\b',text),(p,name)
 # Documented tokens must match the locked installed palettes exactly.
-tokens=json.loads((root/'docs/branding/V2.9/tokens.json').read_text())['colors']
+tokens=json.loads((root/'docs/branding/V3-VISAGE/tokens.json').read_text())['colors']
 for folder,mode in [('values','light'),('values-night','dark')]:
     installed_palette={c.get('name').removeprefix('pepouze_'):c.text for c in ET.parse(res/folder/'pepouze_colors.xml').getroot()}
     assert tokens[mode]==installed_palette,(folder,mode)

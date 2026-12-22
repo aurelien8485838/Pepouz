@@ -1,7 +1,7 @@
 <resources>
     <!-- Keep the platform AlertDialog layout, focus, button stacking, list and IME behavior. -->
     <style name="PepouzDialogTheme" parent="@android:style/Theme.Material.Light.Dialog.Alert">
-        <item name="android:fontFamily">sans</item>
+        <item name="android:fontFamily">@font/gabarito</item>
         <item name="android:colorAccent">@color/pepouze_primary</item>
         <item name="android:colorBackgroundFloating">@color/pepouze_surface</item>
         <item name="android:colorControlNormal">@color/pepouze_outline</item>

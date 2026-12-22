@@ -1,3 +1,10 @@
+## 22 décembre 2026 — direction « Visage » validée par le propriétaire
+
+- Décision et jetons : `docs/branding/V3-VISAGE`. Elle remplace l’apparence V2.9 de l’application ; icône, logotype de lancement, notifications et expressions officielles inchangés.
+- Accueil plein écran dessiné par `FaceView` (aucune image chargée), couleurs par état dans `VisageLook`, bandeau d’état sur les autres pages, barre d’activité de session à partir de l’unique agrégat existant, interrupteurs des deux protections dans Réglages (mêmes commandes et mêmes gardes que la page Protection).
+- Police Gabarito (OFL 1.1) embarquée et épinglée par empreinte. Aucune permission, dépendance ni requête réseau ajoutée. Moteur, filtres et chaîne de confiance non modifiés.
+- Preuve attendue : CI et captures sur émulateur. Reste : recette sur téléphone, fluidité, batterie, grandes tailles de texte.
+
 ## 22 décembre 2026 — interface rafraîchie et renouvellement Ads en service
 
 - Filter Lab : environnement `filter-lab-ads` limité à `main`, quatre secrets saisis par le propriétaire, renouvellement activé. Contrôle d'accès 51146083570 réussi ; premier passage réel 51146361027 réussi, `NOT_DUE`, G4 vérifiée, état inchangé. Non prouvé : premier renouvellement réel G5 (dès le 8 janvier 2027), écriture du jeton d'état, réception sur téléphone.

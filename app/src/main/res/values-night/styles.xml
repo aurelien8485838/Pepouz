@@ -1,6 +1,6 @@
 <resources>
     <style name="PepouzeBase" parent="android:style/Theme.Material.NoActionBar">
-        <item name="android:fontFamily">sans</item>
+        <item name="android:fontFamily">@font/gabarito</item>
         <item name="android:colorAccent">@color/pepouze_primary</item>
         <item name="android:alertDialogTheme">@style/PepouzDialogTheme</item>
         <item name="android:colorControlNormal">@color/pepouze_outline</item>
