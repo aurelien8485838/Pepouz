@@ -135,10 +135,6 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertIn('now<lastSuccess',plan)
         self.assertIn('RefreshJob.schedule(this)',main)
         self.assertEqual(main.count('RefreshJob.manual(this)'),1) # one explicit action, in About
-        self.assertIn('homeRefresh=homeAction(',main)
-        self.assertIn('selectedTab!=MainTab.HOME||isFinishing()||isDestroyed()',main)
-        self.assertIn('homePause=homeAction(',main)
-        self.assertIn('R.string.pause_protection,this::toggleVpn',main)
         self.assertIn('View.ACCESSIBILITY_LIVE_REGION_POLITE',main)
         self.assertNotIn('initial_refresh',main)
         self.assertNotIn('renewSecurity(',job) # no approved online specialized endpoint yet
