@@ -46,6 +46,11 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         boolean enabled=command.busy==null;
         securityEnable.setEnabled(enabled);securityDisable.setEnabled(enabled);
         advertisingEnable.setEnabled(enabled);advertisingDisable.setEnabled(enabled);
+        // Offer the one useful action. Keep both whenever the saved choice is not confirmed as applied.
+        boolean securityUnclear=!available||view.securityMismatch()||command.securityFailure!=null;
+        boolean advertisingUnclear=!available||view.advertisingMismatch()||command.advertisingFailure!=null;
+        show(securityEnable,securityUnclear||!view.securityRequested);show(securityDisable,securityUnclear||view.securityRequested);
+        show(advertisingEnable,advertisingUnclear||!view.advertisingRequested);show(advertisingDisable,advertisingUnclear||view.advertisingRequested);
         StringBuilder message=new StringBuilder();
         if(command.busy!=null)message.append(getText(command.busy==SecurityChoiceCommand.Layer.SECURITY?
                 R.string.experimental_security_pending_named:R.string.experimental_advertising_pending_named));
@@ -62,6 +67,9 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             setIfChanged(advertisingStatus,view.advertisingRequested?R.string.experimental_advertising_saved_on:R.string.experimental_advertising_saved_off);
             setIfChanged(protectionSecurity,view.securityRequested?R.string.experimental_security_saved_on:R.string.experimental_security_saved_off);
         }
+    }
+    private static void show(View view,boolean visible){
+        int wanted=visible?View.VISIBLE:View.GONE;if(view.getVisibility()!=wanted)view.setVisibility(wanted);
     }
     private void appendChoiceFailure(StringBuilder message,SecurityChoiceCommand.Failure failure,int unconfirmed,int saved){
         if(failure!=null)appendChoiceMessage(message,failure.saved()?saved:unconfirmed);
@@ -126,7 +134,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         page(host,MainTab.SETTINGS,R.id.ui_scroll_settings);
         setContentView(root);
         buildBottomNavigation(root);
-        logo=new ImageView(this);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo=new ImageView(this);logo.setScaleType(ImageView.ScaleType.FIT_START);
         logo.setContentDescription(getString(R.string.app_name));
         LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
         l.addView(header,new LinearLayout.LayoutParams(-1,-2));
@@ -255,12 +263,13 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         activityCount=text("",32);bold(activityCount);activityStats.addView(activityCount);
         activityScope=text("",14);activityScope.setTextColor(getColor(R.color.pepouze_onsurfacevariant));activityStats.addView(activityScope);
         activitySessionSummary=text("",16);activitySessionSummary.setGravity(Gravity.START);activityStats.addView(activitySessionSummary);
-        protectionHelp(activityStats,R.string.ui_activity_count_help);
-        protectionHelp(activityStats,R.string.ui_lifetime_advertising_help);
         lifetimeAdvertisingWarning=text("",14);lifetimeAdvertisingWarning.setGravity(Gravity.START);
         lifetimeAdvertisingWarning.setTextColor(getColor(R.color.pepouze_error));
         lifetimeAdvertisingWarning.setVisibility(View.GONE);activityStats.addView(lifetimeAdvertisingWarning);
         protectionHelp(activityStats,R.string.ui_home_no_history);
+        LinearLayout countingNotes=new BrandUi.Section(activity,R.string.ui_counting_notes,R.drawable.ic_pepouze_activity).body;
+        protectionHelp(countingNotes,R.string.ui_activity_count_help);
+        protectionHelp(countingNotes,R.string.ui_lifetime_advertising_help);
         BrandUi.heading(activity,R.string.ui_activity_tools);
         LinearLayout diagnosticCard=BrandUi.card(activity,R.color.pepouze_surface);
         protectionHelp(diagnosticCard,R.string.ui_activity_diagnostic_help);

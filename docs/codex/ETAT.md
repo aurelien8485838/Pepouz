@@ -1,3 +1,10 @@
+## 22 décembre 2026 — interface rafraîchie et renouvellement Ads en service
+
+- Filter Lab : environnement `filter-lab-ads` limité à `main`, quatre secrets saisis par le propriétaire, renouvellement activé. Contrôle d'accès 51146083570 réussi ; premier passage réel 51146361027 réussi, `NOT_DUE`, G4 vérifiée, état inchangé. Non prouvé : premier renouvellement réel G5 (dès le 8 janvier 2027), écriture du jeton d'état, réception sur téléphone.
+- Clé Ads déléguée : son PEM chiffré est sorti du poste du propriétaire ; à considérer comme exposé. Remplacement prévu avec la prochaine APK (nouveau mandat racine ; le moteur refuse aujourd'hui une clé différente).
+- Interface : statut et mascotte agrandis, compteur jusqu'à 44 sp, icônes propres à Pépouz’ à la place des icônes système, chevrons, titres hiérarchisés, une seule action utile par filtre, explications des compteurs repliables. Contours, 52 dp, palette Céladon, textes validés et logo conservés. Aucune permission ni dépendance.
+- CI : le job `ui-captures` photographie les écrans réels sur émulateur avec l'APK de démonstration. Revue visuelle seulement, aucune valeur de recette. Sans DNS protecteur approuvé, cette APK affiche normalement « Protection limitée ».
+
 ## 22 décembre 2026 — mandats Ads renouvelables à distance (accord du propriétaire)
 
 - Constat : le mandat embarqué dans la 0.9.4 expire le 12 mars 2027 et fige le corpus. Le propriétaire a autorisé la réception de mandats ultérieurs signés par la racine hors ligne.

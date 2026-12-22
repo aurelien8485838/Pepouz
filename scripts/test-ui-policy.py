@@ -974,7 +974,7 @@ class UiPolicy(unittest.TestCase):
                        'if(lifetimeAdvertising!=lastAdvertisingCount)',
                        'homeAdvertisingCount.show(lifetimeAdvertising)',
                        'R.string.ui_lifetime_title',
-                       'protectionHelp(activityStats,R.string.ui_lifetime_advertising_help)',
+                       'protectionHelp(countingNotes,R.string.ui_lifetime_advertising_help)',
                        'activityStats.addView(lifetimeAdvertisingWarning)',
                        'counter.storageHealthy()?View.GONE:View.VISIBLE',
                        'R.string.ui_lifetime_advertising_unavailable:R.string.ui_lifetime_advertising_save_failed'):

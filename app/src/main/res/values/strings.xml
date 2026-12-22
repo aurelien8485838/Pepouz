@@ -60,6 +60,7 @@
     <string name="ui_device_security">Vérifier la sécurité du téléphone</string>
     <string name="ui_test_center">Vérifier le fonctionnement</string>
     <string name="ui_audit_details">Détails des tests</string>
+    <string name="ui_counting_notes">Comprendre ces chiffres</string>
     <string name="ui_limits">À savoir</string>
     <string name="ui_back">Retour</string>
     <string name="ui_automatic_tests">Tests automatiques</string>

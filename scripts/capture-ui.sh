@@ -54,9 +54,9 @@ sleep 5; shot 1-bienvenue
 tap 'Activer ma protection !'; sleep 15; shot 2-accueil
 tap 'Activité'; shot 3-activite
 tap 'Réglages'; shot 4-reglages
-adb shell input swipe 540 1800 540 500 300; shot 5-reglages-bas
-adb shell input swipe 540 500 540 1900 300
-tap 'Options de protection'; shot 6-protection
+for i in 1 2 3; do adb shell input swipe 540 1700 540 500 900; sleep 1; done; shot 5-reglages-bas
+for i in 1 2 3; do adb shell input swipe 540 500 540 1700 900; sleep 1; done
+tap 'Options de protection'; for i in 1 2; do adb shell input swipe 540 1700 540 900 900; sleep 1; done; shot 6-protection
 adb shell cmd uimode night yes; sleep 4
 tap 'Accueil'; shot 7-accueil-sombre
 tap 'Réglages'; shot 8-reglages-sombre
