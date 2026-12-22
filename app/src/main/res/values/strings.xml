@@ -276,7 +276,7 @@
     <string name="tip_share">Partager Pépouz’</string>
     <string name="tip_note">Le pourboire se fait sur le site du Dépanneur Numérique, dans votre navigateur. Il ne débloque rien de plus : tout est déjà inclus.</string>
     <string name="tip_message">J’utilise Pépouz’ pour bloquer des publicités sur mon téléphone. C’est gratuit : %1$s</string>
-    <string name="tip_no_browser">Rendez-vous sur www.ledepanneurnumerique.fr.</string>
+    <string name="tip_no_browser">Rendez-vous sur www.ledepanneurnumerique.fr/pepouz</string>
     <string name="last_check">Dernière vérification : %1$s</string>
     <string name="retry_alone">Pépouz’ réessaiera tout seul.</string>
     <string name="privacy_rules">Ces services appliquent leurs propres règles.</string>

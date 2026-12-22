@@ -490,7 +490,7 @@ class UiPolicy(unittest.TestCase):
 
     def test_tip_only_opens_the_owner_site(self):
         s=source('MainActivity')
-        self.assertIn('private static final String SITE="https://www.ledepanneurnumerique.fr/";',s)
+        self.assertIn('private static final String SITE="https://www.ledepanneurnumerique.fr/pepouz/";',s)
         self.assertNotIn('stripe',s.lower());self.assertNotIn('stripe',(ROOT/'app/build.gradle').read_text().lower())
         self.assertIn('Intent.ACTION_VIEW,Uri.parse(SITE)',self.main('private void openSite()'))
         self.assertIn('ne débloque rien de plus',self.strings()['tip_note'])

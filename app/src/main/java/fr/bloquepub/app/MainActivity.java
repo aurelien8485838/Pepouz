@@ -17,7 +17,7 @@ import java.util.List;
 public final class MainActivity extends SecurityDiagnosticActivity {
     private static final String SUPPORT_EMAIL="pepouz.app@gmail.com";
     // The tip link lives on this site: it can change without a new version of the application.
-    private static final String SITE="https://www.ledepanneurnumerique.fr/";
+    private static final String SITE="https://www.ledepanneurnumerique.fr/pepouz/";
     private static final SecurityChoiceCommand SECURITY_COMMAND=new SecurityChoiceCommand();
     private static final long BLINK_EVERY_MS=5200L;
 
