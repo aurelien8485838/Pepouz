@@ -62,3 +62,6 @@ tap 'Accueil'; shot 7-accueil-sombre
 tap 'Réglages'; shot 8-reglages-sombre
 if ! command -v montage > /dev/null; then sudo apt-get update -qq; sudo apt-get install -y -qq imagemagick > /dev/null; fi
 montage "$out"/*.png -resize 480x -tile 4x -geometry +12+12 -background '#808080' "$out/pepouz-ecrans.png"
+# Public demonstration screens only; lets a reviewer read the sheet from the job log.
+convert "$out/pepouz-ecrans.png" -quality 80 "$RUNNER_TEMP/sheet.jpg"
+echo PEPOUZ_SHEET_BEGIN; base64 -w 1000 "$RUNNER_TEMP/sheet.jpg"; echo PEPOUZ_SHEET_END

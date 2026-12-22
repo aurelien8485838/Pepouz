@@ -737,10 +737,10 @@ jobs:
         run: |
           (cd phone-preview && sha256sum --strict -c Pepouze-phone-preview.apk.sha256)
           bash scripts/capture-ui.sh phone-preview/Pepouze-phone-preview.apk ui-captures
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          path: ui-captures/pepouz-ecrans.png
-          archive: false
+          name: Pepouz-ecrans
+          path: ui-captures/
           retention-days: 3
           if-no-files-found: error
   maven-checksum-candidate:
