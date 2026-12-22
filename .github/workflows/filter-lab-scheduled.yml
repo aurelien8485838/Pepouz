@@ -33,7 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: b8f9e5d3f6c950607cb933b7ddbcf2e78e8cefdc # qualified CI71 Linux and Windows
+          ref: 5eb6c693166b34228dfab69ae5d5bf970d8f1791 # qualified CI87 Linux and Windows
           persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
@@ -183,11 +183,15 @@ jobs:
           p = Path("review/official-monitor.json")
           if p.exists():
               r = json.loads(p.read_text())
-              lines.append(f"- G3 hosting: {r['hosting_status']}")
-              lines.append(f"- Renewal: {r['renewal_status']}")
-              lines.append(f"- G4 preflight: {r['renewal_readiness']['status']}")
+              lines.append(f"- Ads hosting: {r['hosting_status']}; generation: {r.get('sequence', 'unknown')}")
+              lines.append(f"- Renewal: {r['renewal_status']}; mandate: {r['mandate_status']}; generations left: {r.get('mandate_generations_left', 'unknown')}")
+              lines.append(f"- Ads corpus: {r.get('corpus_status', 'UNAVAILABLE')}")
               if r["renewal_status"] != "NOT_DUE":
-                  print("::warning::G3 renewal requires operator action")
+                  print("::warning::Ads renewal status:", r["renewal_status"])
+              if r["mandate_status"] != "VALID":
+                  print("::warning::Offline root mandate must be renewed:", r["mandate_status"])
+              if r.get("corpus_status") == "SOURCE_CHANGED_REVIEW_REQUIRED":
+                  print("::warning::AdAway source changed; reviewed corpus remains in production")
           else:
               lines.append("- Hosting report missing.")
           p = Path("review/evolution.json")
