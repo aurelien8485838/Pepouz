@@ -131,17 +131,19 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
         l.addView(header,new LinearLayout.LayoutParams(-1,-2));
         header.addView(logo,new LinearLayout.LayoutParams(0,dp(44),1f));
-        homePause=homeAction(header,android.R.drawable.ic_media_pause,R.string.pause_protection,this::toggleVpn);
-        homeRefresh=homeAction(header,android.R.drawable.ic_popup_sync,R.string.ui_refresh,()->{
+        homePause=homeAction(header,R.drawable.ic_pepouze_pause,R.string.pause_protection,this::toggleVpn);
+        homeRefresh=homeAction(header,R.drawable.ic_pepouze_refresh,R.string.ui_refresh,()->{
             if(!resumed||selectedTab!=MainTab.HOME||isFinishing()||isDestroyed())return;
             RefreshJob.manual(this);refreshSoon();
         });
         homeRefreshStatus=text("",14);homeRefreshStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         homeRefreshStatus.setVisibility(View.GONE);l.addView(homeRefreshStatus);
         hero=BrandUi.card(l,R.color.pepouze_surface);
+        hero.setPadding(dp(20),dp(28),dp(20),dp(20));
+        ((LinearLayout.LayoutParams)hero.getLayoutParams()).topMargin=dp(12);
         mascot=new ImageView(this);mascot.setScaleType(ImageView.ScaleType.FIT_CENTER);mascot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(dp(96),dp(96));mp.gravity=Gravity.CENTER_HORIZONTAL;hero.addView(mascot,mp);
-        status=text("",24);stateHeading(status);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);status.setTextColor(getColor(R.color.pepouze_onsurface));hero.addView(status);
+        LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(dp(144),dp(144));mp.bottomMargin=dp(12);mp.gravity=Gravity.CENTER_HORIZONTAL;hero.addView(mascot,mp);
+        status=text("",28);stateHeading(status);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);status.setTextColor(getColor(R.color.pepouze_onsurface));hero.addView(status);
         statusDetail=text("",16);statusDetail.setTextColor(getColor(R.color.pepouze_onsurface));hero.addView(statusDetail);
         // A single status card on Home. Detailed controls and diagnostics stay in their tabs.
         securityStatus=text("",18);securityStatus.setTextColor(getColor(R.color.pepouze_onsurface));
@@ -150,6 +152,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
 
         toggle=button(hero,getString(R.string.enable_protection),this::primaryAction,0,true);
         LinearLayout counterCard=BrandUi.card(l,R.color.pepouze_surface);
+        counterCard.setPadding(dp(16),dp(20),dp(16),dp(20));
         counterCard.addView(text(getString(R.string.ui_lifetime_title),16));
         homeAdvertisingCount=new AdaptiveCounterView(this,true);counterCard.addView(homeAdvertisingCount);
         counterCard.addView(text(getString(R.string.ui_lifetime_scope),14));
@@ -285,7 +288,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         details=text("",14);details.setGravity(Gravity.START);details.setTextColor(getColor(R.color.pepouze_onsurfacevariant));updatesCard.addView(details);
 
         BrandUi.heading(preferences,R.string.ui_personalization_group);
-        button(preferences,getString(R.string.ui_appearance_title),this::chooseAppearance,0,false);
+        button(preferences,getString(R.string.ui_appearance_title),this::chooseAppearance,R.drawable.ic_pepouze_appearance,false);
         button(preferences,getString(R.string.ui_settings_notifications_title),this::openNotificationSettings,R.drawable.ic_pepouze_bell,false);
         protectionHelp(preferences,R.string.ui_settings_notifications_help);
         BrandUi.heading(preferences,R.string.support_title);
@@ -467,7 +470,6 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             Button b=mainNav[i];b.setSelected(i==selected);
             int color=i==selected?R.color.pepouze_primarycontainer:R.color.pepouze_surface;
             android.graphics.drawable.GradientDrawable fill=BrandUi.shape(this,color,24);
-            fill.setStroke(dp(1),getColor(R.color.pepouze_outline));
             b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x26326c68),fill,null));
         }
     }
@@ -647,7 +649,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         int pauseLabel=running?R.string.pause_protection:R.string.enable_protection;
         if(!android.text.TextUtils.equals(homePause.getContentDescription(),getText(pauseLabel))){
             homePause.setContentDescription(getText(pauseLabel));
-            homePause.setImageResource(running?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play);
+            homePause.setImageResource(running?R.drawable.ic_pepouze_pause:R.drawable.ic_pepouze_play);
         }
         Rules.ChoiceView choiceView=Rules.choiceView(this);
         SecurityRulePublication.State actualSecurity=choiceView.actual;

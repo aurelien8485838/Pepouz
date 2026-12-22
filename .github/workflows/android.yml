@@ -718,6 +718,31 @@ jobs:
           name: Android-DoH-recipe
           path: evidence/
           if-no-files-found: warn
+  # Visual review only. Independent from the qualification verdict above.
+  ui-captures:
+    if: github.ref == 'refs/heads/codex/jalon-2-recette'
+    needs: android-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: android-actions/setup-android@138b5fb1cf087fdb4c5f3c621466fe304d0cf2e3
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: Pepouze-phone-preview
+          path: phone-preview
+      - name: Capture the main screens on a disposable emulator
+        run: |
+          (cd phone-preview && sha256sum --strict -c Pepouze-phone-preview.apk.sha256)
+          bash scripts/capture-ui.sh phone-preview/Pepouze-phone-preview.apk ui-captures
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ui-captures/pepouz-ecrans.png
+          archive: false
+          retention-days: 3
+          if-no-files-found: error
   maven-checksum-candidate:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/audit-maven-1.9.6'
     needs: android-native

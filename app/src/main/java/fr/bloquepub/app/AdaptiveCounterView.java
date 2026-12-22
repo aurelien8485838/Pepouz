@@ -10,6 +10,7 @@ import android.widget.TextView;
 final class AdaptiveCounterView extends TextView {
     private final TextPaint measurement=new TextPaint();
     private final boolean allowCompact;
+    private static final int[] SIZES={44,36,32,28,24};
     private String exact="",compact="";
     AdaptiveCounterView(Context context,boolean allowCompact){
         super(context);
@@ -19,7 +20,7 @@ final class AdaptiveCounterView extends TextView {
         int pad=BrandUi.dp(context,4);
         setPadding(0,pad,0,pad);
         setTypeface(getTypeface(),android.graphics.Typeface.BOLD);
-        setTextSize(32);
+        setTextSize(SIZES[0]);
     }
     void show(long value){
         java.util.Locale locale=getResources().getConfiguration().getLocales().get(0);
@@ -42,11 +43,11 @@ final class AdaptiveCounterView extends TextView {
         String display=exact;
         int size=24;
         boolean fitted=false;
-        for(int sp:new int[]{32,28,24}){
+        for(int sp:SIZES){
             if(fits(exact,sp,width)){size=sp;fitted=true;break;}
         }
         if(!fitted&&allowCompact&&!exact.equals(compact)){
-            for(int sp:new int[]{32,28,24}){
+            for(int sp:SIZES){
                 if(fits(compact,sp,width)){display=compact;size=sp;break;}
             }
         }

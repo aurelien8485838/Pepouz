@@ -49,8 +49,11 @@ final class BrandUi {
     static TextView heading(LinearLayout parent, int label) {
         Context c = parent.getContext();
         TextView v = new TextView(c);
-        v.setText(label); v.setTextSize(20); v.setTextColor(c.getColor(R.color.pepouze_onsurface));
-        v.setPadding(0, dp(c, 12), 0, dp(c, 4)); heading(v);
+        // One large title per page; quiet accent labels introduce its groups.
+        boolean page = label == R.string.ui_tab_protection || label == R.string.ui_tab_activity || label == R.string.ui_tab_settings;
+        v.setText(label); v.setTextSize(page ? 28 : 16);
+        v.setTextColor(c.getColor(page ? R.color.pepouze_onsurface : R.color.pepouze_primary));
+        v.setPadding(dp(c, page ? 4 : 16), dp(c, page ? 8 : 20), 0, dp(c, page ? 8 : 4)); heading(v);
         parent.addView(v, new LinearLayout.LayoutParams(-1, -2));
         return v;
     }
@@ -73,7 +76,7 @@ final class BrandUi {
             setOrientation(LinearLayout.VERTICAL);
             surface = shape(c, color, CARD_RADIUS_DP);
             // Decorative outline only; interactive focus and button outlines use full contrast.
-            int outline = (c.getColor(R.color.pepouze_outline) & 0x00ffffff) | 0x66000000;
+            int outline = (c.getColor(R.color.pepouze_outline) & 0x00ffffff) | 0x33000000;
             surface.setStroke(dp(c, 1), outline);
             setBackground(surface);
             int pad = dp(c, CARD_PADDING_DP);
@@ -97,7 +100,8 @@ final class BrandUi {
         boolean primary = style == ButtonStyle.PRIMARY;
         boolean destructive = style == ButtonStyle.DESTRUCTIVE;
         int fg = destructive ? R.color.pepouze_error : primary ? R.color.pepouze_onprimary : R.color.pepouze_onsurface;
-        int bg = primary ? R.color.pepouze_primary : R.color.pepouze_surface;
+        // A control keeps its fine outline and always differs in tone from what is behind it.
+        int bg = primary ? R.color.pepouze_primary : parent instanceof Card ? R.color.pepouze_background : R.color.pepouze_surface;
         int radius = BUTTON_RADIUS_DP;
         b.setText(label); b.setTextSize(16); b.setAllCaps(false);
         b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL)); b.setLetterSpacing(0f);
@@ -118,9 +122,9 @@ final class BrandUi {
         states.addState(new int[]{}, normal);
         b.setBackground(new RippleDrawable(ColorStateList.valueOf((c.getColor(fg) & 0x00ffffff) | 0x20000000), states, null));
         b.setPadding(dp(c, 16), dp(c, 12), dp(c, 16), dp(c, 12));
-        if (icon != 0) { b.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0); b.setCompoundDrawablePadding(dp(c, 12)); b.setCompoundDrawableTintList(b.getTextColors()); }
+        if (icon != 0) { b.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, primary ? 0 : R.drawable.ic_pepouze_chevron, 0); b.setCompoundDrawablePadding(dp(c, 12)); b.setCompoundDrawableTintList(b.getTextColors()); }
         b.setOnClickListener(v -> action.run());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = dp(c, 8); parent.addView(b, lp);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = dp(c, primary ? 16 : 4); parent.addView(b, lp);
         return b;
     }
     /** Four labeled shortcuts, no separate click layer or fixed text height. */
@@ -180,12 +184,12 @@ final class BrandUi {
     static final class Section {
         final LinearLayout body;
         private final Button control;
-        private final int title;
+        private final int title, icon;
         private boolean expanded;
         Section(LinearLayout parent, int title, int icon) {
             Context c = parent.getContext();
-            this.title = title;
-            control = button(parent, c.getString(R.string.ui_expand, c.getString(title)),
+            this.title = title; this.icon = icon;
+            control = button(parent, c.getString(title),
                     () -> setExpanded(!expanded), icon, false);
             body = card(parent, R.color.pepouze_surface);
             LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) body.getLayoutParams();
@@ -198,7 +202,8 @@ final class BrandUi {
             expanded = value;
             body.setVisibility(value ? View.VISIBLE : View.GONE);
             Context c = control.getContext();
-            control.setText(c.getString(value ? R.string.ui_collapse : R.string.ui_expand, c.getString(title)));
+            control.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, value ? R.drawable.ic_pepouze_collapse : R.drawable.ic_pepouze_expand, 0);
+            control.setContentDescription(c.getString(value ? R.string.ui_collapse : R.string.ui_expand, c.getString(title)));
         }
     }
 
