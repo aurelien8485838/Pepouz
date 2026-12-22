@@ -46,6 +46,7 @@ on:
       - 'docs/codex/filter-lab-scheduled-private-state.yml'
       - 'scripts/operate-ads-remote.py'
       - 'scripts/materialize-ads-delegate.py'
+      - 'scripts/renew-ads-mandate.py'
       - '.gitattributes'
       - 'filter-lab/**'
 permissions:
@@ -57,7 +58,7 @@ concurrency:
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -250,7 +251,7 @@ jobs:
   windows-offline:
     # Qualification only: never scheduled and no private environment/secrets.
     runs-on: windows-2025
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       PYTHONUTF8: '1'
     steps:

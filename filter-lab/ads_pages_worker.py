@@ -36,7 +36,7 @@ SCOPE_FIELDS=("policy_document","policy_signature","root_key","root_pin","checkp
               "family_keys","authorization","authorization_signature","authorization_pin")
 RECEIPT="qualification.json"
 RECEIPT_LIMIT=16384
-ARCHIVE_LIMIT=sum(layout.LIMITS.values())+RECEIPT_LIMIT+8192
+ARCHIVE_LIMIT=sum(layout.ALL_LIMITS.values())+RECEIPT_LIMIT+8192
 
 
 def bounded(path,limit):
@@ -83,11 +83,13 @@ def load_request(review_dir,record_path,record_pin):
     return record,inputs
 
 
-def _verify_hosted(record,inputs,scope,public,now):
+def _verify_hosted(record,inputs,scope,public,now,mandate):
     seq=layout.generation(public)
     expiry=int(public[layout.MANIFEST].split(b"\n")[3])
     if (record["accepted_sequence"]!=seq or layout.identity(public)!=record["snapshot_sha256"]):
         raise ValueError("hosted generation differs from checkpoint")
+    if public.get(layout.MANDATE)!=(mandate if record["policy_epoch"]>1 else None):
+        raise ValueError("hosted mandate differs from root review")
     policy=trust.verify(inputs["policy_document"],inputs["policy_signature"],inputs["root_key"],
                         inputs["root_pin"],inputs["checkpoint"],inputs["family_keys"],now)
     auth=renewal._verify_authorization(inputs["authorization"],inputs["authorization_signature"],
@@ -117,11 +119,12 @@ def inspect(record,inputs,*,clock_ms,allow_network=False,fetcher=None):
         or inputs["authorization_pin"]!=record["authorization_sha256"]
         or inputs["scope_sha256"]!=record["scope_sha256"] or inputs["psl_hash"]!=record["psl_sha256"]):
         raise ValueError("review differs from independent record")
-    _,scope=scoped.verify_public_scope(inputs["scope_signature"],inputs["scope_sha256"],
+    assets,scope=scoped.verify_public_scope(inputs["scope_signature"],inputs["scope_sha256"],
                  **dict({k:inputs[k] for k in SCOPE_FIELDS},now_ms=clock()))
+    mandate=scoped.mandate_wire(assets["signed-advertising-delegation-v2.txt"],inputs["scope_signature"])
     public=layout.observe(record["snapshot_sha256"],allow_network=allow_network,fetcher=fetcher)
     now=clock()
-    seq,expiry=_verify_hosted(record,inputs,scope,public,now)
+    seq,expiry=_verify_hosted(record,inputs,scope,public,now,mandate)
     now=clock()
     if now>=expiry:
         raise ValueError("predecessor expired during inspection")
@@ -140,7 +143,7 @@ def _handoff(path,files,receipt,before_commit):
     if path.suffix!=".zip" or not path.parent.is_dir():
         raise ValueError("private ZIP destination required")
     expected=dict(files,**{RECEIPT:trust.canonical(receipt)})
-    limits={**layout.LIMITS,RECEIPT:RECEIPT_LIMIT}
+    limits={**layout.limits(files),RECEIPT:RECEIPT_LIMIT}
     def check(p):
         if p.is_symlink() or not p.is_file() or not 0<p.stat().st_size<=ARCHIVE_LIMIT:
             raise ValueError("invalid Pages handoff")
@@ -239,7 +242,8 @@ def confirm(record,inputs,receipt,receipt_pin,*,clock_ms,allow_network=False,fet
         raise ValueError("independently pinned staged receipt required")
     target=receipt["target_files_sha256"];layout.validate_pins(target)
     prior_pins=record["snapshot_sha256"]
-    if (any(target[n]!=prior_pins[n] for n in ("_headers",layout.ATTR,layout.BODY))
+    if (set(target)!=set(prior_pins)
+        or any(target[n]!=prior_pins[n] for n in set(target)-{layout.MANIFEST,layout.NOTICE})
         or any(target[n]==prior_pins[n] for n in (layout.MANIFEST,layout.NOTICE))):
         raise ValueError("target differs from unchanged-corpus transition")
     successor=dict(record,accepted_sequence=receipt["sequence"],snapshot_sha256=dict(target))

@@ -24,7 +24,8 @@ def _archive(path, receipt):
     if path.is_symlink() or not path.is_file() or not 0<path.stat().st_size<=worker.ARCHIVE_LIMIT:
         raise ValueError("invalid private handoff")
     with zipfile.ZipFile(path) as z:
-        limits={**layout.LIMITS,worker.RECEIPT:worker.RECEIPT_LIMIT}
+        names=layout.limits(receipt["target_files_sha256"])
+        limits={**names,worker.RECEIPT:worker.RECEIPT_LIMIT}
         entries=z.infolist()
         if len(entries)!=len(limits) or {e.filename for e in entries}!=set(limits):
             raise ValueError("unexpected handoff members")
@@ -34,7 +35,7 @@ def _archive(path, receipt):
                 raise ValueError("invalid handoff member")
         if z.read(worker.RECEIPT)!=trust.canonical(receipt):
             raise ValueError("handoff receipt differs from checkpoint")
-        files={name:z.read(name) for name in layout.LIMITS}
+        files={name:z.read(name) for name in names}
     if layout.identity(files)!=receipt["target_files_sha256"]:
         raise ValueError("handoff inventory mismatch")
     return files
@@ -43,7 +44,7 @@ def _archive(path, receipt):
 def publish(db, expected_pin, expected_receipt_pin, inputs, pages_package, attempt,
             token_supplier, *, clock_ms, consent=False, allow_network=False, fetcher=None,
             call=transport.api, key=transport.asset_key, sleep=transport.time.sleep,
-            persist_attempt=None):
+            persist_attempt=None, claim_retry=None):
     """Validate -> confirm if already present -> one POST -> authenticated CAS.
 
     The staged receipt is internal state, never recomputed from public host
@@ -80,7 +81,9 @@ def publish(db, expected_pin, expected_receipt_pin, inputs, pages_package, attem
                 "deployment_performed":False,"confirmation":result}
     if consent is not True:
         return {"status":"QUALIFICATION_ONLY","checkpoint_advanced":False,"deployment_performed":False}
-    if attempted:
+    # The exact predecessor is still live and nothing newer can exist before this
+    # target is confirmed: re-sending identical bytes cannot roll anything back.
+    if attempted and claim_retry is None:
         raise ValueError("prior deployment attempt; reconcile without POST")
     def check_window():
         now=clock_ms()
@@ -88,8 +91,11 @@ def publish(db, expected_pin, expected_receipt_pin, inputs, pages_package, attem
         if not trust.number(now) or not expiry-renewal.WINDOW["advertising"]<=now<expiry:
             raise ValueError("activation window closed before deployment")
     check_window()
-    checkpoint.reserve_attempt(db,pin,rp,consent=True)
-    if persist_attempt is not None:
+    if attempted:
+        claim_retry()
+    else:
+        checkpoint.reserve_attempt(db,pin,rp,consent=True)
+    if not attempted and persist_attempt is not None:
         # Remote CAS acknowledgement must precede even token acquisition.
         persist_attempt()
     result=transport._promotion(observe,transport.inventory_id(target),

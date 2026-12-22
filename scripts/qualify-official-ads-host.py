@@ -166,7 +166,7 @@ def documented_ad_status(candidate):
     return "DOCUMENTED_AD_COVERAGE_REGRESSION" if hits<8 else None
 
 
-def corpus_status(candidate_report, now):
+def corpus_status(candidate_report, now, body=BODY, attribution=G3_NOTICES["ATTRIBUTION.txt"]):
     """Compare a fresh acquisition with the corpus covered by the Ads mandate.
 
     A changed source is review information: the mandate only renews the exact
@@ -175,8 +175,6 @@ def corpus_status(candidate_report, now):
     spec = importlib.util.spec_from_file_location("corpus_reference", ROOT/"scripts/qualify-g4-local.py")
     ref = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ref)
-    if ref.BODY!=BODY:
-        raise ValueError("corpus reference mismatch")
     try:
         with Path(candidate_report).open("rb") as f:
             raw=f.read(4*1024*1024+1)
@@ -200,7 +198,8 @@ def corpus_status(candidate_report, now):
         at=datetime.datetime.fromtimestamp(now/1000,datetime.timezone.utc)
         if collected.tzinfo is None or collected.utcoffset()!=datetime.timedelta(0) or not datetime.timedelta(0)<=at-collected<=datetime.timedelta(hours=24):
             raise ValueError("stale acquisition")
-        if tuple(c[k] for k in fields)!=(ref.SOURCE,ref.BODY,ref.ATTR) or c["candidate_domains"]!=6538:
+        # A source comment may change alone; only the served rules and notice matter.
+        if (c["candidate_sha256"],c["attribution_sha256"])!=(body,attribution):
             return "SOURCE_CHANGED_REVIEW_REQUIRED"
         return public_service_status(c) or documented_ad_status(c) or "CORPUS_UNCHANGED"
     except (ValueError,OSError,TypeError,OverflowError,RecursionError):
@@ -215,10 +214,11 @@ def monitor(report, *, fetcher=None, clock=None, candidate_report=None, producti
     if report.exists():
         raise ValueError("report already exists")
     clock = (lambda: time.time_ns() // 1000000) if clock is None else clock
-    seed, inputs = delegated.load_production() if production is None else production
-    result = delegated.monitor(seed, inputs, clock_ms=clock, fetcher=fetcher, allow_network=True)
+    chain = delegated.load_production() if production is None else production
+    result = delegated.monitor_chain(chain, clock_ms=clock, fetcher=fetcher, allow_network=True)
     if candidate_report is not None:
-        result["corpus_status"] = corpus_status(candidate_report, result["checked_ms"])
+        result["corpus_status"] = corpus_status(candidate_report, result["checked_ms"],
+                                                result["body_sha256"], result["attribution_sha256"])
     with report.open("x", encoding="utf-8") as f:
         json.dump(result, f, indent=2, sort_keys=True)
         f.write("\n")

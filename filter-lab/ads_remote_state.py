@@ -9,6 +9,7 @@ import hashlib
 import json
 import re
 import sqlite3
+import urllib.error
 import urllib.request
 import uuid
 from pathlib import Path
@@ -22,6 +23,7 @@ import trust_policy as trust
 
 BRANCH = "ads-renewal-state"
 ATTEMPT_PREFIX = "pepouz-ads-attempt-v1-"
+RETRIES = ("-r2","-r3")
 NAME = "ads-state.json"
 SCHEMA = "pepouz.ads.remote-state.v1"
 DB_LIMIT = 256 * 1024
@@ -107,24 +109,42 @@ class GitState:
         if self.head()!=head: raise ValueError("state changed during read")
         return head, raw
 
-    def claim_attempt(self, head, sequence):
+    def claim_succession(self, head, sequence):
+        """First attempt or bounded retry; each POST has its own create-only witness."""
+        try:
+            return self.claim_attempt(head,sequence)
+        except urllib.error.HTTPError as refused:
+            if refused.code!=422:raise
+        return self.claim_retry(head,sequence)
+
+    def claim_retry(self, head, sequence):
+        """At most two further witnessed POSTs of the identical staged bytes."""
+        for suffix in RETRIES:
+            try:
+                return self.claim_attempt(head,sequence,suffix)
+            except urllib.error.HTTPError as refused:
+                if refused.code!=422:raise
+        raise ValueError("deployment attempts exhausted; operator reconciliation required")
+
+    def claim_attempt(self, head, sequence, suffix=""):
         """Create-only witness, outside the mutable state branch.
 
         Never accept an already existing ref, even when it points to the same
         commit. Lost create responses are deliberately non-retryable.
         """
         sha(head)
-        if not trust.number(sequence,1): raise ValueError("invalid attempt sequence")
+        if not trust.number(sequence,1) or suffix not in ("",)+RETRIES: raise ValueError("invalid attempt sequence")
         self.target()
         if self.head()!=head: raise ValueError("attempt state changed")
-        ref="refs/tags/"+ATTEMPT_PREFIX+str(sequence)
+        name=ATTEMPT_PREFIX+str(sequence)+suffix
+        ref="refs/tags/"+name
         result=self.request("POST","/git/refs",{"ref":ref,"sha":head})
         def exact(value):
             if (value.get("ref")!=ref or value.get("object",{}).get("type")!="commit" or
                 value["object"].get("sha")!=head):
                 raise ValueError("attempt witness identity")
         exact(result)
-        exact(self.request("GET","/git/ref/tags/"+ATTEMPT_PREFIX+str(sequence)))
+        exact(self.request("GET","/git/ref/tags/"+name))
         if self.head()!=head: raise ValueError("attempt state changed after witness")
 
     def save(self, expected, raw):
@@ -258,7 +278,8 @@ def cycle(store, seed, inputs, key_supplier, token_supplier, *, clock_ms,
             # branch to an unattempted snapshot. No token before BOTH writes.
             store.claim_attempt(head,pending["sequence"])
         result=publisher.publish(db,pin,rp,inputs,pages,directory/"attempt.json",
-            token_supplier,consent=consent,persist_attempt=persist_attempt,**network,
+            token_supplier,consent=consent,persist_attempt=persist_attempt,
+            claim_retry=lambda:store.claim_retry(head,pending["sequence"]),**network,
             **(transport_options or {}))
         if result["checkpoint_advanced"]: persist()
         return dict(result,state_commit=head)

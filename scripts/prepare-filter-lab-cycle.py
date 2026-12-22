@@ -15,8 +15,13 @@ import zipfile
 
 PSL = "16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3"
 SOURCE_BASELINE = "ab12df220d2c20e659b66e65f8a015cb4c6eafa863d7312c605d7efefbe93d55"
-BASELINE = "89884d23414c56418ebc2701b2503fa3875d808ccd68aa72831a456c57c7fb3c"
-ATTRIBUTION = "46d6408668a2af79659a16b55b83b68bf5cd0d8aebfdb532a7d84539eea1e301"
+def _production_corpus():
+    """Corpus of the newest committed mandate; the host monitor authenticates it."""
+    base = Path(__file__).resolve().parents[1]/"filter-lab/production-ads"
+    epochs = sorted((base/"epochs").glob("[0-9]*"), key=lambda p: int(p.name)) if (base/"epochs").is_dir() else []
+    pins = json.loads(((epochs or [base])[-1]/"seed-record.json").read_bytes())["snapshot_sha256"]
+    return pins["signed-advertising-domains.txt"], pins["ATTRIBUTION.txt"]
+BASELINE, ATTRIBUTION = _production_corpus()
 
 def corpus_continuity(report):
     """Compare this acquisition with the exact corpus covered by the Ads mandate.
@@ -24,9 +29,8 @@ def corpus_continuity(report):
     Deadlines belong to the delegated host monitor. A changed source is review
     information, never a promotion of AdGuard, heuristics or a new body.
     """
-    unchanged = (report["source_sha256"], report["candidate_sha256"],
-                 report["attribution_sha256"], report["candidate_domains"], report["psl_sha256"]) == (
-                     SOURCE_BASELINE, BASELINE, ATTRIBUTION, 6538, PSL)
+    unchanged = (report["candidate_sha256"], report["attribution_sha256"], report["psl_sha256"]) == (
+                     BASELINE, ATTRIBUTION, PSL)
     # Use the same evidence gates as the independent host monitor.
     spec=importlib.util.spec_from_file_location("renewal_evidence",Path(__file__).with_name("qualify-official-ads-host.py"))
     gate=importlib.util.module_from_spec(spec);spec.loader.exec_module(gate)

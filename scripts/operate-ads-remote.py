@@ -11,6 +11,7 @@ import shutil
 import time
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"filter-lab"))
+import ads_mandate_succession as succession
 import ads_remote_state as remote
 import ads_pages_worker as worker
 
@@ -44,7 +45,7 @@ def main():
                 adapter=importlib.util.module_from_spec(spec);spec.loader.exec_module(adapter)
                 secret_dir=tempfile.TemporaryDirectory(prefix="pepouz-ads-delegate-")
                 loaded=Path(secret_dir.name)/"delegate.pem"
-                adapter.materialize(loaded,a.review_dir,a.seed,a.seed_sha256,encrypted,password,
+                adapter.materialize(loaded,latest/"review",latest/"seed-record.json",chain[-1].pin,encrypted,password,
                                     now_ms=time.time_ns()//1000000)
             return loaded
         if a.delegated_key is None or a.delegated_key.is_symlink() or not a.delegated_key.is_file():
@@ -60,7 +61,11 @@ def main():
             password=os.environ.pop("PEPOUZ_ADS_DELEGATE_PASSPHRASE","")
         if not shutil.which("openssl") or ((a.execute_reviewed_publication or a.check_access) and not shutil.which("b3sum")):
             raise ValueError("required reviewed tools unavailable")
-        seed,inputs=worker.load_request(a.review_dir,a.seed,a.seed_sha256)
+        # Later mandates live beside the pinned first seed and need no new pin.
+        if a.seed.name!="seed-record.json" or a.review_dir.resolve()!=(a.seed.parent/"review").resolve():
+            raise ValueError("production directory layout")
+        chain=succession.load_chain(a.seed.parent,a.seed_sha256)
+        latest=a.seed.parent if len(chain)==1 else a.seed.parent/"epochs"/str(len(chain))
         if a.execute_reviewed_publication or a.check_access:
             # A refused Pages credential must be found before the worker burns
             # its single create-only attempt for the next generation.
@@ -73,14 +78,20 @@ def main():
             stage="ADS_DELEGATE"
             key("advertising",None)
             stage="STATE_AND_HOST"
-            result=remote.verify_access(remote.GitState(os.environ["PEPOUZ_ADS_STATE_TOKEN"]),seed,inputs,
-                clock_ms=lambda:time.time_ns()//1000000,allow_network=True)
+            store=remote.GitState(os.environ["PEPOUZ_ADS_STATE_TOKEN"])
+            epoch=succession.active(chain,store.load()[1])
+            result=dict(succession_pending=epoch is not chain[-1],**remote.verify_access(store,epoch.seed,epoch.inputs,
+                clock_ms=lambda:time.time_ns()//1000000,allow_network=True))
             print(json.dumps(dict(result,pages_access_verified=True,delegate_verified=True),sort_keys=True))
             return 0
         stage="CYCLE"
-        result=remote.cycle(remote.GitState(os.environ["PEPOUZ_ADS_STATE_TOKEN"]),seed,inputs,key,
-            lambda:os.environ["CLOUDFLARE_API_TOKEN"],clock_ms=lambda:time.time_ns()//1000000,
-            allow_network=True,consent=a.execute_reviewed_publication,initialize_head=a.initialize_head)
+        store=remote.GitState(os.environ["PEPOUZ_ADS_STATE_TOKEN"])
+        options=dict(clock_ms=lambda:time.time_ns()//1000000,allow_network=True,consent=a.execute_reviewed_publication)
+        token=lambda:os.environ["CLOUDFLARE_API_TOKEN"]
+        if a.initialize_head:
+            result=remote.cycle(store,chain[0].seed,chain[0].inputs,key,token,initialize_head=a.initialize_head,**options)
+        else:
+            result=succession.cycle(store,chain,key,token,**options)
         print(json.dumps(result,sort_keys=True))
         return 1 if result.get("status")=="MANDATE_EXHAUSTED" else 0
     except Exception:

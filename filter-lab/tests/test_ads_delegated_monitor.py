@@ -24,20 +24,20 @@ NOW,DAY=fixture.NOW,fixture.DAY
 class ProductionSeedTest(unittest.TestCase):
     """The committed public pieces, with their real signatures."""
     def setUp(self):
-        self.seed,self.inputs=monitor.load_production()
+        self.chain=monitor.load_production();self.seed,self.inputs=self.chain[0].seed,self.chain[0].inputs;self.expiry=self.chain[0].expiry
         hosting=monitor.PRODUCTION/"seed-hosting"
         self.live={p.name:p.read_bytes() for p in hosting.iterdir()}
         self.now=1798000000000
 
     def run_monitor(self,now=None,live=None):
         live=self.live if live is None else live
-        return monitor.monitor(self.seed,self.inputs,clock_ms=lambda:self.now if now is None else now,
+        return monitor.monitor(self.seed,self.inputs,seed_expiry=self.expiry,clock_ms=lambda:self.now if now is None else now,
                                fetcher=lambda n,l:live.get(n))
 
     def test_seed_authenticates(self):
         r=self.run_monitor()
         self.assertEqual((r["hosting_status"],r["sequence"],r["expires_ms"],r["renewal_status"],r["mandate_status"]),
-                         ("VERIFIED",4,monitor.SEED_EXPIRY_MS,"NOT_DUE","VALID"))
+                         ("VERIFIED",4,self.expiry,"NOT_DUE","VALID"))
         self.assertEqual((r["mandate_generations_left"],r["mandate_expires_ms"]),(3,1804837341976))
         self.assertEqual(r["observed_files_sha256"],self.seed["snapshot_sha256"])
         self.assertTrue(monitor.healthy(r))
@@ -57,13 +57,13 @@ class ProductionSeedTest(unittest.TestCase):
             if p.is_file():self.assertNotIn(b"PRIVATE KEY",p.read_bytes(),p.name)
 
     def test_window_and_overdue_boundaries(self):
-        due=monitor.SEED_EXPIRY_MS-monitor.WINDOW
+        due=self.expiry-monitor.WINDOW
         for now,status,healthy in ((due-1,"NOT_DUE",True),(due,"RENEWAL_DUE",True),
                 (due+monitor.OVERDUE_MS-1,"RENEWAL_DUE",True),(due+monitor.OVERDUE_MS,"RENEWAL_OVERDUE",False)):
             with self.subTest(now=now):
                 r=self.run_monitor(now)
                 self.assertEqual((r["renewal_status"],monitor.healthy(r)),(status,healthy))
-        self.assertEqual(self.run_monitor(monitor.SEED_EXPIRY_MS)["hosting_status"],"UNVERIFIED")
+        self.assertEqual(self.run_monitor(self.expiry)["hosting_status"],"UNVERIFIED")
 
     def test_tampering_refused(self):
         for name in (layout.MANIFEST,layout.BODY,layout.ATTR,layout.NOTICE):
@@ -90,17 +90,17 @@ class ProductionSeedTest(unittest.TestCase):
 
     def test_network_failure_is_explicit(self):
         def offline(name,limit):raise OSError("offline")
-        r=monitor.monitor(self.seed,self.inputs,clock_ms=lambda:self.now,fetcher=offline)
+        r=monitor.monitor(self.seed,self.inputs,seed_expiry=self.expiry,clock_ms=lambda:self.now,fetcher=offline)
         self.assertEqual((r["hosting_status"],r["failure_category"]),("UNVERIFIED","HOST_UNREACHABLE"))
         with self.assertRaises(ValueError):
-            monitor.monitor(self.seed,self.inputs,clock_ms=lambda:self.now)
+            monitor.monitor(self.seed,self.inputs,seed_expiry=self.expiry,clock_ms=lambda:self.now)
 
     def test_expected_production_calendar(self):
         scope=1804837341976
-        dates=[monitor.expected_expiry(n,4,monitor.SEED_EXPIRY_MS,scope) for n in range(4,8)]
+        dates=[monitor.expected_expiry(n,4,self.expiry,scope) for n in range(4,8)]
         self.assertEqual([(b-a)/DAY for a,b in zip(dates,dates[1:3])],[23,23])
         self.assertEqual(dates[-1],scope)
-        with self.assertRaises(ValueError):monitor.expected_expiry(8,4,monitor.SEED_EXPIRY_MS,scope)
+        with self.assertRaises(ValueError):monitor.expected_expiry(8,4,self.expiry,scope)
 
 
 class RotationTest(state_fixture.RemoteTest):

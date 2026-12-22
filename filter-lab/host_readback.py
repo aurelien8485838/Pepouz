@@ -13,7 +13,8 @@ import trust_policy as trust
 
 HOST='pepouze-filters.pages.dev'
 # Legacy public Ads notices are required by the existing Pages layout.
-PUBLIC_LIMITS={**host.LIMITS,'ATTRIBUTION.txt':65536,'PEPOUZE-CHANGES.txt':65536}
+PUBLIC_LIMITS={**host.LIMITS,'ATTRIBUTION.txt':65536,'PEPOUZE-CHANGES.txt':65536,
+               'signed-advertising-mandate.txt':2049}
 
 
 def fetch(name,limit,connect=http.client.HTTPSConnection):

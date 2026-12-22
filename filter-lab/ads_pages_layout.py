@@ -21,16 +21,28 @@ NOTICE = "PEPOUZE-CHANGES.txt"
 LOGICAL_ATTR = "signed-advertising-ATTRIBUTION.txt"
 LIMITS = {"_headers":len(host.HEADERS),MANIFEST:2048,BODY:4194304,
           ATTR:65536,NOTICE:65536}
+# Hosted from the second root mandate onwards; the first one ships inside the APK.
+MANDATE = "signed-advertising-mandate.txt"
+ALL_LIMITS = {**LIMITS,MANDATE:2049}
 spec=importlib.util.spec_from_file_location("ads_static_export",
     Path(__file__).resolve().parents[1]/"scripts/export-j3-static-hosting.py")
 exporter=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(exporter)
 
 
-def identity(files):
-    if type(files) is not dict or set(files)!=set(LIMITS):
+def limits(names):
+    """Exact inventory with or without the hosted mandate, never anything else."""
+    names=set(names)
+    if names not in (set(LIMITS),set(ALL_LIMITS)):
         raise ValueError("exact existing Ads Pages layout required")
-    if any(type(data) is not bytes or not 0<len(data)<=LIMITS[name] for name,data in files.items()):
+    return {n:ALL_LIMITS[n] for n in names}
+
+
+def identity(files):
+    if type(files) is not dict:
+        raise ValueError("exact existing Ads Pages layout required")
+    bounds=limits(files)
+    if any(type(data) is not bytes or not 0<len(data)<=bounds[name] for name,data in files.items()):
         raise ValueError("public file size")
     if files["_headers"]!=host.HEADERS:
         raise ValueError("public headers mismatch")
@@ -38,7 +50,7 @@ def identity(files):
 
 
 def validate_pins(pins):
-    if (type(pins) is not dict or set(pins)!=set(LIMITS)
+    if (type(pins) is not dict or set(pins) not in (set(LIMITS),set(ALL_LIMITS))
         or any(not trust.hexhash(v) for v in pins.values())
         or pins["_headers"]!=trust.digest(host.HEADERS)):
         raise ValueError("independently pinned Ads Pages inventory required")
@@ -92,6 +104,7 @@ def stage_snapshot(journal, plan, signed_manifest, previous_public, previous_pub
         raise ValueError("unexpected renewal modification")
     result={"_headers":updated["_headers"],MANIFEST:updated[MANIFEST],BODY:updated[BODY],
             ATTR:updated[LOGICAL_ATTR],NOTICE:exporter.transformation_notice("adaway",sequence,trust.digest(updated[BODY]))}
+    if MANDATE in public:result[MANDATE]=public[MANDATE]
     if generation(result)!=sequence:
         raise ValueError("projected generation mismatch")
     return result,{"schema":"pepouz.filterlab.ads-pages-renewal.v1",
@@ -146,13 +159,13 @@ def observe(independent_pins, *, allow_network=False, fetcher=None):
         fetcher=host_readback.fetch
     public={"_headers":host.HEADERS}
     def read(name):
-        data=fetcher(name,LIMITS[name])
-        if (type(data) is not bytes or not 0<len(data)<=LIMITS[name]
+        data=fetcher(name,ALL_LIMITS[name])
+        if (type(data) is not bytes or not 0<len(data)<=ALL_LIMITS[name]
             or trust.digest(data)!=independent_pins[name]):
             raise ValueError("public Ads route differs from independent pin")
         return data
     public[MANIFEST]=read(MANIFEST)
-    for name in (BODY,ATTR,NOTICE):
+    for name in (BODY,ATTR,NOTICE)+((MANDATE,) if MANDATE in independent_pins else ()):
         public[name]=read(name)
     # Do not let an Ads-only deployment erase a newly activated Security
     # family or an alternative attribution layout. This is limited to known
@@ -162,6 +175,8 @@ def observe(independent_pins, *, allow_network=False, fetcher=None):
         for name in absent:
             if fetcher(name,host.LIMITS[name]) is not None:
                 raise ValueError("unexpected hosted family or layout")
+        if MANDATE not in independent_pins and fetcher(MANDATE,ALL_LIMITS[MANDATE]) is not None:
+            raise ValueError("unexpected hosted mandate")
     check_absent()
     if public[MANIFEST]!=read(MANIFEST):
         raise ValueError("hosted generation changed")

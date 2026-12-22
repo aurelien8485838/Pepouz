@@ -255,12 +255,27 @@ n'est pas vérifiable ou si un renouvellement a plus de 48 h de retard. Un retou
 | G6 | 2 mars 2027, 08:20 | 23 février 2027 |
 | G7 (dernière) | 12 mars 2027, 08:42 | mandat à remplacer |
 
-**Limite de l'autonomie.** Le mandat signé est embarqué dans l'APK. Renouveler
-la racine côté serveur ne suffit pas : après le 12 mars 2027, un téléphone
-n'acceptera de nouveaux filtres Ads qu'avec une APK portant un nouveau mandat.
-Le corpus aussi est fixé par ce mandat : aucune nouvelle règle Ads ne peut être
-diffusée sans lui. La distribution distante de mandats signés par la racine est
-un changement de politique de confiance, soumis à l'accord du propriétaire.
+**Suite du mandat.** La 0.9.4 ne connaît que le mandat embarqué : elle n'accepte
+plus de filtre Ads après le 12 mars 2027. Les APK suivantes reçoivent les mandats
+ultérieurs signés par la racine, sans mise à jour (voir « Renouveler le mandat »).
+
+### Renouveler le mandat ou changer la liste (tous les 80 jours environ)
+Sur le PC opérateur, depuis une copie du dépôt :
+
+1. Facultatif, en ligne : `python scripts/renew-ads-mandate.py candidate --candidate NOUVEAU_DOSSIER`
+   télécharge la liste AdAway et affiche les domaines ajoutés et retirés.
+2. Hors ligne : `scripts\renouveler-mandat-ads.cmd`, ou
+   `python scripts/renew-ads-mandate.py sign [--candidate NOUVEAU_DOSSIER]`.
+   Une confirmation, deux phrases secrètes, un ZIP **public**.
+3. Transmettre ce ZIP. `python scripts/renew-ads-mandate.py install --archive ZIP`
+   le vérifie et l'ajoute dans `production-ads/epochs/N`. Après CI verte, mettre à
+   jour la référence épinglée des deux workflows de `main`.
+
+La tâche planifiée publie alors le nouveau mandat, relit l'hôte, puis bascule
+l'état privé. Aucune variable ni aucun secret à changer. Le ZIP doit être mis en
+ligne dans les 21 jours. Un renouvellement ordinaire peut avoir lieu entre-temps :
+les séquences du nouveau mandat commencent au-dessus de toutes les précédentes.
+Cette même procédure relance le service si l'ancien mandat a expiré.
 
 ### Contrôle des accès avant activation
 `operate-ads-remote.py --check-access` vérifie en lecture seule le jeton Pages,
@@ -268,14 +283,14 @@ la clé déléguée et sa phrase secrète, l'état privé et l'hôte. Il ne sign
 n'enregistre et ne publie rien. Le droit d'écriture du jeton d'état n'est
 prouvé que par une écriture réelle ; elle a lieu avant toute tentative Pages.
 Chaque cycle de publication revérifie aussi le jeton Pages avant de consommer
-la tentative unique. Les envois idempotents sont repris en cas de coupure ; le
-POST de déploiement ne l'est jamais.
+une tentative. Les envois idempotents sont repris en cas de coupure.
 
 ### Reprise après une tentative non confirmée
-1. Ne modifier ni la branche d'état ni ses tags.
-2. Relancer le workflow : si la cible est en ligne, elle est confirmée sans POST.
-3. Sinon, l'archive exacte est dans `ads-state.json` (champ `pages`). Un
-   opérateur peut redéployer ces mêmes octets, puis relancer le workflow.
+Le cycle suivant relit l'hôte. Si la cible est en ligne, elle est confirmée sans
+POST. Si l'ancienne génération exacte est toujours servie, les mêmes octets sont
+renvoyés, deux fois au plus, chaque envoi ayant son propre tag témoin. Ensuite le
+cycle s'arrête en erreur : renouveler le mandat relance alors la chaîne. Ne jamais
+modifier la branche d'état ni ses tags.
 
 GitHub peut suspendre les tâches planifiées d'un dépôt public resté 60 jours
 sans activité. Vérifier leur état avant toute longue pause du projet.

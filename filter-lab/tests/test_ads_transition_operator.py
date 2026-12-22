@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 import os
+import shutil
 
 import test_ads_initial_transition as fixture
 import ads_initial_transition as transition
@@ -198,15 +199,21 @@ class OperatorTest(fixture.TransitionTest):
     def test_remote_adapter_is_lazy_and_cleans_up(self):
         remote=load("operate-ads-remote")
         signed=self.msg+self.fx.sign(self.msg,"advertising").hex().encode()+b"\n"
-        _,_,successor,_=transition.assemble(self.record,self.inputs,self.public,self.direct_public,
+        _,hosting,successor,_=transition.assemble(self.record,self.inputs,self.public,self.direct_public,
             self.direct_pin,self.expiry,signed,self.request_pin,now_ms=NOW)
         successor_file=self.directory/"seed.json"
         successor_file.write_bytes(trust.canonical(successor))
         pin=worker.record_identity(successor)
-        argv=["operate-ads-remote.py","--seed",str(successor_file),"--seed-sha256",pin,
-              "--review-dir",str(self.review_dir),"--allow-network","--encrypted-delegate-env"]
+        production=self.directory/"production"
+        shutil.copytree(self.review_dir,production/"review")
+        shutil.copyfile(successor_file,production/"seed-record.json")
+        (production/"seed-hosting").mkdir()
+        for name,data in hosting.items():(production/"seed-hosting"/name).write_bytes(data)
+        argv=["operate-ads-remote.py","--seed",str(production/"seed-record.json"),"--seed-sha256",pin,
+              "--review-dir",str(production/"review"),"--allow-network","--encrypted-delegate-env"]
         stored=[]
-        def cycle(_store,_seed,_inputs,key,_token,**kwargs):
+        def cycle(_store,chain,key,_token,**kwargs):
+            self.assertEqual([e.pin for e in chain],[pin])
             self.assertNotIn("PEPOUZ_ADS_DELEGATE_PEM",os.environ)
             self.assertNotIn("PEPOUZ_ADS_DELEGATE_PASSPHRASE",os.environ)
             if due:
@@ -217,7 +224,7 @@ class OperatorTest(fixture.TransitionTest):
             return {"status":"PASS"}
         for due in (False,True):
             with mock.patch.object(remote.sys,"argv",argv),mock.patch.object(remote.remote,"GitState"), \
-                 mock.patch.object(remote.remote,"cycle",side_effect=cycle), \
+                 mock.patch.object(remote.succession,"cycle",side_effect=cycle), \
                  mock.patch.object(remote.time,"time_ns",return_value=NOW*1000000), \
                  mock.patch.dict(os.environ,{"PEPOUZ_ADS_STATE_TOKEN":"fake",
                         "PEPOUZ_ADS_DELEGATE_PEM":self.delegate.read_text(),

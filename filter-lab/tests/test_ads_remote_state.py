@@ -23,6 +23,13 @@ class FakeStore:
     def claim_attempt(self,head,sequence):
         if head!=self.h or sequence in self.tags:raise ValueError("attempt witness exists")
         self.tags[sequence]=head
+    def claim_retry(self,head,sequence):
+        for name in (str(sequence)+"-r2",str(sequence)+"-r3"):
+            if name not in self.tags:self.tags[name]=head;return
+        raise ValueError("exhausted")
+    def claim_succession(self,head,sequence):
+        if sequence in self.tags:return self.claim_retry(head,sequence)
+        self.claim_attempt(head,sequence)
     def save(self,head,raw):
         if head!=self.h or self.fail:raise ValueError("CAS conflict")
         self.raw=raw;self.writes+=1;self.h=hashlib.sha1(raw,usedforsecurity=False).hexdigest()
@@ -67,15 +74,18 @@ class RemoteTest(fixture.WorkerTest):
         with self.assertRaises(RuntimeError):self.run_cycle(consent=True)
         self.assertEqual(len(self.posts),1)
         self.assertEqual(len(self.tokens),1)
+        # The exact predecessor is still live: two more witnessed POSTs, then stop.
+        for count in (2,3):
+            with self.assertRaises(RuntimeError):self.run_cycle(consent=True)
+            self.assertEqual(len(self.posts),count)
         with self.assertRaises(ValueError):self.run_cycle(consent=True)
-        self.assertEqual(len(self.posts),1)
-        self.assertEqual(len(self.tokens),1)
+        self.assertEqual((len(self.posts),len(self.tokens)),(3,3))
         # Reconstruct the exact target from remote pending snapshot.
         import json,base64,io
         with zipfile.ZipFile(io.BytesIO(base64.b64decode(json.loads(self.store.raw)["pages"]))) as z:
             self.live={n:z.read(n) for n in layout.LIMITS}
         self.assertTrue(self.run_cycle(consent=True)["checkpoint_advanced"])
-        self.assertEqual(len(self.posts),1)
+        self.assertEqual(len(self.posts),3)
         self.assertEqual(self.calls,["advertising"])
     def test_branch_restore_cannot_repeat_post(self):
         self.initialize();self.run_cycle()
@@ -150,6 +160,28 @@ class GitAdapterTest(unittest.TestCase):
         store.claim_attempt(head,3)
         with self.assertRaises(ValueError):store.claim_attempt(head,3)
         self.assertEqual(len(created),1)
+
+    def test_retry_witnesses_are_bounded(self):
+        import urllib.error
+        head="1"*40;taken={"4"};other=[None]
+        def request(method,path,body=None):
+            if path=="":
+                return dict(id=remote.private.REPO_ID,full_name=remote.private.REPO,private=True,
+                    visibility="private",fork=False,has_pages=False,archived=False,disabled=False)
+            if path=="/git/ref/heads/"+remote.BRANCH:
+                return {"ref":"refs/heads/"+remote.BRANCH,"object":{"type":"commit","sha":head}}
+            name=(body["ref"] if method=="POST" else path).rsplit(remote.ATTEMPT_PREFIX,1)[1]
+            if method=="POST":
+                if other[0]:raise urllib.error.HTTPError("",other[0],"",{},None)
+                if name in taken:raise urllib.error.HTTPError("",422,"",{},None)
+                taken.add(name)
+            return {"ref":"refs/tags/"+remote.ATTEMPT_PREFIX+name,"object":{"type":"commit","sha":head}}
+        store=remote.GitState(request=request)
+        store.claim_succession(head,4);store.claim_retry(head,4)
+        self.assertEqual(taken,{"4","4-r2","4-r3"})
+        with self.assertRaises(ValueError):store.claim_retry(head,4)
+        other[0]=503
+        with self.assertRaises(urllib.error.HTTPError):store.claim_succession(head,5)
 
     def test_public_repo_refused_before_any_write(self):
         def request(method,path,body=None):

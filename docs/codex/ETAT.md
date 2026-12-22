@@ -1,3 +1,11 @@
+## 22 décembre 2026 — succession des mandats Ads, chaîne Filter Lab complète
+
+- `ads_mandate_succession.py` : chaîne de mandats signés par la racine, publication du suivant et bascule de l'état privé par la tâche planifiée ; aucune nouvelle variable. Un mandat peut conserver ou remplacer la liste. Outil opérateur unique `scripts/renew-ads-mandate.py` (candidate, sign, install).
+- Publication : trois envois témoins au plus pour des octets identiques, tant que le prédécesseur exact est servi (auparavant un seul, blocage définitif sur simple panne).
+- Moniteur : authentifie le mandat le plus récent correspondant à l'hôte et signale une succession en attente. Format hébergé identique au test Android `AdsMandateRenewalTest`.
+- Preuves locales avec clés de fixture : liste changée puis renouvelée, pannes, expiration complète, accusé perdu, altération de chaque fichier. État privé réel rejoué hors ligne : NOT_DUE. CI exacte à constater.
+- Non démontré : cycle réel de production (premier possible le 8 janvier 2027), succession réelle, réception sur téléphone. Security reste en observation, conformément à l'avenant V1.3 (liste locale facultative) ; ajouts AdGuard non admis, droits non établis.
+
 ## 22 décembre 2026 — surveillance Ads déléguée G4 à G7 et renouvellement prêt à qualifier
 
 - CI86 (51080962149) : échec causé par le moniteur resté épinglé sur G3 ; job Windows réussi. Le moniteur authentifie désormais la génération réellement servie par le mandat racine, la signature déléguée, le corpus revu et l'échéance déterministe. Pièces publiques G4 dans `filter-lab/production-ads/`.

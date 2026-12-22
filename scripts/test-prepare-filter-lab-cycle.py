@@ -132,7 +132,7 @@ class CycleTest(unittest.TestCase):
         report["adguard"]["public_services_screen"]["baseline_sha256"]="0"*64
         self.assertEqual(m.corpus_continuity(report)["status"],"REVIEW_REQUIRED")
         report["adguard"]["public_services_screen"]["baseline_sha256"]=m.BASELINE
-        report["candidate_domains"]=6539
+        report["candidate_sha256"]="0"*64
         self.assertIn("BASELINE_CHANGED_OR_UNPINNED",m.corpus_continuity(report)["reasons"])
 
     def test_public_services_independent_screen(self):

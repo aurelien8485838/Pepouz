@@ -73,9 +73,8 @@ class MonitorTest(unittest.TestCase):
 
     def test_unchanged_and_changed_corpus(self):
         self.assertEqual(self.status(), "CORPUS_UNCHANGED")
-        for field in ("source_sha256","candidate_sha256","attribution_sha256"):
+        for field in ("candidate_sha256","attribution_sha256"):
             self.assertEqual(self.status(**{field:"0"*64}), "SOURCE_CHANGED_REVIEW_REQUIRED")
-        self.assertEqual(self.status(candidate_domains=6539), "SOURCE_CHANGED_REVIEW_REQUIRED")
 
     def test_invalid_or_stale_candidate(self):
         for changes in ({"psl_sha256":"0"*64},{"candidate_domains":True},{"publication_authorized":True},

@@ -24,6 +24,8 @@ PROJECT="/accounts/81b4e8b5cc7a09489833801fdc27619e/pages/projects/pepouze-filte
 API="https://api.cloudflare.com/client/v4"
 ASSETS={"/pages/assets/check-missing","/pages/assets/upload","/pages/assets/upsert-hashes"}
 
+MANDATE="signed-advertising-mandate.txt"
+
 def inventory_id(pins):
     return hashlib.sha256(json.dumps(pins,sort_keys=True,separators=(",",":")).encode("ascii")).hexdigest()
 
@@ -104,7 +106,7 @@ def _promotion(observe, expected_inventory, *, consent, token_supplier, attempt,
     pins=receipt["target_files_sha256"]
     if (not isinstance(expected_inventory,str) or not re.fullmatch(r"[0-9a-f]{64}",expected_inventory)
             or inventory_id(pins)!=expected_inventory
-            or set(files)!=set(pre.LIMITS)|{"_headers"}
+            or set(files)-{MANDATE}!=set(pre.LIMITS)|{"_headers"}
             or {n:pre.digest(b) for n,b in files.items()}!=pins
             or receipt.get("signature_verified") is not True):
         raise ValueError("independently reviewed inventory mismatch")
@@ -122,7 +124,7 @@ def _promotion(observe, expected_inventory, *, consent, token_supplier, attempt,
     branch=transient(lambda:project_branch(token,call),sleep)
     jwt=transient(lambda:upload_credential(token,call),sleep)
     mapping={};assets={}
-    for name in sorted(pre.LIMITS):
+    for name in sorted(set(files)-{"_headers"}):
         encoded=base64.b64encode(files[name]);k=key(encoded)
         if not re.fullmatch(r"[0-9a-f]{32}",k):
             raise ValueError("invalid asset hash")
