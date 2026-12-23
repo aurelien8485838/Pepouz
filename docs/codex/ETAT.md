@@ -2,7 +2,8 @@
 
 - Panne : 51148707010 et 51263627293 en échec, `HISTORY_UNAVAILABLE`. La relance manuelle de 51116528849 avait laissé deux rapports du même nom. Le comparateur retient désormais le rapport créé depuis le début de la dernière tentative ; toute autre ambiguïté reste refusée. Vérifié sur les métadonnées réelles. Filtre, renouvellement et état privé jamais touchés.
 - Rotation : un mandat peut remplacer la clé déléguée, avec révocation de l'ancienne dans la même signature racine (`trust_policy.transition`). Modes `rotate` et `android` de `renew-ads-mandate.py`. L'export reproduit à l'identique les pièces G4 de la 0.9.5, sauf l'empreinte de la demande initiale, et passe son vérificateur.
-- Preuves locales avec clés de fixture : rotation, publication, renouvellement par la nouvelle clé, refus de l'ancienne, oubli de révocation refusé, mandat ordinaire ensuite. CI exacte à constater.
+- Preuves locales avec clés de fixture : rotation, publication, renouvellement par la nouvelle clé, refus de l'ancienne, oubli de révocation refusé, mandat ordinaire ensuite.
+- Qualification Linux et Windows verte sur `de024a54` (51268943670, 572 tests). `main` épinglé dessus par la PR 3 (`2a6589f6`). Passages réels sur `main` : surveillance 51271984130 réussie (`COMPARED`, hôte vérifié), contrôle d'accès 51271987123 réussi (clé, Pages, état privé), sans signature ni publication.
 - Développement clos. Dépend du calendrier ou du propriétaire : premier renouvellement réel (dès le 8 janvier 2027), mandat suivant et rotation réelle avant le 12 mars 2027. La rotation exige une APK qui appelle `rotateDelegated` ; ce raccordement relève de Pépouz' et n'est pas fait.
 
 ## 22 décembre 2026 — succession des mandats Ads, chaîne Filter Lab complète
