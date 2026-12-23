@@ -139,12 +139,16 @@ adb shell wm size 1080x2340; adb shell wm density 420; sleep 6; adb shell am sta
 # Behaviour on a real Android, read from the system itself. One line per fact; a failure never hides the others.
 fact() { if [ "$2" = yes ]; then echo "BEHAVIOUR_OK $1"; else echo "BEHAVIOUR_FAILED $1"; fi; }
 tunnel() { for i in $(seq 1 "${1:-20}"); do if adb shell ip addr 2>/dev/null | grep -q '10\.231\.0\.1/'; then echo yes; return; fi; sleep 2; done; echo no; }
-vpn_line() { adb shell dumpsys connectivity | tr -d '\r' | grep 'NetworkAgentInfo' | grep 'Transports:[A-Z_|]*VPN' | tail -1; }
+vpn_line() { adb shell dumpsys connectivity | tr -d '\r' | grep 'NetworkAgentInfo' | grep -E 'Transports: *[A-Z_|]*VPN' | tail -1; }
+owner_uid() { vpn_line | grep -oE 'OwnerUid: *[0-9]+' | head -1 | tr -dc 0-9; }
+# An empty reading is a failed measurement, never a success.
+owned_by() { local o w; o="$(owner_uid)"; w="$(uid_of "$1")"; echo "OWNER $o EXPECTED $w" >&2; if [ -n "$o" ] && [ "$o" = "$w" ]; then echo yes; else echo no; fi; }
 uid_of() { adb shell pm list packages -U "$1" | tr -d '\r' | grep "package:$1 " | sed 's/.*uid://'; }
 windows() { adb shell dumpsys activity activities | grep -c "Hist .*$pkg/.*MainActivity" || true; }
 behaviour() {
   fact protection-active-avant "$(tunnel 10)"
   line="$(vpn_line)"; echo "VPN_LINE ${line:0:900}"
+  if [ -z "$line" ]; then adb shell dumpsys connectivity | grep -m 6 'VPN' | cut -c1-600; fi
   fact wifi-non-compte-comme-limite "$(if grep -q 'NOT_METERED' <<< "$line"; then echo yes; else echo no; fi)"
   adb shell input keyevent 3; sleep 2; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 2; adb shell input keyevent 3; sleep 1
   adb shell cmd statusbar expand-notifications; sleep 2; tap 'Pépouz’ vous protège' || tap 'Protection limitée' || true; sleep 4; adb shell cmd statusbar collapse; sleep 1
@@ -155,22 +159,19 @@ behaviour() {
   fact arret-force-observe "$(if [ "$(tunnel 1)" = no ]; then echo yes; else echo no; fi)"
   adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; fact protection-revenue-a-l-ouverture "$(tunnel 20)"
   sleep 4; tap 'Accueil' || true
-  if [ -s "${PEPOUZ_OTHER_APK:-}" ]; then
+  if [ -n "${PEPOUZ_OTHER_APK:-}" ]; then
     other=fr.bloquepub.app.experimental; adb install "$PEPOUZ_OTHER_APK" > /dev/null
     adb shell appops set "$other" ACTIVATE_VPN allow; adb shell pm grant "$other" android.permission.POST_NOTIFICATIONS
     tap 'Mettre en pause'; tap '5 min'; sleep 4
     adb shell am start -W -n "$other/fr.bloquepub.app.MainActivity" > /dev/null; sleep 4; tap 'Activer ma protection'; sleep 12
-    owner="$(vpn_line | grep -o 'OwnerUid: [0-9]*' | tr -dc 0-9)"; echo "OWNER $owner OTHER $(uid_of "$other") OWN $(uid_of "$pkg")"
-    fact autre-vpn-en-place "$(if [ "$owner" = "$(uid_of "$other")" ]; then echo yes; else echo no; fi)"
+    fact autre-vpn-en-place "$(owned_by "$other")"
     adb shell input keyevent 3; sleep 320
-    owner="$(vpn_line | grep -o 'OwnerUid: [0-9]*' | tr -dc 0-9)"; echo "OWNER $owner"
-    fact fin-de-pause-respecte-l-autre-vpn "$(if [ "$owner" = "$(uid_of "$other")" ]; then echo yes; else echo no; fi)"
+    fact fin-de-pause-respecte-l-autre-vpn "$(owned_by "$other")"
     adb shell cmd statusbar expand-notifications; shot 41-autre-vpn; adb shell cmd statusbar collapse
     adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 4; shot 42-autre-vpn-accueil
-    owner="$(vpn_line | grep -o 'OwnerUid: [0-9]*' | tr -dc 0-9)"
-    fact ouverture-respecte-l-autre-vpn "$(if [ "$owner" = "$(uid_of "$other")" ]; then echo yes; else echo no; fi)"
-    tap 'Activer' || true; sleep 12; owner="$(vpn_line | grep -o 'OwnerUid: [0-9]*' | tr -dc 0-9)"
-    fact geste-explicite-reprend-la-place "$(if [ "$owner" = "$(uid_of "$pkg")" ]; then echo yes; else echo no; fi)"
+    fact ouverture-respecte-l-autre-vpn "$(owned_by "$other")"
+    tap 'Activer' || true; sleep 12
+    fact geste-explicite-reprend-la-place "$(owned_by "$pkg")"
     adb uninstall "$other" > /dev/null || true
   fi
   # A crash or an unanswered start would be recorded by Android, whatever the screens show.

@@ -605,7 +605,7 @@ jobs:
           keytool -genkeypair -keystore "$work/throwaway.p12" -storetype PKCS12 -storepass throwaway -alias t -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Disposable runtime check' 2>/dev/null
           "$tools/apksigner" sign --ks "$work/throwaway.p12" --ks-pass pass:throwaway --out "$work/runtime.apk" "$apk"
           # A second VPN application: the demonstration build, which has its own identity.
-          other="$PWD/$(find app/build/outputs/apk/debug -name '*.apk' | head -1)"; ls -l "$other"
+          other="$(find "$PWD" -maxdepth 2 -name Pepouze-phone-preview.apk | head -1)"; ls -l "$other" || true
           if PEPOUZ_CAPTURE_PACKAGE=fr.bloquepub.app PEPOUZ_OTHER_APK="$other" timeout 2160s bash scripts/capture-ui.sh "$work/runtime.apk" "$work/runtime-captures"; then echo PEPOUZ_PRODUCTION_RUNTIME_TOUR_PASS; else echo PEPOUZ_PRODUCTION_RUNTIME_TOUR_INCOMPLETE; fi
       - name: Transfer scoped private 0.9.6 encrypted only
         if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Deliver qualified Pepouz 0.9.6 scoped private candidate encrypted once'
