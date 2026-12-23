@@ -188,6 +188,21 @@ def scan_runs(endpoint,workflow,branch,status,fetch):
             yield run
         if len(runs)<5:return
 
+def instant(value):
+    if not isinstance(value,str) or len(value)!=20:raise ValueError("instant")
+    return dt.datetime.strptime(value,"%Y-%m-%dT%H:%M:%SZ")
+
+
+def latest_attempt(run,matching):
+    """A manual re-run keeps the reports of the earlier attempts under the same name.
+    Only a report created since the latest attempt began belongs to the run's
+    final conclusion. Anything still ambiguous stays refused by the caller."""
+    if len(matching)<2:return matching
+    if type(run.get("run_attempt")) is not int or run["run_attempt"]<2:return matching
+    start=instant(run.get("run_started_at"))
+    return [a for a in matching if instant(a.get("created_at"))>=start]
+
+
 def previous(workflow,current_run,slot,fetch=api):
     if workflow not in WORKFLOWS or type(current_run) is not int or current_run<=0:raise ValueError("workflow")
     branch=WORKFLOWS[workflow]
@@ -202,6 +217,7 @@ def previous(workflow,current_run,slot,fetch=api):
         if not isinstance(arts,list) or len(arts)>5:raise ValueError("artifacts")
         matching=[a for a in arts if a["name"]=="Filter-Lab-review" and a["expired"] is False]
         if not matching:continue
+        matching=latest_attempt(run,matching)
         if len(matching)!=1:raise ValueError("artifact ambiguous")
         a=matching[0]; aid=a["id"]
         if type(aid) is not int or aid<=0 or type(a["size_in_bytes"]) is not int or not 0<a["size_in_bytes"]<=MAX_ZIP:

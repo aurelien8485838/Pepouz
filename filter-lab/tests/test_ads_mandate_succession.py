@@ -166,6 +166,72 @@ class SuccessionTest(fixture.WorkerTest):
             with self.assertRaises(subprocess.SubprocessError):tool.signer(path,public,role,lambda _:"wrong")
             with self.assertRaises(ValueError):tool.signer(path,self.inputs["family_keys"]["security"],role,lambda _:"fixture")
 
+    def rotated(self,**kw):
+        """A real encrypted replacement key, created by the operator tool itself."""
+        ws=self.dir/"operator";(ws/"private").mkdir(parents=True,exist_ok=True)
+        pem,sign=tool.new_delegate(ws,len(self.chain())+1,lambda _:"fixture-passphrase-16")
+        old=self.chain()[-1]
+        return ws,pem,sign,m.create(old,old.hosting[layout.BODY],old.hosting[layout.ATTR],self.fx.sign,sign,self.now,
+            rights_reviewed=True,**dict(dict(new_key=pem),**kw))
+
+    def test_key_rotation_revokes_and_continues(self):
+        first=self.inputs["family_keys"]["advertising"]
+        ws,pem,sign,files=self.rotated()
+        self.assertEqual(tool.new_delegate(ws,2,lambda _:"fixture-passphrase-16")[0],pem)  # interrupted: same key
+        self.assertNotEqual(pem,first)
+        self.install(files)
+        self.assertEqual(self.run_cycle()["status"],"MANDATE_SUCCEEDED")
+        self.assertEqual((self.watch()["hosting_status"],m.rotations(self.chain())),("VERIFIED",[2]))
+        policy=json.loads(self.chain()[1].inputs["policy_document"])
+        self.assertEqual(policy["revoked"],[json.loads(self.inputs["policy_document"])["families"]["advertising"]["modulus_id"]])
+        # The old key can no longer renew; the new one can.
+        self.now+=23*DAY;old=self.key
+        with self.assertRaises((ValueError,subprocess.SubprocessError)):self.run_cycle()
+        plain=self.dir/"rotated.pem"
+        subprocess.run(["openssl","pkey","-in",str(tool.delegate_paths(ws,2)[0]/"ads-private.pem"),"-passin","pass:fixture-passphrase-16",
+            "-out",str(plain)],check=True,capture_output=True);plain.chmod(0o600)
+        self.key=lambda family,der:plain
+        self.assertEqual(self.run_cycle()["status"],"PUBLIC_READBACK_VERIFIED")
+        self.assertEqual(self.watch()["sequence"],11)
+        # An ordinary mandate afterwards keeps the new key and the revocation; the old key never returns.
+        epoch=self.chain()[-1]
+        after=lambda **kw:m.create(epoch,NEW,epoch.hosting[layout.ATTR],self.fx.sign,kw.pop("by",sign),self.now,rights_reviewed=True,**kw)
+        with self.assertRaises((ValueError,subprocess.SubprocessError)):after(by=lambda b:self.fx.sign(b,"advertising"))
+        with self.assertRaises(ValueError):after(by=lambda b:self.fx.sign(b,"advertising"),new_key=first)
+        self.install(after())
+        self.assertEqual(self.run_cycle()["status"],"MANDATE_SUCCEEDED")
+        self.assertEqual((m.rotations(self.chain()),json.loads(self.chain()[2].inputs["policy_document"])["revoked"]),([2],policy["revoked"]))
+        self.key=old
+
+    def test_invalid_rotations_refused(self):
+        family=self.inputs["family_keys"]
+        for key in (family["advertising"],family["security"],self.inputs["root_key"],b"not a key"):
+            with self.subTest(key=key[:40]),self.assertRaises((ValueError,subprocess.SubprocessError)):self.rotated(new_key=key)
+        # Signed by the replaced key instead of the new one.
+        ws,pem,sign,files=self.rotated();old=self.chain()[-1]
+        with self.assertRaises((ValueError,subprocess.SubprocessError)):
+            m.create(old,old.hosting[layout.BODY],old.hosting[layout.ATTR],self.fx.sign,lambda b:self.fx.sign(b,"advertising"),self.now,rights_reviewed=True,new_key=pem)
+        # A rotation that forgets to revoke, even signed by the root, is not a successor.
+        epoch=m.Epoch(json.loads(files["seed-record.json"]),dict(old.inputs,policy_document=files["review/policy.json"],
+            family_keys=dict(family,advertising=pem)),old.hosting)
+        m._successor(old,epoch)
+        policy=json.loads(files["review/policy.json"])
+        for revoked in ([],sorted(policy["revoked"]+["f"*64])):
+            epoch.inputs["policy_document"]=trust.canonical(dict(policy,revoked=revoked))
+            with self.assertRaises(ValueError):m._successor(old,epoch)
+        phrases=iter(("fixture-passphrase-16","different-passphrase"))
+        with self.assertRaises(ValueError):tool.new_delegate(ws,3,lambda _:next(phrases))
+        self.assertFalse(tool.delegate_paths(ws,3)[0].exists())
+
+    def test_application_handoff(self):
+        self.install(self.rotated()[3])
+        direct=(ROOT/"docs/codex/anchors/ads-public.pem").read_bytes()
+        assets,report=m.android_handoff(self.chain()[-1],direct)
+        self.assertEqual({n:trust.digest(b) for n,b in assets.items()},report["assets_sha256"])
+        self.assertNotIn(layout.MANDATE,report["hosting_sha256"])
+        self.assertFalse(any(b"PRIVATE" in b for b in assets.values()))
+        with self.assertRaises(ValueError):m.android_handoff(self.chain()[-1],self.inputs["root_key"])
+
     def test_unattended_between_signatures(self):
         """Owner signs every ~70 days; the scheduled job does everything else."""
         epochs=1

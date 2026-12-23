@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Renouveler le mandat Ads : candidate (liste), sign (PC hors ligne), install (dépôt).
+"""Renouveler le mandat Ads.
 
-Seul le mode sign utilise des clés privées, jamais copiées ni exportées. Le ZIP
+candidate (liste), sign (PC hors ligne), rotate (PC hors ligne, nouvelle clé de
+filtres), install (dépôt), android (pièces publiques de la prochaine APK).
+Seuls sign et rotate utilisent des clés privées, jamais copiées ni exportées. Le ZIP
 produit est entièrement public. Aucun mode ne publie quoi que ce soit.
 """
 import argparse
@@ -56,6 +58,27 @@ def signer(path, public, label, read=getpass.getpass):
     return lambda message: recovery.crypto.signer.sign_bytes(path.resolve(), message, passphrase_reader=lambda _: phrase)
 
 
+def delegate_paths(workspace, number=None):
+    """The first delegated key keeps its folder; each rotation adds one, never replaces."""
+    name = "delegate" if number is None else f"delegate-{number}"
+    return Path(workspace) / "private" / name, Path(workspace) / f"{name}-public"
+
+
+def new_delegate(workspace, number, read=getpass.getpass):
+    """Create the replacement key once. An interrupted signature reuses the same key."""
+    private, public = delegate_paths(workspace, number)
+    if not private.exists() and not public.exists():
+        spec = importlib.util.spec_from_file_location("create_key", ROOT / "scripts/create-ads-signing-key.py")
+        tool = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tool)
+        phrase = read("Choisissez la phrase secrète de la NOUVELLE clé (16 caractères minimum) : ")
+        if phrase != read("Retapez-la : "):
+            raise ValueError("les deux phrases secrètes diffèrent")
+        tool.generate(private, public, phrase)
+    pem = worker.bounded(public / "ads-public.pem", 16384)
+    return pem, signer(private / "ads-private.pem", pem, "NOUVELLE CLÉ ADS", read)
+
+
 def rules(body):
     return set(body.split(b"\n")[1:-1])
 
@@ -107,10 +130,11 @@ def install(archive, production):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode", choices=("candidate", "sign", "install"))
+    p.add_argument("mode", choices=("candidate", "sign", "rotate", "install", "android"))
     p.add_argument("--candidate", type=Path, help="dossier de liste ; absent : liste actuelle conservée")
     p.add_argument("--workspace", type=Path, default=WORKSPACE)
     p.add_argument("--archive", type=Path)
+    p.add_argument("--output", type=Path, help="nouveau dossier, mode android")
     a = p.parse_args()
     try:
         chain = monitor.load_production()
@@ -118,6 +142,17 @@ def main():
             if a.archive is None:
                 raise ValueError("--archive requis")
             print("Mandat vérifié et ajouté :", install(a.archive, monitor.PRODUCTION))
+            return 0
+        if a.mode == "android":
+            if a.output is None or ROOT in a.output.resolve().parents:
+                raise ValueError("--output requis (nouveau dossier hors du dépôt)")
+            assets, report = succession.android_handoff(chain[-1],
+                worker.bounded(ROOT / "docs/codex/anchors/ads-public.pem", 16384))
+            (a.output / "android").mkdir(parents=True)
+            for name, data in assets.items():
+                (a.output / "android" / name).write_bytes(data)
+            (a.output / "handoff.json").write_bytes(trust.canonical(report))
+            print("Pièces publiques de l'APK :", a.output, "\nSHA256 du rapport :", trust.digest(trust.canonical(report)))
             return 0
         if a.mode == "candidate":
             if a.candidate is None:
@@ -131,17 +166,30 @@ def main():
         change = difference(chain, body)
         number = len(chain) + 1
         print(f"Mandat n° {number} : {change['domains']} domaines, {change['added']} ajoutés, {change['removed']} retirés.")
+        if a.mode == "rotate":
+            print("NOUVELLE CLÉ : l'ancienne sera révoquée. Les téléphones devront recevoir une nouvelle")
+            print("version de Pépouz' avant l'expiration de leur filtre actuel.")
         print("Validité 80 jours, 8 générations. PC déconnecté d'Internet recommandé.")
         if input("Vous approuvez cette liste et ses droits de diffusion (OUI) : ").strip() != "OUI":
             raise ValueError("signature annulée")
         keys = chain[-1].inputs
         root = signer(a.workspace / "private/root/ads-private.pem", keys["root_key"], "RACINE")
-        delegate = signer(a.workspace / "private/delegate/ads-private.pem", keys["family_keys"]["advertising"], "ADS DÉLÉGUÉE")
-        files = succession.create(chain[-1], body, notice, root, delegate, time.time_ns() // 1000000, rights_reviewed=True)
+        replacement = None
+        if a.mode == "rotate":
+            replacement, delegate = new_delegate(a.workspace, number)
+        else:
+            changed = succession.rotations(chain)
+            current = delegate_paths(a.workspace, changed[-1] if changed else None)[0]
+            delegate = signer(current / "ads-private.pem", keys["family_keys"]["advertising"], "ADS DÉLÉGUÉE")
+        files = succession.create(chain[-1], body, notice, root, delegate, time.time_ns() // 1000000, rights_reviewed=True,
+                                  new_key=replacement)
         output = a.workspace / f"Mandat-Ads-{number}-public-{time.strftime('%Y%m%d-%H%M%S')}.zip"
         pack(files, output)
         print("ZIP PUBLIC à transmettre :", output)
         print("SHA256 :", trust.digest(output.read_bytes()))
+        if replacement is not None:
+            print("Après mise en ligne, remplacez dans GitHub les deux secrets PEPOUZ_ADS_DELEGATE_PEM et")
+            print("PEPOUZ_ADS_DELEGATE_PASSPHRASE par la nouvelle clé :", delegate_paths(a.workspace, number)[0] / "ads-private.pem")
         print("À mettre en ligne dans les 21 jours. Ne transmettez jamais le dossier private.")
         return 0
     except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError, zipfile.BadZipFile) as refused:

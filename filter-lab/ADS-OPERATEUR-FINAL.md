@@ -277,6 +277,28 @@ ligne dans les 21 jours. Un renouvellement ordinaire peut avoir lieu entre-temps
 les séquences du nouveau mandat commencent au-dessus de toutes les précédentes.
 Cette même procédure relance le service si l'ancien mandat a expiré.
 
+### Remplacer la clé déléguée (rotation)
+À faire si la clé est perdue, exposée, ou par précaution. La racine signe un mandat
+qui révoque l'ancienne clé ; celle-ci ne peut plus jamais revenir.
+
+1. Hors ligne : `scripts\remplacer-cle-ads.cmd` crée la nouvelle clé chiffrée dans
+   `private/delegate-N`, sans toucher à l'ancienne, puis produit le ZIP **public**.
+   Phrases demandées : la nouvelle, deux fois, la nouvelle encore, puis la racine.
+2. `renew-ads-mandate.py install --archive ZIP`, puis
+   `renew-ads-mandate.py android --output DOSSIER` : pièces publiques de l'APK.
+3. Construire, signer et installer cette APK (`SecurityFeedStore.rotateDelegated`).
+   **Avant l'étape 4**, sinon les téléphones gardent leur filtre jusqu'à son
+   expiration puis perdent le blocage publicitaire jusqu'à leur mise à jour.
+4. Épingler le commit qualifié dans les deux workflows de `main`. La tâche publie la
+   nouvelle génération sans rien signer.
+5. Remplacer les secrets `PEPOUZ_ADS_DELEGATE_PEM` et
+   `PEPOUZ_ADS_DELEGATE_PASSPHRASE` avant le renouvellement suivant.
+
+L'étape 4 doit intervenir dans les 21 jours suivant la signature.
+
+### Relancer une tâche GitHub à la main
+Sans risque : la surveillance ne retient que le rapport de la dernière tentative.
+
 ### Contrôle des accès avant activation
 `operate-ads-remote.py --check-access` vérifie en lecture seule le jeton Pages,
 la clé déléguée et sa phrase secrète, l'état privé et l'hôte. Il ne signe,

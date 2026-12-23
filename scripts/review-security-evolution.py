@@ -284,7 +284,7 @@ def previous(workflow, current_run, fetch=e.api):
         arts = e.read_json(fetch(f"{endpoint}/runs/{rid}/artifacts?name=Filter-Lab-review&per_page=5"))["artifacts"]
         if not isinstance(arts,list) or len(arts)>5:
             raise ValueError("artifacts")
-        matching = [a for a in arts if a["name"]=="Filter-Lab-review"]
+        matching = e.latest_attempt(run,[a for a in arts if a["name"]=="Filter-Lab-review"])
         if len(matching)>1:
             raise ValueError("latest artifact ambiguous")
         if not matching or matching[0]["expired"] is True:

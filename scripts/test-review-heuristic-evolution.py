@@ -101,6 +101,30 @@ class Evolution(unittest.TestCase):
         with self.assertRaises(ValueError):e.previous("filter-lab-review.yml",999,83224,fetch)
         art["size_in_bytes"]-=1;art["digest"]="sha256:"+J
         with self.assertRaises(ValueError):e.previous("filter-lab-review.yml",999,83224,fetch)
+    def test_rerun_keeps_only_latest_attempt(self):
+        """Real case of 22 December 2026: a green second attempt after a first report."""
+        raw=archive(fixture())
+        run={"id":123,"head_branch":"main","head_sha":J,"conclusion":"success","head_repository":{"full_name":e.REPO},
+             "event":"workflow_dispatch","run_attempt":2,"run_started_at":"2026-12-22T17:04:43Z"}
+        def art(aid,created):
+            return {"id":aid,"name":"Filter-Lab-review","expired":False,"size_in_bytes":len(raw),"created_at":created,
+                "digest":"sha256:"+hashlib.sha256(raw).hexdigest(),"workflow_run":{"id":123,"head_branch":"main","head_sha":J}}
+        # Artifact numbers do not follow time, so they can never decide.
+        arts=[art(900,"2026-12-22T17:04:17Z"),art(800,"2026-12-22T17:10:04Z")]
+        def fetch(path):
+            if "/workflows/" in path:return data({"workflow_runs":[run]})
+            if "/runs/123/artifacts" in path:return data({"artifacts":arts})
+            if path.endswith("/800/zip"):return raw
+            self.fail(path)
+        look=lambda:e.previous("filter-lab-scheduled.yml",999,83224,fetch)
+        self.assertEqual(look(),(fixture(),"AVAILABLE",123))
+        for change in (dict(run_attempt=1),dict(run_started_at="2026-12-22T17:00:00Z"),dict(run_started_at="2026-12-22T18:00:00Z"),
+                       dict(run_started_at="yesterday"),dict(run_started_at=None)):
+            kept=dict(run);run.update(change)
+            with self.subTest(change=change),self.assertRaises(ValueError):look()
+            run.clear();run.update(kept)
+        arts[1]["created_at"]=None
+        with self.assertRaises(ValueError):look()
     def test_history_unavailable_holds(self):
         r=e.compare(fixture(),None,"HISTORY_FETCH_REFUSED")
         self.assertEqual(r["status"],"HISTORY_UNAVAILABLE")

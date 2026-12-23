@@ -1,4 +1,21 @@
-# Pépouz’ Filter Lab — première porte locale
+# Pépouz’ Filter Lab
+
+## Ce qui est en service
+| Élément | Où | Rythme |
+|---|---|---|
+| Filtre publicitaire signé (AdAway, 6 538 domaines) | `pepouze-filters.pages.dev` | renouvelé seul, une semaine avant expiration |
+| Renouvellement automatique | `filter-lab-ads-renewal.yml` (`main`) | toutes les 6 h |
+| Surveillance de l'hébergement et des sources | `filter-lab-scheduled.yml` (`main`) | toutes les 6 h |
+
+Interventions du propriétaire : signer un mandat environ tous les 80 jours
+(`renouveler-mandat-ads.cmd`), remplacer la clé des filtres si nécessaire
+(`remplacer-cle-ads.cmd`). Guide : `ADS-OPERATEUR-FINAL.md`.
+Hors service par décision : liste Security locale (facultative, avenant V1.3),
+ajouts AdGuard et heuristiques (droits et preuves non établis), observés seulement.
+
+Le reste de ce document décrit les outils de laboratoire, historiquement.
+
+## Première porte locale
 Python 3.11+ ; aucune nouvelle dépendance. Depuis la racine :
 `python3 filter-lab/stage.py metadata.json candidate.txt --psl reference.dat --psl-sha256 EMPREINTE`
 Métadonnées JSON strictes : source_id, family (advertising/security), origin, license, evidence_ref, sha256 (du candidat converti), semantics (deny-suffix). Les valeurs sont déclaratives, jamais une preuve juridique ou sémantique. Les règles exactes ne sont pas converties ici. Code 0 = contrôle technique seulement ; 1 = suffixe/plafond refusé ; 2 = entrée invalide. Aucun réseau, signature, publication ni modification Android. Tests : `python3 -m unittest discover -s filter-lab/tests -v`.

@@ -5,6 +5,10 @@ because the same offline root signed it on top of the previous one, so a new
 mandate needs no new pin. A mandate may keep the corpus or replace it; both need
 the root. Sequences start above everything the previous mandate could sign, so
 an ordinary renewal may happen at any time before the switch.
+
+A mandate may also replace the delegated key. The root then revokes the old key in
+the same signed policy. An installed app only knows the key it was built with, so a
+rotation reaches phones through an app update, never silently.
 """
 import json
 from pathlib import Path
@@ -53,9 +57,13 @@ def _verify_epoch(epoch):
 def _successor(old, new):
     policy, prior = (json.loads(e.inputs["policy_document"]) for e in (new, old))
     _, scope = _scope(old.inputs)
-    if (new.seed["root_sha256"] != old.seed["root_sha256"] or new.inputs["family_keys"] != old.inputs["family_keys"]
-            or policy["epoch"] != prior["epoch"] + 1 or policy["previous_sha256"] != old.seed["policy_sha256"]
-            or policy["issued_ms"] < prior["issued_ms"]
+    # Chain, clock, floors, sources, cumulative revocations and revocation of a replaced key.
+    trust.transition(prior, policy)
+    replaced = {prior["families"]["advertising"]["modulus_id"]} - {policy["families"]["advertising"]["modulus_id"]}
+    if (new.seed["root_sha256"] != old.seed["root_sha256"]
+            or new.inputs["family_keys"]["security"] != old.inputs["family_keys"]["security"]
+            or (new.inputs["family_keys"]["advertising"] != old.inputs["family_keys"]["advertising"]) != bool(replaced)
+            or set(policy["revoked"]) != set(prior["revoked"]) | replaced
             or policy["families"]["advertising"]["floor"] != scope["maximum_sequence"]
             or new.seed["accepted_sequence"] != scope["maximum_sequence"] + 1):
         raise ValueError("mandate does not succeed the previous epoch")
@@ -91,8 +99,12 @@ def load_chain(directory, pin):
 
 
 def create(old, body, attribution, sign_root, sign_delegate, now_ms, *, days=DAYS,
-           generations=GENERATIONS, rights_reviewed=False):
-    """Offline only. Returns the public files of one complete epoch directory."""
+           generations=GENERATIONS, rights_reviewed=False, new_key=None):
+    """Offline only. Returns the public files of one complete epoch directory.
+
+    new_key is the public PEM of a replacement delegated key; sign_delegate must then
+    use its private half. The replaced key is revoked in the same root signature.
+    """
     if rights_reviewed is not True:
         raise ValueError("explicit corpus and rights review required")
     _, previous = _scope(old.inputs)
@@ -104,8 +116,17 @@ def create(old, body, attribution, sign_root, sign_delegate, now_ms, *, days=DAY
     root, root_pin, keys = (old.inputs[k] for k in ("root_key", "root_pin", "family_keys"))
     families = {f: dict(e) for f, e in prior["families"].items()}
     families["advertising"]["floor"] = floor
+    revoked = prior["revoked"]
+    if new_key is not None:
+        pin = trust.digest(new_key)
+        modulus = trust.identity(new_key, pin)[0]
+        if modulus == families["advertising"]["modulus_id"]:
+            raise ValueError("replacement key must be new")
+        revoked = sorted({*revoked, families["advertising"]["modulus_id"]})
+        families["advertising"].update(key_sha256=pin, modulus_id=modulus)
+        keys = dict(keys, advertising=new_key)
     policy = trust.canonical(dict(prior, epoch=prior["epoch"] + 1, issued_ms=now_ms, expires_ms=expires,
-                                  previous_sha256=old.seed["policy_sha256"], families=families))
+                                  previous_sha256=old.seed["policy_sha256"], families=families, revoked=revoked))
     point = (prior["epoch"] + 1, trust.digest(policy))
     authorization = trust.canonical({"schema": "pepouz.filterlab.unchanged-renewal.authorization.v1",
         "family": "advertising", "policy_sha256": point[1], "source": "adaway",
@@ -139,6 +160,41 @@ def create(old, body, attribution, sign_root, sign_delegate, now_ms, *, days=DAY
              "public_suffix_list.dat": worker.bounded(old.inputs["psl"], worker.PUBLIC_INPUTS["public_suffix_list.dat"])}
     return {"seed-record.json": trust.canonical(seed), **{"review/" + n: b for n, b in files.items()},
             **{"seed-hosting/" + n: b for n, b in hosting.items()}}
+
+
+def rotations(chain):
+    """Numbers of the epochs that introduced a new delegated key, oldest first."""
+    keys = [e.inputs["family_keys"]["advertising"] for e in chain]
+    return [n + 1 for n in range(1, len(keys)) if keys[n] != keys[n - 1]]
+
+
+def android_handoff(epoch, direct_public):
+    """Public files one application build embeds for this epoch, with their report.
+
+    Same contract as the first transition: the build verifies it again from an
+    independently supplied digest. No approval, signature or publication.
+    """
+    import ads_initial_transition as initial
+    assets, _ = _scope(epoch.inputs)
+    hosting = {n: b for n, b in epoch.hosting.items() if n != layout.MANDATE}
+    direct = initial.public_der(direct_public)
+    if direct in (assets["signed-root-public.der"], assets["signed-advertising-public.der"]):
+        raise ValueError("independent key roles required")
+    assets = dict(assets, **{"signed-advertising-previous-direct.der": direct,
+        layout.MANIFEST: hosting[layout.MANIFEST], layout.BODY: hosting[layout.BODY],
+        "ADS-ATTRIBUTION.txt": hosting[layout.ATTR] + b"\n" + hosting[layout.NOTICE]})
+    message = b"\n".join(hosting[layout.MANIFEST].split(b"\n")[:6]) + b"\n"
+    report = {"schema": "pepouz.initial-ads-transition-handoff.v1", "request_sha256": trust.digest(message),
+              "root_der_sha256": trust.digest(assets["signed-root-public.der"]),
+              "scope_sha256": epoch.seed["scope_sha256"],
+              "delegate_der_sha256": trust.digest(assets["signed-advertising-public.der"]),
+              "previous_direct_der_sha256": trust.digest(direct),
+              "assets_sha256": {n: trust.digest(b) for n, b in assets.items()},
+              "hosting_sha256": layout.identity(hosting), "checkpoint_sha256": epoch.pin,
+              "sequence": epoch.seed["accepted_sequence"], "expires_ms": epoch.expiry,
+              "local_seed_verified": True, "host_readback_verified": False,
+              "publication_authorized": False, "operational_approval": False}
+    return assets, report
 
 
 def active(chain, raw):
