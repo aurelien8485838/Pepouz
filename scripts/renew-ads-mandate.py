@@ -75,6 +75,7 @@ def new_delegate(workspace, number, read=getpass.getpass):
         if phrase != read("Retapez-la : "):
             raise ValueError("les deux phrases secrètes diffèrent")
         tool.generate(private, public, phrase)
+        read = lambda _: phrase  # just typed twice
     pem = worker.bounded(public / "ads-public.pem", 16384)
     return pem, signer(private / "ads-private.pem", pem, "NOUVELLE CLÉ ADS", read)
 

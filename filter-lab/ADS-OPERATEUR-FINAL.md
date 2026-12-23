@@ -283,7 +283,7 @@ qui révoque l'ancienne clé ; celle-ci ne peut plus jamais revenir.
 
 1. Hors ligne : `scripts\remplacer-cle-ads.cmd` crée la nouvelle clé chiffrée dans
    `private/delegate-N`, sans toucher à l'ancienne, puis produit le ZIP **public**.
-   Phrases demandées : la nouvelle, deux fois, la nouvelle encore, puis la racine.
+   Phrases demandées : la racine, puis la nouvelle deux fois.
 2. `renew-ads-mandate.py install --archive ZIP`, puis
    `renew-ads-mandate.py android --output DOSSIER` : pièces publiques de l'APK.
 3. Construire, signer et installer cette APK (`SecurityFeedStore.rotateDelegated`).
