@@ -49,10 +49,40 @@ pid() { adb shell pidof "$pkg" | tr -d '\r'; }
 state() { local p; p="$(pid)"; echo "ETAT $1 pss_kio=$(adb shell dumpsys meminfo "$pkg" | tr -d '\r' | grep -m1 -E 'TOTAL( PSS)?:? ' | grep -oE '[0-9]+' | head -1) descripteurs=$(adb shell run-as "$pkg" ls /proc/"$p"/fd 2>/dev/null | wc -l) fils=$(adb shell run-as "$pkg" ls /proc/"$p"/task 2>/dev/null | wc -l) cpu_tics=$(adb shell cat /proc/"$p"/stat | tr -d '\r' | awk '{print $14+$15}')"; }
 crashes() { adb logcat -d -b crash 2>/dev/null | grep -c "$pkg"; }
 
+# Android's own "private DNS": a provider chosen by name takes the place of every other name service, this one included.
+strict() { adb shell settings put global private_dns_specifier "$1"; adb shell settings put global private_dns_mode hostname; sleep 25; }
+automatic() { adb shell settings put global private_dns_mode opportunistic; adb shell settings delete global private_dns_specifier > /dev/null; sleep 12; }
+private_dns() {
+  echo "== DNS prive d'Android"
+  for provider in dns.google one.one.one.one; do strict "$provider"; echo "DNS_PRIVE $provider avec-protection normal=$(resolves www.gnu.org) publicite=$(resolves googleads.g.doubleclick.net)"; done
+  open; shot 07-dns-prive; says="$(sees 'vous protège')$(sees 'Tout fonctionne')"; echo "DNS_PRIVE dit-que-tout-va-bien=$says"
+  fact dns-prive-signale "$(case "$says" in *yes*) echo no;; *) echo yes;; esac)"
+  automatic; fact dns-prive-automatique-bloque "$(no "$(resolves googleads.g.doubleclick.net)")"; fact dns-prive-automatique-compatible "$(retry www.gnu.org 8)"
+  open; sleep 6; shot 08-dns-prive-retabli
+}
+finish() {
+  command -v montage > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq imagemagick > /dev/null; }
+  montage "$out"/*.png -resize 330x -tile 5x -geometry +10+10 -background '#808080' "$RUNNER_TEMP/q.png"; convert "$RUNNER_TEMP/q.png" -quality 84 "$RUNNER_TEMP/q.jpg"
+  echo PEPOUZ_SHEET_BEGIN; base64 -w 1000 "$RUNNER_TEMP/q.jpg"; echo PEPOUZ_SHEET_END
+  exit 0
+}
+# What Android itself decides after the process is killed, read from its own log.
+killed() {
+  echo "== processus tue, observation longue"; adb root > /dev/null 2>&1; sleep 4; adb wait-for-device
+  for place in ouverte arriere-plan; do
+    open; [ "$place" = ouverte ] || { adb shell input keyevent 3; sleep 15; }
+    old="$(pid)"; adb logcat -c; adb shell kill -9 "$old"; from=$SECONDS; back=no
+    while [ $((SECONDS-from)) -lt 420 ]; do if [ "$(tunnel 1)" = yes ] && [ "$(pid)" != "$old" ]; then back=yes; break; fi; sleep 3; done
+    echo "TUE $place revenue=$back secondes=$((SECONDS-from)) pid=$old->$(pid)"
+    adb logcat -d | tr -d '\r' | grep -E "bloquepub" | grep -iE "ActivityManager|restart|died|kill|ForegroundService|denied|Vpn" | cut -c1-260 | head -20
+    adb shell dumpsys activity services "$pkg" | tr -d '\r' | grep -iE "ServiceRecord|restart|crash|startRequested|isForeground" | head -12
+  done
+}
 adb install "$apk" > /dev/null; fact installation "$(if [ "$(adb shell pm list packages | grep -c "$pkg")" -gt 0 ]; then echo yes; else echo no; fi)"
 adb shell ping -c1 -W1 example.com 2>&1 | head -3
 # Without this control, every later "blocked" would mean nothing.
 if [ "$(retry ad.doubleclick.net 15)" = yes ]; then fact nom-publicitaire-resolu-sans-protection yes; else fact nom-publicitaire-resolu-sans-protection no; echo "INSTRUMENT INVALIDE"; exit 1; fi
+if [ "$api" -ge 28 ]; then for provider in dns.google one.one.one.one; do strict "$provider"; echo "DNS_PRIVE $provider sans-protection normal=$(resolves www.gnu.org)"; done; automatic; fi
 adb shell appops set "$pkg" ACTIVATE_VPN allow; adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS 2>/dev/null
 open; shot 01-bienvenue; tap 'Activer ma protection'; fact protection-demarree "$(tunnel)"; sleep 12; open; shot 02-accueil
 fact site-normal-accessible "$(retry example.com 8)"
@@ -60,6 +90,8 @@ for ad in ad.doubleclick.net googleads.g.doubleclick.net pagead2.googlesyndicati
 for site in www.google.com www.wikipedia.org www.service-public.fr www.ameli.fr www.laposte.fr www.leboncoin.fr; do fact "ouvre-$site" "$(retry "$site" 3)"; done
 tap 'Activité'; sleep 2; shot 03-activite; tap 'Réglages'; sleep 1; shot 04-reglages; tap 'Accueil'
 state depart
+if [ "$api" -ge 28 ]; then private_dns; fi
+if [ "${ONLY:-}" = tue ]; then killed; finish; fi
 echo "== panne et retour du réseau"
 adb shell svc wifi disable; adb shell svc data disable; sleep 8; fact tunnel-conserve-hors-ligne "$(tunnel 3)"; for i in 1 2 3 4 5; do resolves "panne$i.example.org" > /dev/null; done
 adb shell svc wifi enable; adb shell svc data enable; from=$SECONDS; back="$(retry www.debian.org 40)"; echo "RETOUR_RESEAU_SECONDES $((SECONDS-from))"; fact retour-du-reseau "$back"; fact bloque-apres-retour "$(no "$(resolves ad.doubleclick.net)")"
@@ -80,16 +112,6 @@ open; fact ouverture-avec-fichiers-abimes "$(if [ -n "$(pid)" ]; then echo yes; 
 fact bloque-avec-fichiers-abimes "$(no "$(resolves ad.doubleclick.net)")"; shot 05-fichiers-abimes
 adb shell am force-stop "$pkg"; adb shell "run-as $pkg sh -c 'echo abime > shared_prefs/bp.xml'"; open; fact ouverture-avec-choix-abimes "$(if [ -n "$(pid)" ]; then echo yes; else echo no; fi)"; shot 06-choix-abimes
 tap 'Activer ma protection' > /dev/null || tap 'Activer' > /dev/null || true; sleep 2; fact bloque-avec-choix-abimes "$(sleep 8; no "$(resolves ad.doubleclick.net)")"; fact protection-avec-choix-abimes "$(tunnel 20)"; sleep 8
-if [ "$api" -ge 28 ]; then
-  echo "== DNS prive d'Android"
-  adb shell settings put global private_dns_specifier dns.google; adb shell settings put global private_dns_mode hostname; sleep 25
-  echo "DNS_PRIVE site=$(resolves "a$RANDOM.example.com") normal=$(resolves www.gnu.org) publicite=$(resolves googleads.g.doubleclick.net)"
-  adb shell dumpsys connectivity | tr -d '\r' | grep -iE 'privatedns' | cut -c1-300 | head -6
-  open; shot 07-dns-prive; ad="$(resolves googleads.g.doubleclick.net)"; says="$(sees 'vous protège')"; echo "DNS_PRIVE affiche_protege=$says"
-  fact dns-prive-jamais-annonce-protege "$(if [ "$ad" = yes ] && [ "$says" = yes ]; then echo no; else echo yes; fi)"
-  adb shell settings put global private_dns_mode opportunistic; adb shell settings delete global private_dns_specifier; sleep 12
-  fact dns-prive-automatique-compatible "$(no "$(resolves googleads.g.doubleclick.net)")"
-fi
 echo "== horloge et langue"
 now="$(adb shell date +%s | tr -dc 0-9)"
 if [ "$(adb shell id | grep -c 'uid=0')" -gt 0 ]; then
@@ -130,7 +152,4 @@ if [ "$soak" -gt 0 ]; then
   fact endurance-sans-echec "$(if [ "$bad" = 0 ] && [ "$leak" = 0 ]; then echo yes; else echo no; fi)"; fact endurance-meme-processus "$(if [ "$first" = "$(pid)" ]; then echo yes; else echo no; fi)"
   fact endurance-sans-plantage "$(if [ "$(crashes)" = 0 ]; then echo yes; else echo no; fi)"
 fi
-command -v montage > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq imagemagick > /dev/null; }
-montage "$out"/*.png -resize 330x -tile 5x -geometry +10+10 -background '#808080' "$RUNNER_TEMP/q.png"; convert "$RUNNER_TEMP/q.png" -quality 84 "$RUNNER_TEMP/q.jpg"
-echo PEPOUZ_SHEET_BEGIN; base64 -w 1000 "$RUNNER_TEMP/q.jpg"; echo PEPOUZ_SHEET_END
-exit 0
+finish
