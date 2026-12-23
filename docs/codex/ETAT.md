@@ -1,3 +1,12 @@
+## 23 décembre 2026 — 0.9.5 candidate, audit complet de l’interface
+
+- Trois animations (réveil, endormissement, barre d’Activité), puis audit sévère et contre-audits successifs. Détail des corrections : `docs/branding/V3-VISAGE/DECISION.md`.
+- CI verte sur `f6063813baa1d4c0a46470fd5256ed3c26a1a32d` (exécution 51236188620) : parcours complet réussi sur les octets de l’APK de production (signés par une clé jetable), 43 écrans et 231 commandes relevés ; 44 écrans et 232 commandes sur la version de démonstration. Tailles vues : téléphone courant, petit téléphone 320 dp avec texte à 200 %, tablette.
+- Candidat **non signé** 0.9.5 / code 42 : 2 476 615 octets, SHA-256 `5b28dc207aea5f725a232fab1b0d7536e6c5d09d8d72880bf20ac6b5bea55fc4`. Il remplace tous les candidats 0.9.5 antérieurs, jamais remis au propriétaire. Remis dans un kit de signature locale.
+- Clé de transport éphémère effacée ; son certificat expire le 24 décembre 2026, l’étape de transfert échoue donc ensuite par conception. Une nouvelle livraison exige un nouveau certificat.
+- Clé Ads déléguée : inchangée dans la 0.9.5. Remplacement avec le prochain mandat racine, avant toute version publique et avant le 12 mars 2027.
+- Non prouvé : signature officielle, migration 0.9.4 → 0.9.5, téléphone réel (fluidité, batterie, notifications Xiaomi), TalkBack, script Windows du kit (syntaxe contrôlée seulement).
+
 ## 22 décembre 2026 — direction « Visage » validée par le propriétaire
 
 - Décision et jetons : `docs/branding/V3-VISAGE`. Elle remplace l’apparence V2.9 de l’application ; icône, logotype de lancement, notifications et expressions officielles inchangés.
