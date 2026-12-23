@@ -47,6 +47,6 @@ Captures réelles validées par le propriétaire le 23 décembre 2026. Page des 
 
 ## Effets validés par le propriétaire, 0.9.8
 
-- L’icône de lancement devient le visage (480 ms) ; le visage voyage entre l’accueil et le bandeau des autres pages (360 ms) ; l’anneau se vide pendant la pause ; les yeux suivent un toucher et une vibration légère confirme pause et reprise.
+- L’icône de lancement devient le visage (480 ms) ; le visage voyage entre l’accueil et le bandeau des autres pages (360 ms) ; l’anneau se vide pendant la pause ; une vibration légère confirme pause et reprise. Le regard qui suivait un toucher est retiré en 0.9.9, à la demande du propriétaire ; restent le clignement régulier et le clignement au toucher du visage.
 - Tous finis et coupés par l’interrupteur « Animations et vibrations », par le réglage Android ou par l’économie d’énergie. Le temps de pause restant sur l’anneau est une information : il reste affiché.
 - « Ce lien est-il sûr ? » ne répond jamais « sûr ».

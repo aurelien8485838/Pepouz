@@ -20,7 +20,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 CI664 = '3af6e42c82eb5c097312fbf2c69b1b030dc945784bbf526db5ed4518c0789d2e'
 VERSION, CODE = '0.9.1', 38
-CANDIDATES = {'0.9.1':38,'0.9.2':39,'0.9.3':40,'0.9.4':41,'0.9.5':42,'0.9.6':43,'0.9.7':44,'0.9.8':45}
+CANDIDATES = {'0.9.1':38,'0.9.2':39,'0.9.3':40,'0.9.4':41,'0.9.5':42,'0.9.6':43,'0.9.7':44,'0.9.8':45,'0.9.9':46}
 JAVA = Path('app/src/main/java/fr/bloquepub/app')
 ASSETS = Path('app/src/main/assets')
 NATIVE = ('arm64-v8a','armeabi-v7a','x86','x86_64')
@@ -36,7 +36,7 @@ def replace_once(text, old, new):
 
 def source_overlay(source, candidate_version=VERSION, *, scoped_report=None):
     """Return all transformed texts first; no partial source edits on mismatch."""
-    if candidate_version not in CANDIDATES or ((candidate_version in ('0.9.4','0.9.5','0.9.6','0.9.7','0.9.8'))!=(scoped_report is not None)): raise ValueError('unsupported private candidate version or profile')
+    if candidate_version not in CANDIDATES or ((candidate_version in ('0.9.4','0.9.5','0.9.6','0.9.7','0.9.8','0.9.9'))!=(scoped_report is not None)): raise ValueError('unsupported private candidate version or profile')
     paths = [Path('app/build.gradle'), JAVA/'SignedFeedBootstrap.java', JAVA/'H4Admission.java',
              Path('app/src/main/res/values/strings.xml')]
     gradle, bootstrap, admission, strings = [(source/p).read_text(encoding='utf-8') for p in paths]

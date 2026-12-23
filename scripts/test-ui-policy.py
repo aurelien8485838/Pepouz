@@ -580,7 +580,7 @@ class UiPolicy(unittest.TestCase):
     def test_travelling_face_is_finite_and_always_settles(self):
         t=source('FaceTravel');s=source('MainActivity');m=source('UiMotion')
         for forbidden in ('setRepeatCount','Handler','postDelayed','setOnTouchListener','static FaceTravel'):self.assertNotIn(forbidden,t)
-        self.assertIn('TRAVEL_MS=360L, OPEN_MS=480L, GLANCE_MS=480L, HANDOVER_MS=250L',m) # never longer than half a second
+        self.assertIn('TRAVEL_MS=360L, OPEN_MS=480L, HANDOVER_MS=250L',m) # never longer than half a second
         done=self.body('','void finish()','FaceTravel')
         for marker in ('if(last==null)return;','last.cancel();begin();','parent.removeView(this)','once.run()'):self.assertIn(marker,done)
         self.assertIn('endTravel();',self.main('private void stopMotion()'));self.assertIn('endTravel();',self.main('private void openTab(MainTab next)'))
@@ -597,6 +597,8 @@ class UiPolicy(unittest.TestCase):
         for name in ('FaceView','FaceTravel','SessionBarView'):self.assertIn('UiMotion.allowed(this)',source(name),name)
         self.assertIn('if(!on)stopMotion();',s);self.assertIn('!motion?R.string.motion_off:UiMotion.systemAllows(this)?R.string.motion_on:R.string.motion_system',s)
         self.assertIn('if(allowed(view))view.performHapticFeedback(',m);self.assertNotIn('VIBRATE',(MAIN/'AndroidManifest.xml').read_text())
+        # Removed at the owner's request: the eyes never follow a touch.
+        for gone in ('glance','gaze','dispatchTouchEvent'):self.assertNotIn(gone,(s+source('FaceView')).lower() if gone.islower() else s)
         # The time left in a pause is information: it does not depend on motion.
         self.assertIn('face.show(look,false,pauseShare)',s)
 

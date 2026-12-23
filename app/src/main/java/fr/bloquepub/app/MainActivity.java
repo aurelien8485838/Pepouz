@@ -326,15 +326,6 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             page.setVisibility(selectedTab==MainTab.HOME?View.VISIBLE:View.GONE);
         });
     }
-    /** The eyes follow the finger on Home. A touch on the face itself still makes it blink. */
-    @Override public boolean dispatchTouchEvent(MotionEvent e){
-        if(e.getActionMasked()==MotionEvent.ACTION_DOWN&&resumed&&selectedTab==MainTab.HOME&&travel==null){
-            int[] at=new int[2];face.getLocationInWindow(at);
-            float y=e.getY()-at[1];
-            if(y<0||y>face.getHeight())face.glance((e.getX()-at[0])/Math.max(1f,face.getWidth())*2f-1f,(y-face.getHeight()/2f)/Math.max(1f,face.getHeight()));
-        }
-        return super.dispatchTouchEvent(e);
-    }
     private void hideKeyboard(){
         View focus=getCurrentFocus();if(focus==null)return;
         android.view.inputmethod.InputMethodManager keyboard=getSystemService(android.view.inputmethod.InputMethodManager.class);

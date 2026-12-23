@@ -24,7 +24,7 @@ final class FaceView extends View {
     private static final float[] CLOSED={38,53,45,53.5f,52,53, 76,53,83,53.5f,90,53};
     static final long BLINK_MS=240L;
     static final float STROKE=5.6f;
-    private static final float LEFT=25f,WIDTH=78f,GLANCE_X=5f,GLANCE_Y=4f;
+    private static final float LEFT=25f,WIDTH=78f;
     private final boolean peek;
     private final Paint ink=stroke(),ring=stroke(),tail=stroke();
     private final Path path=new Path(),band=new Path(),part=new Path();
@@ -32,9 +32,9 @@ final class FaceView extends View {
     private float bandFrom,bandTo;
     private float[] shown=CURVES[VisageLook.PAUSED.ordinal()];
     private VisageLook look;
-    private ValueAnimator morph,glance;
+    private ValueAnimator morph;
     // Share of the ring that is filled: complete, except while a pause runs out.
-    private float filled=1f,share=1f,gazeX,gazeY;
+    private float filled=1f,share=1f;
     private boolean away;
     FaceView(Context context,boolean peek){
         super(context);this.peek=peek;
@@ -88,7 +88,7 @@ final class FaceView extends View {
     /** The end of the opening: the smile widens a little, once. */
     void cheer(){flourish(false);}
     private void flourish(boolean eyes){
-        if(peek||away||look!=VisageLook.ACTIVE||morph!=null&&morph.isRunning()||glance!=null&&glance.isRunning()||!UiMotion.allowed(this))return;
+        if(peek||away||look!=VisageLook.ACTIVE||morph!=null&&morph.isRunning()||!UiMotion.allowed(this))return;
         final float[] open=CURVES[VisageLook.ACTIVE.ordinal()],rest=CURVES[VisageLook.PAUSED.ordinal()];
         morph=ValueAnimator.ofFloat(0f,1f,0f);morph.setDuration(BLINK_MS);
         morph.addUpdateListener(a->{
@@ -99,21 +99,8 @@ final class FaceView extends View {
         });
         morph.start();
     }
-    /** The eyes follow a touch for a moment, then come back. Direction from -1 to 1 on each axis. */
-    void glance(float x,float y){
-        if(peek||away||!UiMotion.allowed(this))return;
-        if(glance!=null)glance.cancel();
-        final float fromX=gazeX,fromY=gazeY,toX=GLANCE_X*Math.max(-1f,Math.min(1f,x)),toY=GLANCE_Y*Math.max(-1f,Math.min(1f,y));
-        glance=ValueAnimator.ofFloat(0f,1f);glance.setDuration(UiMotion.GLANCE_MS);glance.setInterpolator(new LinearInterpolator());
-        glance.addUpdateListener(a->{
-            float t=(Float)a.getAnimatedValue(),out=UiMotion.eased(t/0.27f),back=1f-UiMotion.eased((t-0.58f)/0.42f);
-            gazeX=t<0.5f?fromX+(toX-fromX)*out:toX*back;gazeY=t<0.5f?fromY+(toY-fromY)*out:toY*back;invalidate();
-        });
-        glance.start();
-    }
     private void settle(){ink.setColor(color(look.ink));ring.setColor(bandOf(look));tail.setColor(tailOf(look));}
     void stop(){
-        if(glance!=null){glance.cancel();glance=null;gazeX=gazeY=0f;invalidate();}
         if(morph==null)return;
         morph.cancel();morph=null;
         if(look!=null){shown=CURVES[look.ordinal()];filled=share;settle();invalidate();}
@@ -127,11 +114,7 @@ final class FaceView extends View {
     float originX(){return (getWidth()-WIDTH*unit())/2f-LEFT*unit();}
     float originY(){return -(peek?40f:34f)*unit();}
     int inkColor(){return ink.getColor();}
-    float[] pose(){
-        float[] now=shown.clone();
-        for(int i=0;i<12;i+=2){now[i]+=gazeX;now[i+1]+=gazeY;}
-        return now;
-    }
+    float[] pose(){return shown;}
     static void feature(Canvas canvas,Paint paint,Path path,float[] c,int i,float x,float y,float unit){
         path.rewind();path.moveTo(x+c[i]*unit,y+c[i+1]*unit);
         path.quadTo(x+c[i+2]*unit,y+c[i+3]*unit,x+c[i+4]*unit,y+c[i+5]*unit);
@@ -170,6 +153,6 @@ final class FaceView extends View {
         if(away)return;
         float unit=unit(),x=originX(),y=originY();
         ink.setStrokeWidth(STROKE*unit);
-        for(int i=0;i<(peek?12:18);i+=6)feature(canvas,ink,path,shown,i,i<12?x+gazeX*unit:x,i<12?y+gazeY*unit:y,unit);
+        for(int i=0;i<(peek?12:18);i+=6)feature(canvas,ink,path,shown,i,x,y,unit);
     }
 }

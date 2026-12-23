@@ -10,7 +10,7 @@ import android.view.animation.DecelerateInterpolator;
 
 /** Finite, view-owned transitions. No callbacks, polling or retained context. */
 final class UiMotion {
-    static final long STATUS_MS=240L, PAGE_MS=220L, FELT_MS=460L, GROUND_MS=320L, TRAVEL_MS=360L, OPEN_MS=480L, GLANCE_MS=480L, HANDOVER_MS=250L;
+    static final long STATUS_MS=240L, PAGE_MS=220L, FELT_MS=460L, GROUND_MS=320L, TRAVEL_MS=360L, OPEN_MS=480L, HANDOVER_MS=250L;
     private static final String CHOICE="motion";
     private static volatile Boolean wanted;
     private UiMotion() {}
