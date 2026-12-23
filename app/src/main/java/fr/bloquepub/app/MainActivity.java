@@ -465,6 +465,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private boolean protectionActionAvailable(){return usable()&&selectedTab==MainTab.HOME;}
     private void primaryAction(){
         if(!protectionActionAvailable()||displayedAction==0)return;
+        if(displayedAction==R.string.ui_install_open_settings){openSetting(new Intent(Settings.ACTION_WIRELESS_SETTINGS));return;}
         if(displayedAction==R.string.ui_verify_protection||displayedAction==R.string.retry&&DnsVpn.active){
             if(DnsVpn.active&&DnsVpn.tcpHealth.state()==TcpHealth.State.READY&&!DnsVpn.dnsOutage){
                 // A healthy tunnel with incomplete filter coverage needs a filter check, not a reconstruction.
@@ -1113,8 +1114,9 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         boolean legacy=actual.advertisingProtection==SecurityRulePublication.AdvertisingProtection.LEGACY;
         java.util.LinkedHashSet<String> lines=new java.util.LinkedHashSet<>();
         if(actual.loaded&&choice.advertisingRequested&&!legacy&&actual.advertisingProtection!=SecurityRulePublication.AdvertisingProtection.ACTIVE)
-            lines.add(getString(R.string.filters_signed_state,actual.advertisingProtection.description()));
-        if(choice.advertisingRequested&&!legacy&&!Rules.maintenanceError(prefs,"signed_advertising_checked").isEmpty()
+            lines.add(getString(R.string.filters_signed_state));
+        // The sentence above already says that Pépouz’ is looking for them.
+        if(lines.isEmpty()&&choice.advertisingRequested&&!legacy&&!Rules.maintenanceError(prefs,"signed_advertising_checked").isEmpty()
                 ||choice.securityRequested&&Rules.hasConfiguredSecurityFeed()&&!Rules.maintenanceError(prefs,"signed_security_checked").isEmpty())lines.add(getString(R.string.retry_filters));
         // One announcement of a retry is enough.
         boolean announced=!lines.isEmpty();String refresh=prefs.getString("refresh_status","");
@@ -1241,7 +1243,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         String error=prefs.getString("vpn_error","");
         Rules.ChoiceView choiceView=Rules.choiceView(this);
         SecurityRulePublication.State actualSecurity=choiceView.actual;
-        HomeUiState state=HomeUiState.resolve(active,recovering,DnsVpn.tcpHealth.state(),!error.isEmpty(),DnsVpn.dnsOutage);
+        HomeUiState state=HomeUiState.resolve(active,recovering,DnsVpn.tcpHealth.state(),!error.isEmpty()||DnsVpn.privateDns,DnsVpn.dnsOutage);
         // Android accepted the start but the tunnel is not observed yet: say "starting", never "off", for at most 4 s.
         if(state!=HomeUiState.PAUSED)startRequestedUntil=0;
         else if(SystemClock.elapsedRealtime()<startRequestedUntil&&AutoStart.canResume(this)&&AutoStart.remaining(this)==0)state=HomeUiState.STARTING;
@@ -1263,7 +1265,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             case DNS_OUTAGE_UDP_ONLY:title=getText(R.string.dns_outage_udp_only);description=getText(R.string.dns_outage_udp_detail);break;
             case DNS_OUTAGE:title=getText(R.string.dns_outage);description=getText(R.string.dns_outage_detail);break;
             case DEGRADED:title=getText(R.string.ui_filters_partial);description=getText(R.string.tcp_degraded_detail);break;
-            case INCIDENT:title=getText(R.string.error_title);description=getText(R.string.brand_error_detail);break;
+            case INCIDENT:title=getText(R.string.error_title);description=getText(DnsVpn.privateDns?R.string.private_dns_detail:R.string.brand_error_detail);break;
             case STARTING:title=getText(R.string.tcp_starting);description=getText(R.string.ui_starting_detail);break;
             case RECONNECTING:title=getText(R.string.protection_reconnecting);description=getText(R.string.brand_reconnecting_detail);break;
             case ACTIVE:
@@ -1282,6 +1284,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         // A layer the user switched off is a choice, not a failure: pausing stays the useful action.
         boolean chosen=coverage==HomeUiState.Coverage.PARTIAL&&(!choiceView.advertisingRequested||!choiceView.securityRequested);
         displayedAction=pause>0?R.string.ui_resume_now:
+                DnsVpn.privateDns&&state==HomeUiState.INCIDENT?R.string.ui_install_open_settings:
                 state==HomeUiState.STARTING||state==HomeUiState.RECONNECTING?0:
                 state==HomeUiState.TRANSITION||full&&coverage==HomeUiState.Coverage.UNCONFIRMED?R.string.ui_verify_protection:
                 state.warning()||coverage==HomeUiState.Coverage.PARTIAL&&!chosen||coverage==HomeUiState.Coverage.NONE?R.string.retry:

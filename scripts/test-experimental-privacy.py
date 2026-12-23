@@ -149,6 +149,15 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         updates=(policy.JAVA/'Updates.java').read_text()
         self.assertIn('PackageManager.GET_SIGNATURES | (Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : 0)',updates)
 
+    def test_named_private_dns_never_cuts_the_phone(self):
+        vpn=(policy.JAVA/'DnsVpn.java').read_text();main=(policy.JAVA/'MainActivity.java').read_text()
+        start=vpn.split('private int startTunnel(',1)[1]
+        self.assertLess(start.index('if(strictPrivateDns())return waitForAutomaticDns();'),start.index('b.establish()'))
+        self.assertIn('active&&strictPrivateDns(link))waitForAutomaticDns();',vpn) # changed while the protection runs
+        self.assertIn('stopWaitingForDns();applyChoice(false,true);',vpn) # comes back by itself, never over another VPN
+        self.assertEqual(vpn.count('stopWaitingForDns();'),6)
+        self.assertIn('!error.isEmpty()||DnsVpn.privateDns',main)
+
     def test_automatic_refresh_plan_and_network_constraints(self):
         job=(policy.JAVA/'RefreshJob.java').read_text()
         plan=(policy.JAVA/'RefreshPlan.java').read_text()
@@ -165,7 +174,9 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
                 'jobFinished(p,retry)'):
             self.assertIn(marker,job)
         self.assertIn('return job==APK||job==MANUAL;',plan)
-        self.assertEqual((policy.JAVA/'DnsVpn.java').read_text().count('RefreshJob.protectionChanged(this)'),2) # started, stopped
+        self.assertIn('if(AutoStart.requested(c))ensure(j,new JobInfo.Builder(GUARD,n).setPeriodic(GUARD_PERIOD_MS)',job)
+        self.assertIn('if(id==GUARD){AutoStart.restore(this);return false;}',job) # no network, no download, no wake-up of its own
+        self.assertEqual((policy.JAVA/'DnsVpn.java').read_text().count('RefreshJob.protectionChanged(this)'),3) # started, stopped, waiting for the private DNS setting
         self.assertIn('if(job!=FILTER&&job!=FILTER_NOW)return false;',plan)
         self.assertIn('now<lastSuccess',plan)
         self.assertIn('RefreshJob.schedule(this)',main)

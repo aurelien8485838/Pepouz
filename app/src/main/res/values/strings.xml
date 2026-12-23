@@ -6,7 +6,8 @@
     <string name="dns_outage_udp_only">Connexion perturbée</string>
     <string name="dns_outage_udp_detail">Certains sites peuvent ne pas s’ouvrir et la protection est limitée.</string>
     <string name="protection_inactive">Protection désactivée</string>
-    <string name="filters_signed_state">Filtres : %1$s.</string>
+    <string name="filters_signed_state">Les filtres ne sont plus à jour. Pépouz’ les cherche.</string>
+    <string name="private_dns_detail">Le DNS privé de votre téléphone empêche Pépouz’ de vous protéger. Réglez-le sur Automatique.</string>
     <string name="vpn_error">Problème : %1$s</string>
     <string name="app_name">Pépouz’</string>
     <string name="enable_protection">Activer</string>

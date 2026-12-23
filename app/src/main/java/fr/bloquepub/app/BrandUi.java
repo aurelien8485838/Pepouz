@@ -168,7 +168,11 @@ final class BrandUi {
         states.addState(new int[]{-android.R.attr.state_enabled}, disabled);
         GradientDrawable focused = shape(c, bg, radius);
         focused.setStroke(dp(c, 3), c.getColor(fg));
-        states.addState(new int[]{android.R.attr.state_focused}, focused);
+        // A row has no side margin: a frame would run through its words. A thick line under it says the same.
+        android.graphics.drawable.LayerDrawable underline = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                shape(c, R.color.pepouze_primarycontainer, 0), shape(c, fg, 0)});
+        underline.setLayerGravity(1, Gravity.BOTTOM); underline.setLayerHeight(1, dp(c, 3));
+        states.addState(new int[]{android.R.attr.state_focused}, row ? underline : focused);
         GradientDrawable normal = shape(c, bg, radius);
         if (destructive) normal.setStroke(dp(c, 1), c.getColor(R.color.pepouze_error));
         states.addState(new int[]{}, normal);

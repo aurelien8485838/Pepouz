@@ -246,6 +246,22 @@ final class SecurityFeedStore {
         }
     }
 
+    /** Set aside a record that cannot be authenticated any more, so that a damaged file never ends the protection
+     * for good. Returns false when the record is absent or sound: a sound record always keeps its rollback floor.
+     * What replaces it must still be signed, fresh, and above the floor of the mandate built into the application. */
+    synchronized boolean setAsideDamaged() throws IOException {
+        RuleParser.checkInterrupted();
+        try (FileChannel channel = FileChannel.open(directory.resolve(prefix+"-feed.lock"),
+                StandardOpenOption.CREATE, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
+             FileLock lock = acquire(channel)) {
+            try { read(); return false; }
+            catch (InterruptedIOException cancelled) { throw cancelled; }
+            catch (IOException damaged) { RuleParser.checkInterrupted(); }
+            Files.move(state, directory.resolve(prefix+"-damaged.bin"), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            return true;
+        }
+    }
+
     static FileLock acquire(FileChannel channel) throws IOException {
         try {
             FileLock lock = channel.tryLock();

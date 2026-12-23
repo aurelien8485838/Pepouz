@@ -2,8 +2,8 @@ package fr.bloquepub.app;
 
 /** Stable JobScheduler identifiers and a small policy shared by automatic maintenance. */
 final class RefreshPlan {
-    static final int FILTER=11,APK=12,MANUAL=13,FILTER_NOW=14,SECURITY=15;
-    static final long FILTER_PERIOD_MS=6*3600000L,SECURITY_PERIOD_MS=3600000L,APK_PERIOD_MS=24*3600000L;
+    static final int FILTER=11,APK=12,MANUAL=13,FILTER_NOW=14,SECURITY=15,GUARD=16;
+    static final long FILTER_PERIOD_MS=6*3600000L,SECURITY_PERIOD_MS=3600000L,APK_PERIOD_MS=24*3600000L,GUARD_PERIOD_MS=15*60*1000L;
     // Avoid a duplicate full download when the first-run and periodic jobs overlap.
     static final long COALESCE_MS=15*60*1000L;
     // Do not skip the last periodic opportunity before expiry, including overlap slack.

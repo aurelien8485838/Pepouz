@@ -17,6 +17,7 @@ public final class SignedFeedBootstrapTest {
     private static int checks;
     interface Attempt{void run()throws Exception;}
     static void ok(boolean b){if(!b)throw new AssertionError("signed bootstrap "+(checks+1));checks++;}
+    private static byte[] flipped(byte[] b){byte[] c=b.clone();c[c.length/2]^=1;return c;}
     static void reject(Attempt a)throws Exception{try{a.run();throw new AssertionError("unexpected acceptance");}catch(IOException expected){ok(true);}}
     static String hash(byte[] bytes)throws Exception{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));}
     static byte[] envelope(KeyPair key,SecurityFeedManifest.Family family,String source,long seq,long expiry,byte[] body)throws Exception{
@@ -220,11 +221,23 @@ public final class SignedFeedBootstrapTest {
                 ok(restarted.current().blocked("scale-"+(count-1)+".invalid")==expected);
                 System.out.println("Ads signed scale rules="+count+" accepted="+expected+" hostElapsedMs="+((System.nanoTime()-started)/1000000));
             }
-            // Corrupt local authenticated state must not be reset by the bundled seed.
-            Path stored=dir.resolve("advertising-feed.bin");byte[] original=Files.readAllBytes(stored);byte[] corrupt={1,2,3};Files.write(stored,corrupt);
-            var broken=SignedFeedBootstrap.create(dir,assets(data),now::get,true,true,cfg,transport);
-            load(broken,true,true);ok(!broken.current().advertisingActive()&&broken.current().blocked("malware.example"));
-            ok(Arrays.equals(Files.readAllBytes(stored),corrupt));Files.write(stored,original);
+            // A damaged record heals from the signed seed; a sound one, even expired, always keeps its rollback floor.
+            Path stored=dir.resolve("advertising-feed.bin");byte[] original=Files.readAllBytes(stored);
+            for(byte[] damaged:new byte[][]{{1,2,3},{},Arrays.copyOf(original,original.length-1),flipped(original)}){
+                Files.write(stored,damaged);
+                var healed=SignedFeedBootstrap.create(dir,assets(data),now::get,true,true,cfg,transport);
+                load(healed,true,true);ok(healed.current().advertisingActive()&&healed.current().blocked("malware.example"));
+                ok(healed.current().advertisingManifest.sequence()==1);
+                ok(Arrays.equals(Files.readAllBytes(dir.resolve("advertising-damaged.bin")),damaged));
+            }
+            // An expired seed cannot replace it, but the next signed renewal can.
+            Files.write(stored,new byte[]{1,2,3});long before=now.get();now.set(301);
+            var late=SignedFeedBootstrap.create(dir,assets(data),now::get,false,true,cfg,transport);
+            load(late,false,true);ok(!late.current().advertisingActive()&&!Files.exists(stored));
+            byte[] fresh=envelope(ak,A,a.source,2,350,ADS2);
+            ok(late.renewAdvertising(true,(family,url)->fresh)==SecurityFeedCoordinator.RenewalResult.UPDATED&&late.current().advertisingActive());
+            now.set(before);Files.write(stored,original);
+            ok(!new SecurityFeedStore(dir,a.source,ak.getPublic(),A).setAsideDamaged()&&Arrays.equals(Files.readAllBytes(stored),original));
             // Config errors never create stores or read seed data, and cannot choose a fallback.
             Path rejected=root.resolve("rejected");
             for(var bad:new SignedFeedBootstrap.Configuration[]{null,config(null,null),config(s,null),
@@ -249,7 +262,7 @@ public final class SignedFeedBootstrapTest {
                 reject(()->SignedFeedBootstrap.create(rejected,name->{throw new AssertionError("unexpected read");},now::get,true,true,cfg,transport));
                 ok(Thread.currentThread().isInterrupted());
             }finally{Thread.interrupted();}
-            ok(!Files.exists(rejected)&&network.get()==beforeNetwork+1);
+            ok(!Files.exists(rejected)&&network.get()==beforeNetwork+2); // the second one is the healing renewal above
             System.out.println("SignedFeedBootstrap: "+checks+" assertions OK");
         }finally{try(var files=Files.walk(root)){for(Path p:files.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}}
     }

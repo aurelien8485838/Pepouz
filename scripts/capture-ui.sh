@@ -186,6 +186,21 @@ measures() {
   adb shell input keyevent 3; sleep 20; echo "MESURE arriere_plan memoire_kio=$(memory)"
   adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 3
 }
+# Read first, then search: a reader that closes the pipe early would turn a success into a failure.
+resolves() { local said; said="$(adb shell ping -c1 -W1 "$1" 2>&1 | tr -d '\r')"; if grep -qE '^PING .*\([0-9a-f.:]+\)' <<< "$said"; then echo yes; else echo no; fi; }
+retry_name() { for i in $(seq 1 "$2"); do [ "$(resolves "$1")" = yes ] && { echo yes; return; }; sleep 2; done; echo no; }
+names() {
+  fact "$1-site-ouvert" "$(retry_name www.wikipedia.org 8)"
+  for ad in googleads.g.doubleclick.net pagead2.googlesyndication.com ad.doubleclick.net; do fact "$1-bloque-$ad" "$(if [ "$(resolves "$ad")" = no ]; then echo yes; else echo no; fi)"; done
+}
+# Administrator rights of the disposable emulator, only to damage the private files and to kill the process.
+damage() {
+  adb root > /dev/null 2>&1 || true; sleep 4; adb wait-for-device; if [ "$(adb shell id | grep -c 'uid=0')" = 0 ]; then echo "SANS_DROITS"; return; fi
+  old="$(adb shell pidof "$pkg" | tr -d '\r')"; adb shell am kill-all > /dev/null; adb shell kill -9 "$old"; sleep 2; adb shell cmd jobscheduler run -f "$pkg" 16; fact garde-remet-la-protection "$(tunnel 20)"
+  adb shell am force-stop "$pkg"; sleep 1
+  for f in $(adb shell find "/data/data/$pkg/files" -name 'advertising-feed.bin' | tr -d '\r'); do echo "ABIME $f"; adb shell "echo abime > $f"; done
+  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; fact protection-apres-fichier-abime "$(tunnel 20)"; sleep 10; names filtre-abime
+}
 behaviour() {
   fact protection-active-avant "$(tunnel 10)"
   # The renewal jobs must stay startable while the protection runs: no condition on a network Android would never grant.
@@ -196,6 +211,20 @@ behaviour() {
   https() { adb shell cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | awk '$3 ~ /:01BB$/ {print $2}' | sort -u; }
   https > "$RUNNER_TEMP/https0"; for i in $(seq 1 12); do adb shell ping -c1 -W1 "mesure$i$RANDOM.example.com" > /dev/null 2>&1 || true; done
   https > "$RUNNER_TEMP/https1"; echo "HTTPS_NOUVELLES_CONNEXIONS $(comm -13 "$RUNNER_TEMP/https0" "$RUNNER_TEMP/https1" | wc -l) POUR_12_DEMANDES (avant $(wc -l < "$RUNNER_TEMP/https0"))"
+  # What the user really gets: ordinary names open, advertising and threat names do not.
+  names normal-et-publicite
+  if [ "$pkg" = fr.bloquepub.app ]; then
+    said="$(adb shell ping -c1 -W1 malware.testcategory.com 2>&1 | tr -d '\r' | head -1)"; fact menace-de-demonstration-bloquee "$(case "$said" in *'(0.0.0.0)'*|*nknown*|*'127.0.0.1'*) echo yes;; *) echo no;; esac)"; echo "MENACE_DEMO $said"
+  fi
+  # A provider chosen by name in Android's "private DNS": the phone must keep its Internet, and the page must say why.
+  adb shell settings put global private_dns_specifier dns.google; adb shell settings put global private_dns_mode hostname; sleep 12
+  fact dns-prive-laisse-internet "$(retry_name www.gnu.org 12)"; fact dns-prive-retire-le-tunnel "$(if [ "$(tunnel 1)" = no ]; then echo yes; else echo no; fi)"
+  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 4; tap 'Accueil' || true; sleep 2; shot 47-dns-prive; fact dns-prive-explique "$(sees 'Le DNS privé de votre téléphone')"
+  adb shell cmd statusbar expand-notifications; sleep 2; shot 48-dns-prive-notification; adb shell cmd statusbar collapse; sleep 1
+  adb shell settings put global private_dns_mode opportunistic; adb shell settings delete global private_dns_specifier > /dev/null
+  fact dns-prive-retour-tout-seul "$(tunnel 20)"; sleep 8; names apres-dns-prive
+  # Android 16 no longer restarts a killed service: the quarter-hour job must do it.
+  echo "TACHE_GARDE $(adb shell dumpsys jobscheduler | tr -d '\r' | grep -c "$pkg/fr.bloquepub.app.RefreshJob" || true)"
   line="$(vpn_line)"; echo "VPN_LINE ${line:0:900}"
   if [ -z "$line" ]; then adb shell dumpsys connectivity | grep -m 6 'VPN' | cut -c1-600; fi
   fact wifi-non-compte-comme-limite "$(if grep -q 'NOT_METERED' <<< "$line"; then echo yes; else echo no; fi)"
@@ -255,6 +284,7 @@ behaviour() {
     adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 3
     adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 5; shot 44-apres-redemarrage
     echo "APRES_DEVERROUILLAGE $(adb shell dumpsys window | tr -d '\r' | grep -m 1 mCurrentFocus)"
+    damage
     crashes="$(adb logcat -d -b crash | grep -c "$pkg" || true)"; fact aucun-plantage-apres-redemarrage "$(if [ "$crashes" = 0 ]; then echo yes; else echo no; fi)"
   fi
 }

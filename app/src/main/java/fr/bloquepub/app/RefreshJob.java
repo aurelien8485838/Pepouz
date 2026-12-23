@@ -37,6 +37,10 @@ public final class RefreshJob extends JobService {
         }
         record(c,"apk_schedule_status",ensure(j,new JobInfo.Builder(APK,n).setRequiredNetworkType(network(true))
                 .setPeriodic(APK_PERIOD_MS).setPersisted(true).build())?"":"La mise à jour automatique est arrêtée. Redémarrez Pépouz’.");
+        // Observed on Android 16: once the process has been killed, the system no longer starts the service again.
+        // A few milliseconds every quarter of an hour, batched by Android, instead of up to six hours without protection.
+        if(AutoStart.requested(c))ensure(j,new JobInfo.Builder(GUARD,n).setPeriodic(GUARD_PERIOD_MS).setPersisted(true).build());
+        else if(j!=null)try{j.cancel(GUARD);}catch(RuntimeException unavailable){/* the job itself checks the choice */}
         // First successful filter update, not merely first successful scheduling. Do not
         // download an APK automatically on metered networks through the manual job.
         try{
@@ -87,7 +91,7 @@ public final class RefreshJob extends JobService {
         return false;
     }
     @Override public boolean onStartJob(JobParameters p){
-        int id=p.getJobId();if(!known(id))return false;
+        int id=p.getJobId();if(id==GUARD){AutoStart.restore(this);return false;}if(!known(id))return false;
         // Some phones end background services to save battery: put back a protection that was left on.
         if(id==FILTER)AutoStart.restore(this);
         executor.cancel(running.remove(id));

@@ -230,23 +230,28 @@ final class SignedFeedBootstrap {
             }catch(InterruptedIOException cancelled){throw cancelled;}
             catch(IOException incompatible){
                 // Only an explicit build-reviewed V2 profile may try one-way
-                // migration. The old format and signature must authenticate;
-                // a corrupt or already delegated record cannot be replaced.
-                if(profile.previousDirectKey==null||profile.delegation==null||!profile.delegation.scoped())throw incompatible;
-                migrate=true;
+                // migration. The old format and signature must authenticate.
+                migrate=profile.previousDirectKey!=null&&profile.delegation!=null&&profile.delegation.scoped();
             }
             String prefix=prefix(family);
-            SecurityManifestWire.Declaration declaration=SecurityManifestWire.decode(family,
-                    ExperimentalFeedBootstrap.read(assets,prefix+"-manifest.txt",SecurityManifestWire.MAX_BYTES));
             if(migrate){
                 // Scope and signature are verified again inside the locked
                 // migration, prior to replacing the authenticated old file.
-                profile.delegation.verifyFeed(declaration,0,clock.getAsLong());
-                byte[] body=ExperimentalFeedBootstrap.read(assets,prefix+"-domains.txt",declaration.length);
-                store.migrateDirectToScoped(profile.previousDirectKey,clock.getAsLong(),declaration,body);
-                return;
+                try{
+                    SecurityManifestWire.Declaration next=SecurityManifestWire.decode(family,
+                            ExperimentalFeedBootstrap.read(assets,prefix+"-manifest.txt",SecurityManifestWire.MAX_BYTES));
+                    profile.delegation.verifyFeed(next,0,clock.getAsLong());
+                    byte[] body=ExperimentalFeedBootstrap.read(assets,prefix+"-domains.txt",next.length);
+                    store.migrateDirectToScoped(profile.previousDirectKey,clock.getAsLong(),next,body);
+                    return;
+                }catch(InterruptedIOException cancelled){throw cancelled;}
+                catch(IOException notMigrated){RuleParser.checkInterrupted();}
             }
-
+            // Neither readable nor migrated: a damaged file must not leave the phone without filters for good.
+            // The signed seed below, or the next signed renewal, takes its place.
+            store.setAsideDamaged();
+            SecurityManifestWire.Declaration declaration=SecurityManifestWire.decode(family,
+                    ExperimentalFeedBootstrap.read(assets,prefix+"-manifest.txt",SecurityManifestWire.MAX_BYTES));
             SecurityFeedCoordinator.Download seed=(url,m)->{
                 if(!profile.body.equals(url)||m.family()!=family)throw new IOException("Unexpected seed route");
                 return ExperimentalFeedBootstrap.read(assets,prefix+"-domains.txt",m.length());

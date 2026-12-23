@@ -13,6 +13,10 @@ public final class DnsVpn extends VpnService {
     static volatile boolean active=false;
     static volatile boolean recovering=false;
     static volatile boolean dnsOutage=false;
+    /** Android's "private DNS" set to a provider by name. Android then sends every name to that provider through the VPN,
+     * where it can never be reached: with the tunnel up, the whole phone loses the Internet and nothing is filtered.
+     * The tunnel stays down, the service waits and says why; it comes back by itself when the setting is changed. */
+    static volatile boolean privateDns=false;
     // Queried only on a user command, never by the packet path or periodic watchdog.
     private static volatile java.lang.ref.WeakReference<DnsVpn> instance=new java.lang.ref.WeakReference<>(null);
     @Override public void onCreate(){super.onCreate();instance=new java.lang.ref.WeakReference<>(this);}
@@ -23,7 +27,7 @@ public final class DnsVpn extends VpnService {
         DnsVpn service=instance.get();
         if(service!=null&&!service.destroyed){
             service.stopping=true;
-            service.recovering=false;
+            service.recovering=false;service.stopWaitingForDns();
             service.cancelPauseWakeup();
             MAIN.removeCallbacks(service.resumePause);
             MAIN.removeCallbacks(service.recover);
@@ -40,6 +44,38 @@ public final class DnsVpn extends VpnService {
         DnsVpn service=instance.get();
         if(service==null||service.destroyed||!service.foreground)return;
         int message=service.lastNotificationMessage;service.lastNotificationMessage=0;service.updateTunnelNotification(message);
+    }
+    private static boolean strictPrivateDns(android.net.LinkProperties link){
+        return Build.VERSION.SDK_INT>=28&&link!=null&&link.getPrivateDnsServerName()!=null;
+    }
+    /** Read on the real network: this application is outside its own tunnel. Unknown without a network, then observed as soon as there is one. */
+    private boolean strictPrivateDns(){
+        try{
+            ConnectivityManager networks=getSystemService(ConnectivityManager.class);
+            Network network=networks==null?null:networks.getActiveNetwork();
+            return network!=null&&strictPrivateDns(networks.getLinkProperties(network));
+        }catch(RuntimeException unavailable){return false;}
+    }
+    private ConnectivityManager.NetworkCallback privateDnsWatch; // main looper only
+    private int waitForAutomaticDns(){
+        MAIN.removeCallbacks(recover);recovering=false;closeTunnel();privateDns=true;
+        getSharedPreferences("bp",0).edit().remove("vpn_error").apply();
+        updateTunnelNotification(R.string.private_dns_detail);RefreshJob.protectionChanged(this);
+        if(privateDnsWatch!=null)return START_STICKY;
+        final ConnectivityManager networks=getSystemService(ConnectivityManager.class);
+        privateDnsWatch=new ConnectivityManager.NetworkCallback(){
+            @Override public void onLinkPropertiesChanged(Network network,android.net.LinkProperties link){
+                if(privateDnsWatch!=this||stopping||!privateDns||strictPrivateDns(link))return;
+                stopWaitingForDns();applyChoice(false,true);
+            }
+        };
+        try{networks.registerDefaultNetworkCallback(privateDnsWatch,MAIN);}
+        catch(RuntimeException unavailable){privateDnsWatch=null;/* the button of the home page starts it again */}
+        return START_STICKY;
+    }
+    private void stopWaitingForDns(){
+        privateDns=false;ConnectivityManager.NetworkCallback watch=privateDnsWatch;privateDnsWatch=null;
+        if(watch!=null)try{getSystemService(ConnectivityManager.class).unregisterNetworkCallback(watch);}catch(RuntimeException ignored){}
     }
     static boolean lockdownNow(){DnsVpn service=instance.get();return service!=null&&!service.destroyed&&service.systemLockdown();}
     // Observed user exclusions on the established tunnel, not pending preferences.
@@ -142,6 +178,9 @@ public final class DnsVpn extends VpnService {
             private Network current; private int state=-1;
             @Override public void onAvailable(Network n){if(!n.equals(current)){current=n;state=-1;changed();}}
             @Override public void onLost(Network n){if(n.equals(current)){current=null;state=-1;changed();}}
+            @Override public void onLinkPropertiesChanged(Network n,android.net.LinkProperties link){
+                if(callback==this&&!stopping&&active&&strictPrivateDns(link))waitForAutomaticDns();
+            }
             @Override public void onCapabilitiesChanged(Network n,NetworkCapabilities caps){if(n.equals(current)){int next=(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)?1:0)|(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)?2:0);if(state!=next){state=next;changed();}}}
             private void changed(){if(callback!=this||stopping)return;Resolver r=resolver;if(r!=null)r.networkChanged();}
         };
@@ -177,7 +216,7 @@ public final class DnsVpn extends VpnService {
     private void leaveForeground(){foreground=false;stopForeground(true);}
     /** Ordered end of this service. The instance can live a little longer while Android still holds it. */
     private int finish(){
-        cancelPauseWakeup();MAIN.removeCallbacks(resumePause);MAIN.removeCallbacks(recover);
+        cancelPauseWakeup();MAIN.removeCallbacks(resumePause);MAIN.removeCallbacks(recover);stopWaitingForDns();
         stopping=true;recovering=false;closeTunnel();leaveForeground();stopSelf();
         return START_NOT_STICKY;
     }
@@ -196,7 +235,7 @@ public final class DnsVpn extends VpnService {
             remaining=0;
         }
         if(remaining>0){
-            recovering=false;MAIN.removeCallbacks(recover);closeTunnel();
+            recovering=false;MAIN.removeCallbacks(recover);stopWaitingForDns();closeTunnel();
             try{enterForeground(R.string.ui_pause_active);}
             catch(RuntimeException unavailable){
                 getSharedPreferences("bp",0).edit().putString("vpn_error","Reprise automatique indisponible").apply();
@@ -249,7 +288,7 @@ public final class DnsVpn extends VpnService {
     static int notificationIcon(int message){
         if(message==R.string.ui_filters_active)return R.drawable.ic_pepouze_notify_active;
         if(message==R.string.ui_pause_active)return R.drawable.ic_pepouze_notify_pause;
-        if(message==R.string.experimental_no_filter_title||message==R.string.error_title)return R.drawable.ic_pepouze_notify_error;
+        if(message==R.string.experimental_no_filter_title||message==R.string.error_title||message==R.string.private_dns_detail)return R.drawable.ic_pepouze_notify_error;
         if(warningMessage(message))return R.drawable.ic_pepouze_notify_warning;
         if(message==R.string.ui_filters_checking)return R.drawable.ic_pepouze_notify_unknown;
         return R.drawable.ic_pepouze_notify_progress;
@@ -257,7 +296,7 @@ public final class DnsVpn extends VpnService {
     private static int notificationColor(int message){
         if(message==R.string.ui_filters_active)return R.color.visage_active_bg;
         if(message==R.string.ui_pause_active)return R.color.visage_paused_bg;
-        if(message==R.string.experimental_no_filter_title||message==R.string.error_title)return R.color.visage_error_bg;
+        if(message==R.string.experimental_no_filter_title||message==R.string.error_title||message==R.string.private_dns_detail)return R.color.visage_error_bg;
         if(warningMessage(message))return R.color.visage_limited_bg;
         return R.color.visage_active_bg;
     }
@@ -267,6 +306,7 @@ public final class DnsVpn extends VpnService {
         else if(message==R.string.ui_pause_active)body=PauseText.clock(AutoStart.remaining(this),java.time.ZonedDateTime.now());
         else if(message==R.string.ui_filters_checking)body=getString(R.string.notification_unknown_message);
         else if(message==R.string.experimental_no_filter_title)body=getString(R.string.notification_incident_message);
+        else if(message==R.string.private_dns_detail){title=R.string.error_title;body=getString(message);}
         else if(message==R.string.error_title)body=getString(R.string.notification_incident_message);
         else if(message==R.string.ui_partial_threats||message==R.string.ui_partial_ads){title=R.string.ui_filters_partial;body=getString(message);}
         else if(message==R.string.dns_outage||message==R.string.dns_outage_udp_only){title=R.string.dns_outage;body=getString(R.string.dns_outage_detail);}
@@ -333,6 +373,8 @@ public final class DnsVpn extends VpnService {
         try{
             enterForeground(R.string.tcp_starting);Notifications.clearProtectionEvent(this);
             if(VpnService.prepare(this)!=null)throw new IOException("Autorisation VPN nécessaire");
+            if(strictPrivateDns())return waitForAutomaticDns();
+            stopWaitingForDns();
             Builder b=new Builder().setSession(getString(R.string.app_name)).setMtu(Packet.MTU).setBlocking(true).addAddress("10.231.0.1",32).addDnsServer("10.231.0.2").addRoute("10.231.0.2",32).addAddress("fd42:4250::1",128).addDnsServer("fd42:4250::2").addRoute("fd42:4250::2",128);
             // Android treats a VPN as a paid connection unless told otherwise: "Wi-Fi only" backups and
             // updates of every other application would silently stop. Follow the real network instead.
@@ -442,6 +484,6 @@ public final class DnsVpn extends VpnService {
         });
     }
     private void closeTunnel(){MAIN.removeCallbacks(watchdog);unwatchNetwork();generation++;tcpHealth.stop();active=false;dnsOutage=false;resolver=null;excludedAppsApplied=false;appliedAppExclusions=java.util.Collections.emptySet();if(workers!=null)workers.shutdownNow();if(tcpWorkers!=null)tcpWorkers.shutdownNow();tcpWorkers=null;closeQuietly(readerStop);readerStop=null;if(reader!=null)reader.interrupt();if(tun!=null)try{tun.close();}catch(IOException ignored){}tun=null;workers=null;reader=null;((PepouzeApp)getApplication()).advertisingCounter().checkpointSoon();}
-    @Override public void onDestroy(){synchronized(this){destroyed=true;stopping=true;}recovering=false;if(instance.get()==this)instance.clear();
+    @Override public void onDestroy(){synchronized(this){destroyed=true;stopping=true;}recovering=false;stopWaitingForDns();if(instance.get()==this)instance.clear();
         if(!AutoStart.hasPause(this))cancelPauseWakeup();MAIN.removeCallbacks(resumePause);MAIN.removeCallbacks(recover);unwatchNetwork();closeTunnel();leaveForeground();RefreshJob.protectionChanged(this);super.onDestroy();}
 }

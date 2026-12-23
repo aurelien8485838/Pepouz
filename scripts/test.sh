@@ -158,3 +158,6 @@ java -cp "$out" fr.bloquepub.app.AdvertisingCounterTest
 
 # Android crash history adapter, tested against isolated host doubles.
 bash scripts/test-android-crash-history.sh
+# Seeded fuzzing, short in every run; the long campaigns use the same program with more rounds.
+javac --release 17 -encoding UTF-8 -cp "$out" -d "$out" -sourcepath "app/src/main/java:tests" -implicit:class tests/FuzzCampaign.java
+java -cp "$out" fr.bloquepub.app.FuzzCampaign 30000 1

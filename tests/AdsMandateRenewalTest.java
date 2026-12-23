@@ -82,6 +82,21 @@ public final class AdsMandateRenewalTest {
         assets.put("signed-advertising-manifest.txt",feed(4,NOW+20*DAY,first));
         assets.put("signed-advertising-domains.txt",first);
 
+        // Production profile: a damaged file heals, and never below the floor of the embedded mandate.
+        Path hurt=Files.createTempDirectory("ads-damaged");
+        try{
+            start(hurt,MANDATE);Path stored=hurt.resolve("advertising-feed.bin");
+            for(int cut:new int[]{0,1,30,(int)Files.size(stored)-1}){
+                Files.write(stored,Arrays.copyOf(Files.readAllBytes(stored),cut));
+                RuleRuntime healed=start(hurt,MANDATE);ok(healed.current().advertisingActive()&&blocks(healed,"old.test")&&healed.current().advertisingManifest.sequence()==4);
+            }
+            now=NOW+21*DAY;Files.write(stored,new byte[]{9});
+            RuleRuntime late=start(hurt,MANDATE);ok(!late.current().advertisingActive());
+            host(null,feed(3,now+20*DAY,first),first);
+            try{renew(late);throw new AssertionError("generation below the mandate floor accepted");}catch(IOException refused){ok(!late.current().advertisingActive());}
+            host(null,feed(5,now+20*DAY,first),first);ok(renew(late)==SecurityFeedCoordinator.RenewalResult.UPDATED&&late.current().advertisingActive());
+        }finally{now=NOW;host(null,null,null);mandateRequests=bodyRequests=0;delete(hurt);}
+
         Path dir=Files.createTempDirectory("ads-mandate");
         try{
             // A record written by 0.9.4 only holds the embedded mandate's identity.
