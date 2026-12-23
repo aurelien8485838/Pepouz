@@ -151,6 +151,7 @@ public final class DnsVpn extends VpnService {
             else if(now-healthySince>=60000)recovery.reset();
         }
         refreshTunnelNotification();
+        Rules.recoverFilters(DnsVpn.this,SystemClock.elapsedRealtime());
         MAIN.postDelayed(this,5000);
     }};
     // All tunnel transitions are serialized on the main looper.

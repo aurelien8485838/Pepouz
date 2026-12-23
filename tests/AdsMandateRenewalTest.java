@@ -90,6 +90,13 @@ public final class AdsMandateRenewalTest {
                 Files.write(stored,Arrays.copyOf(Files.readAllBytes(stored),cut));
                 RuleRuntime healed=start(hurt,MANDATE);ok(healed.current().advertisingActive()&&blocks(healed,"old.test")&&healed.current().advertisingManifest.sequence()==4);
             }
+            // The phone's date: corrected by a second, played with, then right again, all in the same process.
+            RuleRuntime dated=start(hurt,MANDATE);now=NOW-1000;ok(dated.current().advertisingActive()&&blocks(dated,"old.test"));
+            for(long wrong:new long[]{NOW+40*DAY,NOW-400*DAY}){
+                now=wrong;ok(!dated.current().advertisingActive()&&!blocks(dated,"old.test"));
+                try{dated.recoverAdvertising();throw new AssertionError("recovered with a wrong date");}catch(IOException refused){ok(!dated.current().advertisingActive());}
+                now=NOW;ok(!dated.current().advertisingActive());dated.recoverAdvertising();ok(dated.current().advertisingActive()&&blocks(dated,"old.test"));
+            }
             now=NOW+21*DAY;Files.write(stored,new byte[]{9});
             RuleRuntime late=start(hurt,MANDATE);ok(!late.current().advertisingActive());
             host(null,feed(3,now+20*DAY,first),first);

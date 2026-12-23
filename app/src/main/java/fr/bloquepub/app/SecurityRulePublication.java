@@ -148,7 +148,9 @@ final class SecurityRulePublication {
     /** Expire to the exact baseline; do not automatically restore a removed list after a clock rollback. */
     synchronized State current(java.util.function.LongSupplier clock) { return current(clock.getAsLong()); }
     synchronized State current(long now) {
-        if (now < 0 || now < observedTime) { dropExpired(true,now); return state; }
+        // Android moves its clock back a little whenever the network corrects it. That is no reason to lose the filters:
+        // only a date for which these lists could not have been admitted (30 days for advertising, 7 for security) removes them.
+        if (now < 0 || now < observedTime && beforeAdmission(now)) { observedTime = Math.max(now, -1); dropExpired(true,now); return state; }
         observedTime = now;
         dropExpired(false,now);
         return state;
@@ -156,6 +158,11 @@ final class SecurityRulePublication {
 
     // A fresh token on every transition avoids an A -> B -> A generation reuse.
     // Remove both expired layers in one visible publication, sharing surviving packed arrays.
+    private boolean beforeAdmission(long now){
+        SecurityFeedManifest security=state.manifest,advertising=state.advertisingManifest;
+        return security!=null&&security.expires()-now>SecurityFeedManifest.MAX_REMAINING_MS
+                ||advertising!=null&&advertising.expires()-now>SecurityFeedManifest.ADS_MAX_REMAINING_MS;
+    }
     private void dropExpired(boolean clockInvalid,long now){
         State old=state;
         boolean security=old.manifest!=null&&(clockInvalid||old.manifest.expires()<=now);

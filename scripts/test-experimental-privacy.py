@@ -149,6 +149,11 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         updates=(policy.JAVA/'Updates.java').read_text()
         self.assertIn('PackageManager.GET_SIGNATURES | (Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : 0)',updates)
 
+    def test_date_put_right_brings_filters_back(self):
+        rules=(policy.JAVA/'Rules.java').read_text().split('static void recoverFilters(',1)[1].split('static boolean needsInitialFilterCheck',1)[0]
+        self.assertIn('||seen.advertisingActive()||!runtime.usesSignedAdvertising()',rules);self.assertIn('elapsed-lastRecovery<60000)return;',rules)
+        self.assertIn('runtime.recoverAdvertising();',rules);self.assertNotIn('publicationCompleted',rules);self.assertNotIn('download',rules.lower())
+
     def test_named_private_dns_never_cuts_the_phone(self):
         vpn=(policy.JAVA/'DnsVpn.java').read_text();main=(policy.JAVA/'MainActivity.java').read_text()
         start=vpn.split('private int startTunnel(',1)[1]

@@ -197,6 +197,10 @@ names() {
 damage() {
   adb root > /dev/null 2>&1 || true; sleep 4; adb wait-for-device; if [ "$(adb shell id | grep -c 'uid=0')" = 0 ]; then echo "SANS_DROITS"; return; fi
   old="$(adb shell pidof "$pkg" | tr -d '\r')"; adb shell am kill-all > /dev/null; adb shell kill -9 "$old"; sleep 2; adb shell cmd jobscheduler run -f "$pkg" 16; fact garde-remet-la-protection "$(tunnel 20)"
+  # The phone's date: a two second correction, then forty days ahead, then right again, without restarting anything.
+  adb shell settings put global auto_time 0; now="$(adb shell date +%s | tr -dc 0-9)"; adb shell date -u @"$((now-2))" > /dev/null; sleep 3; names horloge-corrigee
+  adb shell date -u @"$((now+40*86400))" > /dev/null; sleep 12; echo "DATE_FAUSSE publicite-ouverte=$(resolves ad.doubleclick.net)"; fact date-fausse-site-ouvert "$(retry_name www.debian.org 8)"
+  adb shell date -u @"$((now+25))" > /dev/null; adb shell settings put global auto_time 1; sleep 75; names date-retablie
   adb shell am force-stop "$pkg"; sleep 1
   for f in $(adb shell find "/data/data/$pkg/files" -name 'advertising-feed.bin' | tr -d '\r'); do echo "ABIME $f"; adb shell "echo abime > $f"; done
   adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; fact protection-apres-fichier-abime "$(tunnel 20)"; sleep 10; names filtre-abime

@@ -338,6 +338,23 @@ final class Rules {
         RuleParser.checkInterrupted();
         return runtime;
     }
+    private static long lastRecovery=-1; // main looper only
+    /** A wrong date can remove filters that are still good. Once the date is right again, take them back from the
+     * authenticated file, without the network. Nothing expired or altered can return this way. */
+    static void recoverFilters(Context context,long elapsed){
+        SecurityRulePublication.State seen=current();
+        if(!seen.loaded||!seen.advertisingEnabled||seen.advertisingActive()||!runtime.usesSignedAdvertising()
+                ||lastRecovery>=0&&elapsed-lastRecovery<60000)return;
+        lastRecovery=elapsed;
+        try{new Thread(()->{
+            synchronized(Rules.class){
+                choiceEpoch++;
+                try{runtime.recoverAdvertising();}
+                catch(IOException|RuntimeException stillUnavailable){/* the next signed renewal may help */}
+                finally{choiceEpoch++;}
+            }
+        },"bp-recover").start();}catch(RuntimeException unavailable){/* next minute */}
+    }
     static boolean needsInitialFilterCheck(Context c){
         android.content.SharedPreferences prefs=c.getSharedPreferences("bp",0);
         // Select the same fixed official recipe as runtimeForPublication, without

@@ -117,7 +117,7 @@ if [ "$(adb shell id | grep -c 'uid=0')" -gt 0 ]; then
   adb shell settings put global auto_time 0
   adb shell date -u @"$((now+40*86400))" > /dev/null; sleep 8; open; shot 08-dans-40-jours; fact site-normal-dans-40-jours "$(retry example.com 5)"
   adb shell date -u @"$((now-400*86400))" > /dev/null; sleep 6; open; fact ouverture-date-passee "$(if [ -n "$(pid)" ]; then echo yes; else echo no; fi)"
-  adb shell date -u @"$((now+60))" > /dev/null; adb shell settings put global auto_time 1; sleep 5
+  adb shell date -u @"$((now+60))" > /dev/null; adb shell settings put global auto_time 1; sleep 75; fact bloque-apres-date-retablie "$(no "$(resolves ad.doubleclick.net)")"
 fi
 echo "== mille requetes simultanees"
 adb shell 'for b in $(seq 1 50); do for i in $(seq 1 20); do ping -c1 -W1 c$b-$i.example.com > /dev/null 2>&1 & done; wait; done'
