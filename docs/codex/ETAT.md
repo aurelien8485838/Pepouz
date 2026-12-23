@@ -12,6 +12,9 @@ Lecture du code Android et du pont natif Rust. Défauts confirmés puis corrigé
 - **Fenêtre en double** en touchant la notification ; **notification absente** quand l'autorisation arrive après le démarrage ; **liste d'applications bloquée sur « chargement »** après un aller-retour ; **« nouvelle version prête »** affiché après installation.
 - **Android 9** : les mises à jour téléchargées étaient toujours refusées (certificats de l'archive non lus).
 - Texte, à la demande du propriétaire : « Sites dangereux » devient « Menaces » partout, avec l’accord « Bloquées ».
+- Preuves réelles sur émulateur Android 15, APK de production signée par une clé jetable (exécution 51282277060, commit `a1ded1cc`) : réseau non limité, une seule fenêtre, retour après mise à jour, retour après arrêt forcé, second VPN respecté à la fin d'une pause de 5 min et à l'ouverture, reprise sur geste explicite, aucun plantage.
+- Candidat **non signé** 0.9.6 / code 43 : 2 476 687 octets, SHA-256 `dc5e81f501cb21c8ad8182f17ec1e4d76a20ad67ba94b0edae8e8d05bb35bf55`. Kit rejoué depuis l'archive ; clé de transport détruite.
+- Vérifié par lecture et tests seulement : Android 9, notification après autorisation tardive, VPN permanent, démarrage juste après un arrêt. Non prouvé : signature et téléphone réels, TalkBack, endurance 24 h. Clé Ads déléguée non remplacée.
 - Code mort retiré : route DNS « exceptions incompatibles », animation et texte inutilisés. L'outil de test interne, absent de l'APK de production (vérifié dans le DEX), garde des fonctions anciennes non reliées.
 
 ## 23 décembre 2026 — kit de signature 0.9.5 corrigé
