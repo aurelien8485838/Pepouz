@@ -166,3 +166,55 @@ fn with_multi<T>(f:impl FnOnce(&mut MultiEngine)->Result<T,()>)->Result<T,()>{MU
     #[test] fn four_ipv6(){exchange(6);}
     #[test] fn invalid_slot_and_relisten(){let mut e=MultiEngine::new(4,4).unwrap();assert!(e.state(-1).is_err());assert!(e.state(4).is_err());assert!(e.relisten(0).is_err());}
 }
+
+/// Seeded offline fuzzing of the native engine with hostile TCP segments. The panic guard of the JNI layer is
+/// deliberately not used here: a panic is a defect, even though the application would survive it.
+#[cfg(test)] mod fuzz_tests {
+    use super::*;
+    struct Rng(u64);
+    impl Rng {fn next(&mut self)->u64{self.0^=self.0<<13;self.0^=self.0>>7;self.0^=self.0<<17;self.0}fn below(&mut self,n:usize)->usize{(self.next()%n as u64) as usize}}
+    fn sum(data:&[u8],mut acc:u32)->u32{for c in data.chunks(2){acc+=(c[0] as u32)<<8|*c.get(1).unwrap_or(&0) as u32;}acc}
+    fn fold(mut acc:u32)->u16{while acc>>16!=0{acc=(acc&0xffff)+(acc>>16);}!(acc as u16)}
+    fn segment(r:&mut Rng,family:i32,port:u16,seq:u32,ack:u32,flags:u8,payload:&[u8])->Vec<u8>{
+        let window=[0u16,1,512,4096,65535][r.below(5)];let options=if r.below(4)==0{4*r.below(11)}else{0};
+        let mut t=vec![0u8;20+options];t[0..2].copy_from_slice(&port.to_be_bytes());t[3]=53;t[4..8].copy_from_slice(&seq.to_be_bytes());t[8..12].copy_from_slice(&ack.to_be_bytes());
+        t[12]=((t.len()/4) as u8)<<4;t[13]=flags;t[14..16].copy_from_slice(&window.to_be_bytes());
+        for b in &mut t[20..]{*b=if r.below(2)==0{r.below(9) as u8}else{r.next() as u8};}
+        t.extend_from_slice(payload);
+        let mut p;let from;
+        if family==4{p=vec![0u8;20];p[0]=0x45;let n=(20+t.len()) as u16;p[2..4].copy_from_slice(&n.to_be_bytes());p[8]=64;p[9]=6;p[12..16].copy_from_slice(&[10,231,0,1]);p[16..20].copy_from_slice(&[10,231,0,2]);let c=fold(sum(&p,0));p[10..12].copy_from_slice(&c.to_be_bytes());from=12;}
+        else{p=vec![0u8;40];p[0]=0x60;p[4..6].copy_from_slice(&(t.len() as u16).to_be_bytes());p[6]=6;p[7]=64;let head=[0xfd,0x42,0x42,0x50];p[8..12].copy_from_slice(&head);p[23]=1;p[24..28].copy_from_slice(&head);p[39]=2;from=8;}
+        let c=fold(sum(&t,sum(&p[from..],6+t.len() as u32)));t[16..18].copy_from_slice(&c.to_be_bytes());p.extend_from_slice(&t);p
+    }
+    fn campaign(rounds:u64,seed:u64){
+        let mut r=Rng(seed);
+        for family in [4,6]{
+            let mut e=MultiEngine::new(family,seed).unwrap();let mut now=0i64;let mut seqs=[0u32;8];let mut acks=[0u32;8];
+            for _ in 0..rounds{
+                for _ in 0..1+r.below(20){
+                    let k=r.below(8);let flags=[2u8,16,24,17,4,18,1,0,63,20][r.below(10)];let size=if r.below(3)==0{r.below(1420)}else{r.below(40)};
+                    let payload:Vec<u8>=(0..size).map(|_|r.next() as u8).collect();
+                    let seq=match r.below(6){0=>r.next() as u32,1=>seqs[k].wrapping_sub(r.below(3000) as u32),2=>seqs[k].wrapping_add(r.below(5000) as u32),_=>seqs[k]};
+                    let ack=if r.below(6)==0{r.next() as u32}else{acks[k]};
+                    let mut p=segment(&mut r,family,40000+k as u16,seq,ack,flags,&payload);
+                    if seq==seqs[k]{seqs[k]=seqs[k].wrapping_add(size as u32+(flags&3!=0) as u32);}
+                    if r.below(8)==0{for _ in 0..1+r.below(4){let i=r.below(p.len());p[i]=r.next() as u8;}if r.below(3)==0{let n=r.below(p.len())+1;p.truncate(n);}}
+                    e.offer(p);
+                }
+                now+=[0,1,20,250,1000,31000][r.below(6)];e.poll(now).unwrap();
+                while let Some(out)=e.wire.tx.pop_front(){assert!(out.len()<=MTU);let h=if family==4{20}else{40};if out.len()>=h+20{let k=(u16::from_be_bytes([out[h+2],out[h+3]])).wrapping_sub(40000) as usize;if k<8{let s=u32::from_be_bytes([out[h+4],out[h+5],out[h+6],out[h+7]]);acks[k]=s.wrapping_add((out[h+13]&3!=0) as u32+(out.len()-h-((out[h+12]>>4) as usize)*4) as u32);}}}
+                for slot in 0..MULTI_SLOTS as i32{
+                    let state=e.state(slot).unwrap();assert!((0..=4).contains(&state));
+                    let read=e.read(slot);if state==1{assert!(read.unwrap().len()<=4096);}
+                    match r.below(10){0=>{let _=e.write(slot,&vec![7u8;1+r.below(4096)]);}1=>e.socket(slot).unwrap().abort(),2=>e.socket(slot).unwrap().close(),_=>{}}
+                    if e.state(slot).unwrap()==3{e.relisten(slot).unwrap();}
+                }
+                assert!(e.wire.rx.len()<=QUEUE&&e.wire.tx.len()<=QUEUE);
+            }
+        }
+    }
+    #[test] fn hostile_segments_never_panic(){
+        let rounds=std::env::var("PEPOUZ_FUZZ_ROUNDS").ok().and_then(|v|v.parse().ok()).unwrap_or(20_000);
+        for seed in 1..=3u64{campaign(rounds,seed*0x9e37_79b9);}
+    }
+}

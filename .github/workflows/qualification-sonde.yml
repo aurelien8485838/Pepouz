@@ -1,0 +1,32 @@
+name: Qualification finale — résolveurs réels
+on:
+  push:
+    branches: [codex/qualification-sonde]
+permissions:
+  contents: read
+jobs:
+  sonde:
+    if: github.repository == 'aurelien8485838/Pepouze'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Query the real services with the application code
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -sfL -m 60 https://urlhaus.abuse.ch/downloads/hostfile/ | awk '/^127/{print $2}' | tr -d '\r' > threats.txt || true
+          curl -sfL -m 60 https://openphish.com/feed.txt | awk -F/ '{print $3}' >> threats.txt || true
+          curl -sfL -m 90 https://tranco-list.eu/top-1m.csv.zip -o t.zip && unzip -p t.zip | head -1000 | cut -d, -f2 | tr -d '\r' > popular.txt
+          wc -l threats.txt popular.txt
+          cd "$GITHUB_WORKSPACE"
+          javac --release 17 -encoding UTF-8 -d "$RUNNER_TEMP/o" -sourcepath app/src/main/java:tests tests/ResolverProbe.java
+          java -cp "$RUNNER_TEMP/o" fr.bloquepub.app.ResolverProbe "$RUNNER_TEMP/threats.txt" "$RUNNER_TEMP/popular.txt"
+          curl -sSI https://pepouze-filters.pages.dev/signed-advertising-manifest.txt
+          curl -sS https://pepouze-filters.pages.dev/signed-advertising-domains.txt | sha256sum
