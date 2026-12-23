@@ -362,7 +362,8 @@ class UiPolicy(unittest.TestCase):
 
     # ---- Approved version 2 of the Visage interface (owner decision, 22 December 2026)
     def strings(self):
-        return {x.get('name'):x.text or '' for x in ET.parse(RES/'values/strings.xml').getroot().findall('string')}
+        # Non-breaking spaces only decide where a line may end; the approved words stay identical.
+        return {x.get('name'):(x.text or '').replace('\u00a0',' ') for x in ET.parse(RES/'values/strings.xml').getroot().findall('string')}
     def body(self,name,signature,source_name='MainActivity'):
         """One Java method, matched by braces."""
         s=source(source_name);start=s.index(signature);i=s.index('{',start);depth=0

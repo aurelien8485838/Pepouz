@@ -42,7 +42,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private TextView brand,status,statusDetail,homeCountLabel,exceptionStatus;
     private AdaptiveCounterView homeAdvertisingCount;
     private Button toggle,install;
-    private LinearLayout counterRow;
+    private LinearLayout counterRow,homeBar;
     // Activity
     private AdaptiveCounterView activityLifetime;
     private TextView activityLifetimeLabel,activityCount,activityAllowed,activityFailed,activityScope,activityEmpty,lifetimeAdvertisingWarning;
@@ -104,7 +104,10 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(getColor(R.color.pepouze_background));
         host=new FrameLayout(this);root.addView(host,new LinearLayout.LayoutParams(-1,0,1f));
-        footer=new FrameLayout(this);footer.setPadding(BrandUi.margin(this),0,BrandUi.margin(this),dp(8));footer.setVisibility(View.GONE);root.addView(footer,new LinearLayout.LayoutParams(-1,-2));
+        footer=new FrameLayout(this);footer.setPadding(BrandUi.side(this),0,BrandUi.side(this),dp(8));footer.setVisibility(View.GONE);root.addView(footer,new LinearLayout.LayoutParams(-1,-2));
+        // The main action never scrolls away, even on a small phone with very large text.
+        homeBar=new LinearLayout(this);homeBar.setOrientation(LinearLayout.VERTICAL);homeBar.setVisibility(View.GONE);
+        homeBar.setPadding(BrandUi.side(this),0,BrandUi.side(this),dp(getResources().getConfiguration().screenHeightDp<640?8:24));root.addView(homeBar,new LinearLayout.LayoutParams(-1,-2));
         setContentView(root);
         buildBottomNavigation(root);
         buildHome(page(MainTab.HOME));
@@ -167,7 +170,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         }
     }
     private LinearLayout page(MainTab tab){
-        ScrollView scroll=new BrandUi.Page(this,tab!=MainTab.HOME);
+        ScrollView scroll=new BrandUi.Page(this);
         LinearLayout content=BrandUi.content(scroll);
         scroll.setId(tab==MainTab.HOME?R.id.ui_scroll:tab==MainTab.ACTIVITY?R.id.ui_scroll_activity:tab==MainTab.SETTINGS?R.id.ui_scroll_settings:View.NO_ID);
         if(Build.VERSION.SDK_INT>=28)scroll.setAccessibilityPaneTitle(getText(titleOf(tab)));
@@ -240,7 +243,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         }
         selectedTab=next;
         if(previous!=null&&previous!=next&&fresh(previous))drop(previous);
-        refreshBottomNavigation();refreshFooter();
+        refreshBottomNavigation();refreshFooter();show(homeBar,next==MainTab.HOME);
         if(started)render();
         scroll(next).setVisibility(View.VISIBLE);
         if(resumed)UiMotion.enterPage(scroll(next));
@@ -331,7 +334,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         float alpha=Math.max(0f,Math.min(1f,value));
         for(View v:new View[]{brand,status,statusDetail,counterRow,exceptionStatus,toggle,mainNav[0],mainNav[1],mainNav[2]})v.setAlpha(alpha);
     }
-    private void paintGround(int color){shownGround=color;scroll(MainTab.HOME).setBackgroundColor(color);}
+    private void paintGround(int color){shownGround=color;((BrandUi.Page)scroll(MainTab.HOME)).ground=color;scroll(MainTab.HOME).setBackgroundColor(color);homeBar.setBackgroundColor(color);}
     private void stopMotion(){
         if(ground!=null){ground.cancel();ground=null;if(shownLook!=null){paintGround(getColor(shownLook.bg));refreshBottomNavigation();}}
         face.stop();for(FaceView eyes:peeks.values())eyes.stop();
@@ -340,7 +343,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
 
     // ---- Home
     private void buildHome(LinearLayout l){
-        l.setClipChildren(false);
+        l.setClipChildren(false);l.setPadding(l.getPaddingLeft(),l.getPaddingTop(),l.getPaddingRight(),dp(8));
         brand=words(getString(R.string.app_name),22);bold(brand);l.addView(brand);
         face=new FaceView(this,false);face.setOnTouchListener((v,e)->{if(e.getActionMasked()==MotionEvent.ACTION_DOWN)face.blink();return false;});
         LinearLayout.LayoutParams faceSize=new LinearLayout.LayoutParams(-1,-2);faceSize.setMargins(-l.getPaddingLeft(),0,-l.getPaddingRight(),dp(4));l.addView(face,faceSize);
@@ -357,10 +360,9 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         counterRow.addView(homeCountLabel,new LinearLayout.LayoutParams(0,-2,1f));l.addView(counterRow);
         exceptionStatus=words(getText(R.string.ui_exceptions_unapplied),16);bold(exceptionStatus);
         exceptionStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);exceptionStatus.setVisibility(View.GONE);l.addView(exceptionStatus);
-        l.addView(new Space(this),new LinearLayout.LayoutParams(1,0,1f));
         // A ready update stays discoverable without opening Settings.
-        install=pill(l,R.string.ui_install,this::installUpdate);install.setVisibility(View.GONE);
-        toggle=primary(l,R.string.enable_protection,this::primaryAction);
+        install=pill(homeBar,R.string.ui_install,this::installUpdate);install.setVisibility(View.GONE);
+        toggle=primary(homeBar,R.string.enable_protection,this::primaryAction);
     }
     private boolean protectionActionAvailable(){return usable()&&selectedTab==MainTab.HOME;}
     private void primaryAction(){
@@ -611,7 +613,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             remove.setOnClickListener(v->ask(R.string.ui_domain_remove_title,domain+"\n"+getString(R.string.ui_domain_remove_detail),null,R.string.ui_domain_remove,()->{
                 if(siteDraft!=null&&draftIndex<siteDraft.entries.size()&&domain.equals(siteDraft.entries.get(draftIndex))){siteDraft.remove(draftIndex);fillSites();saveSites();}
             },R.string.cancel,null));
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(48),dp(48));lp.setMarginEnd(-dp(18));line.addView(remove,lp);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(48),dp(48));remove.setPadding(dp(32),dp(12),0,dp(12));line.addView(remove,lp);
             siteRows.addView(line,new LinearLayout.LayoutParams(-1,-2));
         }
         if(matching.size()>SITES_SHOWN)siteRows.addView(words(getText(R.string.ui_domain_more),16));

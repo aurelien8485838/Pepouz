@@ -86,7 +86,7 @@ final class FaceView extends View {
     private float units(){return peek?26f:74f;}
     @Override protected void onMeasure(int widthSpec,int heightSpec){
         int width=MeasureSpec.getSize(widthSpec);
-        int limit=Math.round(getResources().getDisplayMetrics().heightPixels*(peek?0.15f:0.42f));
+        int limit=Math.round(getResources().getDisplayMetrics().heightPixels*(peek?0.15f:getResources().getConfiguration().screenHeightDp<640?0.30f:0.42f));
         setMeasuredDimension(width,Math.min(Math.round(width*units()/WIDTH),limit));
     }
     @Override protected void onDraw(Canvas canvas){

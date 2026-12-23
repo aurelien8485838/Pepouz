@@ -32,6 +32,11 @@ final class BrandUi {
         int width = c.getResources().getConfiguration().screenWidthDp;
         return dp(c, width > 0 && width < 360 ? 16 : 24);
     }
+    /** Distance from the edge of the screen to the text: wide screens keep a centred, readable column. */
+    static int side(Context c) {
+        int width = c.getResources().getConfiguration().screenWidthDp;
+        return margin(c) + (width >= 720 ? dp(c, (width - 680) / 2) : 0);
+    }
     /** Usable width of the reading column, in pixels. */
     static int column(Context c) {
         int width = c.getResources().getConfiguration().screenWidthDp;
@@ -51,10 +56,11 @@ final class BrandUi {
     }
     /** The list fades out above the navigation instead of being cut; nothing fades under the coloured band. */
     static final class Page extends ScrollView {
-        Page(Context c, boolean fading) { super(c); setVerticalFadingEdgeEnabled(fading); setFadingEdgeLength(dp(c, 28)); }
+        int ground;
+        Page(Context c) { super(c); ground = c.getColor(R.color.pepouze_background); setVerticalFadingEdgeEnabled(true); setFadingEdgeLength(dp(c, 28)); }
         @Override protected float getTopFadingEdgeStrength() { return 0f; }
         // A plain colour lets Android draw the fade as one gradient, without an off-screen layer.
-        @Override public int getSolidColor() { return getContext().getColor(R.color.pepouze_background); }
+        @Override public int getSolidColor() { return ground; }
     }
     static LinearLayout content(ScrollView scroll) {
         Context c = scroll.getContext();
@@ -63,11 +69,10 @@ final class BrandUi {
         scroll.setBackgroundColor(c.getColor(R.color.pepouze_background));
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
-        int width = c.getResources().getConfiguration().screenWidthDp;
-        int pad = margin(c);
-        l.setPadding(pad, pad, pad, pad);l.setClipToPadding(false);
-        // Configuration changes recreate both activities. On wide screens keep a readable column.
-        scroll.addView(l, new FrameLayout.LayoutParams(width >= 720 ? dp(c, 680) : -1, -2, Gravity.CENTER_HORIZONTAL));
+        int pad = margin(c), side = side(c);
+        l.setPadding(side, pad, side, pad);l.setClipToPadding(false);
+        // Configuration changes recreate both activities. The coloured band still reaches both edges.
+        scroll.addView(l, new FrameLayout.LayoutParams(-1, -2));
         return l;
     }
     /** One embedded open-licence family; Android falls back by itself for missing glyphs. */
@@ -139,6 +144,7 @@ final class BrandUi {
         boolean row = style == ButtonStyle.SECONDARY && icon != 0;
         int bg = primary ? R.color.pepouze_primary : row || destructive ? R.color.pepouze_surface : R.color.pepouze_primarycontainer;
         int radius = BUTTON_RADIUS_DP;
+        b.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
         b.setText(label); b.setTextSize(row ? 20 : 18); b.setAllCaps(false);
         b.setTypeface(font(c, !row)); b.setLetterSpacing(0f);
         b.setSingleLine(false); b.setMaxLines(Integer.MAX_VALUE); b.setMinHeight(dp(c, BUTTON_MIN_HEIGHT_DP)); b.setMinimumHeight(dp(c, BUTTON_MIN_HEIGHT_DP));

@@ -136,6 +136,7 @@ adb shell wm size 2340x1080; adb shell wm density 420; sleep 6; adb shell am sta
 adb shell wm size 1600x2560; adb shell wm density 320; sleep 6; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; shot 38-tablette; tap 'Réglages'; shot 39-tablette-reglages
 adb shell wm size reset; adb shell wm density reset; sleep 6; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; tap 'Accueil'
 if [ "$pkg" != fr.bloquepub.app ]; then # demonstration build only: show the honest failure screen
+  tap 'Réglages'; tap 'Aide et contact'; tap 'Désactiver la protection'; tap 'Désactiver'; sleep 4; shot 39b-desactivee
   adb shell am force-stop "$pkg"; sleep 1
   adb shell "run-as $pkg sed -i 's#</map>#<string name=\"vpn_error\">Essai</string></map>#' shared_prefs/bp.xml" || true
   adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; shot 40-indisponible
