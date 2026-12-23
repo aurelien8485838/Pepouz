@@ -186,7 +186,9 @@ fn with_multi<T>(f:impl FnOnce(&mut MultiEngine)->Result<T,()>)->Result<T,()>{MU
         else{p=vec![0u8;40];p[0]=0x60;p[4..6].copy_from_slice(&(t.len() as u16).to_be_bytes());p[6]=6;p[7]=64;let head=[0xfd,0x42,0x42,0x50];p[8..12].copy_from_slice(&head);p[23]=1;p[24..28].copy_from_slice(&head);p[39]=2;from=8;}
         let c=fold(sum(&t,sum(&p[from..],6+t.len() as u32)));t[16..18].copy_from_slice(&c.to_be_bytes());p.extend_from_slice(&t);p
     }
-    fn campaign(rounds:u64,seed:u64){
+    /// Returns how many times a slot was seen connected: a campaign that never connects would prove nothing.
+    fn campaign(rounds:u64,seed:u64)->u64{
+        let mut connected=0u64;
         let mut r=Rng(seed);
         for family in [4,6]{
             let mut e=MultiEngine::new(family,seed).unwrap();let mut now=0i64;let mut seqs=[0u32;8];let mut acks=[0u32;8];
@@ -205,16 +207,17 @@ fn with_multi<T>(f:impl FnOnce(&mut MultiEngine)->Result<T,()>)->Result<T,()>{MU
                 while let Some(out)=e.wire.tx.pop_front(){assert!(out.len()<=MTU);let h=if family==4{20}else{40};if out.len()>=h+20{let k=(u16::from_be_bytes([out[h+2],out[h+3]])).wrapping_sub(40000) as usize;if k<8{let s=u32::from_be_bytes([out[h+4],out[h+5],out[h+6],out[h+7]]);acks[k]=s.wrapping_add((out[h+13]&3!=0) as u32+(out.len()-h-((out[h+12]>>4) as usize)*4) as u32);}}}
                 for slot in 0..MULTI_SLOTS as i32{
                     let state=e.state(slot).unwrap();assert!((0..=4).contains(&state));
-                    let read=e.read(slot);if state==1{assert!(read.unwrap().len()<=4096);}
+                    let read=e.read(slot);if state==1{connected+=1;assert!(read.unwrap().len()<=4096);}
                     match r.below(10){0=>{let _=e.write(slot,&vec![7u8;1+r.below(4096)]);}1=>e.socket(slot).unwrap().abort(),2=>e.socket(slot).unwrap().close(),_=>{}}
                     if e.state(slot).unwrap()==3{e.relisten(slot).unwrap();}
                 }
                 assert!(e.wire.rx.len()<=QUEUE&&e.wire.tx.len()<=QUEUE);
             }
         }
+        connected
     }
     #[test] fn hostile_segments_never_panic(){
         let rounds=std::env::var("PEPOUZ_FUZZ_ROUNDS").ok().and_then(|v|v.parse().ok()).unwrap_or(20_000);
-        for seed in 1..=3u64{campaign(rounds,seed*0x9e37_79b9);}
+        for seed in 1..=3u64{let connected=campaign(rounds,seed*0x9e37_79b9);println!("seed {seed}: {connected} connected observations");assert!(connected>rounds/100);}
     }
 }

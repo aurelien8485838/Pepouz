@@ -3,8 +3,8 @@
 # Usage: qualify-android.sh APK API EVIDENCE [SOAK_MINUTES]. One line per fact; a failure never hides the others.
 set -euo pipefail
 apk="$1"; api="$2"; out="$3"; soak="${4:-0}"; pkg=fr.bloquepub.app.experimental; mkdir -p "$out"
-image="system-images;android-$api;google_apis;x86_64"
-sdkmanager --list 2>/dev/null | grep -oE 'system-images;android-3[6-9][^|]*x86_64' | sort -u | head -20 || true
+image="system-images;android-$api;google_apis;x86_64"; api="${api%%.*}"
+sdkmanager --list 2>/dev/null | grep -oE 'system-images;android-3[7-9][^|]*google_apis;x86_64' | sort -u | head -8 || true
 for attempt in 1 2 3; do sdkmanager emulator platform-tools "$image" > /dev/null && break; test "$attempt" -lt 3; sleep 10; done
 sudo chmod 666 /dev/kvm
 export ANDROID_USER_HOME="$RUNNER_TEMP/q-user" ANDROID_AVD_HOME="$RUNNER_TEMP/q-user/avd"; mkdir -p "$ANDROID_AVD_HOME"
@@ -130,6 +130,7 @@ adb shell pm disable-user com.android.chrome > /dev/null 2>&1
 adb shell monkey -p "$pkg" --throttle 25 -s 20261223 --pct-syskeys 0 --pct-anyevent 0 --ignore-timeouts 6000 > "$RUNNER_TEMP/monkey.txt" 2>&1; tail -3 "$RUNNER_TEMP/monkey.txt"
 fact gestes-au-hasard-sans-plantage "$(if grep -q 'Events injected: 6000' "$RUNNER_TEMP/monkey.txt" && ! grep -qE 'CRASH|ANR|NOT RESPONDING' "$RUNNER_TEMP/monkey.txt"; then echo yes; else echo no; fi)"; grep -m5 -A12 'CRASH' "$RUNNER_TEMP/monkey.txt"
 adb shell input keyevent 3; open; state fin; shot 09-fin
+adb shell input keyevent 3; sleep 20; adb shell kill -10 "$(pid)"; sleep 5; state fin-en-arriere-plan; adb shell dumpsys meminfo "$pkg" | tr -d '\r' | grep -E "Java Heap:|Native Heap:|Graphics:|Activities:|Views:" | sed 's/^/MEMOIRE /'; open
 echo "== redemarrage"
 tap 'Accueil' > /dev/null; if [ "$(tunnel 1)" = no ]; then tap 'Activer ma protection' || tap 'Activer' || tap 'Reprendre'; sleep 12; fi
 if [ "$(tunnel 5)" = yes ]; then adb logcat -d -b crash > "$out/api$api-plantages.txt"; before="$(crashes)"; adb reboot; sleep 25; adb wait-for-device; booted; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; fact protection-revenue-apres-redemarrage "$(tunnel 45)"; fact bloque-apres-redemarrage "$(sleep 8; no "$(resolves ad.doubleclick.net)")"; else before="$(crashes)"; echo "REDEMARRAGE non joue : protection arretee par les gestes au hasard"; fi
