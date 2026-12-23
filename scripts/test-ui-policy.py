@@ -580,13 +580,15 @@ class UiPolicy(unittest.TestCase):
     def test_travelling_face_is_finite_and_always_settles(self):
         t=source('FaceTravel');s=source('MainActivity');m=source('UiMotion')
         for forbidden in ('setRepeatCount','Handler','postDelayed','setOnTouchListener','static FaceTravel'):self.assertNotIn(forbidden,t)
-        self.assertIn('TRAVEL_MS=360L, OPEN_MS=480L, GLANCE_MS=480L',m) # never longer than half a second
+        self.assertIn('TRAVEL_MS=360L, OPEN_MS=480L, GLANCE_MS=480L, HANDOVER_MS=250L',m) # never longer than half a second
         done=self.body('','void finish()','FaceTravel')
         for marker in ('if(last==null)return;','last.cancel();begin();','parent.removeView(this)','once.run()'):self.assertIn(marker,done)
         self.assertIn('endTravel();',self.main('private void stopMotion()'));self.assertIn('endTravel();',self.main('private void openTab(MainTab next)'))
         self.assertIn('if(covered!=null)covered.setVisibility(View.GONE);',self.main('private void beginTravel(FaceTravel moving,boolean home,MainTab left)'))
         # Android's launch screen is released on every path, including a refusal.
-        opening=self.main('private void openFromIcon()');self.assertIn('{splash.remove();return;}',opening);self.assertIn('beginOpening(opening,splash::remove)',opening)
+        opening=self.main('private void openFromIcon()');self.assertRegex(opening,r'else opening\.release\(\);\n\s+splash\.remove\(\);')
+        # Never waits for a hand-over that does not come.
+        self.assertIn('opening.hold();beginOpening(opening,()->opening.postDelayed(opening::release,UiMotion.HANDOVER_MS));',opening)
         self.assertIn('welcomeSeen()&&UiMotion.possible(this)',self.main('public void onCreate(Bundle b)'))
 
     def test_motion_can_be_switched_off(self):

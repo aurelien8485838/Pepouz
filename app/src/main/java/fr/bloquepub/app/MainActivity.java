@@ -122,20 +122,22 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     }
     /** The icon shown by Android becomes the face of the page. Nothing waits for it: the page is already there. */
     private void openFromIcon(){
-        if(Build.VERSION.SDK_INT<31){beginOpening(new FaceTravel(this,face,true,()->shownGround),null);return;}
+        FaceTravel opening=new FaceTravel(this,face,true,()->shownGround);
+        if(Build.VERSION.SDK_INT<31){beginOpening(opening,null);return;}
+        // The still icon is already in place underneath. If Android never hands its own over, the movement starts alone.
+        opening.hold();beginOpening(opening,()->opening.postDelayed(opening::release,UiMotion.HANDOVER_MS));
         getSplashScreen().setOnExitAnimationListener(splash->{
             View icon=splash.getIconView();
-            if(icon==null||icon.getWidth()==0||travel!=null||selectedTab!=MainTab.HOME||!UiMotion.allowed(face)){splash.remove();return;}
-            int[] at=new int[2];icon.getLocationInWindow(at);
-            FaceTravel opening=new FaceTravel(this,face,true,()->shownGround);opening.leaveIcon(at[0],at[1],icon.getWidth());
-            beginOpening(opening,splash::remove);
+            if(icon!=null&&icon.getWidth()!=0){int[] at=new int[2];icon.getLocationInWindow(at);opening.release(at,icon.getWidth());}
+            else opening.release();
+            splash.remove();
         });
     }
     private void beginOpening(FaceTravel opening,Runnable begun){
         travel=opening;face.away(true);
         ((ViewGroup)findViewById(android.R.id.content)).addView(opening,new ViewGroup.LayoutParams(-1,-1));
         final int launch=getColor(R.color.pepouze_primary);final android.animation.ArgbEvaluator mix=new android.animation.ArgbEvaluator();
-        opening.start(UiMotion.OPEN_MS,t->{int bar=(Integer)mix.evaluate(UiMotion.clamp((t-0.55f)/0.2f),launch,shownGround);systemBars(bar,bar);},begun,()->{
+        opening.start(UiMotion.OPEN_MS,t->{int bar=(Integer)mix.evaluate(UiMotion.clamp((t-0.55f)/0.2f),launch,shownGround);paintBars(bar,bar);},begun,()->{
             if(travel==opening)travel=null;
             face.away(false);refreshBottomNavigation();face.cheer();
         });
@@ -391,6 +393,10 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     }
     private static boolean light(int color){return android.graphics.Color.luminance(color)>0.3f;}
     private void systemBars(int top,int bottom){
+        // During the opening the bars follow the icon, not the page still hidden behind it.
+        if(travel==null||!travel.opening)paintBars(top,bottom);
+    }
+    private void paintBars(int top,int bottom){
         Window window=getWindow();window.setStatusBarColor(top);window.setNavigationBarColor(bottom);
         View decor=window.getDecorView();int flags=decor.getSystemUiVisibility(),wanted=flags;
         wanted=light(top)?wanted|View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR:wanted&~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;

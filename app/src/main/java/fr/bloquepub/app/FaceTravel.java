@@ -30,7 +30,7 @@ final class FaceTravel extends View implements ViewTreeObserver.OnPreDrawListene
     private float[] from=ICON;
     private float fromX,fromY,fromUnit,fromBottom,goalX,goalY,goalUnit,goalBottom,progress;
     private int fromInk;
-    private boolean fromMouth=true,ready;
+    private boolean fromMouth=true,ready,held;
     private ValueAnimator run;
     private Step step;
     private Runnable begun,settled;
@@ -54,8 +54,16 @@ final class FaceTravel extends View implements ViewTreeObserver.OnPreDrawListene
         fromBottom=start.peek()?a[1]-b[1]+start.getHeight():frame.getHeight();
         from=start.pose();fromInk=start.inkColor();fromMouth=!start.peek();ready=true;
     }
-    /** The icon Android has just shown: its window position and the width of its visible square. */
-    void leaveIcon(float windowX,float windowY,float width){fromX=windowX;fromY=windowY;fromUnit=width/128f;}
+    /** Shows the still icon under Android's launch screen, so that nothing else can appear between the two. */
+    void hold(){held=true;}
+    /** Android hands over its icon: its window position and the width of its visible square. */
+    void release(int[] at,int width){
+        if(!held||run==null)return;
+        int[] b=place(this);leaveIcon(at[0]-b[0],at[1]-b[1],width);ready=true;release();
+    }
+    void release(){if(held){held=false;invalidate();}}
+    /** The width of the visible square and its position, relative to this view. */
+    void leaveIcon(float x,float y,float width){fromX=x;fromY=y;fromUnit=width/128f;}
     void start(long duration,Step step,Runnable begun,Runnable settled){
         this.step=step;this.begun=begun;this.settled=settled;
         run=ValueAnimator.ofFloat(0f,1f);run.setDuration(duration);run.setInterpolator(new android.view.animation.DecelerateInterpolator(1.3f));
@@ -65,19 +73,18 @@ final class FaceTravel extends View implements ViewTreeObserver.OnPreDrawListene
     }
     /** Both places are known only once the arriving page is laid out: the movement starts on that very frame. */
     @Override public boolean onPreDraw(){
-        getViewTreeObserver().removeOnPreDrawListener(this);
-        if(run==null)return true;
+        if(run==null){getViewTreeObserver().removeOnPreDrawListener(this);return true;}
         if(getWidth()==0||goal.getHeight()==0||!UiMotion.allowed(this)){finish();return true;}
         int[] a=place(goal),b=place(this);
         goalUnit=goal.unit();goalX=a[0]-b[0]+goal.originX();goalY=a[1]-b[1]+goal.originY();
         goalBottom=goal.peek()?a[1]-b[1]+goal.getHeight():getHeight();
         if(!ready){
             // Before Android 12 the launch picture is centred on the whole window.
-            if(fromUnit==0f){View window=getRootView();float width=BrandUi.dp(getContext(),144);leaveIcon((window.getWidth()-width)/2f,(window.getHeight()-width)/2f,width);}
-            fromX-=b[0];fromY-=b[1];ready=true;
+            View window=getRootView();float width=BrandUi.dp(getContext(),144);leaveIcon((window.getWidth()-width)/2f-b[0],(window.getHeight()-width)/2f-b[1],width);ready=true;
         }
         if(step!=null)step.at(0f);
-        begin();run.start();return true;
+        begin();if(held)return true;
+        getViewTreeObserver().removeOnPreDrawListener(this);run.start();return true;
     }
     private void begin(){Runnable once=begun;begun=null;if(once!=null)once.run();}
     /** Every way out ends here, exactly once: finished, interrupted, or never started. */
