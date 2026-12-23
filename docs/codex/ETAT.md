@@ -2,6 +2,10 @@
 
 - Lecture terminée, y compris les fichiers secondaires, les textes, les thèmes et l’outil de test interne.
 - Corrigé : libellé « Jusqu’à demain, 8 h » faux entre minuit et 5 h ; nom d’erreur technique affiché seul dans « À propos » ; Google absent des services DNS cités ; mot de travail « recette » dans les sources ; plan de test interne embarqué dans l’APK pour un simple verrou ; identifiant inutilisé.
+- Essais réels sur émulateur Android 15, APK de production signée par une clé jetable, deux exécutions (51292592713 et 51299151423) : 17 constats sur 17, dont « Activer » juste après un arrêt, notification après autorisation tardive, arrêt conservé après redémarrage et « VPN permanent ». La fin du parcours (icône, planche d’écrans) a été masquée par une fenêtre d’erreur de l’interface système de l’émulateur après redémarrage ; écrans relus sur la version de démonstration.
+- Dans la démonstration, trois constats échouaient parce que l’essai cherchait « Mettre en pause » au lieu de « Réessayer » : essai corrigé, non rejoué.
+- Candidat **non signé** 0.9.7 / code 44 : 2 476 779 octets, SHA-256 `22a9bfa92ec5f2de08dcb732f33bbb9999cf6102b49fbcb2898667b298f8e639`, identique dans les deux constructions. Kit rejoué depuis l’archive ; clé de transport détruite. Il remplace le candidat 0.9.6.
+- Non prouvé : signature et téléphone réels, Android 9, TalkBack, endurance 24 h. Clé Ads déléguée non remplacée.
 - L’outil de test interne garde des fonctions anciennes non reliées ; il n’est pas dans l’APK de production.
 
 ## 23 décembre 2026 — audit intégral du code, 0.9.6

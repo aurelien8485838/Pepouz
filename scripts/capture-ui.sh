@@ -25,6 +25,8 @@ done
 sleep 20
 adb shell wm size 1080x2340; adb shell wm density 420; sleep 3; adb shell wm size; adb shell wm density
 adb shell settings put global window_animation_scale 0
+# A slow emulated system interface must not cover the application with its own error window.
+adb shell settings put global hide_error_dialogs 1
 adb install "$apk"
 adb shell appops set "$pkg" ACTIVATE_VPN allow
 adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
@@ -180,7 +182,7 @@ behaviour() {
   fi
   # Stop, then start again before Android has finished closing the old tunnel.
   adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 3; tap 'Accueil' || true; sleep 3
-  only_locate=1 tap 'Mettre en pause' || true; button="$last_xy"
+  only_locate=1 tap 'Mettre en pause' || only_locate=1 tap 'Réessayer' || true; button="$last_xy"
   tap 'Réglages'; tap 'Aide et contact'; tap 'Désactiver la protection'; sleep 2; only_locate=1 tap 'Désactiver' || true; stop="$last_xy"
   adb shell "input tap $stop; input tap $button; input tap $button; sleep 0.3; input tap $button"; sleep 4; shot 43-activer-juste-apres
   fact activer-juste-apres-un-arret "$(tunnel 10)"
