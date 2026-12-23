@@ -17,6 +17,12 @@ public final class PauseTextTest {
         // Every reachable value is accepted by the persisted-pause guard.
         for(int minute=0;minute<1440;minute++)for(int day:new int[]{0,27,28,95})
             ok(AutoStart.validDuration(PauseText.untilMorning(ZonedDateTime.of(2027,1,1,0,0,59,0,paris).plusDays(day).plusMinutes(minute))));
+        // The label follows the same limit as the computed hour.
+        for(int hour=0;hour<24;hour++){
+            ZonedDateTime at=ZonedDateTime.of(2027,1,10,hour,30,0,0,paris);
+            boolean today=at.plus(java.time.Duration.ofMillis(PauseText.untilMorning(at))).toLocalDate().equals(at.toLocalDate());
+            ok(today==PauseText.sameMorning(at));
+        }
         ok(!AutoStart.validDuration(29*3_600_000L));ok(!AutoStart.validDuration(3_600_001));ok(!AutoStart.validDuration(-1));
         ok(PauseText.home(900_000,evening).equals("Reprise dans 15 minutes."));
         ok(PauseText.home(1,evening).equals("Reprise dans 1 minute."));

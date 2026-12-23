@@ -6,9 +6,11 @@ import java.time.ZonedDateTime;
 /** Plain wording and local-time arithmetic of a pause. No Android dependency. */
 final class PauseText {
     private PauseText(){}
+    /** Late in the night, the next 8 a.m. is today: the button must not say "tomorrow". */
+    static boolean sameMorning(ZonedDateTime now){return now.getHour()<5;}
     /** Next 8 a.m.: tomorrow, or this morning when the night has already begun. */
     static long untilMorning(ZonedDateTime now){
-        ZonedDateTime morning=now.toLocalDate().plusDays(now.getHour()<5?0:1).atTime(8,0).atZone(now.getZone());
+        ZonedDateTime morning=now.toLocalDate().plusDays(sameMorning(now)?0:1).atTime(8,0).atZone(now.getZone());
         return Duration.between(now,morning).toMillis();
     }
     static String home(long remaining,ZonedDateTime now){

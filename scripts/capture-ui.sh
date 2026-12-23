@@ -75,7 +75,7 @@ for n in [n for n in reversed(nodes) if n.get('clickable')=='true']+nodes:
 PY
 )"
     # shellcheck disable=SC2086
-    if [ -n "$xy" ]; then adb shell input tap $xy; return 0; fi
+    if [ -n "$xy" ]; then last_xy="$xy"; if [ -z "${only_locate:-}" ]; then adb shell input tap $xy; fi; return 0; fi
     if [ "$attempt" -gt 2 ]; then read -r w h < <(adb shell wm size | tail -1 | grep -o "[0-9]*x[0-9]*" | tr x " "); adb shell input swipe $((w/2)) $((h*72/100)) $((w/2)) $((h*38/100)) 300; fi
     sleep 2
   done
@@ -147,6 +147,10 @@ uid_of() { adb shell pm list packages -U "$1" | tr -d '\r' | grep "package:$1 " 
 windows() { adb shell dumpsys activity activities | grep -c "Hist .*$pkg/.*MainActivity" || true; }
 behaviour() {
   fact protection-active-avant "$(tunnel 10)"
+  # Encrypted DNS must reuse its connection: one new connection per request would cost time and battery.
+  https() { adb shell cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | awk '$3 ~ /:01BB$/ {print $2}' | sort -u; }
+  https > "$RUNNER_TEMP/https0"; for i in $(seq 1 12); do adb shell ping -c1 -W1 "mesure$i$RANDOM.example.com" > /dev/null 2>&1 || true; done
+  https > "$RUNNER_TEMP/https1"; echo "HTTPS_NOUVELLES_CONNEXIONS $(comm -13 "$RUNNER_TEMP/https0" "$RUNNER_TEMP/https1" | wc -l) POUR_12_DEMANDES (avant $(wc -l < "$RUNNER_TEMP/https0"))"
   line="$(vpn_line)"; echo "VPN_LINE ${line:0:900}"
   if [ -z "$line" ]; then adb shell dumpsys connectivity | grep -m 6 'VPN' | cut -c1-600; fi
   fact wifi-non-compte-comme-limite "$(if grep -q 'NOT_METERED' <<< "$line"; then echo yes; else echo no; fi)"
@@ -174,9 +178,35 @@ behaviour() {
     fact geste-explicite-reprend-la-place "$(owned_by "$pkg")"
     adb uninstall "$other" > /dev/null || true
   fi
+  # Stop, then start again before Android has finished closing the old tunnel.
+  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 3; tap 'Accueil' || true; sleep 3
+  only_locate=1 tap 'Mettre en pause' || true; button="$last_xy"
+  tap 'Réglages'; tap 'Aide et contact'; tap 'Désactiver la protection'; sleep 2; only_locate=1 tap 'Désactiver' || true; stop="$last_xy"
+  adb shell "input tap $stop; input tap $button; input tap $button; sleep 0.3; input tap $button"; sleep 4; shot 43-activer-juste-apres
+  fact activer-juste-apres-un-arret "$(tunnel 10)"
+  # The notification must appear when the permission arrives while the protection is already running.
+  adb shell pm revoke "$pkg" android.permission.POST_NOTIFICATIONS || true; sleep 3
+  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; fact protection-sans-notification "$(tunnel 15)"; sleep 4
+  adb shell input keyevent 3; adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS; sleep 2
+  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 4
+  adb shell dumpsys notification --noredact | grep "NotificationRecord.*pkg=$pkg " | head -3 || true
+  fact notification-apres-autorisation "$(if adb shell dumpsys notification | grep -q "NotificationRecord.*pkg=$pkg .*id=1 "; then echo yes; else echo no; fi)"
   # A crash or an unanswered start would be recorded by Android, whatever the screens show.
   crashes="$(adb logcat -d -b crash | grep -c "$pkg" || true)"; echo "CRASHES $crashes"; adb logcat -d -b crash | tail -30
   fact aucun-plantage "$(if [ "$crashes" = 0 ]; then echo yes; else echo no; fi)"
+  if [ "$pkg" = fr.bloquepub.app ]; then
+    # "Always-on VPN" chosen in Android while the protection is off, then a real restart of the phone.
+    tap 'Accueil' || true; tap 'Réglages'; tap 'Aide et contact'; tap 'Désactiver la protection'; tap 'Désactiver'; sleep 5
+    fact arret-demande-respecte "$(if [ "$(tunnel 1)" = no ]; then echo yes; else echo no; fi)"
+    adb reboot; sleep 25; adb wait-for-device; for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 30
+    fact arret-conserve-apres-redemarrage "$(if [ "$(tunnel 1)" = no ]; then echo yes; else echo no; fi)"
+    adb shell settings put secure always_on_vpn_app "$pkg"; adb shell settings put secure always_on_vpn_lockdown 0
+    adb reboot; sleep 25; adb wait-for-device; for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 20
+    fact vpn-permanent-demarre-la-protection "$(tunnel 30)"
+    adb shell settings delete secure always_on_vpn_app; adb shell settings delete secure always_on_vpn_lockdown
+    adb shell settings put global window_animation_scale 0; adb shell wm size 1080x2340; adb shell wm density 420; sleep 3
+    crashes="$(adb logcat -d -b crash | grep -c "$pkg" || true)"; fact aucun-plantage-apres-redemarrage "$(if [ "$crashes" = 0 ]; then echo yes; else echo no; fi)"
+  fi
 }
 behaviour || echo BEHAVIOUR_FAILED interrompu
 adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 3; tap 'Accueil'

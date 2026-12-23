@@ -415,7 +415,7 @@ class UiPolicy(unittest.TestCase):
 
     def test_pause_is_one_gesture_and_bounded(self):
         choose=self.main('private void choosePause()');pause=self.main('private void pauseFor(int minutes)')
-        self.assertIn('minutes={5,15,30,60}',choose);self.assertIn('R.string.pause_morning',choose);self.assertIn('R.string.cancel',choose)
+        self.assertIn('minutes={5,15,30,60}',choose);self.assertIn('?R.string.pause_this_morning:R.string.pause_morning',choose);self.assertIn('R.string.cancel',choose)
         self.assertNotIn('AutoStart.',choose)
         self.assertLess(pause.index('DnsVpn.lockdownNow()'),pause.index('AutoStart.pause(this,minutes)'))
         self.assertLess(pause.index('protectionActionAvailable()'),pause.index('AutoStart.pause(this,minutes)'))
@@ -481,7 +481,7 @@ class UiPolicy(unittest.TestCase):
 
     def test_phone_check_observes_only(self):
         s=source('SecurityDiagnosticActivity')
-        for marker in ('if(!PERMISSIONS_SCAN.acquire())','finally{PERMISSIONS_SCAN.release();}','permissionsWorker=null;PERMISSIONS_SCAN.release();','request!=permissionsRequest','permissionsWorker.interrupt();permissionsWorker=null;','securityResumed=false;invalidateSecurityDelivery();super.onPause();'):
+        for marker in ('if(!PERMISSIONS_SCAN.compareAndSet(false,true))','finally{PERMISSIONS_SCAN.set(false);}','permissionsWorker=null;PERMISSIONS_SCAN.set(false);','request!=permissionsRequest','permissionsWorker.interrupt();permissionsWorker=null;','securityResumed=false;invalidateSecurityDelivery();super.onPause();'):
             self.assertIn(marker,s)
         for forbidden in ('getSharedPreferences','openConnection','FileOutputStream','Log.','removeActiveAdmin(','ACTION_CREATE_DOCUMENT'):self.assertNotIn(forbidden,s)
         self.assertNotIn('SecurityDiagnosticActivity',(MAIN/'AndroidManifest.xml').read_text())

@@ -423,7 +423,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1f);lp.topMargin=dp(12);if(j>i)lp.setMarginStart(dp(12));b.setLayoutParams(lp);b.setMinHeight(dp(60));
             }
         }
-        Button morning=pill(choices,R.string.pause_morning,()->pauseFor(0));morning.setMinHeight(dp(60));((LinearLayout.LayoutParams)morning.getLayoutParams()).topMargin=dp(12);
+        Button morning=pill(choices,PauseText.sameMorning(java.time.ZonedDateTime.now())?R.string.pause_this_morning:R.string.pause_morning,()->pauseFor(0));morning.setMinHeight(dp(60));((LinearLayout.LayoutParams)morning.getLayoutParams()).topMargin=dp(12);
         ask(R.string.ui_protection_pause_title,null,choices,0,null,R.string.cancel,null);
     }
     /** Zero means until 8 a.m. */

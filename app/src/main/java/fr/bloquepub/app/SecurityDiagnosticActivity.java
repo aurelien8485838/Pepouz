@@ -15,7 +15,7 @@ import java.util.List;
 abstract class SecurityDiagnosticActivity extends Activity {
     private boolean securityResumed;
     private long permissionsRequest;
-    private static final AuditCampaign PERMISSIONS_SCAN=new AuditCampaign();
+    private static final java.util.concurrent.atomic.AtomicBoolean PERMISSIONS_SCAN=new java.util.concurrent.atomic.AtomicBoolean();
     private Thread permissionsWorker;
     /** One launcher application. Held in memory by the visible page only, never stored or sent. */
     static final class AppRow {
@@ -31,7 +31,7 @@ abstract class SecurityDiagnosticActivity extends Activity {
         if(!securityResumed||isFinishing()||isDestroyed())return;
         final long request=++permissionsRequest;
         // The previous reading, cancelled when its page closed, may need a moment to end: try again, never wait forever.
-        if(!PERMISSIONS_SCAN.acquire()){
+        if(!PERMISSIONS_SCAN.compareAndSet(false,true)){
             getWindow().getDecorView().postDelayed(()->{if(request==permissionsRequest)visiblePermissions();},300);return;
         }
         Context app=getApplicationContext();
@@ -77,9 +77,9 @@ abstract class SecurityDiagnosticActivity extends Activity {
           }catch(RuntimeException e){runOnUiThread(()->{
               if(securityResumed&&!isFinishing()&&!isDestroyed()&&request==permissionsRequest)
                   Toast.makeText(this,R.string.ui_security_scan_failed,Toast.LENGTH_LONG).show();
-          });}finally{PERMISSIONS_SCAN.release();}
+          });}finally{PERMISSIONS_SCAN.set(false);}
         },"bp-visible-permissions");permissionsWorker.start();}catch(RuntimeException e){
-            permissionsWorker=null;PERMISSIONS_SCAN.release();
+            permissionsWorker=null;PERMISSIONS_SCAN.set(false);
             Toast.makeText(this,R.string.ui_security_scan_failed,Toast.LENGTH_LONG).show();
         }
     }

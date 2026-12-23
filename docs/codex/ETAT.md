@@ -1,3 +1,9 @@
+## 23 décembre 2026 — fin de l’audit intégral, 0.9.7
+
+- Lecture terminée, y compris les fichiers secondaires, les textes, les thèmes et l’outil de test interne.
+- Corrigé : libellé « Jusqu’à demain, 8 h » faux entre minuit et 5 h ; nom d’erreur technique affiché seul dans « À propos » ; Google absent des services DNS cités ; mot de travail « recette » dans les sources ; plan de test interne embarqué dans l’APK pour un simple verrou ; identifiant inutilisé.
+- L’outil de test interne garde des fonctions anciennes non reliées ; il n’est pas dans l’APK de production.
+
 ## 23 décembre 2026 — audit intégral du code, 0.9.6
 
 Lecture du code Android et du pont natif Rust. Défauts confirmés puis corrigés, chacun avec un contrôle :

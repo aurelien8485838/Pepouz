@@ -370,7 +370,8 @@ public final class DnsVpn extends VpnService {
             }catch(RuntimeException|Error failure){closeQuietly(wakeRead);closeQuietly(readerStop);readerStop=null;throw failure;}
             healthySince=SystemClock.elapsedRealtime();MAIN.removeCallbacks(watchdog);MAIN.postDelayed(watchdog,5000);return START_STICKY;
         }catch(Exception e){
-            String reason=e.getClass().getSimpleName();
+            // Read by the user in "À propos" and by the support: a sentence first, the technical word after it.
+            String reason="Démarrage impossible ("+e.getClass().getSimpleName()+")";
             if(retry){recoverTunnel(reason);return recovering?START_STICKY:START_NOT_STICKY;}
             getSharedPreferences("bp",0).edit().putString("vpn_error",reason).apply();Notifications.protectionEvent(this,true,true);return finish();
         }
