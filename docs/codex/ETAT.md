@@ -1,3 +1,13 @@
+## 23 décembre 2026 — 0.9.8, quatre effets, vérification d’un lien, réglage des animations
+
+- Demandé par le propriétaire : ouverture continue, visage qui voyage, pause visible, regard et vibration ; page « Ce lien est-il sûr ? » (Réglages, ou partage de texte depuis une autre application) ; interrupteur « Animations et vibrations ». « Ça coince ? » a été écarté à sa demande et n’est pas dans le code.
+- Lien : lu comme du texte, jamais ouvert ni enregistré. Seul le nom du site part, chiffré, vers Cloudflare et CleanBrowsing, sur geste explicite. Aucune réponse n’affirme qu’un lien est sûr. Aucune permission ni dépendance ajoutée.
+- Défauts trouvés sur films ralentis puis corrigés : éclair de la page à l’ouverture à froid (1 fois sur 3), barres système colorées trop tôt, textes superposés au départ, page quittée effacée d’un coup au retour.
+- APK de production (signée par une clé jetable), émulateur Android 15, exécution 51338183042 : 25 constats sur 25, trois ouvertures à froid sans éclair.
+- Comparaison avec la 0.9.7 sur le même émulateur, version de démonstration, deux passages : démarrage 2356 et 2435 ms contre 2451 et 2391 ; mémoire 40 271 et 40 312 Kio contre 39 921 et 39 831 ; aucun écart au-delà du bruit de mesure. Aucune image dessinée au repos quand les animations sont coupées.
+- Candidat **non signé** 0.9.8 / code 45 : 2 496 459 octets (+19 680), SHA-256 `deb7faa0169c18b9e2416f41f03a7967a90f895e44bc095a0a1aa13d89633fd3`, commit `c4ee8000`. Kit rejoué depuis l’archive, outils Android simulés ; clé de transport détruite. Une seule construction de ce commit exact.
+- Non prouvé : signature et téléphone réels, fluidité et vibration sur Xiaomi, ouverture sur Android 8 à 11, TalkBack, endurance 24 h. Clé Ads déléguée non remplacée.
+
 ## 23 décembre 2026 — fin de l’audit intégral, 0.9.7
 
 - Lecture terminée, y compris les fichiers secondaires, les textes, les thèmes et l’outil de test interne.

@@ -44,3 +44,9 @@ Captures réelles validées par le propriétaire le 23 décembre 2026. Page des 
 - Contre-audit : bouton principal toujours visible au-dessus de la navigation ; bandeau pleine largeur sur tablette ; croix « Retirer » sur 48 dp ; espaces insécables devant « ? », « : » et dans « 1 heure ».
 - Visage de panne : désolé et non plus fâché, à l’écran et dans la notification ; regard plus doux en protection limitée.
 - Le clavier ne se rouvre jamais tout seul.
+
+## Effets validés par le propriétaire, 0.9.8
+
+- L’icône de lancement devient le visage (480 ms) ; le visage voyage entre l’accueil et le bandeau des autres pages (360 ms) ; l’anneau se vide pendant la pause ; les yeux suivent un toucher et une vibration légère confirme pause et reprise.
+- Tous finis et coupés par l’interrupteur « Animations et vibrations », par le réglage Android ou par l’économie d’énergie. Le temps de pause restant sur l’anneau est une information : il reste affiché.
+- « Ce lien est-il sûr ? » ne répond jamais « sûr ».
