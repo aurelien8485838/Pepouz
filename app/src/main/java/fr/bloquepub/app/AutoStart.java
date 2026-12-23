@@ -19,7 +19,7 @@ final class AutoStart {
     /** Four presets, or a pause until the next 8 a.m.; nothing longer can be stored. */
     static boolean validDuration(long ms){return ms==PAUSE_MS||ms==900_000L||ms==1_800_000L||ms==3_600_000L||ms>=MORNING_MIN&&ms<=MORNING_MAX;}
     private static Boolean inProcess,pendingPause;
-    private static long elapsedDeadline=-1;
+    private static long elapsedDeadline=-1,pauseLength;
     private AutoStart() {}
     static synchronized boolean requested(Context context) {
         try { return inProcess!=null?inProcess:context.getSharedPreferences(FILE,0).getBoolean(KEY,false); }
@@ -57,7 +57,7 @@ final class AutoStart {
         try {
             if(!context.getSharedPreferences(FILE,0).edit().putBoolean(KEY,enabled)
                     .putLong(PAUSE_DURATION,duration).putString(PAUSE,Long.toString(wallDeadline)).commit())return false;
-            inProcess=enabled;pendingPause=enabled&&wallDeadline>0;elapsedDeadline=monotonicDeadline;
+            inProcess=enabled;pendingPause=enabled&&wallDeadline>0;elapsedDeadline=monotonicDeadline;pauseLength=duration;
             return true;
         }catch(RuntimeException unavailable){return false;}
     }
@@ -74,10 +74,15 @@ final class AutoStart {
                 long duration=context.getSharedPreferences(FILE,0).getLong(PAUSE_DURATION,PAUSE_MS);
                 if(!validDuration(duration))duration=PAUSE_MS;
                 long left=wall>current&&current>=0?Math.min(duration,wall-current):0;
-                elapsedDeadline=now+left;
+                elapsedDeadline=now+left;pauseLength=duration;
             }catch(RuntimeException invalid){pendingPause=false;elapsedDeadline=now;return 0;}
         }
         return Math.max(0,elapsedDeadline-now);
+    }
+    /** Share of the running pause that is still ahead, from 1 to 0. For display only. */
+    static synchronized float share(Context context){
+        long left=remaining(context);
+        return left<=0||pauseLength<=0?0f:Math.min(1f,left/(float)pauseLength);
     }
     static synchronized boolean hasPause(Context context){
         if(!requested(context))return false;

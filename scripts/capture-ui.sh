@@ -83,6 +83,12 @@ PY
   done
   echo "UI control not found: $1" >&2; return 1
 }
+fact() { if [ "$2" = yes ]; then echo "BEHAVIOUR_OK $1"; else echo "BEHAVIOUR_FAILED $1"; fi; }
+# Words really on screen, read once.
+sees() { timeout 20s adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+  if adb exec-out cat /sdcard/ui.xml | sed 's/\xc2\xa0/ /g' | grep -qF "$1"; then echo yes; else echo no; fi; }
+# A message shared by another application, as Android delivers it.
+share() { adb shell "am start -W -a android.intent.action.SEND -t text/plain -n $pkg/fr.bloquepub.app.MainActivity --es android.intent.extra.TEXT '$1'" > /dev/null; sleep "${2:-10}"; }
 adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"
 sleep 5; shot 01-bienvenue
 tap 'Activer ma protection'; sleep 15; shot 02-accueil
@@ -102,6 +108,15 @@ tap 'À propos'; shot 15-a-propos
 tap 'Sources et licences'; shot 15b-licences; tap 'Notices techniques'; sleep 2; shot 15c-notices; adb shell input keyevent 4; adb shell input keyevent 4
 tap 'Vos données'; shot 16-donnees; adb shell input keyevent 4
 tap 'Ce que Pépouz’ ne fait pas'; shot 17-limites
+tap 'Réglages'; tap 'Ce lien est-il sûr ?'; shot 17a-lien; tap 'Vérifier le lien'; fact lien-absent-explique "$(sees 'Aucun lien trouv')"
+share 'Votre colis est bloque : https://malware.testcategory.com/suivi'; shot 17b-lien-dangereux; fact lien-dangereux-reconnu "$(sees 'ouvrez pas ce lien')"
+share 'Remboursement en attente https://ameli-remboursement.example/carte'; shot 17c-lien-suspect; fact nom-emprunte-signale "$(sees 'Il utilise un nom connu')"
+share 'https://www.wikipedia.org/wiki/Paris'; shot 17d-lien-inconnu; fact lien-ordinaire-sans-promesse "$(sees 'Rien de connu contre ce site')"
+adb shell svc wifi disable; adb shell svc data disable; sleep 4; share 'https://www.example.org/' 14; fact lien-sans-connexion "$(sees 'rification impossible')"
+adb shell svc wifi enable; adb shell svc data enable; sleep 12
+adb shell input keyevent 4; sleep 2; fact retour-au-message "$(if adb shell dumpsys window | grep mCurrentFocus | grep -q "$pkg"; then echo no; else echo yes; fi)"
+adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3
+tap 'Réglages'; tap 'Animations et vibrations'; sleep 1; shot 17e-animations-coupees; tap 'Animations et vibrations'; sleep 1; tap 'À propos'
 adb shell cmd statusbar expand-notifications; sleep 2; shot 18-notification
 adb shell cmd statusbar collapse; sleep 2
 # The real one-gesture pause: button of the notification, then the resumed state.
@@ -118,6 +133,13 @@ tap 'Réglages'; tap 'Menaces'; sleep 4; shot 20b-reglage-coupe; tap 'Accueil'; 
 adb shell "screenrecord --time-limit 24 --size 540x1170 /sdcard/motion.mp4" & film=$!
 sleep 2; tap 'Jusqu’à demain, 8 h'; sleep 5; shot 20d-pause-demain; tap 'Reprendre'; sleep 10; tap 'Activité'; sleep 3; tap 'Accueil'
 wait "$film" || true; adb pull /sdcard/motion.mp4 "$RUNNER_TEMP/motion.mp4" > /dev/null || true
+# The opening from the icon, then the travelling face, each way.
+adb shell input keyevent 3; sleep 2
+adb shell am force-stop "$pkg"; sleep 1
+adb shell "screenrecord --time-limit 20 --size 540x1170 /sdcard/opening.mp4" & film=$!
+sleep 2; adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 6
+only_locate=1 tap 'Réglages'; adb shell input tap $last_xy; sleep 1; tap 'Accueil'; sleep 1
+wait "$film" || true; adb pull /sdcard/opening.mp4 "$RUNNER_TEMP/opening.mp4" > /dev/null || true
 tap 'Réglages'; tap 'Menaces'; sleep 3
 # A forced dark phone must not change the application.
 adb shell cmd uimode night yes; sleep 4; tap 'Accueil'; shot 21-telephone-sombre; adb shell cmd uimode night no; sleep 3
@@ -139,7 +161,6 @@ adb shell wm size 2340x1080; adb shell wm density 420; sleep 6; adb shell am sta
 adb shell wm size 1600x2560; adb shell wm density 320; sleep 6; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; shot 38-tablette; tap 'Réglages'; shot 39-tablette-reglages
 adb shell wm size 1080x2340; adb shell wm density 420; sleep 6; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; tap 'Accueil'
 # Behaviour on a real Android, read from the system itself. One line per fact; a failure never hides the others.
-fact() { if [ "$2" = yes ]; then echo "BEHAVIOUR_OK $1"; else echo "BEHAVIOUR_FAILED $1"; fi; }
 tunnel() { for i in $(seq 1 "${1:-20}"); do if adb shell ip addr 2>/dev/null | grep -q '10\.231\.0\.1/'; then echo yes; return; fi; sleep 2; done; echo no; }
 vpn_line() { adb shell dumpsys connectivity | tr -d '\r' | grep 'NetworkAgentInfo' | grep -E 'Transports: *[A-Z_|]*VPN' | tail -1; }
 owner_uid() { vpn_line | grep -oE 'OwnerUid: *[0-9]+' | head -1 | tr -dc 0-9; }
@@ -147,6 +168,20 @@ owner_uid() { vpn_line | grep -oE 'OwnerUid: *[0-9]+' | head -1 | tr -dc 0-9; }
 owned_by() { local o w; o="$(owner_uid)"; w="$(uid_of "$1")"; echo "OWNER $o EXPECTED $w" >&2; if [ -n "$o" ] && [ "$o" = "$w" ]; then echo yes; else echo no; fi; }
 uid_of() { adb shell pm list packages -U "$1" | tr -d '\r' | grep "package:$1 " | sed 's/.*uid://'; }
 windows() { adb shell dumpsys activity activities | grep -c "Hist .*$pkg/.*MainActivity" || true; }
+# Weight and speed of the running application, with and without motion. Emulator figures: only the difference matters.
+frames() { adb shell dumpsys gfxinfo "$pkg" reset > /dev/null; sleep 21; adb shell dumpsys gfxinfo "$pkg" | tr -d '\r' | grep -m 1 'Total frames rendered' | tr -dc 0-9; }
+memory() { adb shell dumpsys meminfo "$pkg" | tr -d '\r' | grep -m 1 'TOTAL PSS' | awk '{print $3}'; }
+starts() { for i in 1 2 3 4 5 6 7; do adb shell am start -S -W -n "$pkg/fr.bloquepub.app.MainActivity" | tr -d '\r' | grep TotalTime | tr -dc 0-9; echo; sleep 4; done | sort -n | sed -n 4p; }
+measures() {
+  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 3; tap 'Accueil'; sleep 4
+  echo "MESURE animations=oui demarrage_ms=$(starts) images_en_21s=$(sleep 8; frames) memoire_kio=$(memory)"
+  if tap 'Réglages' && only_locate=1 tap 'Animations et vibrations'; then
+    tap 'Animations et vibrations'; tap 'Accueil'; sleep 3
+    echo "MESURE animations=non demarrage_ms=$(starts) images_en_21s=$(sleep 8; frames) memoire_kio=$(memory)"
+    tap 'Réglages'; fact choix-des-animations-conserve "$(sees 'text="Désactivées"')"; tap 'Animations et vibrations'; tap 'Accueil'
+  fi
+  adb shell input keyevent 3; sleep 20; echo "MESURE arriere_plan memoire_kio=$(memory)"
+}
 behaviour() {
   fact protection-active-avant "$(tunnel 10)"
   # Encrypted DNS must reuse its connection: one new connection per request would cost time and battery.
@@ -193,6 +228,7 @@ behaviour() {
   adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 4
   adb shell dumpsys notification --noredact | grep "NotificationRecord.*pkg=$pkg " | head -3 || true
   fact notification-apres-autorisation "$(if adb shell dumpsys notification | grep -q "NotificationRecord.*pkg=$pkg .*id=1 "; then echo yes; else echo no; fi)"
+  measures || true
   # A crash or an unanswered start would be recorded by Android, whatever the screens show.
   crashes="$(adb logcat -d -b crash | grep -c "$pkg" || true)"; echo "CRASHES $crashes"; adb logcat -d -b crash | tail -30
   fact aucun-plantage "$(if [ "$crashes" = 0 ]; then echo yes; else echo no; fi)"
@@ -229,12 +265,23 @@ montage "$out"/*.png -resize 400x -tile 6x -geometry +12+12 -background '#808080
 convert "$out/pepouz-ecrans.png" -quality 86 "$RUNNER_TEMP/sheet.jpg"
 echo PEPOUZ_SHEET_BEGIN; base64 -w 1000 "$RUNNER_TEMP/sheet.jpg"; echo PEPOUZ_SHEET_END
 # Motion review: only frames that differ from the previous one.
-if [ -s "$RUNNER_TEMP/motion.mp4" ]; then
+for film in motion opening; do
+  [ -s "$RUNNER_TEMP/$film.mp4" ] || continue
   command -v ffmpeg > /dev/null || sudo apt-get install -y -qq ffmpeg > /dev/null || true
-  mkdir -p "$RUNNER_TEMP/frames"
-  ffmpeg -v error -i "$RUNNER_TEMP/motion.mp4" -vf "select='gt(scene,0.0008)',scale=150:-1" -vsync vfr -frames:v 60 "$RUNNER_TEMP/frames/%03d.png" || true
+  rm -rf "$RUNNER_TEMP/frames"; mkdir -p "$RUNNER_TEMP/frames"
+  ffmpeg -v error -i "$RUNNER_TEMP/$film.mp4" -vf "select='gt(scene,0.0008)',scale=150:-1" -vsync vfr -frames:v 75 "$RUNNER_TEMP/frames/%03d.png" || true
   if ls "$RUNNER_TEMP/frames"/*.png > /dev/null 2>&1; then
-    montage "$RUNNER_TEMP/frames"/*.png -tile 15x -geometry +3+3 "$RUNNER_TEMP/motion.jpg"
-    echo PEPOUZ_MOTION_BEGIN; base64 -w 1000 "$RUNNER_TEMP/motion.jpg"; echo PEPOUZ_MOTION_END
+    montage "$RUNNER_TEMP/frames"/*.png -tile 15x -geometry +3+3 "$RUNNER_TEMP/$film.jpg"
+    echo "PEPOUZ_${film^^}_BEGIN"; base64 -w 1000 "$RUNNER_TEMP/$film.jpg"; echo "PEPOUZ_${film^^}_END"
   fi
+done
+# The previous version and this one, installed in turn on the same emulator, twice: is anything heavier or slower?
+if [ -n "${PEPOUZ_PREVIOUS_APK:-}" ]; then
+  for pass in 1 2; do for which in avant maintenant; do
+    file="$apk"; [ "$which" = maintenant ] || file="$PEPOUZ_PREVIOUS_APK"
+    adb uninstall "$pkg" > /dev/null || true; adb install "$file" > /dev/null
+    adb shell appops set "$pkg" ACTIVATE_VPN allow; adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
+    adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 5; tap 'Activer ma protection' || true; sleep 20
+    m="$(starts || true)"; sleep 10; echo "COMPARAISON $pass $which octets=$(stat -c %s "$file") demarrage_ms=$m memoire_kio=$(memory || true)"
+  done; done
 fi

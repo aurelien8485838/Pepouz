@@ -739,8 +739,11 @@ jobs:
   ui-captures:
     if: github.ref == 'refs/heads/codex/jalon-2-recette'
     needs: android-build
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -750,9 +753,18 @@ jobs:
         with:
           name: Pepouze-phone-preview
           path: phone-preview
+      # Demonstration build of 0.9.7, for a weight and speed comparison only. Read-only access to this repository's runs.
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        continue-on-error: true
+        with:
+          name: Pepouze-phone-preview
+          path: previous
+          run-id: 51299151423
+          github-token: ${{ github.token }}
       - name: Capture the main screens on a disposable emulator
         run: |
           (cd phone-preview && sha256sum --strict -c Pepouze-phone-preview.apk.sha256)
+          if test -s previous/Pepouze-phone-preview.apk; then export PEPOUZ_PREVIOUS_APK="$PWD/previous/Pepouze-phone-preview.apk"; fi
           bash scripts/capture-ui.sh phone-preview/Pepouze-phone-preview.apk ui-captures
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:

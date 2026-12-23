@@ -194,8 +194,7 @@ final class Net {
         if(dnsFailure!=null)return dnsFailure;
         throw last==null?new IOException("Résolveurs indisponibles"):last;
     }
-    /** Host qualification only: test one fixed endpoint without masking it with failover.
-     * Not wired into Android and never accepts a caller-supplied URL. */
+    /** One fixed endpoint, without masking it with failover. Never the tunnel, and never a caller-supplied URL. */
     static byte[] probeEndpoint(byte[] q,DnsProfile profile,boolean secondary,Budget budget,DnsExchange exchange)throws IOException{
         Dns.Question question=Dns.question(q);
         if(question==null||profile==null)throw new IOException("Requête ou profil DNS invalide");
@@ -208,6 +207,11 @@ final class Net {
     static byte[] probeEndpoint(byte[] q,DnsProfile profile,boolean secondary)throws IOException{
         return probeEndpoint(q,profile,secondary,new Budget(12000),Net::exchangeDns);
     }
+    /** One of the two fixed security services, for a link the user explicitly asked about.
+     * Outside the tunnel like every request of this application; never a caller-supplied URL. */
+    static byte[] securityOpinion(byte[] q,boolean second,DnsExchange exchange)throws IOException{
+        return probeEndpoint(q,DnsProfile.PROTECTIVE_CANDIDATE,second,new Budget(DNS_ATTEMPT_MS),exchange);
+    }
     /** Explicit test campaign only. Fixed public demonstration names, no user traffic,
      * no automatic retries, no route changes. Outside TUN because owner UID is excluded.
      * A negative answer alone is never evidence of provider filtering. */
@@ -217,14 +221,14 @@ final class Net {
             String provider=backup?"CleanBrowsing Security":"Cloudflare Security";
             long start=System.nanoTime();
             try{
-                byte[] benign=auditQuery("example.com");
-                byte[] witness=auditQuery(backup?"sub19.blocked-site-hole-cert.pl":"malware.testcategory.com");
+                byte[] benign=addressQuery("example.com");
+                byte[] witness=addressQuery(backup?"sub19.blocked-site-hole-cert.pl":"malware.testcategory.com");
                 byte[] good=probeEndpoint(benign,DnsProfile.PROTECTIVE_CANDIDATE,backup,new Budget(DNS_ATTEMPT_MS),exchange);
                 byte[] blocked=probeEndpoint(witness,DnsProfile.PROTECTIVE_CANDIDATE,backup,new Budget(DNS_ATTEMPT_MS),exchange);
                 byte[] control=probeEndpoint(witness,DnsProfile.STANDARD,false,new Budget(DNS_ATTEMPT_MS),exchange);
                 boolean differential=backup?(blocked[3]&15)==3&&Dns.u16(blocked,6)==0&&(blocked[2]&2)==0:
-                    hasAuditAddress(witness,blocked,true);
-                boolean pass=hasAuditAddress(benign,good,false)&&differential&&hasAuditAddress(witness,control,false);
+                    hasAddress(witness,blocked,true);
+                boolean pass=hasAddress(benign,good,false)&&differential&&hasAddress(witness,control,false);
                 report.append(provider).append(pass?" : PASS différentiel de filtrage":" : NON CONCLUANT (témoin ou réponse non conforme)");
             }catch(IOException|RuntimeException e){
                 report.append(provider).append(" : NON CONCLUANT (transport ou réponse invalide)");
@@ -234,7 +238,7 @@ final class Net {
         }
         return report.append("Portée : démonstrations A fixes, fournisseurs interrogés séparément ; aucune preuve de passage TUN, de disponibilité permanente ou de protection générale.\n").toString();
     }
-    private static byte[] auditQuery(String name)throws IOException{
+    static byte[] addressQuery(String name)throws IOException{
         ByteArrayOutputStream out=new ByteArrayOutputStream();
         out.write(new byte[]{12,34,1,0,0,1,0,0,0,0,0,0});
         for(String label:name.split("\\.")){
@@ -243,7 +247,7 @@ final class Net {
         }
         out.write(new byte[]{0,0,1,0,1});return out.toByteArray();
     }
-    private static boolean hasAuditAddress(byte[] q,byte[] r,boolean zero){
+    static boolean hasAddress(byte[] q,byte[] r,boolean zero){
         if(!Dns.validResponse(q,r)||(r[3]&15)!=0||(r[2]&2)!=0)return false;
         int n=Dns.u16(r,6);
         int pos=Dns.question(q).end;

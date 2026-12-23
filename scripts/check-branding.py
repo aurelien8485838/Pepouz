@@ -61,6 +61,7 @@ visage = {c.get('name'): c.text for c in ET.parse(res/'values/visage_colors.xml'
 for state, (bg, ink, ring) in tokens['visage']['light'].items():
     assert (visage[f'visage_{state}_bg'], visage[f'visage_{state}_ink'], visage[f'visage_{state}_ring']) == (bg, ink, ring), state
 assert {k: visage['visage_'+k] for k in ('ok','review')} == tokens['words']
+assert visage['visage_paused_left'] == tokens['pause_left']
 def lum(color):
     rgb = [int(color[i:i+2], 16)/255 for i in (1, 3, 5)]
     return sum(c*w for c, w in zip([v/12.92 if v <= .04045 else ((v+.055)/1.055)**2.4 for v in rgb], [.2126, .7152, .0722]))
@@ -70,6 +71,7 @@ pairs = [(palette[a], palette[b]) for a, b in (('onprimary','primary'),('onprima
 pairs += [(v[1], v[0]) for v in tokens['visage']['light'].values()] + [(c, palette['surface']) for c in tokens['words'].values()]
 for ink, bg in pairs: assert contrast(ink, bg) >= 4.5, (ink, bg)
 assert contrast(palette['outline'], palette['surface']) >= 3
+assert contrast(visage['visage_paused_left'], visage['visage_paused_bg']) >= 3 and contrast(visage['visage_paused_left'], visage['visage_paused_ring']) >= 3
 
 # Icon, status-bar symbols and launch screen: byte-exact approved files.
 locked = json.loads((charter/'ressources-verrouillees.json').read_text())

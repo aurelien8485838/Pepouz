@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PathMeasure;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
@@ -22,87 +23,153 @@ final class FaceView extends View {
     };
     private static final float[] CLOSED={38,53,45,53.5f,52,53, 76,53,83,53.5f,90,53};
     static final long BLINK_MS=240L;
-    private static final float LEFT=25f,WIDTH=78f;
+    static final float STROKE=5.6f;
+    private static final float LEFT=25f,WIDTH=78f,GLANCE_X=5f,GLANCE_Y=4f;
     private final boolean peek;
-    private final Paint ink=stroke(),ring=stroke();
-    private final Path path=new Path();
+    private final Paint ink=stroke(),ring=stroke(),tail=stroke();
+    private final Path path=new Path(),band=new Path(),part=new Path();
+    private final PathMeasure measure=new PathMeasure();
+    private float bandFrom,bandTo;
     private float[] shown=CURVES[VisageLook.PAUSED.ordinal()];
     private VisageLook look;
-    private ValueAnimator morph;
+    private ValueAnimator morph,glance;
+    // Share of the ring that is filled: complete, except while a pause runs out.
+    private float filled=1f,share=1f,gazeX,gazeY;
+    private boolean away;
     FaceView(Context context,boolean peek){
         super(context);this.peek=peek;
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
-    private static Paint stroke(){
+    static Paint stroke(){
         Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);return p;
     }
-    void show(VisageLook next,boolean animate){
-        if(next==look)return;
-        stop();look=next;
-        final int inkFrom=ink.getColor(),ringFrom=ring.getColor(),inkTo=getContext().getColor(next.ink),ringTo=getContext().getColor(next.ring);
-        ink.setColor(inkTo);ring.setColor(ringTo);
-        if(peek)setBackgroundColor(getContext().getColor(next.bg));
-        final float[] from=shown,to=CURVES[next.ordinal()];
-        if(!animate||!UiMotion.allowed(this)){shown=to;invalidate();return;}
+    private int color(int resource){return getContext().getColor(resource);}
+    private int tailOf(VisageLook l){return color(l==VisageLook.PAUSED?R.color.visage_paused_left:l.ring);}
+    /** Under a complete ring this colour is never seen; while it fills, it is the ground itself. */
+    private int bandOf(VisageLook l){return color(l==VisageLook.PAUSED?l.ring:l.bg);}
+    void show(VisageLook next,boolean animate){show(next,animate,next==VisageLook.PAUSED?0f:1f);}
+    /** The share is a measurement (time left in a pause): it is shown even when motion is off. */
+    void show(VisageLook next,boolean animate,float left){
+        if(next==look){
+            if(share==left)return;
+            share=left;if(morph==null||!morph.isRunning()){filled=left;invalidate();}
+            return;
+        }
+        stop();look=next;share=left;
+        final int inkFrom=ink.getColor(),ringFrom=ring.getColor(),tailFrom=tail.getColor(),inkTo=color(next.ink),ringTo=bandOf(next),tailTo=tailOf(next);
+        settle();
+        if(peek)setBackgroundColor(color(next.bg));
+        final float[] from=shown,to=CURVES[next.ordinal()];final float full=filled;
+        if(!animate||!UiMotion.allowed(this)){shown=to;filled=share;invalidate();return;}
         // Finite: one short change of expression per real state change.
         // Waking up and falling asleep are the two moments worth showing: eyes first, then the mouth.
         final boolean felt=!peek&&(next==VisageLook.ACTIVE||next==VisageLook.PAUSED),smile=next==VisageLook.ACTIVE;
         morph=ValueAnimator.ofFloat(0f,1f);morph.setDuration(felt?UiMotion.FELT_MS:UiMotion.STATUS_MS);
         final android.animation.ArgbEvaluator mix=new android.animation.ArgbEvaluator();final float pace=felt?UiMotion.FELT_MS/(float)UiMotion.GROUND_MS:1f;
-        if(!peek){ink.setColor(inkFrom);ring.setColor(ringFrom);}
+        if(!peek){ink.setColor(inkFrom);ring.setColor(ringFrom);tail.setColor(tailFrom);}
         morph.setInterpolator(felt?new LinearInterpolator():new DecelerateInterpolator());
         morph.addUpdateListener(a->{
-            float t=(Float)a.getAnimatedValue(),eyes=felt?eased(t/0.6f):t,mouth=felt?eased((t-0.3f)/0.7f):t;
+            float t=(Float)a.getAnimatedValue(),eyes=felt?UiMotion.eased(t/0.6f):t,mouth=felt?UiMotion.eased((t-0.3f)/0.7f):t;
             // The smile goes slightly too far, then settles exactly on the approved curve.
             if(felt&&smile)mouth+=0.35f*(float)Math.sin(Math.PI*mouth)*mouth;
             float[] step=new float[to.length];
             for(int i=0;i<step.length;i++)step[i]=from[i]+(to[i]-from[i])*(i<12?eyes:mouth);
-            if(!peek){float k=Math.min(1f,t*pace);ink.setColor((Integer)mix.evaluate(k,inkFrom,inkTo));ring.setColor((Integer)mix.evaluate(k,ringFrom,ringTo));}
+            if(!peek){
+                float k=Math.min(1f,t*pace);
+                ink.setColor((Integer)mix.evaluate(k,inkFrom,inkTo));ring.setColor((Integer)mix.evaluate(k,ringFrom,ringTo));tail.setColor((Integer)mix.evaluate(k,tailFrom,tailTo));
+                filled=full+(share-full)*UiMotion.eased(t);
+            }
             shown=step;invalidate();
         });
         morph.start();
     }
     /** One short blink of the smiling face. Finite, and silent when the system asks for no motion. */
-    void blink(){
-        if(peek||look!=VisageLook.ACTIVE||morph!=null&&morph.isRunning()||!UiMotion.allowed(this))return;
-        final float[] open=CURVES[VisageLook.ACTIVE.ordinal()];
+    void blink(){flourish(true);}
+    /** The end of the opening: the smile widens a little, once. */
+    void cheer(){flourish(false);}
+    private void flourish(boolean eyes){
+        if(peek||away||look!=VisageLook.ACTIVE||morph!=null&&morph.isRunning()||glance!=null&&glance.isRunning()||!UiMotion.allowed(this))return;
+        final float[] open=CURVES[VisageLook.ACTIVE.ordinal()],rest=CURVES[VisageLook.PAUSED.ordinal()];
         morph=ValueAnimator.ofFloat(0f,1f,0f);morph.setDuration(BLINK_MS);
         morph.addUpdateListener(a->{
             float k=(Float)a.getAnimatedValue();float[] step=open.clone();
-            for(int i=0;i<12;i++)step[i]=open[i]+(CLOSED[i]-open[i])*k;
+            if(eyes)for(int i=0;i<12;i++)step[i]=open[i]+(CLOSED[i]-open[i])*k;
+            else for(int i=12;i<18;i++)step[i]=open[i]+(open[i]-rest[i])*0.16f*k;
             shown=step;invalidate();
         });
         morph.start();
     }
-    private static float eased(float t){
-        float k=Math.max(0f,Math.min(1f,t));return k*k*(3f-2f*k);
+    /** The eyes follow a touch for a moment, then come back. Direction from -1 to 1 on each axis. */
+    void glance(float x,float y){
+        if(peek||away||!UiMotion.allowed(this))return;
+        if(glance!=null)glance.cancel();
+        final float fromX=gazeX,fromY=gazeY,toX=GLANCE_X*Math.max(-1f,Math.min(1f,x)),toY=GLANCE_Y*Math.max(-1f,Math.min(1f,y));
+        glance=ValueAnimator.ofFloat(0f,1f);glance.setDuration(UiMotion.GLANCE_MS);glance.setInterpolator(new LinearInterpolator());
+        glance.addUpdateListener(a->{
+            float t=(Float)a.getAnimatedValue(),out=UiMotion.eased(t/0.27f),back=1f-UiMotion.eased((t-0.58f)/0.42f);
+            gazeX=t<0.5f?fromX+(toX-fromX)*out:toX*back;gazeY=t<0.5f?fromY+(toY-fromY)*out:toY*back;invalidate();
+        });
+        glance.start();
     }
+    private void settle(){ink.setColor(color(look.ink));ring.setColor(bandOf(look));tail.setColor(tailOf(look));}
     void stop(){
+        if(glance!=null){glance.cancel();glance=null;gazeX=gazeY=0f;invalidate();}
         if(morph==null)return;
         morph.cancel();morph=null;
-        if(look!=null){shown=CURVES[look.ordinal()];ink.setColor(getContext().getColor(look.ink));ring.setColor(getContext().getColor(look.ring));invalidate();}
+        if(look!=null){shown=CURVES[look.ordinal()];filled=share;settle();invalidate();}
     }
     @Override protected void onDetachedFromWindow(){stop();super.onDetachedFromWindow();}
+
+    // ---- Read by FaceTravel, which draws the features while they move between two places
+    void away(boolean value){if(away!=value){away=value;invalidate();}}
+    boolean peek(){return peek;}
+    float unit(){return getHeight()/units();}
+    float originX(){return (getWidth()-WIDTH*unit())/2f-LEFT*unit();}
+    float originY(){return -(peek?40f:34f)*unit();}
+    int inkColor(){return ink.getColor();}
+    float[] pose(){
+        float[] now=shown.clone();
+        for(int i=0;i<12;i+=2){now[i]+=gazeX;now[i+1]+=gazeY;}
+        return now;
+    }
+    static void feature(Canvas canvas,Paint paint,Path path,float[] c,int i,float x,float y,float unit){
+        path.rewind();path.moveTo(x+c[i]*unit,y+c[i+1]*unit);
+        path.quadTo(x+c[i+2]*unit,y+c[i+3]*unit,x+c[i+4]*unit,y+c[i+5]*unit);
+        canvas.drawPath(path,paint);
+    }
+
     private float units(){return peek?26f:74f;}
     @Override protected void onMeasure(int widthSpec,int heightSpec){
         int width=MeasureSpec.getSize(widthSpec);
         int limit=Math.round(getResources().getDisplayMetrics().heightPixels*(peek?0.15f:BrandUi.shortScreen(getContext())?0.27f:0.42f));
         setMeasuredDimension(width,Math.min(Math.round(width*units()/WIDTH),limit));
     }
+    @Override protected void onSizeChanged(int width,int height,int oldWidth,int oldHeight){
+        if(peek||width==0||height==0)return;
+        // The ring always crosses the whole width, whatever the screen ratio.
+        float w=width/WIDTH,unit=unit(),y=originY();
+        band.rewind();band.moveTo(-LEFT*w,y+86*unit);
+        band.cubicTo((14-LEFT)*w,y+112*unit,(82-LEFT)*w,y+98*unit,(111-LEFT)*w,y+66*unit);
+        ring.setStrokeWidth(8*unit);tail.setStrokeWidth(8*unit);
+        // Only the visible part counts: half of the pause is half of what is seen.
+        measure.setPath(band,false);bandFrom=lengthAt(0f);bandTo=lengthAt(width);
+    }
+    private float lengthAt(float x){
+        float low=0f,high=measure.getLength();float[] at=new float[2];
+        for(int i=0;i<18;i++){float middle=(low+high)/2f;if(measure.getPosTan(middle,at,null)&&at[0]<x)low=middle;else high=middle;}
+        return low;
+    }
     @Override protected void onDraw(Canvas canvas){
-        float unit=getHeight()/units(),x=(getWidth()-WIDTH*unit)/2f-LEFT*unit,y=-(peek?40f:34f)*unit;
         if(!peek){
-            // The ring always crosses the whole width, whatever the screen ratio.
-            float w=getWidth()/WIDTH;
-            path.rewind();path.moveTo(-LEFT*w,y+86*unit);
-            path.cubicTo((14-LEFT)*w,y+112*unit,(82-LEFT)*w,y+98*unit,(111-LEFT)*w,y+66*unit);
-            ring.setStrokeWidth(8*unit);canvas.drawPath(path,ring);
+            if(filled>=1f)canvas.drawPath(band,tail);
+            else{
+                canvas.drawPath(band,ring);
+                if(filled>0f){part.rewind();if(measure.getSegment(0f,bandFrom+(bandTo-bandFrom)*filled,part,true))canvas.drawPath(part,tail);}
+            }
         }
-        ink.setStrokeWidth(5.6f*unit);
-        for(int i=0;i<(peek?12:18);i+=6){
-            path.rewind();path.moveTo(x+shown[i]*unit,y+shown[i+1]*unit);
-            path.quadTo(x+shown[i+2]*unit,y+shown[i+3]*unit,x+shown[i+4]*unit,y+shown[i+5]*unit);
-            canvas.drawPath(path,ink);
-        }
+        if(away)return;
+        float unit=unit(),x=originX(),y=originY();
+        ink.setStrokeWidth(STROKE*unit);
+        for(int i=0;i<(peek?12:18);i+=6)feature(canvas,ink,path,shown,i,i<12?x+gazeX*unit:x,i<12?y+gazeY*unit:y,unit);
     }
 }

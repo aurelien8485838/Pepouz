@@ -51,6 +51,7 @@ final class Sheet {
             if(Build.VERSION.SDK_INT>=27)window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         }
         if(Build.VERSION.SDK_INT>=28)scroll.setAccessibilityPaneTitle(title);
+        if(window!=null&&!UiMotion.wanted(a))window.setWindowAnimations(0);
         dialog.show();
         return dialog;
     }

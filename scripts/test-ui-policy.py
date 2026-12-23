@@ -563,7 +563,7 @@ class UiPolicy(unittest.TestCase):
 
     def test_first_opening(self):
         w=self.main('private void showWelcome(boolean first)')
-        self.assertIn('if(first&&getSharedPreferences("bp",0).getBoolean("welcome_v3_seen",false))return;',w)
+        self.assertIn('if(first&&welcomeSeen())return;',w);self.assertIn('getBoolean("welcome_v3_seen",false)',self.main('private boolean welcomeSeen()'))
         for forbidden in ('VpnService.prepare','deliverChoice','startVpn('):self.assertNotIn(forbidden,w)
         self.assertIn('!DnsVpn.active&&!DnsVpn.recovering){selectTab(MainTab.HOME);toggleVpn();}',w)
 
@@ -576,6 +576,38 @@ class UiPolicy(unittest.TestCase):
         s=source('MainActivity')
         self.assertIn('if(BuildConfig.DEBUG)row(page,R.string.ui_test_center,this::openTests);',s)
         self.assertIn('private void openTests(){\n        if(!BuildConfig.DEBUG)return;',s)
+
+    def test_travelling_face_is_finite_and_always_settles(self):
+        t=source('FaceTravel');s=source('MainActivity');m=source('UiMotion')
+        for forbidden in ('setRepeatCount','Handler','postDelayed','setOnTouchListener','static FaceTravel'):self.assertNotIn(forbidden,t)
+        self.assertIn('TRAVEL_MS=360L, OPEN_MS=480L, GLANCE_MS=480L',m) # never longer than half a second
+        done=self.body('','void finish()','FaceTravel')
+        for marker in ('if(last==null)return;','last.cancel();begin();','parent.removeView(this)','once.run()'):self.assertIn(marker,done)
+        self.assertIn('endTravel();',self.main('private void stopMotion()'));self.assertIn('endTravel();',self.main('private void openTab(MainTab next)'))
+        # Android's launch screen is released on every path, including a refusal.
+        opening=self.main('private void openFromIcon()');self.assertIn('{splash.remove();return;}',opening);self.assertIn('beginOpening(opening,splash::remove)',opening)
+        self.assertIn('welcomeSeen()&&UiMotion.possible(this)',self.main('public void onCreate(Bundle b)'))
+
+    def test_motion_can_be_switched_off(self):
+        m=source('UiMotion');s=source('MainActivity')
+        self.assertIn('possible(Context context){return wanted(context)&&systemAllows(context);}',m)
+        for name in ('FaceView','FaceTravel','SessionBarView'):self.assertIn('UiMotion.allowed(this)',source(name),name)
+        self.assertIn('if(!on)stopMotion();',s);self.assertIn('!motion?R.string.motion_off:UiMotion.systemAllows(this)?R.string.motion_on:R.string.motion_system',s)
+        self.assertIn('if(allowed(view))view.performHapticFeedback(',m);self.assertNotIn('VIBRATE',(MAIN/'AndroidManifest.xml').read_text())
+        # The time left in a pause is information: it does not depend on motion.
+        self.assertIn('face.show(look,false,pauseShare)',s)
+
+    def test_received_link_is_read_never_opened_or_kept(self):
+        s=source('MainActivity');l=source('LinkCheck');t=self.strings();page=s.split('// ---- "Ce lien est-il sûr ?"',1)[1].split('// ---- Phone security',1)[0]
+        for forbidden in ('ACTION_VIEW','startActivity(','getSharedPreferences','WebView','Log.','Toast'):self.assertNotIn(forbidden,page+l,forbidden)
+        self.assertIn('Math.min(text.length(),LinkCheck.MAX_TEXT)',page);self.assertIn('catch(RuntimeException unreadable)',page)
+        self.assertIn('request==linkRequest&&linkAnswer!=null',page)
+        # No wording may promise that a link is safe.
+        for key,value in t.items():
+            if key.startswith('link_') and key!='link_title':self.assertNotRegex(value.lower(),r'\bsûre?\b|sans danger|sans risque|fiable',key)
+        self.assertIn('Rien de connu',t['link_clear']);self.assertIn('Restez prudent',t['link_clear_detail']);self.assertIn('Pépouz’ ne l’ouvre pas',t['link_help'])
+        manifest=(MAIN/'AndroidManifest.xml').read_text();self.assertEqual(manifest.count('android.intent.action.SEND'),1);self.assertIn('android:mimeType="text/plain"',manifest)
+        self.assertNotIn('android.intent.action.VIEW',manifest)
 
     def test_no_retired_function_left(self):
         s=''.join(p.read_text() for p in JAVA.glob('*.java'))

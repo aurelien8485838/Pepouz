@@ -22,8 +22,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private static final long BLINK_EVERY_MS=5200L;
 
     private final Handler h=new Handler(Looper.getMainLooper());
-    private boolean resumed,started,checkingInstall,diagnosticBusy,notificationsAllowed;
-    private long fastUntil,appsRequest,installRequest,diagnosticRequest,lastBlink;
+    private boolean resumed,started,checkingInstall,diagnosticBusy,notificationsAllowed,fromShare;
+    private long fastUntil,appsRequest,installRequest,diagnosticRequest,linkRequest,lastBlink;
     private long startRequestedUntil;
     private int displayedAction=R.string.enable_protection;
     private MainTab selectedTab;
@@ -38,6 +38,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private VisageLook look,shownLook;
     private android.animation.ValueAnimator ground;
     private int shownGround;
+    private float pauseShare;
+    private FaceTravel travel;
     // Home
     private FaceView face;
     private TextView brand,status,statusDetail,homeCountLabel,exceptionStatus;
@@ -51,8 +53,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private SessionBarView sessionBar;
     private long lastAdvertisingCount=Long.MIN_VALUE,lastActivityLifetime=Long.MIN_VALUE,lastSessionTotal=Long.MIN_VALUE,lastSessionBlocked=Long.MIN_VALUE,lastSessionFailed=Long.MIN_VALUE;
     // Settings and its pages
-    private Switch settingsAds,settingsThreats;
-    private TextView settingsAdsStatus,settingsThreatsStatus,details,appExclusionStatus;
+    private Switch settingsAds,settingsThreats,settingsMotion;
+    private TextView settingsAdsStatus,settingsThreatsStatus,settingsMotionStatus,details,appExclusionStatus;
     private Button settingsInstall;
     private LinearLayout securityRows,permissionRows,noticeRows;
 
@@ -114,8 +116,32 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         buildHome(page(MainTab.HOME));
         Object retained=getLastNonConfigurationInstance();
         if(retained instanceof ExceptionInput.EditorTransfer)retainedSites=((ExceptionInput.EditorTransfer)retained).take();
-        selectTab(MainTab.restore(b==null?null:b.getString("main_tab")));
+        sharedLink=b==null?linkIn(getIntent()):null;
+        selectTab(sharedLink!=null?MainTab.LINK:MainTab.restore(b==null?null:b.getString("main_tab")));
+        if(b==null&&selectedTab==MainTab.HOME&&welcomeSeen()&&UiMotion.possible(this))openFromIcon();
     }
+    /** The icon shown by Android becomes the face of the page. Nothing waits for it: the page is already there. */
+    private void openFromIcon(){
+        if(Build.VERSION.SDK_INT<31){beginOpening(new FaceTravel(this,face,true,()->shownGround),null);return;}
+        getSplashScreen().setOnExitAnimationListener(splash->{
+            View icon=splash.getIconView();
+            if(icon==null||icon.getWidth()==0||travel!=null||selectedTab!=MainTab.HOME||!UiMotion.allowed(face)){splash.remove();return;}
+            int[] at=new int[2];icon.getLocationInWindow(at);
+            FaceTravel opening=new FaceTravel(this,face,true,()->shownGround);opening.leaveIcon(at[0],at[1],icon.getWidth());
+            beginOpening(opening,splash::remove);
+        });
+    }
+    private void beginOpening(FaceTravel opening,Runnable begun){
+        travel=opening;face.away(true);
+        ((ViewGroup)findViewById(android.R.id.content)).addView(opening,new ViewGroup.LayoutParams(-1,-1));
+        final int launch=getColor(R.color.pepouze_primary);final android.animation.ArgbEvaluator mix=new android.animation.ArgbEvaluator();
+        opening.start(UiMotion.OPEN_MS,t->{int bar=(Integer)mix.evaluate(UiMotion.clamp(t/0.6f),launch,shownGround);systemBars(bar,bar);},begun,()->{
+            if(travel==opening)travel=null;
+            face.away(false);refreshBottomNavigation();face.cheer();
+        });
+    }
+    /** Interrupts any movement and puts every view in its final place. */
+    private void endTravel(){FaceTravel moving=travel;travel=null;if(moving!=null)moving.finish();}
     /** Status sentences written by an older version are replaced at the next check. */
     private void forgetOldWording(){
         SharedPreferences prefs=getSharedPreferences("bp",0);
@@ -138,6 +164,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(allowed&&!notificationsAllowed)DnsVpn.showNotificationAgain();
         notificationsAllowed=allowed;
         lastBlink=SystemClock.elapsedRealtime();refreshSoon();
+        String link=sharedLink;sharedLink=null;
+        if(link!=null)openLink(link);
         if(selectedTab==MainTab.SECURITY)fillSecurity();
         // A list still loading when the page was left is discarded: ask for it again, never wait forever.
         if(selectedTab==MainTab.APPS&&appChoices==null)loadApps();
@@ -175,6 +203,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             case DATA:return R.string.ui_settings_privacy_title;
             case LIMITS:return R.string.limits_title;
             case SOURCES:return R.string.about_sources;
+            case LINK:return R.string.link_title;
             case NOTICES:return R.string.about_notices;
             default:return R.string.ui_tab_settings;
         }
@@ -219,12 +248,13 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             case DATA:buildData(content);break;
             case LIMITS:buildLimits(content);break;
             case SOURCES:buildSources(content);break;
+            case LINK:buildLink(content);break;
             case NOTICES:buildNotices(content);break;
             default:break;
         }
     }
     /** These pages show a fresh reading each time; an abandoned draft must not come back. */
-    private static boolean fresh(MainTab tab){return tab==MainTab.SITES||tab==MainTab.APPS||tab==MainTab.SECURITY||tab==MainTab.PERMISSIONS||tab==MainTab.SOURCES||tab==MainTab.NOTICES;}
+    private static boolean fresh(MainTab tab){return tab==MainTab.SITES||tab==MainTab.APPS||tab==MainTab.SECURITY||tab==MainTab.PERMISSIONS||tab==MainTab.SOURCES||tab==MainTab.NOTICES||tab==MainTab.LINK;}
     private void drop(MainTab tab){
         host.removeView(scroll(tab));pages[tab.ordinal()]=null;peeks.remove(tab);
         if(tab==MainTab.SITES){siteDraft=null;siteInput=null;siteSearch=null;siteLegacy=null;siteRows=null;siteError=null;}
@@ -232,6 +262,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(tab==MainTab.SECURITY)securityRows=null;
         if(tab==MainTab.PERMISSIONS)permissionRows=null;
         if(tab==MainTab.NOTICES)noticeRows=null;
+        if(tab==MainTab.LINK){linkInput=null;linkError=null;linkAction=null;linkAnswer=null;linkRequest++;}
     }
     private boolean dirty(){return selectedTab==MainTab.SITES?sitesDirty():selectedTab==MainTab.APPS&&appsDirty();}
     private void selectTab(MainTab next){
@@ -243,7 +274,17 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     }
     private void openTab(MainTab next){
         MainTab previous=selectedTab;
+        endTravel();
+        if(next!=MainTab.LINK)fromShare=false;
         ensurePage(next);
+        // The face leaves Home for the band of the next page, or comes back: one face, never two.
+        FaceTravel moving=null;
+        if(resumed&&previous!=null&&(previous==MainTab.HOME||next==MainTab.HOME)&&UiMotion.allowed(host)){
+            if(ground!=null&&ground.isRunning())ground.end();
+            face.stop();
+            moving=new FaceTravel(this,next==MainTab.HOME?face:peeks.get(next),false,()->shownGround);
+            moving.leave(previous==MainTab.HOME?face:peeks.get(previous),host);
+        }
         // Leaving a page invalidates its pending deliveries even if the user later returns.
         if(previous!=null){
             appsRequest++;installRequest++;diagnosticRequest++;invalidateSecurityDelivery();
@@ -256,10 +297,37 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         refreshBottomNavigation();refreshFooter();show(homeBar,next==MainTab.HOME);
         if(started)render();
         scroll(next).setVisibility(View.VISIBLE);
-        if(resumed)UiMotion.enterPage(scroll(next));
+        if(moving!=null)beginTravel(moving,next==MainTab.HOME);else if(resumed)UiMotion.enterPage(scroll(next));
         if(resumed&&next==MainTab.ACTIVITY)sessionBar.enter();
         if(next==MainTab.APPS)loadApps();
         if(next==MainTab.PERMISSIONS)visiblePermissions();
+    }
+    private void beginTravel(FaceTravel moving,boolean home){
+        ScrollView page=scroll(MainTab.HOME);
+        travel=moving;face.away(true);
+        // Order while it moves: arriving page, coloured ground and face, then the words of Home.
+        page.setVisibility(View.VISIBLE);page.setTranslationZ(2f);moving.setTranslationZ(1f);paintGround(shownGround);
+        host.addView(moving,new FrameLayout.LayoutParams(-1,-1));
+        final int white=getColor(R.color.pepouze_background);final android.animation.ArgbEvaluator mix=new android.animation.ArgbEvaluator();
+        moving.start(UiMotion.TRAVEL_MS,t->{
+            float words=UiMotion.clamp(home?(t-0.45f)/0.55f:1f-2.5f*t);
+            presence(words);face.setAlpha(words);
+            if(home){int bar=(Integer)mix.evaluate(UiMotion.clamp((t-0.35f)/0.4f),white,shownGround);homeBar.setBackgroundColor(bar);navigationBar.setBackgroundColor(bar);}
+            else{for(Button b:mainNav)b.setAlpha(1f);if(words==0f)page.setVisibility(View.GONE);}
+        },null,()->{
+            if(travel==moving)travel=null;
+            page.setTranslationZ(0f);face.away(false);face.setAlpha(1f);presence(1f);paintGround(shownGround);refreshBottomNavigation();
+            page.setVisibility(selectedTab==MainTab.HOME?View.VISIBLE:View.GONE);
+        });
+    }
+    /** The eyes follow the finger on Home. A touch on the face itself still makes it blink. */
+    @Override public boolean dispatchTouchEvent(MotionEvent e){
+        if(e.getActionMasked()==MotionEvent.ACTION_DOWN&&resumed&&selectedTab==MainTab.HOME&&travel==null){
+            int[] at=new int[2];face.getLocationInWindow(at);
+            float y=e.getY()-at[1];
+            if(y<0||y>face.getHeight())face.glance((e.getX()-at[0])/Math.max(1f,face.getWidth())*2f-1f,(y-face.getHeight()/2f)/Math.max(1f,face.getHeight()));
+        }
+        return super.dispatchTouchEvent(e);
     }
     private void hideKeyboard(){
         View focus=getCurrentFocus();if(focus==null)return;
@@ -267,6 +335,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(keyboard!=null)keyboard.hideSoftInputFromWindow(focus.getWindowToken(),0);
     }
     @Override public void onBackPressed(){
+        // Opened from a message: back returns to that message.
+        if(fromShare&&selectedTab==MainTab.LINK){finish();return;}
         MainTab target=selectedTab==null?null:selectedTab.backTarget();
         if(target!=null)selectTab(target);else super.onBackPressed();
     }
@@ -326,15 +396,17 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     /** Colour and expression only. Words and actions are decided separately in render(). */
     private void applyLook(){
         boolean changed=shownLook!=null&&shownLook!=look;shownLook=look;
+        if(changed&&travel!=null&&!travel.opening)endTravel();
         int target=getColor(look.bg),ink=getColor(look.ink);
         for(TextView v:new TextView[]{brand,status,statusDetail,homeAdvertisingCount,homeCountLabel,exceptionStatus})v.setTextColor(ink);
-        face.show(look,resumed&&changed);for(FaceView eyes:peeks.values())eyes.show(look,resumed&&changed);
+        face.show(look,resumed&&changed,look==VisageLook.PAUSED?pauseShare:1f);for(FaceView eyes:peeks.values())eyes.show(look,resumed&&changed);
         if(ground!=null)ground.cancel();
         if(!changed||!resumed||selectedTab!=MainTab.HOME||!UiMotion.allowed(face)){paintGround(target);refreshBottomNavigation();return;}
         // Finite: the page changes colour once, together with the expression. The new words appear on a ground
         // that already suits them: never dark on dark, never a hard cut.
         ground=android.animation.ValueAnimator.ofArgb(shownGround,target);ground.setDuration(UiMotion.GROUND_MS);
         ground.addListener(new android.animation.AnimatorListenerAdapter(){@Override public void onAnimationEnd(android.animation.Animator done){presence(1f);}});
+        if(look==VisageLook.ACTIVE||look==VisageLook.PAUSED)UiMotion.felt(face);
         presence(0f);
         ground.addUpdateListener(a->{presence((a.getAnimatedFraction()-0.4f)/0.6f);paintGround((Integer)a.getAnimatedValue());if(selectedTab==MainTab.HOME){navigationBar.setBackgroundColor(shownGround);systemBars(shownGround,shownGround);}});
         refreshBottomNavigation();ground.start();
@@ -344,8 +416,14 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         float alpha=Math.max(0f,Math.min(1f,value));
         for(View v:new View[]{brand,status,statusDetail,counterRow,exceptionStatus,toggle,mainNav[0],mainNav[1],mainNav[2]})v.setAlpha(alpha);
     }
-    private void paintGround(int color){shownGround=color;((BrandUi.Page)scroll(MainTab.HOME)).ground=color;scroll(MainTab.HOME).setBackgroundColor(color);homeBar.setBackgroundColor(color);}
+    private void paintGround(int color){
+        shownGround=color;
+        // While the face travels, the ground belongs to it and the page above is transparent.
+        int page=travel!=null&&!travel.opening?0:color;
+        ((BrandUi.Page)scroll(MainTab.HOME)).ground=page;scroll(MainTab.HOME).setBackgroundColor(page);homeBar.setBackgroundColor(color);
+    }
     private void stopMotion(){
+        endTravel();
         if(ground!=null){ground.cancel();ground=null;if(shownLook!=null){paintGround(getColor(shownLook.bg));refreshBottomNavigation();}}
         face.stop();for(FaceView eyes:peeks.values())eyes.stop();
         if(sessionBar!=null)sessionBar.stop();
@@ -441,6 +519,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         }
         refreshSoon();
     }
+
     private void recordError(String value){getSharedPreferences("bp",0).edit().putString("vpn_error",value).apply();}
     private boolean deliverChoice(){
         try{return startForegroundService(new Intent(this,DnsVpn.class).setAction(DnsVpn.USER_CHOICE))!=null;}
@@ -486,10 +565,12 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         settingsAds=protectionSwitch(page,R.string.experimental_advertising_heading,settingsAdsStatus=words("",16),on->requestLayer(SecurityChoiceCommand.Layer.ADVERTISING,on));
         settingsThreats=protectionSwitch(page,R.string.ui_security_status,settingsThreatsStatus=words("",16),on->requestLayer(SecurityChoiceCommand.Layer.SECURITY,on));
         page.addView(new Space(this),new LinearLayout.LayoutParams(1,dp(8)));
+        row(page,R.string.link_title,()->selectTab(MainTab.LINK));
         row(page,R.string.ui_domains,()->selectTab(MainTab.SITES));
         row(page,R.string.ui_apps,()->selectTab(MainTab.APPS));
         row(page,R.string.ui_home_security,()->selectTab(MainTab.SECURITY));
         row(page,R.string.ui_settings_notifications_title,this::openNotificationSettings);
+        settingsMotion=protectionSwitch(page,R.string.motion_title,settingsMotionStatus=words("",16),on->{UiMotion.want(this,on);if(!on)stopMotion();render();});
         row(page,R.string.support_title,()->selectTab(MainTab.HELP));
         row(page,R.string.tip_title,()->selectTab(MainTab.SUPPORT));
         row(page,R.string.ui_settings_about_title,()->selectTab(MainTab.ABOUT));
@@ -498,7 +579,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private Switch protectionSwitch(LinearLayout parent,int title,TextView state,java.util.function.Consumer<Boolean> request){
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,dp(8),0,dp(8));
         LinearLayout words=new LinearLayout(this);words.setOrientation(LinearLayout.VERTICAL);
-        TextView name=words(getText(title),22);bold(name);BrandUi.fit(name,22,BrandUi.column(this)-dp(76));name.setPadding(0,0,0,0);words.addView(name);
+        boolean main=title!=R.string.motion_title;
+        TextView name=words(getText(title),main?22:20);if(main)bold(name);BrandUi.fit(name,main?22:20,BrandUi.column(this)-dp(76));name.setPadding(0,0,0,0);words.addView(name);
         state.setPadding(0,0,dp(12),0);state.setTextColor(getColor(R.color.pepouze_onsurfacevariant));words.addView(state);
         row.addView(words,new LinearLayout.LayoutParams(0,-2,1f));
         Switch control=new Switch(this);control.setContentDescription(getString(title));control.setSaveEnabled(false);
@@ -742,6 +824,107 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         }
     }
 
+    // ---- "Ce lien est-il sûr ?"
+    private String sharedLink;
+    private EditText linkInput;
+    private TextView linkError;
+    private Button linkAction;
+    private LinearLayout linkAnswer;
+    /** Text shared by another application: hostile, bounded, and only ever read as text. */
+    private static String linkIn(Intent intent){
+        if(intent==null||!Intent.ACTION_SEND.equals(intent.getAction()))return null;
+        CharSequence text=null;
+        try{text=intent.getCharSequenceExtra(Intent.EXTRA_TEXT);}catch(RuntimeException unreadable){/* the page opens empty */}
+        return text==null?"":text.subSequence(0,Math.min(text.length(),LinkCheck.MAX_TEXT)).toString();
+    }
+    @Override protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);
+        String link=linkIn(intent);if(link!=null)sharedLink=link;
+    }
+    private void openLink(String text){
+        selectTab(MainTab.LINK);
+        // Unsaved changes on another page come first.
+        if(selectedTab!=MainTab.LINK)return;
+        fromShare=true;linkInput.setText(text);checkLink();
+    }
+    private void buildLink(LinearLayout page){
+        paragraph(page,R.string.link_help);
+        linkInput=field(page,R.string.link_label,spaced(12));linkInput.setHint(R.string.link_hint);linkInput.setSingleLine(true);
+        linkInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        linkInput.setImeOptions(linkInput.getImeOptions()|android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        linkInput.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(LinkCheck.MAX_TEXT)});
+        linkInput.setOnEditorActionListener((v,action,event)->{checkLink();return true;});
+        linkError=warning(page);
+        linkAction=primary(page,R.string.link_check,this::checkLink);((LinearLayout.LayoutParams)linkAction.getLayoutParams()).topMargin=dp(12);
+        pill(page,R.string.link_paste,this::pasteLink);
+        linkAnswer=new LinearLayout(this);linkAnswer.setOrientation(LinearLayout.VERTICAL);linkAnswer.setVisibility(View.GONE);linkAnswer.setClipToOutline(true);
+        page.addView(linkAnswer,spaced(20));
+        // An answer describes the link above it, never an edited one.
+        onEdit(linkInput,()->{linkRequest++;linkBusy(false);show(linkError,false);show(linkAnswer,false);});
+    }
+    private void linkBusy(boolean busy){linkAction.setEnabled(!busy);setIfChanged(linkAction,busy?R.string.ui_install_checking:R.string.link_check);}
+    private void pasteLink(){
+        if(!usable()||linkInput==null)return;
+        CharSequence text=null;
+        try{
+            ClipboardManager clipboard=getSystemService(ClipboardManager.class);ClipData clip=clipboard==null?null:clipboard.getPrimaryClip();
+            if(clip!=null&&clip.getItemCount()>0)text=clip.getItemAt(0).getText();
+        }catch(RuntimeException unavailable){/* reported as no link */}
+        linkInput.setText(text==null?"":text);checkLink();
+    }
+    private void checkLink(){
+        if(!usable()||linkInput==null)return;
+        hideKeyboard();linkInput.clearFocus();show(linkAnswer,false);
+        LinkCheck.Link link=LinkCheck.read(linkInput.getText().toString());
+        show(linkError,link==null);
+        if(link==null){setIfChanged(linkError,R.string.link_none);return;}
+        final long request=++linkRequest;linkBusy(true);
+        // What this phone already blocks needs no question to anyone.
+        SecurityRulePublication.State rules=Rules.current();
+        FilterIndex.Decision local=link.named&&rules.loaded?rules.decision(link.host):FilterIndex.Decision.ALLOW;
+        if(local==FilterIndex.Decision.ADVERTISING)link.signs.add(LinkCheck.Sign.TRACKING);
+        try{new Thread(()->{
+            LinkCheck.Verdict verdict;
+            try{verdict=local==FilterIndex.Decision.SECURITY?LinkCheck.Verdict.DANGER:LinkCheck.verdict(link,Net::exchangeDns);}
+            catch(java.io.IOException|RuntimeException failure){verdict=link.warns()?LinkCheck.Verdict.SUSPECT:LinkCheck.Verdict.UNAVAILABLE;}
+            final LinkCheck.Verdict found=verdict;
+            runOnUiThread(()->{if(request==linkRequest&&linkAnswer!=null&&!isFinishing()&&!isDestroyed()){linkBusy(false);showLink(link,found);}});
+        },"bp-link").start();}catch(RuntimeException e){linkBusy(false);showLink(link,LinkCheck.Verdict.UNAVAILABLE);}
+    }
+    private void showLink(LinkCheck.Link link,LinkCheck.Verdict verdict){
+        int title,advice;VisageLook mood=VisageLook.CHECK;
+        switch(verdict){
+            case DANGER:title=R.string.link_danger;advice=R.string.link_danger_detail;mood=VisageLook.ERROR;break;
+            case SUSPECT:title=R.string.link_suspect;advice=R.string.link_suspect_detail;mood=VisageLook.LIMITED;break;
+            case CLEAR:title=R.string.link_clear;advice=R.string.link_clear_detail;break;
+            case ABSENT:title=R.string.link_absent;advice=R.string.link_absent_detail;break;
+            default:title=R.string.link_unavailable;advice=R.string.link_unavailable_detail;break;
+        }
+        linkAnswer.removeAllViews();linkAnswer.setBackground(BrandUi.shape(this,mood.bg,28));
+        FaceView eyes=new FaceView(this,true);linkAnswer.addView(eyes,new LinearLayout.LayoutParams(-1,-2));eyes.show(mood,false);
+        LinearLayout says=new LinearLayout(this);says.setOrientation(LinearLayout.VERTICAL);says.setPadding(dp(22),0,dp(22),dp(22));linkAnswer.addView(says,new LinearLayout.LayoutParams(-1,-2));
+        TextView head=words(getText(title),30);BrandUi.heading(head);BrandUi.fit(head,30,BrandUi.column(this)-dp(44));says.addView(head);
+        says.addView(words(getString(R.string.link_leads,link.host),19));
+        StringBuilder all=new StringBuilder(getText(title)).append(". ").append(getString(R.string.link_leads,link.host));
+        for(LinkCheck.Sign sign:link.signs){CharSequence line=signText(sign,link);TextView v=words(line,18);v.setLineSpacing(0,1.12f);says.addView(v,spaced(8));all.append(' ').append(line);}
+        TextView last=words(getText(advice),18);bold(last);last.setLineSpacing(0,1.12f);says.addView(last,spaced(8));all.append(' ').append(getText(advice));
+        show(linkAnswer,true);linkAnswer.announceForAccessibility(all);
+        linkAnswer.post(()->{if(linkAnswer!=null)linkAnswer.requestRectangleOnScreen(new android.graphics.Rect(0,0,linkAnswer.getWidth(),linkAnswer.getHeight()),!UiMotion.possible(this));});
+    }
+    private CharSequence signText(LinkCheck.Sign sign,LinkCheck.Link link){
+        switch(sign){
+            case BRAND:return getString(R.string.link_sign_brand,link.brand);
+            case DISGUISED:return getText(R.string.link_sign_disguised);
+            case NUMERIC:return getText(R.string.link_sign_numeric);
+            case LETTERS:return getText(R.string.link_sign_letters);
+            case ODD:return getText(R.string.link_sign_odd);
+            case SHORTENED:return getText(R.string.link_sign_short);
+            case PLAIN:return getText(R.string.link_sign_plain);
+            case MANY:return getText(R.string.link_sign_many);
+            default:return getText(R.string.link_sign_tracking);
+        }
+    }
+
     // ---- Phone security
     private void buildSecurity(LinearLayout page){
         securityRows=new LinearLayout(this);securityRows.setOrientation(LinearLayout.VERTICAL);page.addView(securityRows,new LinearLayout.LayoutParams(-1,-2));
@@ -913,6 +1096,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         paragraph(page,R.string.ui_settings_privacy_help);
         paragraph(page,H4Admission.routeEnabled((BuildConfig.DEBUG || BuildConfig.LEAN_QUALIFICATION) && BuildConfig.VPN_RECIPE_ROUTE)
                 ?R.string.ui_dns_privacy_protective:R.string.ui_dns_privacy_standard);
+        paragraph(page,R.string.link_privacy);
         paragraph(page,R.string.privacy_rules);
     }
     private void buildLimits(LinearLayout page){
@@ -1006,9 +1190,10 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     }
 
     // ---- First opening
+    private boolean welcomeSeen(){return getSharedPreferences("bp",0).getBoolean("welcome_v3_seen",false);}
     private void showWelcome(boolean first){
         if(isFinishing()||isDestroyed()||welcomeDialog!=null&&welcomeDialog.isShowing())return;
-        if(first&&getSharedPreferences("bp",0).getBoolean("welcome_v3_seen",false))return;
+        if(first&&welcomeSeen())return;
         Dialog dialog=new Dialog(this,R.style.PepouzWelcome);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(getColor(R.color.visage_active_bg));
         LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(dp(24),dp(24),dp(24),dp(20));l.setClipToPadding(false);l.setClipChildren(false);scroll.addView(l,new FrameLayout.LayoutParams(-1,-2));
@@ -1053,11 +1238,12 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         boolean remoteSecurity=choiceView.securityRequested&&DnsVpn.protectiveRouteConfigured();
         boolean localSecurity=actualSecurity.protection==SecurityRulePublication.Protection.ACTIVE;
         boolean securityCovered=HomeUiState.securityCoverage(localSecurity,H4Admission.APPROVED_ROUTE,remoteSecurity);
+        long pause=!running&&error.isEmpty()?AutoStart.remaining(this):0;
+        pauseShare=pause>0?AutoStart.share(this):0f;
         HomeUiState.Coverage coverage=state.coverage(settled,actualSecurity.loaded,actualSecurity.advertisingActive(),securityCovered);
         look=VisageLook.of(state,coverage);boolean repaint=look!=shownLook;
-        if(repaint)applyLook();
+        if(repaint)applyLook();else if(look==VisageLook.PAUSED)face.show(look,false,pauseShare);
         CharSequence title,description;
-        long pause=!running&&error.isEmpty()?AutoStart.remaining(this):0;
         if(pause>0){title=getText(R.string.ui_pause_active);description=PauseText.home(pause,java.time.ZonedDateTime.now());}
         else switch(state){
             case DNS_OUTAGE_UDP_ONLY:title=getText(R.string.dns_outage_udp_only);description=getText(R.string.dns_outage_udp_detail);break;
@@ -1098,6 +1284,10 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(selectedTab==MainTab.SETTINGS)renderSettingsChoices(choiceView,
                 layer(choiceView.advertisingRequested,running,actualSecurity.loaded,actualSecurity.advertisingActive(),full&&choiceView.stable),
                 threats(layer(choiceView.securityRequested,running,actualSecurity.loaded,securityCovered,full&&settled)));
+        if(selectedTab==MainTab.SETTINGS){
+            boolean motion=UiMotion.wanted(this);if(settingsMotion.isChecked()!=motion)settingsMotion.setChecked(motion);
+            setIfChanged(settingsMotionStatus,!motion?R.string.motion_off:UiMotion.systemAllows(this)?R.string.motion_on:R.string.motion_system);
+        }
         if(selectedTab==MainTab.ABOUT)renderAbout(prefs,choiceView,error);
         if(selectedTab==MainTab.APPS&&appExclusionStatus!=null){
             boolean pending=DnsVpn.active&&!AppExclusions.current(this).equals(DnsVpn.appliedAppExclusions);

@@ -2,7 +2,7 @@ package fr.bloquepub.app;
 
 /** Stable destination names, independent of display labels and Android lifecycle. */
 enum MainTab {
-    HOME, ACTIVITY, SETTINGS, SITES, APPS, SECURITY, PERMISSIONS, HELP, BATTERY, SUPPORT, ABOUT, DATA, LIMITS, SOURCES, NOTICES;
+    HOME, ACTIVITY, SETTINGS, SITES, APPS, SECURITY, PERMISSIONS, HELP, BATTERY, SUPPORT, ABOUT, DATA, LIMITS, SOURCES, NOTICES, LINK;
     static MainTab restore(String saved){
         if(saved!=null)for(MainTab tab:values())if(tab.name().equals(saved))return tab;
         return HOME;

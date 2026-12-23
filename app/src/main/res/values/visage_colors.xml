@@ -12,6 +12,8 @@
     <color name="visage_paused_bg">#0B2545</color>
     <color name="visage_paused_ink">#CFE3F2</color>
     <color name="visage_paused_ring">#1D3D66</color>
+    <!-- Time left in a pause, on the ring. -->
+    <color name="visage_paused_left">#6F93B8</color>
     <color name="visage_starting_bg">#A9E9E0</color>
     <color name="visage_starting_ink">#0B2545</color>
     <color name="visage_starting_ring">#D8F6F1</color>
