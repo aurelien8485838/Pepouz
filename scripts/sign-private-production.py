@@ -18,6 +18,14 @@ def load(name):
     s=importlib.util.spec_from_file_location(name,ROOT/'scripts'/f'{name}.py')
     m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
 
+def reason(error):
+    """Name the refused step. Passwords only travel in the signer's environment,
+    never in its command, so neither the command name nor these messages hold one."""
+    if isinstance(error,subprocess.CalledProcessError):return f"{Path(str(error.cmd[0])).name}, code {error.returncode}"
+    if isinstance(error,subprocess.TimeoutExpired):return f"{Path(str(error.cmd[0])).name}, trop long"
+    if isinstance(error,FileNotFoundError):return "fichier absent : "+Path(str(error.filename or "inconnu")).name
+    return str(error) if type(error) is ValueError else type(error).__name__
+
 def sign(a, passwords=None):
     if os.environ.get('CI') or os.environ.get('GITHUB_ACTIONS') or os.environ.get('BP_KEYSTORE'):
         raise ValueError('local operator only; no CI or release environment')
@@ -83,6 +91,6 @@ def main():
     a=p.parse_args()
     try:sign(a)
     except (ValueError,OSError,KeyError,subprocess.SubprocessError) as e:
-        p.exit(1,'Signature locale refusee ou interrompue ; aucun APK livre.\n')
+        p.exit(1,'Signature locale refusee ou interrompue ; aucun APK livre.\nRaison : '+reason(e)+'\n')
     print('Candidat prive signe et controle. Aucune publication.')
 if __name__=='__main__':main()

@@ -1,3 +1,7 @@
+## 23 décembre 2026 — kit de signature 0.9.5 corrigé
+
+- Premier essai du propriétaire refusé avant la demande de mot de passe : `export-j3-static-hosting.py` manquait dans le kit, et l'outil taisait la raison. Kit complété, raison affichée sans secret. Chaîne rejouée depuis l'archive livrée seule, outils Android simulés ; APK inchangée. Signature réelle sous Windows à constater.
+
 ## 23 décembre 2026 — 0.9.5 candidate, audit complet de l’interface
 
 - Trois animations (réveil, endormissement, barre d’Activité), puis audit sévère et contre-audits successifs. Détail des corrections : `docs/branding/V3-VISAGE/DECISION.md`.
