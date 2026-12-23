@@ -22,7 +22,7 @@ final class Sheet {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout content=new LinearLayout(a);content.setOrientation(LinearLayout.VERTICAL);
         int side=BrandUi.dp(a,24);content.setPadding(side,BrandUi.dp(a,28),side,BrandUi.dp(a,20));
-        TextView heading=BrandUi.text(a,title,30,Gravity.START);BrandUi.heading(heading);BrandUi.fit(heading,30,BrandUi.column(a));content.addView(heading);
+        TextView heading=BrandUi.text(a,title,30,Gravity.START);BrandUi.heading(heading);BrandUi.fit(heading,30,BrandUi.sheetColumn(a));content.addView(heading);
         if(message!=null){
             TextView words=BrandUi.text(a,message,18,Gravity.START);words.setLineSpacing(0,1.12f);words.setTextIsSelectable(false);content.addView(words);
         }

@@ -42,6 +42,13 @@ final class BrandUi {
         int width = c.getResources().getConfiguration().screenWidthDp;
         return dp(c, width >= 720 ? 680 : width) - 2 * margin(c);
     }
+    /** Usable width inside a bottom sheet, whose side margin is always 24 dp. */
+    static int sheetColumn(Context c) {
+        int width = c.getResources().getConfiguration().screenWidthDp;
+        return dp(c, (width >= 720 ? 680 : width) - 48);
+    }
+    /** A short screen gets a smaller face and tighter spacing, so that every word stays in view. */
+    static boolean shortScreen(Context c) { return c.getResources().getConfiguration().screenHeightDp < 640; }
     /** Enlarged text on a small screen: side-by-side blocks no longer fit and go one under the other. */
     static boolean narrow(Context c) {
         android.content.res.Configuration s = c.getResources().getConfiguration();

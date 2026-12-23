@@ -107,7 +107,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         footer=new FrameLayout(this);footer.setPadding(BrandUi.side(this),0,BrandUi.side(this),dp(8));footer.setVisibility(View.GONE);root.addView(footer,new LinearLayout.LayoutParams(-1,-2));
         // The main action never scrolls away, even on a small phone with very large text.
         homeBar=new LinearLayout(this);homeBar.setOrientation(LinearLayout.VERTICAL);homeBar.setVisibility(View.GONE);
-        homeBar.setPadding(BrandUi.side(this),0,BrandUi.side(this),dp(getResources().getConfiguration().screenHeightDp<640?8:24));root.addView(homeBar,new LinearLayout.LayoutParams(-1,-2));
+        homeBar.setPadding(BrandUi.side(this),0,BrandUi.side(this),dp(BrandUi.shortScreen(this)?8:24));root.addView(homeBar,new LinearLayout.LayoutParams(-1,-2));
         setContentView(root);
         buildBottomNavigation(root);
         buildHome(page(MainTab.HOME));
@@ -343,14 +343,14 @@ public final class MainActivity extends SecurityDiagnosticActivity {
 
     // ---- Home
     private void buildHome(LinearLayout l){
-        l.setClipChildren(false);l.setPadding(l.getPaddingLeft(),l.getPaddingTop(),l.getPaddingRight(),dp(8));
+        l.setClipChildren(false);l.setPadding(l.getPaddingLeft(),BrandUi.shortScreen(this)?dp(4):l.getPaddingTop(),l.getPaddingRight(),dp(BrandUi.shortScreen(this)?0:8));
         brand=words(getString(R.string.app_name),22);bold(brand);l.addView(brand);
         face=new FaceView(this,false);face.setOnTouchListener((v,e)->{if(e.getActionMasked()==MotionEvent.ACTION_DOWN)face.blink();return false;});
         LinearLayout.LayoutParams faceSize=new LinearLayout.LayoutParams(-1,-2);faceSize.setMargins(-l.getPaddingLeft(),0,-l.getPaddingRight(),dp(4));l.addView(face,faceSize);
         status=words("",44);status.setIncludeFontPadding(false);
         // Large, but never wider than its longest word on a narrow screen or with enlarged text.
         android.content.res.Configuration screen=getResources().getConfiguration();
-        status.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,Math.max(24f,Math.min(46f*screen.fontScale,(Math.min(screen.screenWidthDp,680)-48)/6.4f)));
+        status.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,Math.max(24f,Math.min((BrandUi.shortScreen(this)?36f:46f)*screen.fontScale,(Math.min(screen.screenWidthDp,680)-48)/6.4f)));
         BrandUi.heading(status);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);l.addView(status);
         statusDetail=words("",19);l.addView(statusDetail);
         // The figure and its word share one baseline.
@@ -409,7 +409,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             for(int j=i;j<i+2;j++){
                 final int value=minutes[j];
                 Button b=pill(line,labels[j],()->pauseFor(value));
-                BrandUi.fit(b,18,(BrandUi.column(this)-dp(12))/2-dp(40));
+                BrandUi.fit(b,18,(BrandUi.sheetColumn(this)-dp(12))/2-dp(44));
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1f);lp.topMargin=dp(12);if(j>i)lp.setMarginStart(dp(12));b.setLayoutParams(lp);b.setMinHeight(dp(60));
             }
         }

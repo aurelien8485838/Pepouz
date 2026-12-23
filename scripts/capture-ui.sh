@@ -86,7 +86,7 @@ sleep 5; shot 01-bienvenue
 tap 'Activer ma protection'; sleep 15; shot 02-accueil
 tap 'Activité'; sleep 3; shot 03-activite
 tap 'Réglages'; shot 04-reglages
-tap 'Sites autorisés'; tap 'Adresse du site'; adb shell input text exemple.fr; tap 'Ajouter'; adb shell input keyevent 111; shot 05-sites
+tap 'Sites autorisés'; tap 'Adresse du site'; sleep 3; adb shell input text exemple.fr; sleep 1; tap 'Ajouter'; adb shell input keyevent 111; shot 05-sites
 tap 'Réglages'; tap 'Applications exclues'; sleep 4; tap 'Chrome'; sleep 1; shot 06-application-choisie
 tap 'Réglages'; shot 07-quitter-sans-enregistrer; tap 'Quitter'; sleep 1
 tap 'Sécurité du téléphone'; shot 08-securite
@@ -127,7 +127,7 @@ adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; tap 'Acc
 adb shell settings put system font_scale 2.0; adb shell wm size 720x1280; adb shell wm density 360; sleep 6
 adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; tap 'Accueil'; shot 30-petit-accueil
 tap 'Activité'; sleep 1; shot 31-petit-activite; tap 'Réglages'; shot 32-petit-reglages
-tap 'Sites autorisés'; shot 33-petit-sites; adb shell input keyevent 4; sleep 1
+tap 'Sites autorisés'; shot 33-petit-sites; tap 'Retirer exemple.fr'; shot 33b-petit-retirer; tap 'Annuler'; adb shell input keyevent 4; sleep 1
 tap 'Sécurité du téléphone'; shot 34-petit-securite; adb shell input keyevent 4; adb shell input keyevent 4; sleep 1
 if tap 'Mettre en pause'; then shot 35-petit-pause; fi; adb shell input keyevent 4
 # The same small phone with ordinary text, then a tall phone on its side, then a tablet.
