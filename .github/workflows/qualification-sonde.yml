@@ -21,7 +21,6 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
-          curl -sfL -m 60 https://urlhaus.abuse.ch/downloads/hostfile/ -o u.txt || true; grep -E "^127" u.txt | awk "{print \$2}" | tr -d "\r" > threats.txt || true; wc -l u.txt threats.txt
           curl -sfL -m 60 https://openphish.com/feed.txt | awk -F/ '{print $3}' >> threats.txt || true
           curl -sfL -m 90 https://tranco-list.eu/top-1m.csv.zip -o t.zip && unzip -p t.zip | head -1000 | cut -d, -f2 | tr -d '\r' > popular.txt
           wc -l threats.txt popular.txt
