@@ -297,25 +297,29 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         refreshBottomNavigation();refreshFooter();show(homeBar,next==MainTab.HOME);
         if(started)render();
         scroll(next).setVisibility(View.VISIBLE);
-        if(moving!=null)beginTravel(moving,next==MainTab.HOME);else if(resumed)UiMotion.enterPage(scroll(next));
+        if(moving!=null)beginTravel(moving,next==MainTab.HOME,previous);else if(resumed)UiMotion.enterPage(scroll(next));
         if(resumed&&next==MainTab.ACTIVITY)sessionBar.enter();
         if(next==MainTab.APPS)loadApps();
         if(next==MainTab.PERMISSIONS)visiblePermissions();
     }
-    private void beginTravel(FaceTravel moving,boolean home){
+    private void beginTravel(FaceTravel moving,boolean home,MainTab left){
         ScrollView page=scroll(MainTab.HOME);
+        // Coming home, the page being left stays in place until the ground has covered it.
+        final ScrollView covered=home&&pages[left.ordinal()]!=null?scroll(left):null;
+        if(covered!=null)covered.setVisibility(View.VISIBLE);
         travel=moving;face.away(true);
         // Order while it moves: arriving page, coloured ground and face, then the words of Home.
         page.setVisibility(View.VISIBLE);page.setTranslationZ(2f);moving.setTranslationZ(1f);paintGround(shownGround);
         host.addView(moving,new FrameLayout.LayoutParams(-1,-1));
         final int white=getColor(R.color.pepouze_background);final android.animation.ArgbEvaluator mix=new android.animation.ArgbEvaluator();
         moving.start(UiMotion.TRAVEL_MS,t->{
-            float words=UiMotion.clamp(home?(t-0.45f)/0.55f:1f-2.5f*t);
+            float words=UiMotion.clamp(home?(t-0.55f)/0.45f:1f-2.5f*t);
             presence(words);face.setAlpha(words);
-            if(home){int bar=(Integer)mix.evaluate(UiMotion.clamp((t-0.35f)/0.4f),white,shownGround);homeBar.setBackgroundColor(bar);navigationBar.setBackgroundColor(bar);}
+            if(home){int bar=(Integer)mix.evaluate(UiMotion.clamp((t-0.5f)/0.25f),white,shownGround);homeBar.setBackgroundColor(bar);navigationBar.setBackgroundColor(bar);systemBars(shownGround,bar);}
             else{for(Button b:mainNav)b.setAlpha(1f);if(words==0f)page.setVisibility(View.GONE);}
         },null,()->{
             if(travel==moving)travel=null;
+            if(covered!=null)covered.setVisibility(View.GONE);
             page.setTranslationZ(0f);face.away(false);face.setAlpha(1f);presence(1f);paintGround(shownGround);refreshBottomNavigation();
             page.setVisibility(selectedTab==MainTab.HOME?View.VISIBLE:View.GONE);
         });

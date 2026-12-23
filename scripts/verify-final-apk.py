@@ -150,8 +150,8 @@ def contents(z, pins=G3):
     return data
 
 def scoped_report(version,code,scoped):
-    v2=(("0.9.4",41),("0.9.5",42),("0.9.6",43),("0.9.7",44))
-    if (version in ("0.9.4","0.9.5","0.9.6","0.9.7") or code in (41,42,43,44) or scoped is not None):
+    v2=(("0.9.4",41),("0.9.5",42),("0.9.6",43),("0.9.7",44),("0.9.8",45))
+    if (version in ("0.9.4","0.9.5","0.9.6","0.9.7","0.9.8") or code in (41,42,43,44,45) or scoped is not None):
         if (version,code) not in v2 or scoped is None:
             raise ValueError("V2 candidate requires independent scoped handoff")
         return load('scoped-ads-handoff').load_report(*scoped)

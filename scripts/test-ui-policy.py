@@ -584,6 +584,7 @@ class UiPolicy(unittest.TestCase):
         done=self.body('','void finish()','FaceTravel')
         for marker in ('if(last==null)return;','last.cancel();begin();','parent.removeView(this)','once.run()'):self.assertIn(marker,done)
         self.assertIn('endTravel();',self.main('private void stopMotion()'));self.assertIn('endTravel();',self.main('private void openTab(MainTab next)'))
+        self.assertIn('if(covered!=null)covered.setVisibility(View.GONE);',self.main('private void beginTravel(FaceTravel moving,boolean home,MainTab left)'))
         # Android's launch screen is released on every path, including a refusal.
         opening=self.main('private void openFromIcon()');self.assertIn('{splash.remove();return;}',opening);self.assertIn('beginOpening(opening,splash::remove)',opening)
         self.assertIn('welcomeSeen()&&UiMotion.possible(this)',self.main('public void onCreate(Bundle b)'))

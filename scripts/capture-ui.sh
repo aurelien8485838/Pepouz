@@ -136,10 +136,13 @@ wait "$film" || true; adb pull /sdcard/motion.mp4 "$RUNNER_TEMP/motion.mp4" > /d
 # The opening from the icon, then the travelling face, each way.
 adb shell input keyevent 3; sleep 2
 adb shell am force-stop "$pkg"; sleep 1
-adb shell "screenrecord --time-limit 20 --size 540x1170 /sdcard/opening.mp4" & film=$!
-sleep 2; adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 6
-only_locate=1 tap 'Réglages'; adb shell input tap $last_xy; sleep 1; tap 'Accueil'; sleep 1
-wait "$film" || true; adb pull /sdcard/opening.mp4 "$RUNNER_TEMP/opening.mp4" > /dev/null || true
+# Six times slower for this film only, so that every step can be seen; first cold, then warm.
+adb shell settings put global animator_duration_scale 6
+adb shell "screenrecord --time-limit 40 --size 540x1170 /sdcard/opening.mp4" & film=$!
+sleep 2; adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 9
+adb shell input keyevent 4; sleep 2; adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 6
+only_locate=1 tap 'Réglages'; adb shell input tap $last_xy; sleep 4; tap 'Accueil'; sleep 4
+wait "$film" || true; adb shell settings put global animator_duration_scale 1; adb pull /sdcard/opening.mp4 "$RUNNER_TEMP/opening.mp4" > /dev/null || true
 tap 'Réglages'; tap 'Menaces'; sleep 3
 # A forced dark phone must not change the application.
 adb shell cmd uimode night yes; sleep 4; tap 'Accueil'; shot 21-telephone-sombre; adb shell cmd uimode night no; sleep 3
@@ -269,7 +272,7 @@ for film in motion opening; do
   [ -s "$RUNNER_TEMP/$film.mp4" ] || continue
   command -v ffmpeg > /dev/null || sudo apt-get install -y -qq ffmpeg > /dev/null || true
   rm -rf "$RUNNER_TEMP/frames"; mkdir -p "$RUNNER_TEMP/frames"
-  ffmpeg -v error -i "$RUNNER_TEMP/$film.mp4" -vf "select='gt(scene,0.0008)',scale=150:-1" -vsync vfr -frames:v 75 "$RUNNER_TEMP/frames/%03d.png" || true
+  ffmpeg -v error -i "$RUNNER_TEMP/$film.mp4" -vf "select='gt(scene,0.0008)',scale=150:-1" -vsync vfr -frames:v 120 "$RUNNER_TEMP/frames/%03d.png" || true
   if ls "$RUNNER_TEMP/frames"/*.png > /dev/null 2>&1; then
     montage "$RUNNER_TEMP/frames"/*.png -tile 15x -geometry +3+3 "$RUNNER_TEMP/$film.jpg"
     echo "PEPOUZ_${film^^}_BEGIN"; base64 -w 1000 "$RUNNER_TEMP/$film.jpg"; echo "PEPOUZ_${film^^}_END"

@@ -527,8 +527,9 @@ jobs:
       # CI748: scoped 0.9.4 received, signed by the owner and installed; one-shot encrypted transfer retired.
       # 0.9.5 received, signed by the owner and installed on 2026-12-23; its transport key is destroyed.
       # 0.9.6 handed over in a signing kit on 2026-12-23; its transport key is destroyed.
-      - name: Qualify and encrypt scoped private 0.9.7 candidate
-        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Deliver qualified Pepouz 0.9.7 scoped private candidate encrypted once'
+      # 0.9.7 handed over in a signing kit on 2026-12-23; its transport key is destroyed.
+      - name: Qualify and encrypt scoped private 0.9.8 candidate
+        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Deliver qualified Pepouz 0.9.8 scoped private candidate encrypted once'
         run: |
           set -euo pipefail
           work="$(mktemp -d)"
@@ -542,7 +543,7 @@ jobs:
           # Production-identity builds require admitted metadata, never the unreviewed candidate.
           test -s "$work/source/gradle/verification-metadata.xml"
           python3 scripts/check-maven-checksums.py "$work/source/gradle/verification-metadata.xml" --require-admitted
-          python3 scripts/prepare-private-production.py --source "$work/source" --psl "$psl" --scoped-dir docs/codex/qualification-ads-g4 --scoped-handoff-sha256 48f64234a4cbd82646a7eea426649300ad68b8f7f6c592243465021af8a5acad --consent-private-candidate --candidate-version 0.9.7
+          python3 scripts/prepare-private-production.py --source "$work/source" --psl "$psl" --scoped-dir docs/codex/qualification-ads-g4 --scoped-handoff-sha256 48f64234a4cbd82646a7eea426649300ad68b8f7f6c592243465021af8a5acad --consent-private-candidate --candidate-version 0.9.8
           (cd "$work/source" && PEPOUZ_MAVEN_GRAPH_FILE="$work/production-graphs.jsonl" gradle --init-script scripts/observe-maven-graphs.gradle --no-daemon --dependency-verification strict --no-configuration-cache --console=plain :exportSecurityInventory :app:lintRelease :app:assembleRelease -PpepouzPrivateProduction=true)
           python3 scripts/audit-maven-observed.py "$work/production-graphs.jsonl" "$work/source/app/build/reports/security/maven-inventory.json" "$work/source/gradle/verification-metadata.xml" "$work/production-graph-audit.json" --private-production
           apk="$work/source/app/build/outputs/apk/release/app-release-unsigned.apk"
@@ -552,55 +553,55 @@ jobs:
           spec=importlib.util.spec_from_file_location('verifier','scripts/verify-final-apk.py')
           m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
           apk=pathlib.Path(sys.argv[1]);pin=hashlib.sha256(apk.read_bytes()).hexdigest()
-          report=m.inspect_unsigned(apk,pathlib.Path(os.environ['ANDROID_HOME']),pathlib.Path(sys.argv[2]),'0.9.7',44,pin,scoped=(pathlib.Path('docs/codex/qualification-ads-g4/handoff.json'),'48f64234a4cbd82646a7eea426649300ad68b8f7f6c592243465021af8a5acad'))
+          report=m.inspect_unsigned(apk,pathlib.Path(os.environ['ANDROID_HOME']),pathlib.Path(sys.argv[2]),'0.9.8',45,pin,scoped=(pathlib.Path('docs/codex/qualification-ads-g4/handoff.json'),'48f64234a4cbd82646a7eea426649300ad68b8f7f6c592243465021af8a5acad'))
           report.update(commit=os.environ['GITHUB_SHA'],private_candidate=True,operational_approval=False,publication_authorized=False,
                         maven_metadata_sha256='adc6abd7aaed20b188358515dd2aa4ae086322eac1a87e7b2a9a928042032c81',
-                        previous_version='0.9.6',previous_version_code=43,
-                        previous_unsigned_sha256='dc5e81f501cb21c8ad8182f17ec1e4d76a20ad67ba94b0edae8e8d05bb35bf55',
+                        previous_version='0.9.7',previous_version_code=44,
+                        previous_unsigned_sha256='22a9bfa92ec5f2de08dcb732f33bbb9999cf6102b49fbcb2898667b298f8e639',
                         apk_exported=False,plaintext_apk_exported=False,encrypted_transfer_requested=True,signing_performed=False)
           if pin==report['previous_unsigned_sha256']: raise ValueError('Candidate identity not advanced')
           print(json.dumps(report,sort_keys=True))
           pathlib.Path(sys.argv[3]).parent.joinpath('private-candidate-binary-review.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
           PY
           mkdir "$work/delivery"
-          cp "$apk" "$work/delivery/Pepouz-0.9.7-candidat-prive-unsigned.apk"
+          cp "$apk" "$work/delivery/Pepouz-0.9.8-candidat-prive-unsigned.apk"
           cp "$work/private-candidate-binary-review.json" "$work/delivery/"
           cp "$work/production-graph-audit.json" "$work/delivery/private-candidate-maven-audit.json"
           cp "$work/source/PRIVATE-CANDIDATE.json" "$work/delivery/"
           cat > "$work/recipient.crt" <<'CERT'
           -----BEGIN CERTIFICATE-----
-          MIIEMzCCApugAwIBAgIUU9d9y7Bv3O/1suNnaYRc5AA+0zcwDQYJKoZIhvcNAQEL
-          BQAwKTEnMCUGA1UEAwweUGVwb3V6IDAuOS43IENJIHRyYW5zcG9ydCBvbmx5MB4X
-          DTI2MTIyMzA4NTgxOFoXDTI2MTIyNjA4NTgxOFowKTEnMCUGA1UEAwweUGVwb3V6
-          IDAuOS43IENJIHRyYW5zcG9ydCBvbmx5MIIBojANBgkqhkiG9w0BAQEFAAOCAY8A
-          MIIBigKCAYEAq8h9rXL1PeWFyaXzAJSKk/y3rkd0t1RPHqCNgumg6jETCMvhZ3w1
-          sTekfZIH4rPzB5w7h19Doj3S/bHoZrnMfTARrDdWpRk6CSiVR2ClPDYI+I+q2NBO
-          9T9AmqqWFdNIynOxtJuYNRWJu187McTrCh8hmKHZXERLjSIi/PDNbleo2mhqIPpc
-          AXhZqgrYXNA2VB9uhEQIuJgU4CZm0oyfEwp2F+3kRpkdcsKjRS1G5nSquvUVRap6
-          4CWzrUp5skQ5k+YB4E38vXyvu9nV8MQTvzXkUDnV8jWkD6KA4bfoxDw0vTXc9Z+o
-          TaBBXObcLzUlEAlYargcAkZZbEZFDtjCzgqpUQPBdsAckYi1D8aGBvVu/451y3fH
-          16ZFMMoKDy0R1zToM0VT12GQB0YWsYdbT9w1TIGSphqkxou0Amb/q1jd/mMz6ZC7
-          VW6H/Hn0bEa+SNa4YWjLVNJXi7s3onlXL4BjWiZBstrk79YUnCbbR0TzerPuT/c9
-          9uS1GTIrXHCXAgMBAAGjUzBRMB0GA1UdDgQWBBQ5p2a8MqQodaAsiwc472eP3k+f
-          9zAfBgNVHSMEGDAWgBQ5p2a8MqQodaAsiwc472eP3k+f9zAPBgNVHRMBAf8EBTAD
-          AQH/MA0GCSqGSIb3DQEBCwUAA4IBgQA5Ot4/tfc4P/wIWTRTl1ewCL0fhaRX0S/y
-          GA/EnoD1sq5ZqZJPfDyBtgvMRg5rs9B2U5jZ470vCMmsqsMHTpgEVVrVd41NlDSO
-          OFgfMYi6hjiAt+pgEFOBfUO2v+44gjtc8PrFB4MkBdpyz9IolFkYeFJeQfguayoL
-          tBfvUb+iRYGX/c6cvugvK8qOnq873G8OQ1i88ihY0/q/b6iyVipcoVgX3ddo/j3Z
-          SFkSAgRodpSGKpb6cLOLkj/SF2GA3KwOzY90usxCKTx+7UvZmzCODYx3a7dnmZBK
-          RlxagG8MknzOJ1TdyZaFg+ucvj5hPFjh0s5I8Sx/MQaOw1HdXVae/ATDz6ejYLJx
-          dIvq35/6QtCwNT3J/eBvQhSYUfOUhvYvyDTa2qzr/QRlf5NcohySzL2rm5oLJfhT
-          WyD3hFyNKQT5PnV7Ma/WxNpXZIrD4z8DZwHFBGZF8JwBxkhlDn7gmGDz7r07KAVb
-          Js/4yvWY9tOiGY20B7cxYbBQlDq7Sp8=
+          MIIENzCCAp+gAwIBAgIUDVUq/0p+m9JfUcrwR2C4nM3yrR8wDQYJKoZIhvcNAQEL
+          BQAwKzEpMCcGA1UEAwwgUGVwb3V6IDAuOS44IGVwaGVtZXJhbCB0cmFuc3BvcnQw
+          HhcNMjYxMjIzMTA0ODQ3WhcNMjYxMjI2MTA0ODQ3WjArMSkwJwYDVQQDDCBQZXBv
+          dXogMC45LjggZXBoZW1lcmFsIHRyYW5zcG9ydDCCAaIwDQYJKoZIhvcNAQEBBQAD
+          ggGPADCCAYoCggGBAMjrT3r5pmakBHzD6IRFnNSDL864smNDh1LWvhduoz3NaLWN
+          n3cEwZgnlClUinQzoBFZV3LN0wFnWGayfGeSarmMi5rcw9LEdiH9wrPwMibu6/mW
+          p6w4I29C5njaihzdzL+oEmt3agmZbXXC41k4HrZL599nHf+71Zk+0qXHtR0vUXIU
+          vjI6vrCXzFx2KOBtHCPytThYJb+HCIpQDSaZla4NbZlOHuseUOCqP4UB6orK0lAV
+          f8DKKdWaEx0SMhUKMCx421umL5wC1Jc/T7GnqmF8twIshNevJSktyewh4yKW4eGC
+          sP9la2kvPo4WQYAc8wB9mAHvSrtulAEaS8oOHVmXqFiXlprfChMEqH3Mf55vxe2F
+          GIXu2+cUTbwA9osrWaobtUwaDi51hUQrgPbj3UOR01pIiq3QLFJb0LR62vvW65fw
+          8+wnjJiZpzcyNokJu5qAIAJ5hrRyxHlg/qqcS9uJxtrHvYF7JebzGMXxPG7VreRk
+          EvIWnPfzsmIZKLPTuQIDAQABo1MwUTAdBgNVHQ4EFgQUU7zzeX87IUH4Okj1LYDb
+          jelY9xcwHwYDVR0jBBgwFoAUU7zzeX87IUH4Okj1LYDbjelY9xcwDwYDVR0TAQH/
+          BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAYEAxje8hXGAA1IhoflN90fo/ryL1wJk
+          1RyMOxbssibtd10qScx5YN+MC3qSvl2Vcs6q5Tb9i1AKUhgH5Nyk7Kx4wftzohkp
+          0mYLlrkdZX+dM8qw3mGd8QJcTBfxk1aVUOHOj2qEENua8wT+FUcfpQvMGF9XfB7G
+          IsS5eB9+VfAyKWroTkHG42KFh5HlrG1SkKSKstGPM18ORHhEn1JJEsMbGeWyueSB
+          O8VwtugEDZoeOFM8sWQRPLYPs6XBdW29bf4A9Dzs7L3F6GnTs7WgmDdbxAKHUCLp
+          lTt7LNfumVrEOGHpIZyr7CUHE6vzhKDkivOYLqNjUXKW30QES+EBoP0MBCsTzHvv
+          FeJZrhjWR3NE3/e1yTMkqi1TFShWefOfIKBxqfqhp5cOPcAH4AZn0Tvh3PR5INoD
+          U/F6DFBZcff8JwuLqwPHA+PiXqCM8pPbLVf7GTLERnP1FJijLvCppxBfm29k3nUX
+          49P58UAauzLlmFi3wX72WnONYAFDPfdOf4l1
           -----END CERTIFICATE-----
           CERT
           openssl x509 -in "$work/recipient.crt" -noout -checkend 0
-          test "$(openssl x509 -in "$work/recipient.crt" -outform DER | sha256sum | cut -d ' ' -f1)" = "07ab183ba8f1da5090aef7ac41533be6239647792b8b52419640581ec2fa1374"
+          test "$(openssl x509 -in "$work/recipient.crt" -outform DER | sha256sum | cut -d ' ' -f1)" = "731f6a3767879012a587abf92b2c62b7d52872d912146b61e0f1f0cde2981b1b"
           (cd "$work/delivery" && zip -q "$work/delivery.zip" *)
-          openssl cms -encrypt -binary -aes-256-gcm -in "$work/delivery.zip" -outform DER -out private-production-097.cms -recip "$work/recipient.crt" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
+          openssl cms -encrypt -binary -aes-256-gcm -in "$work/delivery.zip" -outform DER -out private-production-098.cms -recip "$work/recipient.crt" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
           # Ciphertext only: readable by the owner's session, never a plaintext APK.
-          sha256sum private-production-097.cms
-          echo PEPOUZ_CMS_BEGIN; base64 -w 4000 private-production-097.cms; echo PEPOUZ_CMS_END
+          sha256sum private-production-098.cms
+          echo PEPOUZ_CMS_BEGIN; base64 -w 4000 private-production-098.cms; echo PEPOUZ_CMS_END
           # Runtime check of these exact bytes with a disposable signer, inside this job only.
           tools="$ANDROID_HOME/build-tools/35.0.0"
           keytool -genkeypair -keystore "$work/throwaway.p12" -storetype PKCS12 -storepass throwaway -alias t -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Disposable runtime check' 2>/dev/null
@@ -608,12 +609,12 @@ jobs:
           # A second VPN application: the demonstration build, which has its own identity.
           other="$(find "$PWD" -maxdepth 2 -name Pepouze-phone-preview.apk | head -1)"; ls -l "$other" || true
           if PEPOUZ_CAPTURE_PACKAGE=fr.bloquepub.app PEPOUZ_OTHER_APK="$other" timeout 2820s bash scripts/capture-ui.sh "$work/runtime.apk" "$work/runtime-captures"; then echo PEPOUZ_PRODUCTION_RUNTIME_TOUR_PASS; else echo PEPOUZ_PRODUCTION_RUNTIME_TOUR_INCOMPLETE; fi
-      - name: Transfer scoped private 0.9.7 encrypted only
-        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Deliver qualified Pepouz 0.9.7 scoped private candidate encrypted once'
+      - name: Transfer scoped private 0.9.8 encrypted only
+        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Deliver qualified Pepouz 0.9.8 scoped private candidate encrypted once'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: Pepouze-private-097-scoped-encrypted
-          path: private-production-097.cms
+          name: Pepouze-private-098-scoped-encrypted
+          path: private-production-098.cms
           if-no-files-found: error
           retention-days: 1
       - name: Qualify integrated private production build (no export)

@@ -94,7 +94,10 @@ final class FaceTravel extends View implements ViewTreeObserver.OnPreDrawListene
         if(!ready||goalUnit==0f)return;
         float t=progress;int colour=ground.getAsInt();
         if(opening)drawIcon(canvas,t,colour);
-        else{fill.setColor(colour);canvas.drawRect(0,0,getWidth(),between(fromBottom,goalBottom,t),fill);}
+        else{
+            // Coming home, the ground is complete before the words appear on it.
+            fill.setColor(colour);canvas.drawRect(0,0,getWidth(),between(fromBottom,goalBottom,goal.peek()?t:UiMotion.clamp(t/0.65f)),fill);
+        }
         float unit=between(fromUnit,goalUnit,t),x=between(fromX,goalX,t),y=between(fromY,goalY,t);
         float[] to=goal.pose(),now=new float[18];for(int i=0;i<18;i++)now[i]=between(from[i],to[i],t);
         ink.setColor((Integer)mix.evaluate(t,fromInk,goal.inkColor()));ink.setStrokeWidth(between(opening?ICON_STROKE:FaceView.STROKE,FaceView.STROKE,t)*unit);
