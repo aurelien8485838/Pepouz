@@ -181,9 +181,10 @@ measures() {
   if tap 'Réglages' && only_locate=1 tap 'Animations et vibrations'; then
     tap 'Animations et vibrations'; tap 'Accueil'; sleep 3
     echo "MESURE animations=non demarrage_ms=$(starts) images_en_21s=$(sleep 8; frames) memoire_kio=$(memory)"
-    tap 'Réglages'; fact choix-des-animations-conserve "$(sees 'text="Désactivées"')"; tap 'Animations et vibrations'; tap 'Accueil'
+    tap 'Réglages'; fact choix-des-animations-conserve "$(sees 'content-desc="Animations et vibrations" checkable="true" checked="false"')"; tap 'Animations et vibrations'; tap 'Accueil'
   fi
   adb shell input keyevent 3; sleep 20; echo "MESURE arriere_plan memoire_kio=$(memory)"
+  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 3
 }
 behaviour() {
   fact protection-active-avant "$(tunnel 10)"

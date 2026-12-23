@@ -135,7 +135,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         travel=opening;face.away(true);
         ((ViewGroup)findViewById(android.R.id.content)).addView(opening,new ViewGroup.LayoutParams(-1,-1));
         final int launch=getColor(R.color.pepouze_primary);final android.animation.ArgbEvaluator mix=new android.animation.ArgbEvaluator();
-        opening.start(UiMotion.OPEN_MS,t->{int bar=(Integer)mix.evaluate(UiMotion.clamp(t/0.6f),launch,shownGround);systemBars(bar,bar);},begun,()->{
+        opening.start(UiMotion.OPEN_MS,t->{int bar=(Integer)mix.evaluate(UiMotion.clamp((t-0.55f)/0.2f),launch,shownGround);systemBars(bar,bar);},begun,()->{
             if(travel==opening)travel=null;
             face.away(false);refreshBottomNavigation();face.cheer();
         });
@@ -313,7 +313,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         host.addView(moving,new FrameLayout.LayoutParams(-1,-1));
         final int white=getColor(R.color.pepouze_background);final android.animation.ArgbEvaluator mix=new android.animation.ArgbEvaluator();
         moving.start(UiMotion.TRAVEL_MS,t->{
-            float words=UiMotion.clamp(home?(t-0.55f)/0.45f:1f-2.5f*t);
+            float words=UiMotion.clamp(home?(t-0.55f)/0.45f:1f-5f*t);
             presence(words);face.setAlpha(words);
             if(home){int bar=(Integer)mix.evaluate(UiMotion.clamp((t-0.5f)/0.25f),white,shownGround);homeBar.setBackgroundColor(bar);navigationBar.setBackgroundColor(bar);systemBars(shownGround,bar);}
             else{for(Button b:mainNav)b.setAlpha(1f);if(words==0f)page.setVisibility(View.GONE);}
@@ -424,7 +424,9 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         shownGround=color;
         // While the face travels, the ground belongs to it and the page above is transparent.
         int page=travel!=null&&!travel.opening?0:color;
-        ((BrandUi.Page)scroll(MainTab.HOME)).ground=page;scroll(MainTab.HOME).setBackgroundColor(page);homeBar.setBackgroundColor(color);
+        BrandUi.Page home=(BrandUi.Page)scroll(MainTab.HOME);
+        // No edge fade over a transparent page: there is nothing of its own to fade into.
+        home.ground=page;home.setVerticalFadingEdgeEnabled(page!=0);home.setBackgroundColor(page);homeBar.setBackgroundColor(color);
     }
     private void stopMotion(){
         endTravel();
