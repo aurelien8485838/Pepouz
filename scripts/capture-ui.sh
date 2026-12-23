@@ -205,6 +205,10 @@ behaviour() {
     fact vpn-permanent-demarre-la-protection "$(tunnel 30)"
     adb shell settings delete secure always_on_vpn_app; adb shell settings delete secure always_on_vpn_lockdown
     adb shell settings put global window_animation_scale 0; adb shell wm size 1080x2340; adb shell wm density 420; sleep 3
+    echo "APRES_REDEMARRAGE $(adb shell dumpsys window | tr -d '\r' | grep -m 2 -E 'mCurrentFocus|isKeyguardShowing' | tr '\n' ' ')"
+    adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 3
+    adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 5; shot 44-apres-redemarrage
+    echo "APRES_DEVERROUILLAGE $(adb shell dumpsys window | tr -d '\r' | grep -m 1 mCurrentFocus)"
     crashes="$(adb logcat -d -b crash | grep -c "$pkg" || true)"; fact aucun-plantage-apres-redemarrage "$(if [ "$crashes" = 0 ]; then echo yes; else echo no; fi)"
   fi
 }
