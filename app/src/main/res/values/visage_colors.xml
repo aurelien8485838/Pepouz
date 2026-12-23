@@ -20,9 +20,8 @@
     <color name="visage_check_bg">#B9D4F5</color>
     <color name="visage_check_ink">#0B2545</color>
     <color name="visage_check_ring">#DCEAFB</color>
-    <color name="visage_session_blocked">#22C3AF</color>
-    <color name="visage_session_allowed">#C3D8E0</color>
-    <color name="visage_session_failed">#F5A524</color>
+    <!-- One day of the week chart. -->
+    <color name="visage_day">#BFE9E2</color>
     <!-- Words written on white: a settled check, and a point to look at. -->
     <color name="visage_ok">#0B6E62</color>
     <color name="visage_review">#8A4B00</color>

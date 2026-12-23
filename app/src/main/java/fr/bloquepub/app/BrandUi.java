@@ -226,6 +226,22 @@ final class BrandUi {
         }
         row.setText(words); row.setContentDescription(detail == null || detail.length() == 0 ? name : name + ". " + detail);
     }
+    /** A row that must be found at a glance: tinted, or in full colour when it is ready to act. */
+    static void notice(Button row, CharSequence name, CharSequence detail, boolean ready) {
+        Context c = row.getContext();
+        detail(row, name, detail);
+        int ink = c.getColor(ready ? R.color.pepouze_onprimary : R.color.pepouze_onsurface);
+        android.text.SpannableStringBuilder words = new android.text.SpannableStringBuilder(row.getText());
+        words.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, name.length(), 0);
+        if (ready) for (Object old : words.getSpans(0, words.length(), android.text.style.ForegroundColorSpan.class)) words.removeSpan(old);
+        row.setText(words); row.setTextColor(ink); row.setCompoundDrawableTintList(ColorStateList.valueOf(ink));
+        int radius = 18; StateListDrawable states = new StateListDrawable();
+        GradientDrawable focused = shape(c, ready ? R.color.pepouze_primary : R.color.pepouze_primarycontainer, radius); focused.setStroke(dp(c, 3), ready ? c.getColor(R.color.pepouze_onprimary) : ink);
+        states.addState(new int[]{android.R.attr.state_focused}, focused);
+        states.addState(new int[]{}, shape(c, ready ? R.color.pepouze_primary : R.color.pepouze_primarycontainer, radius));
+        row.setBackground(new RippleDrawable(ColorStateList.valueOf(ink & 0x00ffffff | 0x26000000), states, null));
+        row.setPadding(dp(c, 12), dp(c, 8), dp(c, 12), dp(c, 8));
+    }
     /** Navy track, turquoise thumb. Only the look: the native switch keeps its semantics. */
     static void paint(android.widget.Switch control) {
         Context c = control.getContext(); int navy = c.getColor(R.color.pepouze_primary), off = c.getColor(R.color.pepouze_outline);

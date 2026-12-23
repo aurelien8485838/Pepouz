@@ -105,7 +105,7 @@ tasks.matching { it.name == 'preReleaseBuild' }.configureEach { dependsOn verify
     static final boolean APPROVED_ROUTE = (RELEASE_REVIEWED || PRIVATE_CANDIDATE_REVIEWED) &&''')
     # The shared maintenance copy is now neutral in both builds. Verify its
     # exact reviewed wording without rewriting it or weakening the overlay gate.
-    maintenance_copy = '<string name="auto_updates">Les mises à jour se font toutes seules.</string>'
+    maintenance_copy = '<string name="retry_filters">Les filtres n’ont pas été mis à jour. Pépouz’ réessaiera tout seul.</string>'
     strings = replace_once(strings,maintenance_copy,maintenance_copy)
     return dict(zip(paths,(gradle,boot,admission,strings)))
 

@@ -43,7 +43,7 @@ class Candidate(unittest.TestCase):
             self.assertIn("'VPN_RECIPE_ROUTE', 'false'",gradle)
             self.assertNotIn('signingConfig',gradle)
             strings=(root/'app/src/main/res/values/strings.xml').read_text()
-            self.assertIn('Les mises à jour se font toutes seules.',strings)
+            self.assertIn('Les filtres n’ont pas été mis à jour.',strings)
             self.assertNotIn('le renouvellement des filtres n’est pas encore opérationnel',strings)
             self.assertNotIn('experimental.lean',gradle)
             self.assertIn('PRIVATE_CANDIDATE_REVIEWED = true',(root/m.JAVA/'H4Admission.java').read_text())
@@ -81,7 +81,7 @@ class Candidate(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);self.copy(root)
             p=root/'app/src/main/res/values/strings.xml'
-            p.write_text(p.read_text().replace('Les mises à jour se font toutes seules.', 'Tout est toujours à jour.'),encoding='utf-8')
+            p.write_text(p.read_text().replace('Les filtres n’ont pas été mis à jour.', 'Tout est toujours à jour.'),encoding='utf-8')
             with self.assertRaisesRegex(ValueError,'reviewed source decision has changed'):
                 m.source_overlay(root)
             self.assertTrue((root/'.github').is_dir())

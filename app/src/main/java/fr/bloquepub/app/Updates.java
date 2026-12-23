@@ -115,20 +115,20 @@ final class Updates {
     private static String download(Context c,java.util.function.BooleanSupplier unmetered) throws Exception {
         String installed = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
         // Never contact the production distribution channel from an experimental build.
-        if (!UpdatePolicy.eligible(c.getPackageName(), installed)) return "Mise à jour indisponible pour l’instant.";
+        if (!UpdatePolicy.eligible(c.getPackageName(), installed)) return UpdateText.FAILED;
         HttpsURLConnection con;
         Net.Budget metadataBudget = new Net.Budget(15000);
         try { con = Net.get(API, false, metadataBudget); }
         catch (Net.HttpStatusException e) {
-            if (e.status == 404) return "Vous avez la dernière version.";
+            if (e.status == 404) return UpdateText.NOTHING;
             throw e;
         }
         JSONObject json;
         try { json = new JSONObject(new String(Net.read(Net.body(con, metadataBudget, 1024 * 1024), 1024 * 1024), StandardCharsets.UTF_8)); }
         finally { con.disconnect(); }
         String tag = string(json, "tag_name");
-        if (bool(json, "draft") || bool(json, "prerelease")) return "Vous avez la dernière version.";
-        if (!tag.startsWith("v") || !UpdatePolicy.newer(tag.substring(1), installed)) return "Vous avez la dernière version.";
+        if (bool(json, "draft") || bool(json, "prerelease")) return UpdateText.LATEST;
+        if (!tag.startsWith("v") || !UpdatePolicy.newer(tag.substring(1), installed)) return UpdateText.LATEST;
         JSONArray assets = json.getJSONArray("assets");
         JSONObject asset = null;
         for (int i = 0; i < assets.length(); i++) {
@@ -138,7 +138,7 @@ final class Updates {
                 asset = a;
             }
         }
-        if (asset == null) return "Mise à jour indisponible pour l’instant.";
+        if (asset == null) return UpdateText.FAILED;
         // GitHub API digest required: no downgrade to an unbound checksum sidecar.
         UpdatePolicy.Release r = UpdatePolicy.release(tag, false, false, string(asset, "name"), string(asset, "state"),
                 string(asset, "browser_download_url"), string(asset, "digest"), integer(asset, "size"));
@@ -147,7 +147,7 @@ final class Updates {
             boolean pendingValid = valid(c, apk(c), pending);
             UpdatePolicy.checkPending(pendingValid ? pending : null, r);
             if (pendingValid && r.same(pending)) {
-                return "Nouvelle version prête.";
+                return UpdateText.READY;
             }
             if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
             // Preserve a verified pending update until the replacement passes all checks.
@@ -155,7 +155,7 @@ final class Updates {
         }
         // Metadata is small; defer the APK transfer unless the current network is non-metered.
         // Check at the transfer boundary even if the scheduler originally selected Wi-Fi.
-        if(!unmetered.getAsBoolean())return "Nouvelle version trouvée. Elle arrivera en Wi-Fi.";
+        if(!unmetered.getAsBoolean())return UpdateText.FOUND;
         File tmp = partial(c), proof = partialReceipt(c);
         remove(tmp); remove(proof);
         try {
@@ -180,7 +180,7 @@ final class Updates {
                 if (!proof.renameTo(receipt(c))) { apk(c).delete(); throw new IOException("Enregistrement du reçu impossible"); }
                 Notifications.update(c);
             }
-            return "Nouvelle version prête.";
+            return UpdateText.READY;
         } finally { tmp.delete(); proof.delete(); }
     }
 }

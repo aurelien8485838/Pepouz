@@ -4,7 +4,7 @@ public final class MainTabTest {
     private static int checks;
     private static void check(boolean condition){checks++;if(!condition)throw new AssertionError("navigation assertion "+checks);}
     public static void main(String[] args){
-        check(MainTab.values().length==16);
+        check(MainTab.values().length==17);
         check(MainTab.restore(null)==MainTab.HOME);
         for(String invalid:new String[]{"", "home", "UNKNOWN", "999", " Accueil "})check(MainTab.restore(invalid)==MainTab.HOME);
         for(MainTab tab:MainTab.values()){
@@ -18,7 +18,7 @@ public final class MainTabTest {
         // A page removed by an update must not strand the restored screen.
         check(MainTab.restore("PROTECTION")==MainTab.HOME);
         check(MainTab.PERMISSIONS.backTarget()==MainTab.SECURITY);check(MainTab.BATTERY.backTarget()==MainTab.HELP);
-        check(MainTab.DATA.backTarget()==MainTab.ABOUT);check(MainTab.LIMITS.backTarget()==MainTab.ABOUT);check(MainTab.SOURCES.backTarget()==MainTab.ABOUT);check(MainTab.LINK.backTarget()==MainTab.SETTINGS);check(MainTab.NOTICES.backTarget()==MainTab.SOURCES);
+        check(MainTab.DATA.backTarget()==MainTab.ABOUT);check(MainTab.LIMITS.backTarget()==MainTab.ABOUT);check(MainTab.SOURCES.backTarget()==MainTab.ABOUT);check(MainTab.HOW.backTarget()==MainTab.SETTINGS);check(MainTab.EXCEPTIONS.backTarget()==MainTab.SETTINGS);check(MainTab.SITES.backTarget()==MainTab.EXCEPTIONS);check(MainTab.APPS.backTarget()==MainTab.EXCEPTIONS);check(MainTab.restore("LINK")==MainTab.HOME);check(MainTab.NOTICES.backTarget()==MainTab.SOURCES);
         System.out.println("MainTab: "+checks+" assertions OK");
     }
 }

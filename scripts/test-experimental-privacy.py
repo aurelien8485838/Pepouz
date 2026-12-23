@@ -145,7 +145,7 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertEqual(self.manifest().find('application/activity').get(policy.A+'launchMode'),'singleTop')
         self.assertIn('if(prefs.getInt("wording",0)==BuildConfig.VERSION_CODE)return;',main)
         self.assertIn('if(allowed&&!notificationsAllowed)DnsVpn.showNotificationAgain();',main)
-        self.assertIn('if(selectedTab==MainTab.APPS&&appChoices==null)loadApps();',main)
+        self.assertIn('if(selectedTab==MainTab.APPS&&appChoices==null||selectedTab==MainTab.EXCEPTIONS)loadApps();',main)
         updates=(policy.JAVA/'Updates.java').read_text()
         self.assertIn('PackageManager.GET_SIGNATURES | (Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : 0)',updates)
 
@@ -229,7 +229,7 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         app=(policy.JAVA/'PepouzeApp.java').read_text()
         self.assertIn('private static final String FILE="advertising_counter"',adapter)
         self.assertIn('private static final String TOTAL="total"',adapter)
-        self.assertIn('putString(TOTAL,Long.toString(value)).commit()',adapter)
+        self.assertIn('putString(TOTAL,Long.toString(value)).putString(WEEK,week).commit()',adapter);self.assertEqual(adapter.count('putString('),3)
         self.assertIn('worker.setRemoveOnCancelPolicy(true)',adapter)
         self.assertIn('advertisingCounter=LocalAdvertisingCounter.open(this)',app)
         self.assertIn('NetworkDiagnostics.forTunnel(((PepouzeApp)getApplication()).advertisingCounter())',vpn)
@@ -401,17 +401,14 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
 
     def test_dns_provider_privacy_notice_matches_build_admission(self):
         main=(policy.JAVA/'MainActivity.java').read_text()
-        self.assertIn('paragraph(page,H4Admission.routeEnabled((BuildConfig.DEBUG || BuildConfig.LEAN_QUALIFICATION) && BuildConfig.VPN_RECIPE_ROUTE)',main)
-        self.assertIn('?R.string.ui_dns_privacy_protective:R.string.ui_dns_privacy_standard)',main)
+        # One sentence, chosen by the owner, names every service that any build may question.
+        self.assertIn('paragraph(page,R.string.data_services)',main)
         import xml.etree.ElementTree as ET
         strings=ET.parse(policy.ROOT/'app/src/main/res/values/strings.xml').getroot()
         values={x.get('name'):x.text for x in strings if x.tag=='string'}
-        for key,providers in (('ui_dns_privacy_standard',('Cloudflare','Google')),
-                              ('ui_dns_privacy_protective',('Cloudflare','CleanBrowsing','Google'))):
-            for provider in providers:
-                self.assertIn(provider,values[key])
-            self.assertIn('chiffrée',values[key])
-        self.assertIn('propres règles',values['privacy_rules'])
+        for provider in ('Cloudflare','CleanBrowsing','Google'):
+            self.assertIn(provider,values['data_services']);self.assertIn(provider,values['about_dns_providers'])
+        self.assertIn('voit le nom du site',values['data_services']);self.assertIn('chiffrée',values['how_4_text'])
 
     def test_hybrid_qualification_and_activation_guard(self):
         net=(policy.JAVA/'Net.java').read_text()

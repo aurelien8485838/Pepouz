@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
 src=app/src/main/java/fr/bloquepub/app
-javac --release 17 -d "$out" "$src"/{ExperimentalFeedBootstrap,SignedFeedBootstrap,RefreshPlan,RuleRuntime,SecurityFeedCoordinator,DelegatedFeedTrust,SecurityFeedStore,ScopedAdvertisingFeed,SecurityRulePublication,SecurityFeedManifest,SecurityManifestWire,SecurityDomainFeed,SecurityFeedTransport,SecurityFeedRefresh,FilterIndex,RuleParser,DnsPolicy,Dns,DnsCache,Resolver,Net,H4Admission,Packet,NetworkDiagnostics,AdvertisingCounter,PacketReason}.java tests/ExperimentalFeedBootstrapTest.java tests/SignedFeedBootstrapTest.java tests/SecurityRenewalTest.java tests/SecurityFeedTransportTest.java
+javac --release 17 -d "$out" "$src"/{ExperimentalFeedBootstrap,SignedFeedBootstrap,RefreshPlan,RuleRuntime,SecurityFeedCoordinator,DelegatedFeedTrust,SecurityFeedStore,ScopedAdvertisingFeed,SecurityRulePublication,SecurityFeedManifest,SecurityManifestWire,SecurityDomainFeed,SecurityFeedTransport,SecurityFeedRefresh,FilterIndex,RuleParser,DnsPolicy,Dns,DnsCache,Resolver,Net,H4Admission,Packet,NetworkDiagnostics,AdvertisingCounter,DayCounts,PacketReason}.java tests/ExperimentalFeedBootstrapTest.java tests/SignedFeedBootstrapTest.java tests/SecurityRenewalTest.java tests/SecurityFeedTransportTest.java
 java -cp "$out" fr.bloquepub.app.ExperimentalFeedBootstrapTest app/src/main/assets
 java -cp "$out" fr.bloquepub.app.SignedFeedBootstrapTest
 
@@ -56,7 +56,7 @@ java -cp "$out/boot" fr.bloquepub.app.PauseTextTest
 # Isolated Android/transport doubles: no actual installer or network use.
 mkdir "$out/updates"
 mapfile -t update_doubles < <(find tests/host-updates -type f -name '*.java' | sort)
-javac --release 17 -d "$out/updates" "${update_doubles[@]}" "$src"/{UpdatePolicy,Updates,ApkProvider}.java tests/UpdateHandoffTest.java
+javac --release 17 -d "$out/updates" "${update_doubles[@]}" "$src"/{UpdatePolicy,Updates,UpdateText,ApkProvider}.java tests/UpdateHandoffTest.java
 java -cp "$out/updates" fr.bloquepub.app.UpdateHandoffTest
 
 # Private crash-report storage candidate. No capture, endpoint or runtime registration.

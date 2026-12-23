@@ -11,7 +11,7 @@ for variant in base candidate; do
   root=$base; [[ $variant == base ]] || root=$candidate
   mkdir "$out/$variant"
   src="$root/app/src/main/java/fr/bloquepub/app"
-  javac --release 17 -encoding UTF-8 -d "$out/$variant" "$src"/{DnsCache,Dns,Net,Resolver,NetworkDiagnostics,AdvertisingCounter,FilterIndex,PacketReason,Packet}.java "$root"/tests/{NetworkTest,CacheMixedTest,CacheMixedBenchmark}.java
+  javac --release 17 -encoding UTF-8 -d "$out/$variant" "$src"/{DnsCache,Dns,Net,Resolver,NetworkDiagnostics,AdvertisingCounter,DayCounts,FilterIndex,PacketReason,Packet}.java "$root"/tests/{NetworkTest,CacheMixedTest,CacheMixedBenchmark}.java
   printf '%s source=%s\n' "$variant" "$root"
 done
 java -version 2>&1

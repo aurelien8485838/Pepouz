@@ -1,38 +1,52 @@
 package fr.bloquepub.app;
 
-/** Process-wide advertising decision count. No domains, query records or disk I/O
+/** Process-wide advertising decision count, in total and for each of the last seven days. No domains, query records or disk I/O
  * on the DNS path. Only one checkpoint can be queued or writing at a time. */
 final class AdvertisingCounter {
     static final long UNAVAILABLE = -1;
     static final long CHECKPOINT_DELAY_MS = 15000;
     static final long RETRY_DELAY_MS = 60000;
     static final long MAX_RETRY_DELAY_MS = 900000;
-    interface Store { long load(); boolean save(long value); }
+    interface Store {
+        long load();boolean save(long value);
+        /** The week is written together with the total, in one operation. */
+        default String loadWeek(){return "";}
+        default boolean save(long value,String week){return save(value);}
+    }
     interface Cancellation { void cancel(); }
     /** Must defer execution to a worker, never invoke the task inline. */
     interface Scheduler { Cancellation schedule(Runnable task,long delayMs); }
 
     private final Store store;
     private final Scheduler scheduler;
+    private final java.util.function.LongSupplier today;
+    private final DayCounts days;
     private long total, persisted;
     private Object token;
     private Cancellation pending;
     private boolean writing, storageHealthy;
     private long retryDelay=RETRY_DELAY_MS;
 
-    AdvertisingCounter(Store store,Scheduler scheduler) {
-        this.store=store;this.scheduler=scheduler;
+    AdvertisingCounter(Store store,Scheduler scheduler){this(store,scheduler,()->0);}
+    /** @param today the current local day as a number, cheap enough for every count. */
+    AdvertisingCounter(Store store,Scheduler scheduler,java.util.function.LongSupplier today) {
+        this.store=store;this.scheduler=scheduler;this.today=today;
+        String week;
+        try{week=store.loadWeek();}catch(RuntimeException unavailable){week="";}
+        days=DayCounts.read(week,today.getAsLong());
         long initial;
         try{initial=store.load();}catch(RuntimeException unavailable){initial=UNAVAILABLE;}
         total=persisted=initial<0?UNAVAILABLE:initial;
         storageHealthy=total>=0;
     }
     synchronized long total(){return total;}
+    /** Oldest day first, today last; DayCounts.UNKNOWN before the count began. */
+    synchronized long[] week(){return days.week(today.getAsLong());}
     synchronized boolean storageHealthy(){return storageHealthy;}
 
     synchronized void record(){
         if(total<0||total==Long.MAX_VALUE)return;
-        total++;
+        total++;days.record(today.getAsLong());
         scheduleLocked(storageHealthy?CHECKPOINT_DELAY_MS:retryDelay);
     }
 
@@ -57,13 +71,13 @@ final class AdvertisingCounter {
     }
 
     private void flush(Object expected){
-        final long snapshot;
+        final long snapshot;final String week;
         synchronized(this){
             if(token!=expected)return;
-            token=null;pending=null;writing=true;snapshot=total;
+            token=null;pending=null;writing=true;snapshot=total;week=days.text();
         }
         boolean saved=false;
-        try{saved=store.save(snapshot);}catch(RuntimeException unavailable){/* keep the count in memory */}
+        try{saved=store.save(snapshot,week);}catch(RuntimeException unavailable){/* keep the count in memory */}
         synchronized(this){
             if(saved){persisted=snapshot;retryDelay=RETRY_DELAY_MS;}
             storageHealthy=saved;writing=false;

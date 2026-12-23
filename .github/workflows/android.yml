@@ -755,12 +755,12 @@ jobs:
         with:
           name: Pepouze-phone-preview
           path: phone-preview
-      # Demonstration build of 0.9.7, for a weight and speed comparison only. Read-only access to this repository's runs.
+      # Demonstration build of 0.9.8, for a weight and speed comparison only. Read-only access to this repository's runs.
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           name: Pepouze-phone-preview
           path: previous
-          run-id: 51299151423
+          run-id: 51338183042
           github-token: ${{ github.token }}
       - name: Capture the main screens on a disposable emulator
         run: |

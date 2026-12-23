@@ -19,11 +19,14 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     // The tip link lives on this site: it can change without a new version of the application.
     private static final String SITE="https://www.ledepanneurnumerique.fr/pepouz/";
     private static final SecurityChoiceCommand SECURITY_COMMAND=new SecurityChoiceCommand();
-    private static final long BLINK_EVERY_MS=5200L;
+    // Life of the face on Home: irregular, and calm again after a minute without a touch.
+    private static final long REST_MIN_MS=3000L,REST_SPREAD_MS=5000L,LIVELY_MS=60_000L;
+    /** Raised by hand with the sentences of "Quoi de neuf ?". */
+    private static final int NEWS=1;
 
     private final Handler h=new Handler(Looper.getMainLooper());
-    private boolean resumed,started,checkingInstall,diagnosticBusy,notificationsAllowed,fromShare;
-    private long fastUntil,appsRequest,installRequest,diagnosticRequest,linkRequest,lastBlink;
+    private boolean resumed,started,checkingInstall,diagnosticBusy,notificationsAllowed,newsDue;
+    private long fastUntil,appsRequest,installRequest,diagnosticRequest,nextMove,lastTouch;
     private long startRequestedUntil;
     private int displayedAction=R.string.enable_protection;
     private MainTab selectedTab;
@@ -47,24 +50,32 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private Button toggle,install;
     private LinearLayout counterRow,homeBar;
     // Activity
-    private AdaptiveCounterView activityLifetime;
-    private TextView activityLifetimeLabel,activityCount,activityAllowed,activityFailed,activityScope,activityEmpty,lifetimeAdvertisingWarning;
-    private LinearLayout activityRows;
-    private SessionBarView sessionBar;
-    private long lastAdvertisingCount=Long.MIN_VALUE,lastActivityLifetime=Long.MIN_VALUE,lastSessionTotal=Long.MIN_VALUE,lastSessionBlocked=Long.MIN_VALUE,lastSessionFailed=Long.MIN_VALUE;
+    private AdaptiveCounterView dayCount;
+    private TextView dayLabel,lifetimeCount,lifetimeAdvertisingWarning;
+    private WeekView week;
+    private int pickedDay=DayCounts.DAYS-1;
+    private long shownDay=Long.MIN_VALUE,lastAdvertisingCount=Long.MIN_VALUE;
     // Settings and its pages
     private Switch settingsAds,settingsThreats,settingsMotion;
     private TextView settingsAdsStatus,settingsThreatsStatus,settingsMotionStatus,details,appExclusionStatus;
-    private Button settingsInstall;
-    private LinearLayout securityRows,permissionRows,noticeRows;
+    private Button updateRow,exceptionsRow;
+    private LinearLayout securityRows,permissionRows,noticeRows,allowedRows,excludedRows;
 
     private final Runnable tick=new Runnable(){public void run(){
         if(!resumed)return;
         render();
-        // The existing refresh carries the blink: no timer of its own, nothing while the page is hidden.
+        // The existing refresh carries the life of the face: no timer of its own, nothing while the page is hidden.
         long now=SystemClock.elapsedRealtime();
-        if(selectedTab==MainTab.HOME&&now-lastBlink>=BLINK_EVERY_MS){lastBlink=now;face.blink();}
-        h.postDelayed(this,UiRefresh.interval(DnsVpn.active,DnsVpn.recovering||DnsVpn.tcpHealth.state()==TcpHealth.State.STARTING||now<fastUntil));
+        if(selectedTab==MainTab.HOME&&now>=nextMove){
+            if(now-lastTouch<LIVELY_MS)face.live((float)Math.random());
+            // Asleep, one breath follows the other after a short silence.
+            nextMove=now+(look==VisageLook.PAUSED?FaceView.DOZE_MS+800L:REST_MIN_MS)+(long)((look==VisageLook.PAUSED?1500L:REST_SPREAD_MS)*Math.random());
+        }
+        if(newsDue&&selectedTab==MainTab.HOME&&travel==null)showNews();
+        long wait=UiRefresh.interval(DnsVpn.active,DnsVpn.recovering||DnsVpn.tcpHealth.state()==TcpHealth.State.STARTING||now<fastUntil);
+        // The next movement falls at its own moment, not on the beat of the refresh.
+        if(selectedTab==MainTab.HOME&&now-lastTouch<LIVELY_MS)wait=Math.min(wait,Math.max(50L,nextMove-now));
+        h.postDelayed(this,wait);
     }};
     private void refreshSoon(){fastUntil=SystemClock.elapsedRealtime()+5000;if(resumed){h.removeCallbacks(tick);h.post(tick);}}
     private static void setIfChanged(TextView v,CharSequence value){if(!android.text.TextUtils.equals(v.getText(),value))v.setText(value);}
@@ -116,8 +127,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         buildHome(page(MainTab.HOME));
         Object retained=getLastNonConfigurationInstance();
         if(retained instanceof ExceptionInput.EditorTransfer)retainedSites=((ExceptionInput.EditorTransfer)retained).take();
-        sharedLink=b==null?linkIn(getIntent()):null;
-        selectTab(sharedLink!=null?MainTab.LINK:MainTab.restore(b==null?null:b.getString("main_tab")));
+        selectTab(MainTab.restore(b==null?null:b.getString("main_tab")));
         if(b==null&&selectedTab==MainTab.HOME&&welcomeSeen()&&UiMotion.possible(this))openFromIcon();
     }
     /** The icon shown by Android becomes the face of the page. Nothing waits for it: the page is already there. */
@@ -165,18 +175,18 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         boolean allowed=notifications!=null&&notifications.areNotificationsEnabled();
         if(allowed&&!notificationsAllowed)DnsVpn.showNotificationAgain();
         notificationsAllowed=allowed;
-        lastBlink=SystemClock.elapsedRealtime();refreshSoon();
-        String link=sharedLink;sharedLink=null;
-        if(link!=null)openLink(link);
+        lastTouch=SystemClock.elapsedRealtime();nextMove=lastTouch+REST_MIN_MS;
+        newsDue=welcomeSeen()&&getSharedPreferences("bp",0).getInt("news",0)<NEWS;refreshSoon();
         if(selectedTab==MainTab.SECURITY)fillSecurity();
         // A list still loading when the page was left is discarded: ask for it again, never wait forever.
-        if(selectedTab==MainTab.APPS&&appChoices==null)loadApps();
+        if(selectedTab==MainTab.APPS&&appChoices==null||selectedTab==MainTab.EXCEPTIONS)loadApps();
         if(selectedTab==MainTab.PERMISSIONS&&permissionRows.getChildCount()<=1)visiblePermissions();
         showWelcome(true);
     }
     @Override protected void onPause(){resumed=false;appsRequest++;installRequest++;diagnosticRequest++;h.removeCallbacks(tick);
         for(ScrollView page:pages)if(page!=null)UiMotion.reset(page);
         stopMotion();super.onPause();}
+    @Override public void onUserInteraction(){super.onUserInteraction();lastTouch=SystemClock.elapsedRealtime();}
     @Override protected void onStop(){started=false;super.onStop();}
     @Override protected void onDestroy(){
         if(welcomeDialog!=null)welcomeDialog.dismiss();
@@ -205,7 +215,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             case DATA:return R.string.ui_settings_privacy_title;
             case LIMITS:return R.string.limits_title;
             case SOURCES:return R.string.about_sources;
-            case LINK:return R.string.link_title;
+            case EXCEPTIONS:return R.string.ui_exceptions;
+            case HOW:return R.string.how_title;
             case NOTICES:return R.string.about_notices;
             default:return R.string.ui_tab_settings;
         }
@@ -226,7 +237,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
                 back.setContentDescription(getString(R.string.ui_back_to,getString(titleOf(parent))));
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.setMarginStart(-dp(8));back.setLayoutParams(lp);
             }
-            BrandUi.title(content,titleOf(tab));
+            BrandUi.title(content,tab==MainTab.ABOUT?R.string.about_title:titleOf(tab));
         }
         scroll.setVisibility(View.GONE);pages[tab.ordinal()]=scroll;
         host.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
@@ -250,13 +261,14 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             case DATA:buildData(content);break;
             case LIMITS:buildLimits(content);break;
             case SOURCES:buildSources(content);break;
-            case LINK:buildLink(content);break;
+            case EXCEPTIONS:buildExceptions(content);break;
+            case HOW:buildHow(content);break;
             case NOTICES:buildNotices(content);break;
             default:break;
         }
     }
     /** These pages show a fresh reading each time; an abandoned draft must not come back. */
-    private static boolean fresh(MainTab tab){return tab==MainTab.SITES||tab==MainTab.APPS||tab==MainTab.SECURITY||tab==MainTab.PERMISSIONS||tab==MainTab.SOURCES||tab==MainTab.NOTICES||tab==MainTab.LINK;}
+    private static boolean fresh(MainTab tab){return tab==MainTab.SITES||tab==MainTab.APPS||tab==MainTab.SECURITY||tab==MainTab.PERMISSIONS||tab==MainTab.SOURCES||tab==MainTab.NOTICES||tab==MainTab.EXCEPTIONS;}
     private void drop(MainTab tab){
         host.removeView(scroll(tab));pages[tab.ordinal()]=null;peeks.remove(tab);
         if(tab==MainTab.SITES){siteDraft=null;siteInput=null;siteSearch=null;siteLegacy=null;siteRows=null;siteError=null;}
@@ -264,7 +276,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(tab==MainTab.SECURITY)securityRows=null;
         if(tab==MainTab.PERMISSIONS)permissionRows=null;
         if(tab==MainTab.NOTICES)noticeRows=null;
-        if(tab==MainTab.LINK){linkInput=null;linkError=null;linkAction=null;linkAnswer=null;linkRequest++;}
+        if(tab==MainTab.EXCEPTIONS)allowedRows=excludedRows=null;
     }
     private boolean dirty(){return selectedTab==MainTab.SITES?sitesDirty():selectedTab==MainTab.APPS&&appsDirty();}
     private void selectTab(MainTab next){
@@ -277,7 +289,6 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private void openTab(MainTab next){
         MainTab previous=selectedTab;
         endTravel();
-        if(next!=MainTab.LINK)fromShare=false;
         ensurePage(next);
         // The face leaves Home for the band of the next page, or comes back: one face, never two.
         FaceTravel moving=null;
@@ -293,6 +304,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             UiMotion.reset(scroll(previous));face.stop();
             scroll(previous).setVisibility(View.GONE);
             hideKeyboard();
+            if(previous==MainTab.ACTIVITY)pickedDay=DayCounts.DAYS-1;
         }
         selectedTab=next;
         if(previous!=null&&previous!=next&&fresh(previous))drop(previous);
@@ -300,8 +312,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(started)render();
         scroll(next).setVisibility(View.VISIBLE);
         if(moving!=null)beginTravel(moving,next==MainTab.HOME,previous);else if(resumed)UiMotion.enterPage(scroll(next));
-        if(resumed&&next==MainTab.ACTIVITY)sessionBar.enter();
-        if(next==MainTab.APPS)loadApps();
+        if(resumed&&next==MainTab.ACTIVITY)week.enter();
+        if(next==MainTab.APPS||next==MainTab.EXCEPTIONS)loadApps();
         if(next==MainTab.PERMISSIONS)visiblePermissions();
     }
     private void beginTravel(FaceTravel moving,boolean home,MainTab left){
@@ -332,8 +344,6 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(keyboard!=null)keyboard.hideSoftInputFromWindow(focus.getWindowToken(),0);
     }
     @Override public void onBackPressed(){
-        // Opened from a message: back returns to that message.
-        if(fromShare&&selectedTab==MainTab.LINK){finish();return;}
         MainTab target=selectedTab==null?null:selectedTab.backTarget();
         if(target!=null)selectTab(target);else super.onBackPressed();
     }
@@ -345,7 +355,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             MainTab target=tabs[i];
             Button action=pill(bar,titleOf(target),()->selectTab(target));
             action.setMinimumWidth(0);action.setMinWidth(0);action.setGravity(Gravity.CENTER);
-            action.setTypeface(BrandUi.font(this,true));BrandUi.fit(action,16,(dp(getResources().getConfiguration().screenWidthDp)-dp(32))/3-dp(10));action.setPadding(dp(4),dp(8),dp(4),dp(8));
+            action.setTypeface(BrandUi.font(this,true));BrandUi.fit(action,15,(dp(getResources().getConfiguration().screenWidthDp)-dp(32))/3-dp(10));action.setPadding(dp(4),dp(8),dp(4),dp(6));action.setCompoundDrawablePadding(dp(3));
             action.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1f));
             mainNav[i]=action;
         }
@@ -361,12 +371,11 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         for(int i=0;i<mainNav.length;i++){
             Button b=mainNav[i];b.setSelected(i==selected);
             b.setTextColor(ink);b.setTypeface(BrandUi.font(this,i==selected));
-            android.graphics.drawable.GradientDrawable line=new android.graphics.drawable.GradientDrawable();
-            line.setColor(i==selected?ink:0);line.setCornerRadius(dp(2));
-            android.graphics.drawable.LayerDrawable mark=new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{line});
-            mark.setLayerSize(0,dp(44),dp(4));mark.setLayerGravity(0,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);mark.setLayerInsetBottom(0,dp(6));
+            // The open page is told by its solid mark and bold word, and to a screen reader by its selected state.
+            NavIcon icon=new NavIcon(this,i,i==selected,ink);
+            b.setCompoundDrawableTintList(null);b.setCompoundDrawablesRelativeWithIntrinsicBounds(null,icon,null,null);
             android.graphics.drawable.GradientDrawable mask=BrandUi.shape(this,R.color.pepouze_onsurface,24);
-            b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(ink&0xffffff|0x26000000),mark,mask));
+            b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(ink&0xffffff|0x26000000),null,mask));
         }
     }
     /** One main action kept in reach above the navigation, only where a page needs it. */
@@ -429,14 +438,14 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         endTravel();
         if(ground!=null){ground.cancel();ground=null;if(shownLook!=null){paintGround(getColor(shownLook.bg));refreshBottomNavigation();}}
         face.stop();for(FaceView eyes:peeks.values())eyes.stop();
-        if(sessionBar!=null)sessionBar.stop();
+        if(week!=null)week.stop();
     }
 
     // ---- Home
     private void buildHome(LinearLayout l){
         l.setClipChildren(false);l.setPadding(l.getPaddingLeft(),BrandUi.shortScreen(this)?dp(4):l.getPaddingTop(),l.getPaddingRight(),dp(BrandUi.shortScreen(this)?0:8));
         brand=words(getString(R.string.app_name),22);bold(brand);l.addView(brand);
-        face=new FaceView(this,false);face.setOnTouchListener((v,e)->{if(e.getActionMasked()==MotionEvent.ACTION_DOWN)face.blink();return false;});
+        face=new FaceView(this,false);face.setOnTouchListener((v,e)->{if(e.getActionMasked()==MotionEvent.ACTION_DOWN)face.touched();return false;});
         LinearLayout.LayoutParams faceSize=new LinearLayout.LayoutParams(-1,-2);faceSize.setMargins(-l.getPaddingLeft(),0,-l.getPaddingRight(),dp(4));l.addView(face,faceSize);
         status=words("",44);status.setIncludeFontPadding(false);
         // Large, but never wider than its longest word on a narrow screen or with enlarged text.
@@ -544,39 +553,49 @@ public final class MainActivity extends SecurityDiagnosticActivity {
 
     // ---- Activity
     private void buildActivity(LinearLayout activity){
-        activityLifetime=new AdaptiveCounterView(this,false);activity.addView(activityLifetime,spaced(12));
-        activityLifetimeLabel=words("",20);activity.addView(activityLifetimeLabel);
+        dayCount=new AdaptiveCounterView(this,false);activity.addView(dayCount,spaced(8));
+        dayLabel=words("",20);dayLabel.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);activity.addView(dayLabel);
+        week=new WeekView(this,day->{pickedDay=day;shownDay=Long.MIN_VALUE;render();});activity.addView(week,spaced(12));
+        View rule=new View(this);rule.setBackgroundColor(getColor(R.color.visage_day));LinearLayout.LayoutParams thin=new LinearLayout.LayoutParams(-1,dp(2));thin.topMargin=dp(12);activity.addView(rule,thin);
+        LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);line.setMinimumHeight(dp(56));
+        line.addView(words(getText(R.string.lifetime_label),19),new LinearLayout.LayoutParams(0,-2,1f));
+        lifetimeCount=words("",20);bold(lifetimeCount);line.addView(lifetimeCount);activity.addView(line,new LinearLayout.LayoutParams(-1,-2));
         lifetimeAdvertisingWarning=warning(activity);
-        activityScope=words("",26);BrandUi.heading(activityScope);activity.addView(activityScope,spaced(24));
-        activityEmpty=words(getText(R.string.ui_session_unavailable),18);activity.addView(activityEmpty);
-        activityRows=new LinearLayout(this);activityRows.setOrientation(LinearLayout.VERTICAL);activity.addView(activityRows,new LinearLayout.LayoutParams(-1,-2));
-        sessionBar=new SessionBarView(this);LinearLayout.LayoutParams bar=spaced(8);bar.bottomMargin=dp(12);activityRows.addView(sessionBar,bar);
-        activityCount=figure(R.string.ui_blocked_label,R.color.visage_session_blocked);
-        activityAllowed=figure(R.string.ui_allowed_label,R.color.visage_session_allowed);
-        activityFailed=figure(R.string.ui_failed_label,R.color.visage_session_failed);
-        ((LinearLayout.LayoutParams)note(activity,R.string.ui_home_no_history).getLayoutParams()).topMargin=dp(20);
-    }
-    private TextView figure(int label,int color){
-        LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);line.setMinimumHeight(dp(44));
-        View dot=new View(this);dot.setBackground(BrandUi.shape(this,color,7));line.addView(dot,new LinearLayout.LayoutParams(dp(14),dp(14)));
-        TextView name=words(getText(label),19);name.setPadding(dp(12),0,0,0);line.addView(name,new LinearLayout.LayoutParams(0,-2,1f));
-        TextView value=words("",20);bold(value);line.addView(value);activityRows.addView(line,new LinearLayout.LayoutParams(-1,-2));return value;
+        note(activity,R.string.activity_note);
     }
 
     // ---- Settings
     private void buildSettings(LinearLayout page){
+        group(page,R.string.ui_group_protection,8);
         settingsAds=protectionSwitch(page,R.string.experimental_advertising_heading,settingsAdsStatus=words("",16),on->requestLayer(SecurityChoiceCommand.Layer.ADVERTISING,on));
         settingsThreats=protectionSwitch(page,R.string.ui_security_status,settingsThreatsStatus=words("",16),on->requestLayer(SecurityChoiceCommand.Layer.SECURITY,on));
-        page.addView(new Space(this),new LinearLayout.LayoutParams(1,dp(8)));
-        row(page,R.string.link_title,()->selectTab(MainTab.LINK));
-        row(page,R.string.ui_domains,()->selectTab(MainTab.SITES));
-        row(page,R.string.ui_apps,()->selectTab(MainTab.APPS));
+        exceptionsRow=row(page,R.string.ui_exceptions,()->selectTab(MainTab.EXCEPTIONS));exceptionsText="";
+        group(page,R.string.ui_group_phone,20);
         row(page,R.string.ui_home_security,()->selectTab(MainTab.SECURITY));
         row(page,R.string.ui_settings_notifications_title,this::openNotificationSettings);
         settingsMotion=protectionSwitch(page,R.string.motion_title,settingsMotionStatus=words("",16),on->{UiMotion.want(this,on);if(!on)stopMotion();render();});
+        group(page,R.string.app_name,20);
+        updateRow=row(page,R.string.update_title,this::updateAction);updateText="";
+        LinearLayout.LayoutParams wide=(LinearLayout.LayoutParams)updateRow.getLayoutParams();wide.setMargins(-dp(12),dp(4),-dp(12),dp(4));
+        details=words("",16);details.setLineSpacing(0,1.15f);details.setTextColor(getColor(R.color.pepouze_onsurfacevariant));details.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);details.setVisibility(View.GONE);page.addView(details);
+        row(page,R.string.how_title,()->selectTab(MainTab.HOW));
         row(page,R.string.support_title,()->selectTab(MainTab.HELP));
         row(page,R.string.tip_title,()->selectTab(MainTab.SUPPORT));
         row(page,R.string.ui_settings_about_title,()->selectTab(MainTab.ABOUT));
+    }
+    private void group(LinearLayout page,int title,int above){
+        TextView v=words(getText(title),17);bold(v);v.setTextColor(getColor(R.color.visage_ok));v.setPadding(0,0,0,0);
+        if(Build.VERSION.SDK_INT>=28)v.setAccessibilityHeading(true);page.addView(v,spaced(above));
+    }
+    private String exceptionsText,updateText,countedSites;
+    private int siteCount;
+    private void renderExceptionsRow(SharedPreferences prefs){
+        String raw=prefs.getString("exceptions","");
+        if(!raw.equals(countedSites)){countedSites=raw;siteCount=ExceptionInput.Draft.listEligible(raw)?new ExceptionInput.Draft(raw).entries.size():-1;}
+        int apps=AppExclusions.current(this).size();
+        String sites=siteCount<0?getString(R.string.ui_exceptions_many_sites):siteCount+(siteCount==1?" site":" sites"),text=siteCount==0&&apps==0?getString(R.string.ui_exceptions_none):
+                siteCount==0?apps+(apps==1?" application":" applications"):apps==0?sites:sites+", "+apps+(apps==1?" application":" applications");
+        if(!text.equals(exceptionsText)){exceptionsText=text;BrandUi.detail(exceptionsRow,getText(R.string.ui_exceptions),text);}
     }
     /** The switch shows the saved choice; the line under its name shows the observed state. */
     private Switch protectionSwitch(LinearLayout parent,int title,TextView state,java.util.function.Consumer<Boolean> request){
@@ -702,13 +721,9 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             final int draftIndex=matching.get(i);final String domain=siteDraft.entries.get(draftIndex);
             LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);line.setMinimumHeight(dp(56));
             line.addView(words(domain,20),new LinearLayout.LayoutParams(0,-2,1f));
-            ImageButton remove=new ImageButton(this);remove.setImageResource(R.drawable.ic_pepouze_remove);remove.setContentDescription(getString(R.string.ui_domain_remove_named,domain));
-            android.util.TypedValue ripple=new android.util.TypedValue();
-            if(getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless,ripple,true))remove.setBackgroundResource(ripple.resourceId);
-            remove.setOnClickListener(v->ask(R.string.ui_domain_remove_title,domain+"\n"+getString(R.string.ui_domain_remove_detail),null,R.string.ui_domain_remove,()->{
+            line.addView(cross(domain,()->ask(R.string.ui_domain_remove_title,domain+"\n"+getString(R.string.ui_domain_remove_detail),null,R.string.ui_domain_remove,()->{
                 if(siteDraft!=null&&draftIndex<siteDraft.entries.size()&&domain.equals(siteDraft.entries.get(draftIndex))){siteDraft.remove(draftIndex);fillSites();saveSites();}
-            },R.string.cancel,null));
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(48),dp(48));remove.setPadding(dp(32),dp(12),0,dp(12));line.addView(remove,lp);
+            },R.string.cancel,null)));
             siteRows.addView(line,new LinearLayout.LayoutParams(-1,-2));
         }
         if(matching.size()>SITES_SHOWN)siteRows.addView(words(getText(R.string.ui_domain_more),16));
@@ -732,9 +747,11 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         String raw=siteLegacy!=null?siteLegacy.getText().toString():siteDraft.raw();
         ExceptionInput.Result validation=ExceptionInput.validate(raw);
         if(validation!=ExceptionInput.Result.OK){siteProblem(validation==ExceptionInput.Result.TOO_LARGE?R.string.ui_domain_limit:R.string.ui_domain_invalid);return;}
-        if(!Rules.isCurrentExceptionEdit(siteRevision)){toast(R.string.ui_domain_restore_conflict);openTab(MainTab.SETTINGS);return;}
-        Context app=getApplicationContext();Object edit=Rules.saveExceptions(app,raw);
-        siteSaved=raw;siteRevision=edit;hideKeyboard();refreshFooter();refreshSoon();
+        if(!Rules.isCurrentExceptionEdit(siteRevision)){toast(R.string.ui_domain_restore_conflict);openTab(MainTab.EXCEPTIONS);return;}
+        siteSaved=raw;siteRevision=storeSites(raw);hideKeyboard();refreshFooter();
+    }
+    private Object storeSites(String raw){
+        Context app=getApplicationContext();final Object edit=Rules.saveExceptions(app,raw);refreshSoon();
         try{new Thread(()->{
             boolean success;try{Rules.load(app);success=true;}catch(Exception ignored){success=false;}
             final boolean applied=success;
@@ -743,6 +760,66 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             // The saved revision remains pending; never claim it was applied.
             toast(R.string.ui_exceptions_pending);
         }
+        return edit;
+    }
+
+    // ---- Exceptions: what is let through, first; the two pages that change it, one touch away
+    private static final int LISTED=5;
+    private void buildExceptions(LinearLayout page){
+        paragraph(page,R.string.ui_exceptions_help);
+        group(page,R.string.ui_domains,16);
+        allowedRows=new LinearLayout(this);allowedRows.setOrientation(LinearLayout.VERTICAL);page.addView(allowedRows,new LinearLayout.LayoutParams(-1,-2));
+        group(page,R.string.ui_apps,20);
+        appExclusionStatus=warning(page);
+        excludedRows=new LinearLayout(this);excludedRows.setOrientation(LinearLayout.VERTICAL);page.addView(excludedRows,new LinearLayout.LayoutParams(-1,-2));
+        excludedRows.addView(words(getText(R.string.ui_apps_loading),18));
+        note(page,R.string.ui_exceptions_note);
+        listAllowed();
+    }
+    /** One line with its cross. The question names what will change; nothing happens before the answer. */
+    private void listed(LinearLayout rows,String name,int title,int detail,Runnable remove){
+        LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);line.setMinimumHeight(dp(56));
+        line.addView(words(name,20),new LinearLayout.LayoutParams(0,-2,1f));
+        line.addView(cross(name,()->ask(title,name+"\n"+getString(detail),null,R.string.ui_domain_remove,remove,R.string.cancel,null)));
+        rows.addView(line,new LinearLayout.LayoutParams(-1,-2));
+    }
+    private ImageButton cross(String name,Runnable action){
+        ImageButton remove=new ImageButton(this);remove.setImageResource(R.drawable.ic_pepouze_remove);remove.setContentDescription(getString(R.string.ui_domain_remove_named,name));
+        android.util.TypedValue ripple=new android.util.TypedValue();
+        if(getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless,ripple,true))remove.setBackgroundResource(ripple.resourceId);
+        remove.setOnClickListener(v->action.run());
+        remove.setPadding(dp(32),dp(12),0,dp(12));remove.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));return remove;
+    }
+    private void listAllowed(){
+        if(allowedRows==null)return;
+        allowedRows.removeAllViews();
+        final String raw=getSharedPreferences("bp",0).getString("exceptions","");final Object revision=Rules.currentExceptionEdit();
+        boolean list=ExceptionInput.Draft.listEligible(raw);
+        List<String> sites=list?new ExceptionInput.Draft(raw).entries:java.util.Collections.emptyList();
+        for(int i=0;i<Math.min(LISTED,sites.size());i++){
+            final int at=i;final String domain=sites.get(i);
+            listed(allowedRows,domain,R.string.ui_domain_remove_title,R.string.ui_domain_remove_detail,()->{
+                if(!usable()||selectedTab!=MainTab.EXCEPTIONS)return;
+                ExceptionInput.Draft draft=new ExceptionInput.Draft(raw);
+                if(!Rules.isCurrentExceptionEdit(revision)||at>=draft.entries.size()||!domain.equals(draft.entries.get(at))){toast(R.string.ui_domain_restore_conflict);listAllowed();return;}
+                draft.remove(at);storeSites(draft.raw());listAllowed();
+            });
+        }
+        row(allowedRows,!list||sites.size()>LISTED?R.string.ui_domains_all:R.string.ui_domains_open,()->selectTab(MainTab.SITES));
+    }
+    private void listExcluded(AppExclusionList choices){
+        if(excludedRows==null)return;
+        excludedRows.removeAllViews();
+        int shown=0,total=choices==null?0:choices.selected.size();
+        if(choices==null)excludedRows.addView(words(getText(R.string.ui_apps_failed),18));
+        else for(int i=0;i<choices.packages.length&&shown<LISTED;i++){
+            final String pkg=choices.packages[i];if(!choices.selected.contains(pkg))continue;
+            shown++;
+            listed(excludedRows,choices.name(i),R.string.ui_apps_remove_title,R.string.ui_apps_remove_detail,()->{
+                java.util.Set<String> wanted=new java.util.HashSet<>(choices.selected);wanted.remove(pkg);saveApps(new java.util.HashSet<>(choices.selected),wanted);
+            });
+        }
+        row(excludedRows,total>LISTED?R.string.ui_apps_all:R.string.ui_apps_open,()->selectTab(MainTab.APPS));
     }
 
     // ---- Excluded applications
@@ -757,7 +834,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         appRows=new LinearLayout(this);appRows.setOrientation(LinearLayout.VERTICAL);page.addView(appRows,spaced(8));
         appRows.addView(words(getText(R.string.ui_apps_loading),18));
     }
-    private void appsFailed(){if(appRows==null)return;appRows.removeAllViews();appRows.addView(words(getText(R.string.ui_apps_failed),18));pill(appRows,R.string.retry,this::loadApps);}
+    private void appsFailed(){if(selectedTab==MainTab.EXCEPTIONS){listExcluded(null);return;}if(appRows==null)return;appRows.removeAllViews();appRows.addView(words(getText(R.string.ui_apps_failed),18));pill(appRows,R.string.retry,this::loadApps);}
     private void loadApps(){
         final long request=++appsRequest;
         Context app=getApplicationContext();
@@ -776,14 +853,18 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             }catch(RuntimeException ignored){}
             final AppExclusionList choices=result;
             runOnUiThread(()->{
-                if(isFinishing()||isDestroyed()||request!=appsRequest||selectedTab!=MainTab.APPS)return;
-                if(choices==null)appsFailed();else fillApps(choices);
+                if(isFinishing()||isDestroyed()||request!=appsRequest||selectedTab!=MainTab.APPS&&selectedTab!=MainTab.EXCEPTIONS)return;
+                if(choices==null)appsFailed();else if(selectedTab==MainTab.APPS)fillApps(choices);else listExcluded(choices);
             });
         },"bp-app-exceptions").start();}catch(RuntimeException e){appsFailed();}
     }
     private void fillApps(AppExclusionList choices){
         appChoices=choices;appChosen=new java.util.HashSet<>(choices.selected);appRows.removeAllViews();
-        for(int i=0;i<choices.packages.length;i++){
+        // Applications already let through come first; the order stays still while boxes are ticked.
+        List<Integer> order=new java.util.ArrayList<>();
+        for(int i=0;i<choices.packages.length;i++)if(choices.selected.contains(choices.packages[i]))order.add(i);
+        for(int i=0;i<choices.packages.length;i++)if(!choices.selected.contains(choices.packages[i]))order.add(i);
+        for(int i:order){
             final String pkg=choices.packages[i];
             CheckBox box=new CheckBox(this);box.setText(choices.name(i));box.setTextSize(20);box.setTypeface(BrandUi.font(this,false));box.setTextColor(getColor(R.color.pepouze_onsurface));
             box.setMinHeight(dp(56));box.setMinimumHeight(dp(56));box.setSaveEnabled(false);box.setChecked(appChosen.contains(pkg));
@@ -805,7 +886,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
                 R.string.ui_apps_confirm_action,()->saveApps(previous,wanted),R.string.cancel,null);
     }
     private void saveApps(java.util.Set<String> expected,java.util.Set<String> chosen){
-        if(!usable()||selectedTab!=MainTab.APPS||!APP_EXCLUSION_BUSY.compareAndSet(false,true))return;
+        if(!usable()||selectedTab!=MainTab.APPS&&selectedTab!=MainTab.EXCEPTIONS||!APP_EXCLUSION_BUSY.compareAndSet(false,true))return;
         Context app=getApplicationContext();
         try{new Thread(()->{
             boolean saved=false;
@@ -819,112 +900,11 @@ public final class MainActivity extends SecurityDiagnosticActivity {
                 }catch(RuntimeException e){reloadFailed=true;}
                 if(isFinishing()||isDestroyed())return;
                 toast(!persisted?R.string.ui_apps_write_failed:reloadFailed?R.string.ui_apps_reload_failed:R.string.ui_exceptions_saved);
-                if(selectedTab==MainTab.APPS)loadApps();
+                if(selectedTab==MainTab.APPS||selectedTab==MainTab.EXCEPTIONS)loadApps();
                 refreshSoon();
             });
         },"bp-app-exclusion-save").start();}catch(RuntimeException e){
             APP_EXCLUSION_BUSY.set(false);toast(R.string.ui_apps_write_failed);
-        }
-    }
-
-    // ---- "Ce lien est-il sûr ?"
-    private String sharedLink;
-    private EditText linkInput;
-    private TextView linkError;
-    private Button linkAction;
-    private LinearLayout linkAnswer;
-    /** Text shared by another application: hostile, bounded, and only ever read as text. */
-    private static String linkIn(Intent intent){
-        if(intent==null||!Intent.ACTION_SEND.equals(intent.getAction()))return null;
-        CharSequence text=null;
-        try{text=intent.getCharSequenceExtra(Intent.EXTRA_TEXT);}catch(RuntimeException unreadable){/* the page opens empty */}
-        return text==null?"":text.subSequence(0,Math.min(text.length(),LinkCheck.MAX_TEXT)).toString();
-    }
-    @Override protected void onNewIntent(Intent intent){
-        super.onNewIntent(intent);
-        String link=linkIn(intent);if(link!=null)sharedLink=link;
-    }
-    private void openLink(String text){
-        selectTab(MainTab.LINK);
-        // Unsaved changes on another page come first.
-        if(selectedTab!=MainTab.LINK)return;
-        fromShare=true;linkInput.setText(text);checkLink();
-    }
-    private void buildLink(LinearLayout page){
-        paragraph(page,R.string.link_help);
-        linkInput=field(page,R.string.link_label,spaced(12));linkInput.setHint(R.string.link_hint);linkInput.setSingleLine(true);
-        linkInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        linkInput.setImeOptions(linkInput.getImeOptions()|android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
-        linkInput.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(LinkCheck.MAX_TEXT)});
-        linkInput.setOnEditorActionListener((v,action,event)->{checkLink();return true;});
-        linkError=warning(page);
-        linkAction=primary(page,R.string.link_check,this::checkLink);((LinearLayout.LayoutParams)linkAction.getLayoutParams()).topMargin=dp(12);
-        pill(page,R.string.link_paste,this::pasteLink);
-        linkAnswer=new LinearLayout(this);linkAnswer.setOrientation(LinearLayout.VERTICAL);linkAnswer.setVisibility(View.GONE);linkAnswer.setClipToOutline(true);
-        page.addView(linkAnswer,spaced(20));
-        // An answer describes the link above it, never an edited one.
-        onEdit(linkInput,()->{linkRequest++;linkBusy(false);show(linkError,false);show(linkAnswer,false);});
-    }
-    private void linkBusy(boolean busy){linkAction.setEnabled(!busy);setIfChanged(linkAction,busy?R.string.ui_install_checking:R.string.link_check);}
-    private void pasteLink(){
-        if(!usable()||linkInput==null)return;
-        CharSequence text=null;
-        try{
-            ClipboardManager clipboard=getSystemService(ClipboardManager.class);ClipData clip=clipboard==null?null:clipboard.getPrimaryClip();
-            if(clip!=null&&clip.getItemCount()>0)text=clip.getItemAt(0).getText();
-        }catch(RuntimeException unavailable){/* reported as no link */}
-        linkInput.setText(text==null?"":text);checkLink();
-    }
-    private void checkLink(){
-        if(!usable()||linkInput==null)return;
-        hideKeyboard();linkInput.clearFocus();show(linkAnswer,false);
-        LinkCheck.Link link=LinkCheck.read(linkInput.getText().toString());
-        show(linkError,link==null);
-        if(link==null){setIfChanged(linkError,R.string.link_none);return;}
-        final long request=++linkRequest;linkBusy(true);
-        // What this phone already blocks needs no question to anyone.
-        SecurityRulePublication.State rules=Rules.current();
-        FilterIndex.Decision local=link.named&&rules.loaded?rules.decision(link.host):FilterIndex.Decision.ALLOW;
-        if(local==FilterIndex.Decision.ADVERTISING)link.signs.add(LinkCheck.Sign.TRACKING);
-        try{new Thread(()->{
-            LinkCheck.Verdict verdict;
-            try{verdict=local==FilterIndex.Decision.SECURITY?LinkCheck.Verdict.DANGER:LinkCheck.verdict(link,Net::exchangeDns);}
-            catch(java.io.IOException|RuntimeException failure){verdict=link.warns()?LinkCheck.Verdict.SUSPECT:LinkCheck.Verdict.UNAVAILABLE;}
-            final LinkCheck.Verdict found=verdict;
-            runOnUiThread(()->{if(request==linkRequest&&linkAnswer!=null&&!isFinishing()&&!isDestroyed()){linkBusy(false);showLink(link,found);}});
-        },"bp-link").start();}catch(RuntimeException e){linkBusy(false);showLink(link,LinkCheck.Verdict.UNAVAILABLE);}
-    }
-    private void showLink(LinkCheck.Link link,LinkCheck.Verdict verdict){
-        int title,advice;VisageLook mood=VisageLook.CHECK;
-        switch(verdict){
-            case DANGER:title=R.string.link_danger;advice=R.string.link_danger_detail;mood=VisageLook.ERROR;break;
-            case SUSPECT:title=R.string.link_suspect;advice=R.string.link_suspect_detail;mood=VisageLook.LIMITED;break;
-            case CLEAR:title=R.string.link_clear;advice=R.string.link_clear_detail;break;
-            case ABSENT:title=R.string.link_absent;advice=R.string.link_absent_detail;break;
-            default:title=R.string.link_unavailable;advice=R.string.link_unavailable_detail;break;
-        }
-        linkAnswer.removeAllViews();linkAnswer.setBackground(BrandUi.shape(this,mood.bg,28));
-        FaceView eyes=new FaceView(this,true);linkAnswer.addView(eyes,new LinearLayout.LayoutParams(-1,-2));eyes.show(mood,false);
-        LinearLayout says=new LinearLayout(this);says.setOrientation(LinearLayout.VERTICAL);says.setPadding(dp(22),0,dp(22),dp(22));linkAnswer.addView(says,new LinearLayout.LayoutParams(-1,-2));
-        TextView head=words(getText(title),30);BrandUi.heading(head);BrandUi.fit(head,30,BrandUi.column(this)-dp(44));says.addView(head);
-        says.addView(words(getString(R.string.link_leads,link.host),19));
-        StringBuilder all=new StringBuilder(getText(title)).append(". ").append(getString(R.string.link_leads,link.host));
-        for(LinkCheck.Sign sign:link.signs){CharSequence line=signText(sign,link);TextView v=words(line,18);v.setLineSpacing(0,1.12f);says.addView(v,spaced(8));all.append(' ').append(line);}
-        TextView last=words(getText(advice),18);bold(last);last.setLineSpacing(0,1.12f);says.addView(last,spaced(8));all.append(' ').append(getText(advice));
-        show(linkAnswer,true);linkAnswer.announceForAccessibility(all);
-        linkAnswer.post(()->{if(linkAnswer!=null)linkAnswer.requestRectangleOnScreen(new android.graphics.Rect(0,0,linkAnswer.getWidth(),linkAnswer.getHeight()),!UiMotion.possible(this));});
-    }
-    private CharSequence signText(LinkCheck.Sign sign,LinkCheck.Link link){
-        switch(sign){
-            case BRAND:return getString(R.string.link_sign_brand,link.brand);
-            case DISGUISED:return getText(R.string.link_sign_disguised);
-            case NUMERIC:return getText(R.string.link_sign_numeric);
-            case LETTERS:return getText(R.string.link_sign_letters);
-            case ODD:return getText(R.string.link_sign_odd);
-            case SHORTENED:return getText(R.string.link_sign_short);
-            case PLAIN:return getText(R.string.link_sign_plain);
-            case MANY:return getText(R.string.link_sign_many);
-            default:return getText(R.string.link_sign_tracking);
         }
     }
 
@@ -1082,56 +1062,67 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         catch(ActivityNotFoundException|SecurityException e){toast(R.string.tip_no_browser);}
     }
 
+    // ---- How it works
+    private void buildHow(LinearLayout page){
+        bold(paragraph(page,R.string.how_intro));
+        int[] icons={R.drawable.ic_how_ask,R.drawable.ic_how_check,R.drawable.ic_how_block,R.drawable.ic_how_help},
+                titles={R.string.how_1,R.string.how_2,R.string.how_3,R.string.how_4},texts={R.string.how_1_text,R.string.how_2_text,R.string.how_3_text,R.string.how_4_text};
+        for(int i=0;i<icons.length;i++){
+            LinearLayout line=new LinearLayout(this);page.addView(line,spaced(16));
+            ImageView icon=new ImageView(this);icon.setImageResource(icons[i]);icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);line.addView(icon,new LinearLayout.LayoutParams(dp(56),dp(56)));
+            LinearLayout says=new LinearLayout(this);says.setOrientation(LinearLayout.VERTICAL);says.setPadding(dp(16),0,0,0);line.addView(says,new LinearLayout.LayoutParams(0,-2,1f));
+            TextView title=words(getText(titles[i]),20);bold(title);title.setPadding(0,0,0,0);says.addView(title);
+            TextView text=words(getText(texts[i]),18);text.setLineSpacing(0,1.1f);says.addView(text);
+        }
+        int[] questions={R.string.how_vpn,R.string.how_see,R.string.how_left},answers={R.string.how_vpn_text,R.string.how_see_text,R.string.how_left_text};
+        for(int i=0;i<questions.length;i++){group(page,questions[i],20);((LinearLayout.LayoutParams)paragraph(page,answers[i]).getLayoutParams()).topMargin=0;}
+    }
+
     // ---- About
     private void buildAbout(LinearLayout page){
-        TextView slogan=paragraph(page,R.string.brand_slogan);bold(slogan);
-        paragraph(page,R.string.ui_settings_about_help);
+        bold(paragraph(page,R.string.about_1));paragraph(page,R.string.about_2);paragraph(page,R.string.about_3);paragraph(page,R.string.about_4);
+        bold(paragraph(page,R.string.about_5));paragraph(page,R.string.about_6);paragraph(page,R.string.about_7);paragraph(page,R.string.about_8);
+        bold(paragraph(page,R.string.brand_slogan));
         row(page,R.string.ui_settings_privacy_title,()->selectTab(MainTab.DATA));
         row(page,R.string.limits_title,()->selectTab(MainTab.LIMITS));
         row(page,R.string.about_sources,()->selectTab(MainTab.SOURCES));
-        TextView version=words(getString(R.string.brand_version,BuildConfig.VERSION_NAME),19);bold(version);page.addView(version,spaced(12));
-        details=words("",16);details.setLineSpacing(0,1.15f);details.setTextColor(getColor(R.color.pepouze_onsurfacevariant));details.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);page.addView(details);
-        settingsInstall=primary(page,R.string.ui_install,this::installUpdate);settingsInstall.setVisibility(View.GONE);
-        pill(page,R.string.ui_refresh,()->{if(usable()){RefreshJob.manual(this);refreshSoon();}});
-        note(page,R.string.about_developer);
+        TextView version=words(getString(R.string.brand_version,BuildConfig.VERSION_NAME),16);version.setTextColor(getColor(R.color.pepouze_onsurfacevariant));page.addView(version,spaced(12));
+        ((LinearLayout.LayoutParams)note(page,R.string.about_developer).getLayoutParams()).topMargin=0;
     }
     private void buildData(LinearLayout page){
-        paragraph(page,R.string.ui_settings_privacy_help);
-        paragraph(page,H4Admission.routeEnabled((BuildConfig.DEBUG || BuildConfig.LEAN_QUALIFICATION) && BuildConfig.VPN_RECIPE_ROUTE)
-                ?R.string.ui_dns_privacy_protective:R.string.ui_dns_privacy_standard);
-        paragraph(page,R.string.link_privacy);
-        paragraph(page,R.string.privacy_rules);
+        bold(paragraph(page,R.string.data_1));
+        for(int line:new int[]{R.string.data_2,R.string.data_3,R.string.data_4,R.string.data_5})paragraph(page,line);
+        bold(paragraph(page,R.string.data_6));
+        paragraph(page,R.string.data_services);
     }
     private void buildLimits(LinearLayout page){
         for(int line:new int[]{R.string.limit_ads,R.string.limit_antivirus,R.string.limit_anonymous,R.string.limit_bypass,R.string.limit_vpn})paragraph(page,line);
         note(page,R.string.ui_activity_count_help);note(page,R.string.ui_lifetime_advertising_help);
     }
-    /** Short, deduplicated sentences; every recorded problem stays visible. */
-    private void renderAbout(SharedPreferences prefs,Rules.ChoiceView choice,String error){
+    /** One line for the application, then only what needs attention; every recorded problem stays visible. */
+    private void renderUpdates(SharedPreferences prefs,Rules.ChoiceView choice,String error,boolean ready){
+        long checked=prefs.getLong("apk_checked",0);java.time.ZoneId zone=java.time.ZoneId.systemDefault();
+        String line=checkingInstall?getString(R.string.ui_install_checking):UpdateText.line(ready,prefs.getString("refresh_status",""),prefs.getString("apk_status",""),
+                checked<=0?null:java.time.Instant.ofEpochMilli(checked).atZone(zone).toLocalDate(),java.time.LocalDate.now(zone));
+        if(!line.equals(updateText)){updateText=line;BrandUi.notice(updateRow,getText(R.string.update_title),line,ready);}
         SecurityRulePublication.State actual=choice.actual;
         boolean legacy=actual.advertisingProtection==SecurityRulePublication.AdvertisingProtection.LEGACY;
         java.util.LinkedHashSet<String> lines=new java.util.LinkedHashSet<>();
-        DateFormat day=DateFormat.getDateInstance(DateFormat.LONG,java.util.Locale.FRENCH);
-        if(!actual.loaded)lines.add(getString(R.string.layer_wait));
-        else if(actual.advertisingProtection==SecurityRulePublication.AdvertisingProtection.ACTIVE&&actual.advertisingManifest!=null)
-            lines.add(getString(R.string.filters_signed_valid,day.format(new Date(actual.advertisingManifest.expires()))));
-        else if(!legacy)lines.add(getString(R.string.filters_signed_state,actual.advertisingProtection.description()));
-        else{long t=prefs.getLong("filters",0);lines.add(t==0?getString(R.string.filters_initial):getString(R.string.filters_date,day.format(new Date(t))));}
-        lines.add(prefs.getString("refresh_status",""));
-        if(legacy)lines.add(prefs.getString("filter_status",""));
+        if(actual.loaded&&choice.advertisingRequested&&!legacy&&actual.advertisingProtection!=SecurityRulePublication.AdvertisingProtection.ACTIVE)
+            lines.add(getString(R.string.filters_signed_state,actual.advertisingProtection.description()));
         if(choice.advertisingRequested&&!legacy&&!Rules.maintenanceError(prefs,"signed_advertising_checked").isEmpty()
-                ||choice.securityRequested&&Rules.hasConfiguredSecurityFeed()&&!Rules.maintenanceError(prefs,"signed_security_checked").isEmpty())lines.add(getString(R.string.retry_alone));
+                ||choice.securityRequested&&Rules.hasConfiguredSecurityFeed()&&!Rules.maintenanceError(prefs,"signed_security_checked").isEmpty())lines.add(getString(R.string.retry_filters));
+        String refresh=prefs.getString("refresh_status","");
+        if(!UpdateText.SEARCHING.equals(refresh)&&!UpdateText.DONE.equals(refresh))lines.add(refresh);
         // Scheduling problems are independent of the last authenticated renewal.
-        for(String key:new String[]{"filter_schedule_status","security_schedule_status","initial_filter_schedule_status","apk_schedule_status","apk_status"})lines.add(prefs.getString(key,""));
-        long checked=actual.advertisingProtection==SecurityRulePublication.AdvertisingProtection.ACTIVE&&actual.advertisingManifest!=null?
-                RefreshPlan.confirmedCheck(Rules.lastCheck(prefs,"signed_advertising_checked"),
-                        Rules.lastCheck(prefs,"signed_advertising_checked_sequence"),
-                        actual.advertisingManifest.sequence(),System.currentTimeMillis()):0;
-        if(checked>0)lines.add(getString(R.string.last_check,DateFormat.getDateTimeInstance(DateFormat.LONG,DateFormat.SHORT,java.util.Locale.FRENCH).format(new Date(checked))));
-        lines.add(getString(R.string.auto_updates));
+        for(String key:new String[]{"filter_schedule_status","security_schedule_status","initial_filter_schedule_status","apk_schedule_status"})lines.add(prefs.getString(key,""));
         if(!error.isEmpty())lines.add(getString(R.string.vpn_error,error));
         lines.remove("");
-        setIfChanged(details,android.text.TextUtils.join("\n",lines));
+        show(details,!lines.isEmpty());setIfChanged(details,android.text.TextUtils.join("\n",lines));
+    }
+    private void updateAction(){
+        if(!usable()||selectedTab!=MainTab.SETTINGS)return;
+        if(Updates.apk(this).exists())installUpdate();else{RefreshJob.manual(this);refreshSoon();}
     }
 
     // ---- Sources and licences
@@ -1207,7 +1198,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         l.addView(new Space(this),new LinearLayout.LayoutParams(1,0,1f));
         Button go=primary(l,first?R.string.welcome_activate:R.string.welcome_done,()->{
             dialog.dismiss();
-            if(first){getSharedPreferences("bp",0).edit().putBoolean("welcome_v3_seen",true).apply();
+            if(first){getSharedPreferences("bp",0).edit().putBoolean("welcome_v3_seen",true).putInt("news",NEWS).apply();
                 if(usable()&&!DnsVpn.active&&!DnsVpn.recovering){selectTab(MainTab.HOME);toggleVpn();}
             }
         });
@@ -1221,6 +1212,19 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         }
         welcomeDialog=dialog;dialog.show();
+    }
+
+    /** Once after an update, never on a first installation. Shown on Home, when nothing else is open. */
+    private void showNews(){
+        if(!usable()||welcomeDialog!=null||sheet!=null&&sheet.isShowing())return;
+        newsDue=false;getSharedPreferences("bp",0).edit().putInt("news",NEWS).apply();
+        LinearLayout lines=new LinearLayout(this);lines.setOrientation(LinearLayout.VERTICAL);
+        for(int line:new int[]{R.string.news_1,R.string.news_2,R.string.news_3}){
+            LinearLayout row=new LinearLayout(this);row.setPadding(0,dp(6),0,dp(6));
+            TextView dot=words("•",19);dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);dot.setPadding(0,0,dp(12),0);row.addView(dot);
+            TextView text=words(getText(line),19);text.setPadding(0,0,0,0);row.addView(text,new LinearLayout.LayoutParams(0,-2,1f));lines.addView(row);
+        }
+        ask(R.string.news_title,null,lines,R.string.welcome_done,null,0,null);
     }
 
     // ---- Observed state
@@ -1283,7 +1287,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         AdvertisingCounter counter=((PepouzeApp)getApplication()).advertisingCounter();
         long lifetimeAdvertising=counter.total();
         if(lifetimeAdvertising!=lastAdvertisingCount){homeAdvertisingCount.show(lifetimeAdvertising);homeCountLabel.setText(getText(single(lifetimeAdvertising)?R.string.home_count_one:R.string.home_count_many));lastAdvertisingCount=lifetimeAdvertising;}
-        if(selectedTab==MainTab.ACTIVITY)renderActivity(counter,lifetimeAdvertising,active);
+        if(selectedTab==MainTab.ACTIVITY)renderActivity(counter,lifetimeAdvertising);
         if(selectedTab==MainTab.SETTINGS)renderSettingsChoices(choiceView,
                 layer(choiceView.advertisingRequested,running,actualSecurity.loaded,actualSecurity.advertisingActive(),full&&choiceView.stable),
                 threats(layer(choiceView.securityRequested,running,actualSecurity.loaded,securityCovered,full&&settled)));
@@ -1291,13 +1295,13 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             boolean motion=UiMotion.wanted(this);if(settingsMotion.isChecked()!=motion)settingsMotion.setChecked(motion);
             setIfChanged(settingsMotionStatus,!motion?R.string.motion_off:UiMotion.systemAllows(this)?R.string.motion_on:R.string.motion_system);
         }
-        if(selectedTab==MainTab.ABOUT)renderAbout(prefs,choiceView,error);
-        if(selectedTab==MainTab.APPS&&appExclusionStatus!=null){
+        if((selectedTab==MainTab.APPS||selectedTab==MainTab.EXCEPTIONS)&&appExclusionStatus!=null){
             boolean pending=DnsVpn.active&&!AppExclusions.current(this).equals(DnsVpn.appliedAppExclusions);
             if(pending)setIfChanged(appExclusionStatus,R.string.ui_apps_pending);
             show(appExclusionStatus,pending);
         }
-        boolean ready=Updates.apk(this).exists();show(install,ready);if(settingsInstall!=null)show(settingsInstall,ready);
+        boolean ready=Updates.apk(this).exists();show(install,ready);
+        if(selectedTab==MainTab.SETTINGS){renderExceptionsRow(prefs);renderUpdates(prefs,choiceView,error,ready);}
         updateInstallControls();
     }
     /** "Blocked" is written only for a layer observed on a settled, running tunnel. */
@@ -1308,34 +1312,36 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private static int threats(int state){return state==R.string.layer_on?R.string.layer_on_threats:state==R.string.layer_off?R.string.layer_off_threats:state;}
     /** The interface is French on every phone: zero and one are singular, whatever the system language. */
     private static boolean single(long value){return value==0||value==1;}
-    private void renderActivity(AdvertisingCounter counter,long lifetimeAdvertising,boolean active){
-        if(lifetimeAdvertising!=lastActivityLifetime){activityLifetime.show(lifetimeAdvertising);activityLifetimeLabel.setText(getText(single(lifetimeAdvertising)?R.string.lifetime_count_one:R.string.lifetime_count_many));lastActivityLifetime=lifetimeAdvertising;}
+    private void renderActivity(AdvertisingCounter counter,long lifetimeAdvertising){
+        // One snapshot of seven numbers: the large figure is always the one of the chosen bar.
+        java.util.Locale fr=java.util.Locale.FRENCH;long today=LocalAdvertisingCounter.today();long[] days=counter.week();
+        long value=days[pickedDay];
+        if(value!=shownDay||!dayCount.isLaidOut()){dayCount.show(value);shownDay=value;}
+        String[] names=new String[days.length];CharSequence[] spoken=new CharSequence[days.length];CharSequence chosen="";
+        for(int i=0;i<days.length;i++){
+            boolean now=i==days.length-1;java.time.DayOfWeek day=java.time.LocalDate.ofEpochDay(today-(days.length-1-i)).getDayOfWeek();
+            String full=now?getString(R.string.day_today):day.getDisplayName(java.time.format.TextStyle.FULL,fr),brief=day.getDisplayName(java.time.format.TextStyle.SHORT,fr).replace(".","");
+            names[i]=now?getString(R.string.day_today_short):brief.substring(0,1).toUpperCase(fr)+brief.substring(1);
+            spoken[i]=full+" : "+(days[i]<0?getString(R.string.day_unknown):CounterDisplay.exact(days[i],fr)+" "+getString(single(days[i])?R.string.home_count_one:R.string.home_count_many));
+            if(i==pickedDay)chosen=days[i]<0?getString(R.string.day_unknown_detail):getString(single(days[i])?R.string.home_count_one:R.string.home_count_many)+" "+full;
+        }
+        setIfChanged(dayLabel,chosen);week.show(days,pickedDay,names,spoken);
+        setIfChanged(lifetimeCount,lifetimeAdvertising<0?getString(R.string.ui_count_missing):CounterDisplay.exact(lifetimeAdvertising,fr));
         boolean healthy=counter.storageHealthy();
         if(!healthy)setIfChanged(lifetimeAdvertisingWarning,lifetimeAdvertising<0?R.string.ui_lifetime_advertising_unavailable:R.string.ui_lifetime_advertising_save_failed);
         show(lifetimeAdvertisingWarning,!healthy);
-        // A missing session is not an observed zero. One snapshot: every number describes the same moment.
-        NetworkDiagnostics activityStats=DnsVpn.diagnostics;
-        NetworkDiagnostics.PassiveTotals session=activityStats.hasTunnel()?activityStats.passiveTotals():null;
-        setIfChanged(activityScope,session==null?R.string.ui_no_tunnel:active?R.string.ui_current_tunnel:R.string.ui_last_tunnel);
-        show(activityRows,session!=null);show(activityEmpty,session==null);
-        if(session==null||session.total==lastSessionTotal&&session.blocked==lastSessionBlocked&&session.failed==lastSessionFailed)return;
-        lastSessionTotal=session.total;lastSessionBlocked=session.blocked;lastSessionFailed=session.failed;
-        java.util.Locale fr=java.util.Locale.FRENCH;
-        activityCount.setText(CounterDisplay.exact(session.blocked,fr));activityFailed.setText(CounterDisplay.exact(session.failed,fr));
-        activityAllowed.setText(CounterDisplay.exact(Math.max(0,session.total-session.blocked-session.failed),fr));
-        sessionBar.show(session.total,session.blocked,session.failed);
     }
 
     // ---- Application update
     private void updateInstallControls(){
-        updateInstallControl(install);updateInstallControl(settingsInstall);
+        updateInstallControl(install);
     }
     private void updateInstallControl(Button b){
         if(b==null)return;
         if(b.isEnabled()==checkingInstall)b.setEnabled(!checkingInstall);
         setIfChanged(b,checkingInstall?R.string.ui_install_checking:R.string.ui_install);
     }
-    private boolean installAllowed(){return usable()&&(selectedTab==MainTab.HOME||selectedTab==MainTab.ABOUT);}
+    private boolean installAllowed(){return usable()&&(selectedTab==MainTab.HOME||selectedTab==MainTab.SETTINGS);}
     private void installUpdate(){
         if(checkingInstall||!installAllowed())return;
         checkingInstall=true;updateInstallControls();

@@ -56,7 +56,7 @@ public final class RefreshJob extends JobService {
         try{
             JobScheduler j=c.getSystemService(JobScheduler.class);
             if(j!=null&&j.getPendingJob(MANUAL)!=null)return true;
-            c.getSharedPreferences("bp",0).edit().putString("refresh_status","Vérification en cours…").apply();
+            c.getSharedPreferences("bp",0).edit().putString("refresh_status",UpdateText.SEARCHING).apply();
             if(ensure(j,new JobInfo.Builder(MANUAL,new ComponentName(c,RefreshJob.class))
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build()))return true;
             c.getSharedPreferences("bp",0).edit().putString("refresh_status","La vérification n’a pas démarré. Réessayez.").apply();
@@ -100,8 +100,13 @@ public final class RefreshJob extends JobService {
                         android.net.ConnectivityManager cm=getSystemService(android.net.ConnectivityManager.class);
                         return cm!=null&&cm.getActiveNetwork()!=null&&!cm.isActiveNetworkMetered();
                     }catch(RuntimeException unavailable){return false;}
-                });}catch(Exception e){fail=true;outcome="Mise à jour indisponible pour l’instant.";}
-                if(!Thread.currentThread().isInterrupted())try{getSharedPreferences("bp",0).edit().putString("apk_status",outcome).apply();}
+                });}catch(Exception e){fail=true;outcome=UpdateText.FAILED;}
+                if(!Thread.currentThread().isInterrupted())try{{
+                    SharedPreferences.Editor edit=getSharedPreferences("bp",0).edit().putString("apk_status",outcome);
+                    // The date always belongs to the outcome written beside it.
+                    if(!UpdateText.FAILED.equals(outcome))edit.putLong("apk_checked",System.currentTimeMillis());
+                    edit.apply();
+                }}
                 catch(RuntimeException unavailable){fail=true;}
             }
             RuleParser.checkInterrupted();
@@ -118,12 +123,12 @@ public final class RefreshJob extends JobService {
                     boolean retry=false;
                     try{get();}catch(InterruptedException interrupted){Thread.currentThread().interrupt();retry=true;}
                     catch(ExecutionException failed){retry=true;}
-                    if(id==MANUAL)record(RefreshJob.this,"refresh_status",retry?"Pépouz’ réessaiera tout seul.":"Tout est à jour.");
+                    if(id==MANUAL)record(RefreshJob.this,"refresh_status",retry?"Pépouz’ réessaiera tout seul.":UpdateText.DONE);
                     jobFinished(p,retry);
                 });
             }
         };
-        if(id==MANUAL)record(this,"refresh_status","Vérification en cours…");
+        if(id==MANUAL)record(this,"refresh_status",UpdateText.SEARCHING);
         running.put(id,task);executor.execute(task);return true;
     }
     @Override public boolean onStopJob(JobParameters p){executor.cancel(running.remove(p.getJobId()));if(p.getJobId()==MANUAL)record(this,"refresh_status","Pépouz’ réessaiera tout seul.");return true;}

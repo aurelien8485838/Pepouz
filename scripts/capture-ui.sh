@@ -87,16 +87,21 @@ fact() { if [ "$2" = yes ]; then echo "BEHAVIOUR_OK $1"; else echo "BEHAVIOUR_FA
 # Words really on screen, read once.
 sees() { timeout 20s adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
   if adb exec-out cat /sdcard/ui.xml | sed 's/\xc2\xa0/ /g' | grep -qF "$1"; then echo yes; else echo no; fi; }
-# A message shared by another application, as Android delivers it.
-share() { adb shell "am start -W -a android.intent.action.SEND -t text/plain -n $pkg/fr.bloquepub.app.MainActivity --es android.intent.extra.TEXT '$1'" > /dev/null; sleep "${2:-10}"; }
 adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"
 sleep 5; shot 01-bienvenue
-tap 'Activer ma protection'; sleep 15; shot 02-accueil
+tap 'Activer ma protection'; sleep 15; shot 02-accueil; news_first="$(if [ "$(sees 'Quoi de neuf')" = no ]; then echo yes; else echo no; fi)"
 tap 'Activité'; sleep 3; shot 03-activite
 tap 'Réglages'; shot 04-reglages
-tap 'Sites autorisés'; tap 'Adresse du site'; sleep 3; adb shell input text exemple.fr; sleep 1; tap 'Ajouter'; adb shell input keyevent 111; shot 05-sites
-tap 'Réglages'; tap 'Applications exclues'; sleep 4; tap 'Chrome'; sleep 1; shot 06-application-choisie
-tap 'Réglages'; shot 07-quitter-sans-enregistrer; tap 'Quitter'; sleep 1
+adb shell input swipe 540 1500 540 500 600; sleep 1; shot 04b-reglages-bas
+tap 'Mises à jour'; sleep 9; shot 04c-mise-a-jour; fact mise-a-jour-dit-la-verite "$(if [ "$(sees 'Aucune version publi')" = yes ] || [ "$(sees 'La recherche a')" = yes ]; then echo yes; else echo no; fi)"
+tap 'Comment fonctionne Pépouz’'; shot 04d-comment; adb shell input swipe 540 1500 540 400 600; sleep 1; shot 04e-comment-bas; tap 'Réglages'
+tap 'Exceptions'; sleep 3; shot 05a-exceptions-vides
+tap 'Ajouter un site'; tap 'Adresse du site'; sleep 3; adb shell input text exemple.fr; sleep 1; tap 'Ajouter'; adb shell input keyevent 111; shot 05-sites
+adb shell input keyevent 4; sleep 1; tap 'Choisir une application'; sleep 4; tap 'Chrome'; sleep 1; shot 06-application-choisie
+tap 'Réglages'; shot 07-quitter-sans-enregistrer; tap 'Rester'; sleep 1; tap 'Enregistrer'; tap 'Exclure'; sleep 4; shot 07b-choisie-en-premier
+adb shell input keyevent 4; sleep 4; shot 07c-exceptions; fact exceptions-reunies "$(if [ "$(sees 'exemple.fr')" = yes ] && [ "$(sees 'Chrome')" = yes ]; then echo yes; else echo no; fi)"
+tap 'Retirer Chrome'; sleep 1; shot 07d-retirer; tap 'Retirer'; sleep 4; fact exclusion-retiree-d-un-geste "$(if [ "$(sees 'Chrome')" = no ]; then echo yes; else echo no; fi)"
+tap 'Réglages'; sleep 1; shot 07e-resume
 tap 'Sécurité du téléphone'; shot 08-securite
 tap 'Autorisations des applis'; sleep 5; shot 09-autorisations; tap 'Réglages'
 tap 'Aide et contact'; shot 10-aide
@@ -104,18 +109,10 @@ tap 'La protection s’arrête ?'; shot 11-batterie; adb shell input keyevent 4
 tap 'Signaler un problème'; shot 12-signaler; adb shell input keyevent 4
 tap 'Désactiver la protection'; shot 13-desactiver; tap 'Annuler'; tap 'Réglages'
 tap 'Soutenir Pépouz’'; shot 14-soutenir; tap 'Réglages'
-tap 'À propos'; shot 15-a-propos
+tap 'À propos'; shot 15-a-propos; adb shell input swipe 540 1500 540 400 600; sleep 1; shot 15a-a-propos-bas
 tap 'Sources et licences'; shot 15b-licences; tap 'Notices techniques'; sleep 2; shot 15c-notices; adb shell input keyevent 4; adb shell input keyevent 4
 tap 'Vos données'; shot 16-donnees; adb shell input keyevent 4
 tap 'Ce que Pépouz’ ne fait pas'; shot 17-limites
-tap 'Réglages'; tap 'Ce lien est-il sûr ?'; shot 17a-lien; tap 'Vérifier le lien'; fact lien-absent-explique "$(sees 'Aucun lien trouv')"
-share 'Votre colis est bloque : https://malware.testcategory.com/suivi'; shot 17b-lien-dangereux; fact lien-dangereux-reconnu "$(sees 'ouvrez pas ce lien')"
-share 'Remboursement en attente https://ameli-remboursement.example/carte'; shot 17c-lien-suspect; fact nom-emprunte-signale "$(sees 'Il utilise un nom connu')"
-share 'https://www.wikipedia.org/wiki/Paris'; shot 17d-lien-inconnu; fact lien-ordinaire-sans-promesse "$(sees 'Rien de connu contre ce site')"
-adb shell svc wifi disable; adb shell svc data disable; sleep 4; share 'https://www.example.org/' 14; fact lien-sans-connexion "$(sees 'rification impossible')"
-adb shell svc wifi enable; adb shell svc data enable; sleep 12
-adb shell input keyevent 4; sleep 2; fact retour-au-message "$(if adb shell dumpsys window | grep mCurrentFocus | grep -q "$pkg"; then echo no; else echo yes; fi)"
-adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3
 tap 'Réglages'; tap 'Animations et vibrations'; sleep 1; shot 17e-animations-coupees; tap 'Animations et vibrations'; sleep 1; tap 'À propos'
 adb shell cmd statusbar expand-notifications; sleep 2; shot 18-notification
 adb shell cmd statusbar collapse; sleep 2
@@ -130,8 +127,8 @@ tap 'Accueil'; sleep 2; shot 20-pause
 tap 'Reprendre'; sleep 12
 # The demonstration build has no approved security route: switch that layer off to reach the pause sheet.
 tap 'Réglages'; tap 'Menaces'; sleep 4; shot 20b-reglage-coupe; tap 'Accueil'; tap 'Mettre en pause'; shot 20c-choix-pause
-adb shell "screenrecord --time-limit 24 --size 540x1170 /sdcard/motion.mp4" & film=$!
-sleep 2; tap 'Jusqu’à demain, 8 h'; sleep 5; shot 20d-pause-demain; tap 'Reprendre'; sleep 10; tap 'Activité'; sleep 3; tap 'Accueil'
+adb shell "screenrecord --time-limit 30 --size 540x1170 /sdcard/motion.mp4" & film=$!
+sleep 2; tap 'Jusqu’à demain, 8 h'; sleep 7; shot 20d-pause-demain; tap 'Reprendre'; sleep 10; tap 'Activité'; sleep 3; tap 'Accueil'
 wait "$film" || true; adb pull /sdcard/motion.mp4 "$RUNNER_TEMP/motion.mp4" > /dev/null || true
 # The opening from the icon, then the travelling face, each way.
 adb shell input keyevent 3; sleep 2
@@ -155,7 +152,7 @@ adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; tap 'Acc
 adb shell settings put system font_scale 2.0; adb shell wm size 720x1280; adb shell wm density 360; sleep 6
 adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; tap 'Accueil'; shot 30-petit-accueil
 tap 'Activité'; sleep 1; shot 31-petit-activite; tap 'Réglages'; shot 32-petit-reglages
-tap 'Sites autorisés'; shot 33-petit-sites; tap 'Retirer exemple.fr'; shot 33b-petit-retirer; tap 'Annuler'; sleep 1; adb shell input keyevent 4; sleep 1; shot 33c-petit-retour
+tap 'Exceptions'; sleep 3; shot 33a-petit-exceptions; tap 'Ajouter un site'; shot 33-petit-sites; tap 'Retirer exemple.fr'; shot 33b-petit-retirer; tap 'Annuler'; sleep 1; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1; shot 33c-petit-retour
 tap 'Sécurité du téléphone'; shot 34-petit-securite; adb shell input keyevent 4; adb shell input keyevent 4; sleep 1
 if tap 'Mettre en pause'; then shot 35-petit-pause; fi; adb shell input keyevent 4
 # The same small phone with ordinary text, then a tall phone on its side, then a tablet.
@@ -263,6 +260,18 @@ if [ "$pkg" != fr.bloquepub.app ]; then # demonstration build only: show the hon
   adb shell "run-as $pkg sed -i 's#</map>#<string name=\"vpn_error\">Essai</string></map>#' shared_prefs/bp.xml" || true
   adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; shot 40-indisponible
 fi
+if [ "$pkg" != fr.bloquepub.app ]; then
+  adb shell am force-stop "$pkg"; sleep 1
+  adb shell "run-as $pkg sed -i '/name=\"news\"/d;/name=\"vpn_error\"/d' shared_prefs/bp.xml" || true
+  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 6; shot 45-quoi-de-neuf; fact quoi-de-neuf-apres-mise-a-jour "$(sees 'Quoi de neuf')"
+  tap 'C’est compris'; sleep 1; adb shell am force-stop "$pkg"; sleep 1; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 6
+  fact quoi-de-neuf-une-seule-fois "$(if [ "$(sees 'Quoi de neuf')" = no ]; then echo yes; else echo no; fi)"
+  # A week of figures written the way the application writes them, to see the chart as a user will.
+  adb shell am force-stop "$pkg"; sleep 1; today="$(( $(adb shell date +%s | tr -dc 0-9) / 86400 ))"
+  printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><string name="total">12480</string><string name="week">1|%s|%s|214,265,198,371,402,243,186</string></map>\n' "$today" "$((today-30))" | adb shell "run-as $pkg sh -c 'cat > shared_prefs/advertising_counter.xml'" || true
+  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 5; tap 'Activité'; sleep 2; shot 46-semaine; fact semaine-lue "$(sees '265 blocages')"
+fi
+fact installation-neuve-sans-quoi-de-neuf "${news_first:-no}"
 adb shell input keyevent 3; sleep 2; adb shell input swipe 540 1900 540 500 300; sleep 2; shot 25-icone
 if ! command -v montage > /dev/null; then sudo apt-get update -qq; sudo apt-get install -y -qq imagemagick > /dev/null; fi
 montage "$out"/*.png -resize 400x -tile 6x -geometry +12+12 -background '#808080' "$out/pepouz-ecrans.png"
