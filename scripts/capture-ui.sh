@@ -23,7 +23,7 @@ for attempt in $(seq 1 150); do
   kill -0 "$emu"; sleep 2
 done
 sleep 20
-adb shell wm size; adb shell wm density
+adb shell wm size 1080x2340; adb shell wm density 420; sleep 3; adb shell wm size; adb shell wm density
 adb shell settings put global window_animation_scale 0
 adb install "$apk"
 adb shell appops set "$pkg" ACTIVATE_VPN allow
@@ -132,9 +132,10 @@ tap 'Sécurité du téléphone'; shot 34-petit-securite; adb shell input keyeven
 if tap 'Mettre en pause'; then shot 35-petit-pause; fi; adb shell input keyevent 4
 # The same small phone with ordinary text, then a tall phone on its side, then a tablet.
 adb shell settings put system font_scale 1.0; sleep 5; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; tap 'Accueil'; shot 36-petit-normal
+tap 'Réglages'; tap 'Aide et contact'; tap 'Revoir la présentation'; shot 36b-petit-bienvenue; tap 'C’est compris'; sleep 1; tap 'Accueil'
 adb shell wm size 2340x1080; adb shell wm density 420; sleep 6; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; shot 37-paysage
 adb shell wm size 1600x2560; adb shell wm density 320; sleep 6; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; shot 38-tablette; tap 'Réglages'; shot 39-tablette-reglages
-adb shell wm size reset; adb shell wm density reset; sleep 6; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; tap 'Accueil'
+adb shell wm size 1080x2340; adb shell wm density 420; sleep 6; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; tap 'Accueil'
 if [ "$pkg" != fr.bloquepub.app ]; then # demonstration build only: show the honest failure screen
   tap 'Réglages'; tap 'Aide et contact'; tap 'Désactiver la protection'; tap 'Désactiver'; sleep 4; shot 39b-desactivee
   adb shell am force-stop "$pkg"; sleep 1

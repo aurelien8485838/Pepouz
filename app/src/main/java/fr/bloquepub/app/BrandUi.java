@@ -58,7 +58,8 @@ final class BrandUi {
     static void fit(TextView v, float sp, int width) {
         float wanted = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, v.getResources().getDisplayMetrics()), longest = 0;
         android.text.TextPaint paint = new android.text.TextPaint(v.getPaint()); paint.setTextSize(wanted);
-        for (String word : v.getText().toString().split("\\s+")) longest = Math.max(longest, paint.measureText(word));
+        // Ordinary spaces only: Android counts a non-breaking space as "\\s", yet no line may end there.
+        for (String word : v.getText().toString().split("[ \\n]+")) longest = Math.max(longest, paint.measureText(word));
         v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, longest > width && width > 0 ? wanted * width / longest * 0.98f : wanted);
     }
     /** The list fades out above the navigation instead of being cut; nothing fades under the coloured band. */

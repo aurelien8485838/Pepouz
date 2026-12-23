@@ -1,7 +1,7 @@
 {
   "app/src/main/res/drawable/ic_pepouze_notification.xml": "27dc04aa83048b1493188ee3867d63b943c8b15ce3f3a648b48e365fc27fa972",
   "app/src/main/res/drawable/ic_pepouze_notify_active.xml": "4d63aa660d88a23c9bc5e646b79d083180eb6b83ba39621dfcdfbf42873fa0e9",
-  "app/src/main/res/drawable/ic_pepouze_notify_error.xml": "0c56c4dc57e90ffa68b2bccb9289f8e7a028a7b1d7d0a48f2d866dc2c13dfb51",
+  "app/src/main/res/drawable/ic_pepouze_notify_error.xml": "a1cbf711f2df2cdeeca28ced5c8aac949c45dcede185c563231a15b6de697ba3",
   "app/src/main/res/drawable/ic_pepouze_notify_pause.xml": "3e423e4a48784a53d88b3519caf862a33004a19eea82ef8699284364a7c055eb",
   "app/src/main/res/drawable/ic_pepouze_notify_progress.xml": "a1e577844b8a06f885e0f524fcef5a5ea232189fff54df29ddf673f0410e634d",
   "app/src/main/res/drawable/ic_pepouze_notify_stopped.xml": "c015f3287ba3124c6d413a13123facb0c66781f0a67887150bfafdc6a6f2de7e",

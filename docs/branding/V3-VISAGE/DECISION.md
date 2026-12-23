@@ -42,3 +42,5 @@ Captures réelles validées par le propriétaire le 23 décembre 2026. Page des 
 - Alignements : bouton du bas, chevrons et croix sur la même marge ; listes estompées au-dessus de la navigation.
 - Nom affiché avec l’apostrophe typographique : Pépouz’.
 - Contre-audit : bouton principal toujours visible au-dessus de la navigation ; bandeau pleine largeur sur tablette ; croix « Retirer » sur 48 dp ; espaces insécables devant « ? », « : » et dans « 1 heure ».
+- Visage de panne : désolé et non plus fâché, à l’écran et dans la notification ; regard plus doux en protection limitée.
+- Le clavier ne se rouvre jamais tout seul.
