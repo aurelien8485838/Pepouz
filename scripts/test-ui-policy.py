@@ -331,7 +331,7 @@ class UiPolicy(unittest.TestCase):
 
     def test_motion_is_finite_and_respects_system(self):
         s=source('UiMotion')
-        for marker in ('STATUS_MS=240L, PAGE_MS=220L','ValueAnimator.areAnimatorsEnabled()', '!power.isPowerSaveMode()', 'view.isShown()', 'view.isAttachedToWindow()', 'view.animate().cancel()', 'view.setAlpha(1f);view.setTranslationY(0f)', 'setDuration(STATUS_MS)', 'setDuration(PAGE_MS)'):
+        for marker in ('STATUS_MS=240L, PAGE_MS=220L, FELT_MS=460L','ValueAnimator.areAnimatorsEnabled()', '!power.isPowerSaveMode()', 'view.isShown()', 'view.isAttachedToWindow()', 'view.animate().cancel()', 'view.setAlpha(1f);view.setTranslationY(0f)', 'setDuration(STATUS_MS)', 'setDuration(PAGE_MS)'):
             self.assertIn(marker,s)
         for marker in ('Handler','postDelayed','setRepeatCount','withEndAction','setListener'):
             self.assertNotIn(marker,s)
@@ -536,6 +536,9 @@ class UiPolicy(unittest.TestCase):
         for forbidden in ('setRepeatCount','Handler','postDelayed'):self.assertNotIn(forbidden,f)
         self.assertIn('!UiMotion.allowed(this))return;',f);self.assertIn('BLINK_EVERY_MS=5200L',s)
         self.assertIn('if(selectedTab==MainTab.HOME&&now-lastBlink>=BLINK_EVERY_MS)',s)
+        bar=source('SessionBarView')
+        self.assertIn('if(!UiMotion.allowed(this))return;',bar);self.assertNotIn('setRepeatCount',bar)
+        self.assertIn('if(sessionBar!=null)sessionBar.stop();',s);self.assertIn('if(resumed&&next==MainTab.ACTIVITY)sessionBar.enter();',s)
         self.assertIn('stopMotion();super.onPause()',s);self.assertEqual(s.count('h.postDelayed('),1)
 
     def test_switches_request_and_status_observes(self):

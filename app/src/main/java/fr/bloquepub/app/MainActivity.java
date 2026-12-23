@@ -238,6 +238,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(started)render();
         scroll(next).setVisibility(View.VISIBLE);
         if(resumed)UiMotion.enterPage(scroll(next));
+        if(resumed&&next==MainTab.ACTIVITY)sessionBar.enter();
         if(next==MainTab.APPS)loadApps();
         if(next==MainTab.PERMISSIONS)visiblePermissions();
     }
@@ -320,6 +321,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private void stopMotion(){
         if(ground!=null){ground.cancel();ground=null;if(shownLook!=null){paintGround(getColor(shownLook.bg));refreshBottomNavigation();}}
         face.stop();for(FaceView eyes:peeks.values())eyes.stop();
+        if(sessionBar!=null)sessionBar.stop();
     }
 
     // ---- Home

@@ -7,6 +7,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
+import android.view.animation.LinearInterpolator;
 
 /** The official mascot's eyes, mouth and ring, drawn large. Decorative: the text carries the state. */
 final class FaceView extends View {
@@ -43,10 +44,16 @@ final class FaceView extends View {
         final float[] from=shown,to=CURVES[next.ordinal()];
         if(!animate||!UiMotion.allowed(this)){shown=to;invalidate();return;}
         // Finite: one short change of expression per real state change.
-        morph=ValueAnimator.ofFloat(0f,1f);morph.setDuration(UiMotion.STATUS_MS);morph.setInterpolator(new DecelerateInterpolator());
+        // Waking up and falling asleep are the two moments worth showing: eyes first, then the mouth.
+        final boolean felt=!peek&&(next==VisageLook.ACTIVE||next==VisageLook.PAUSED),smile=next==VisageLook.ACTIVE;
+        morph=ValueAnimator.ofFloat(0f,1f);morph.setDuration(felt?UiMotion.FELT_MS:UiMotion.STATUS_MS);
+        morph.setInterpolator(felt?new LinearInterpolator():new DecelerateInterpolator());
         morph.addUpdateListener(a->{
-            float k=a.getAnimatedFraction();float[] step=new float[to.length];
-            for(int i=0;i<step.length;i++)step[i]=from[i]+(to[i]-from[i])*k;
+            float t=(Float)a.getAnimatedValue(),eyes=felt?eased(t/0.6f):t,mouth=felt?eased((t-0.3f)/0.7f):t;
+            // The smile goes slightly too far, then settles exactly on the approved curve.
+            if(felt&&smile)mouth+=0.35f*(float)Math.sin(Math.PI*mouth)*mouth;
+            float[] step=new float[to.length];
+            for(int i=0;i<step.length;i++)step[i]=from[i]+(to[i]-from[i])*(i<12?eyes:mouth);
             shown=step;invalidate();
         });
         morph.start();
@@ -62,6 +69,9 @@ final class FaceView extends View {
             shown=step;invalidate();
         });
         morph.start();
+    }
+    private static float eased(float t){
+        float k=Math.max(0f,Math.min(1f,t));return k*k*(3f-2f*k);
     }
     void stop(){
         if(morph==null)return;

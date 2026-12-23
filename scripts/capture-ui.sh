@@ -97,7 +97,9 @@ tap 'Accueil'; sleep 2; shot 20-pause
 tap 'Reprendre'; sleep 12
 # The demonstration build has no approved security route: switch that layer off to reach the pause sheet.
 tap 'Réglages'; tap 'Sites dangereux'; sleep 4; shot 20b-reglage-coupe; tap 'Accueil'; tap 'Mettre en pause'; shot 20c-choix-pause
-tap 'Jusqu’à demain, 8 h'; sleep 5; shot 20d-pause-demain; tap 'Reprendre'; sleep 10
+adb shell "screenrecord --time-limit 14 --size 540x1170 /sdcard/motion.mp4" & film=$!
+sleep 2; tap 'Jusqu’à demain, 8 h'; sleep 5; shot 20d-pause-demain; tap 'Reprendre'; sleep 10
+wait "$film" || true; adb pull /sdcard/motion.mp4 "$RUNNER_TEMP/motion.mp4" > /dev/null || true
 tap 'Réglages'; tap 'Sites dangereux'; sleep 3
 # A forced dark phone must not change the application.
 adb shell cmd uimode night yes; sleep 4; tap 'Accueil'; shot 21-telephone-sombre; adb shell cmd uimode night no; sleep 3
@@ -112,3 +114,13 @@ montage "$out"/*.png -resize 400x -tile 6x -geometry +12+12 -background '#808080
 # Public demonstration screens only; lets a reviewer read the sheet from the job log.
 convert "$out/pepouz-ecrans.png" -quality 86 "$RUNNER_TEMP/sheet.jpg"
 echo PEPOUZ_SHEET_BEGIN; base64 -w 1000 "$RUNNER_TEMP/sheet.jpg"; echo PEPOUZ_SHEET_END
+# Motion review: only frames that differ from the previous one.
+if [ -s "$RUNNER_TEMP/motion.mp4" ]; then
+  command -v ffmpeg > /dev/null || sudo apt-get install -y -qq ffmpeg > /dev/null || true
+  mkdir -p "$RUNNER_TEMP/frames"
+  ffmpeg -v error -i "$RUNNER_TEMP/motion.mp4" -vf "select='gt(scene,0.0008)',scale=150:-1" -vsync vfr -frames:v 60 "$RUNNER_TEMP/frames/%03d.png" || true
+  if ls "$RUNNER_TEMP/frames"/*.png > /dev/null 2>&1; then
+    montage "$RUNNER_TEMP/frames"/*.png -tile 15x -geometry +3+3 "$RUNNER_TEMP/motion.jpg"
+    echo PEPOUZ_MOTION_BEGIN; base64 -w 1000 "$RUNNER_TEMP/motion.jpg"; echo PEPOUZ_MOTION_END
+  fi
+fi

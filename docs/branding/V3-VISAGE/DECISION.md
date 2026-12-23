@@ -26,6 +26,7 @@ Cette version remplace les points contraires ci-dessus.
 - **Pause** en un geste : 5, 15, 30 minutes, 1 heure ou jusqu’à 8 h. Depuis la notification ou les réglages rapides : 15 minutes.
 - **Pourboire** : ouverture du site du Dépanneur Numérique dans le navigateur. Aucun paiement, SDK ni identifiant dans l’application.
 - **Animations** : clignement toutes les 5 secondes environ sur l’accueil protégé, changement d’expression et de couleur, feuilles glissantes. Toutes finies, arrêtées hors écran et désactivées en économie d’énergie.
+- Animations ajoutées le 23 décembre 2026 : réveil puis sourire à l’activation, yeux qui se ferment à la pause (460 ms), barre d’Activité remplie une fois à l’ouverture.
 - Aucune nouvelle permission. Deux composants : `QuickReceiver` (privé) et `QuickTile` (réservé au système).
 
 Captures réelles validées par le propriétaire le 23 décembre 2026. Page des pourboires et du partage : https://www.ledepanneurnumerique.fr/pepouz/
