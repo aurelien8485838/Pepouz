@@ -78,7 +78,7 @@ final class BrandUi {
     static void heading(TextView v) {
         v.setTypeface(font(v.getContext(), true));
         v.setGravity(Gravity.START);
-        v.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
+        v.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
         if (Build.VERSION.SDK_INT >= 28) v.setAccessibilityHeading(true);
     }
     static TextView heading(LinearLayout parent, int label) { return heading(parent, label, 26, 8, 4); }
@@ -101,7 +101,7 @@ final class BrandUi {
     static TextView text(Context c, CharSequence label, int sizeSp, int gravity) {
         TextView t = new TextView(c);
         t.setText(label); t.setTextSize(sizeSp); t.setTypeface(font(c, false)); t.setTextColor(c.getColor(R.color.pepouze_onsurface));
-        t.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
+        t.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
         t.setGravity(gravity); t.setPadding(0, dp(c, TEXT_PADDING_DP), 0, dp(c, TEXT_PADDING_DP));
         return t;
     }

@@ -938,7 +938,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     // ---- Sources and licences
     /** Long legal text: small, selectable, never balanced line by line. */
     private void legal(LinearLayout page,CharSequence text){
-        TextView v=words(text,16);v.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);v.setLineSpacing(0,1.12f);v.setTextIsSelectable(true);page.addView(v,spaced(8));
+        TextView v=words(text,16);v.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_SIMPLE);v.setLineSpacing(0,1.12f);v.setTextIsSelectable(true);page.addView(v,spaced(8));
     }
     private void buildSources(LinearLayout page){
         legal(page,getText(R.string.about_sources_intro));legal(page,getText(R.string.about_components));
