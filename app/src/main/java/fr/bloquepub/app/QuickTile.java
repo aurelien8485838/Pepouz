@@ -1,6 +1,5 @@
 package fr.bloquepub.app;
 
-import android.content.Intent;
 import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Handler;
@@ -32,7 +31,7 @@ public final class QuickTile extends TileService {
     @SuppressWarnings("deprecation")
     private void open(){
         if(Build.VERSION.SDK_INT>=34)startActivityAndCollapse(Notifications.main(this));
-        else startActivityAndCollapse(new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        else startActivityAndCollapse(Notifications.open(this));
     }
     private void show(){
         Tile tile=getQsTile();if(tile==null)return;

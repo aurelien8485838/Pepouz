@@ -1,3 +1,18 @@
+## 23 décembre 2026 — audit intégral du code, 0.9.6
+
+Lecture du code Android et du pont natif Rust. Défauts confirmés puis corrigés, chacun avec un contrôle :
+
+- **Réseau déclaré payant.** Depuis Android 10, un VPN est « limité » par défaut : sauvegardes et mises à jour « Wi-Fi seulement » des autres applications pouvaient s'arrêter. Le tunnel suit désormais le réseau réel (`setMetered(false)`).
+- **Protection arrêtée après une mise à jour** de l'application : `MY_PACKAGE_REPLACED` n'était pas écouté.
+- **Protection laissée active mais arrêtée par le téléphone** : remise en route à l'ouverture, et lors de l'entretien des filtres (toutes les 6 h). Jamais après un arrêt choisi.
+- **Autre VPN coupé sans demande** : `VpnService.prepare()` remplace le VPN en cours. Les chemins automatiques (fin de pause, redémarrage, reprise) regardent d'abord s'il y en a un, et s'effacent.
+- **Démarrage ignoré ou plantage possible** juste après un arrêt : l'instance en cours de fermeture refusait la demande sans passer au premier plan. Le contrat Android est maintenant respecté dans tous les cas.
+- **Arrêt par Android ou un autre VPN** : désormais annoncé par une notification.
+- **« VPN permanent »** activé dans Android alors que la protection était désactivée : l'application refusait de démarrer.
+- **Fenêtre en double** en touchant la notification ; **notification absente** quand l'autorisation arrive après le démarrage ; **liste d'applications bloquée sur « chargement »** après un aller-retour ; **« nouvelle version prête »** affiché après installation.
+- **Android 9** : les mises à jour téléchargées étaient toujours refusées (certificats de l'archive non lus).
+- Code mort retiré : route DNS « exceptions incompatibles », animation et texte inutilisés. L'outil de test interne, absent de l'APK de production (vérifié dans le DEX), garde des fonctions anciennes non reliées.
+
 ## 23 décembre 2026 — kit de signature 0.9.5 corrigé
 
 - Premier essai du propriétaire refusé avant la demande de mot de passe : `export-j3-static-hosting.py` manquait dans le kit, et l'outil taisait la raison. Kit complété, raison affichée sans secret. Chaîne rejouée depuis l'archive livrée seule, outils Android simulés ; APK inchangée. Signature réelle sous Windows à constater.

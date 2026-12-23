@@ -3,7 +3,7 @@
 import argparse, datetime, hashlib, importlib.util, json, pathlib, re, secrets, statistics, subprocess, tempfile, time, zipfile
 ROOT=pathlib.Path(__file__).resolve().parent
 PKG='fr.bloquepub.app'; VERSION='0.9.1'; CODE=38
-CANDIDATES={'0.9.1':38,'0.9.2':39,'0.9.3':40,'0.9.4':41,'0.9.5':42}
+CANDIDATES={'0.9.1':38,'0.9.2':39,'0.9.3':40,'0.9.4':41,'0.9.5':42,'0.9.6':43}
 CERT='86e64eee08e3ba5995f2f0fe715cf6c5fd93129e7f12916c12af080dd581e0ed'
 PROBE='fr.pepouz.recette'; PROBE_SHA='3515c846851cc28b2ab2cdfdc9faa3680175f9df7b8c070db5dfb0fb8a7b573e'
 EXPECTED={(s,t,n) for s in ('10.231.0.2','fd42:4250::2') for t in ('TCP','UDP') for n in ('example.com','malware.testcategory.com','googleads.g.doubleclick.net')}
@@ -33,7 +33,7 @@ def verify_local(a,verifier=None,payload=None):
     code=CANDIDATES[version]
     verifier=verifier or load('verify-final-apk');payload=payload or load('resign-j3-official-phone-apk').payload
     handoff=getattr(a,'scoped_handoff',None);handoff_pin=getattr(a,'scoped_handoff_sha256',None)
-    need((handoff is None)==(handoff_pin is None) and ((version in ('0.9.4','0.9.5'))==(handoff is not None)),
+    need((handoff is None)==(handoff_pin is None) and ((version in ('0.9.4','0.9.5','0.9.6'))==(handoff is not None)),
          'INDEPENDENT_SCOPED_HANDOFF_REQUIRED')
     opts={} if handoff is None else {'scoped':(handoff,handoff_pin)}
     need(re.fullmatch('[a-f0-9]{64}',a.expected_unsigned_sha256) is not None,'INDEPENDENT_UNSIGNED_PIN_REQUIRED')

@@ -1,6 +1,7 @@
 package fr.bloquepub.app;
 
 import android.app.Dialog;
+import android.app.NotificationManager;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -21,7 +22,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private static final long BLINK_EVERY_MS=5200L;
 
     private final Handler h=new Handler(Looper.getMainLooper());
-    private boolean resumed,started,checkingInstall,diagnosticBusy;
+    private boolean resumed,started,checkingInstall,diagnosticBusy,notificationsAllowed;
     private long fastUntil,appsRequest,installRequest,diagnosticRequest,lastBlink;
     private long startRequestedUntil;
     private int displayedAction=R.string.enable_protection;
@@ -118,8 +119,9 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     /** Status sentences written by an older version are replaced at the next check. */
     private void forgetOldWording(){
         SharedPreferences prefs=getSharedPreferences("bp",0);
-        if(prefs.getInt("wording",0)==4)return;
-        prefs.edit().putInt("wording",4).remove("refresh_status").remove("filter_status").remove("apk_status").apply();
+        // Also true of "new version ready", once that version is the one running.
+        if(prefs.getInt("wording",0)==BuildConfig.VERSION_CODE)return;
+        prefs.edit().putInt("wording",BuildConfig.VERSION_CODE).remove("refresh_status").remove("filter_status").remove("apk_status").apply();
     }
     @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putString("main_tab",selectedTab.name());}
     @Override public Object onRetainNonConfigurationInstance(){
@@ -128,9 +130,17 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     }
     @Override protected void onStart(){super.onStart();started=true;render();}
     @Override protected void onResume(){super.onResume();resumed=true;
-        if(!DnsVpn.active&&!DnsVpn.recovering&&AutoStart.hasPause(this)&&AutoStart.canResume(this))deliverChoice();
+        // The protection was left on but Android ended it: put it back. A recorded failure keeps its "retry" button.
+        if((AutoStart.hasPause(this)||getSharedPreferences("bp",0).getString("vpn_error","").isEmpty())&&AutoStart.restore(this))
+            startRequestedUntil=SystemClock.elapsedRealtime()+4000;
+        NotificationManager notifications=getSystemService(NotificationManager.class);
+        boolean allowed=notifications!=null&&notifications.areNotificationsEnabled();
+        if(allowed&&!notificationsAllowed)DnsVpn.showNotificationAgain();
+        notificationsAllowed=allowed;
         lastBlink=SystemClock.elapsedRealtime();refreshSoon();
         if(selectedTab==MainTab.SECURITY)fillSecurity();
+        // A list still loading when the page was left is discarded: ask for it again, never wait forever.
+        if(selectedTab==MainTab.APPS&&appChoices==null)loadApps();
         if(selectedTab==MainTab.PERMISSIONS&&permissionRows.getChildCount()<=1)visiblePermissions();
         showWelcome(true);
     }
@@ -804,7 +814,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             if(DnsVpn.lockdownNow()){toast(R.string.ui_pause_lockdown);return;}
             boolean saved=AutoStart.remember(this,false);
             DnsVpn.stopNow(this);
-            if(saved){getSharedPreferences("bp",0).edit().remove("vpn_error").apply();Notifications.protectionEvent(this,false);}
+            if(saved){getSharedPreferences("bp",0).edit().remove("vpn_error").apply();Notifications.protectionEvent(this,false,true);}
             else{recordError("Choix de protection non enregistré");toast(R.string.ui_boot_choice_failed);}
             openTab(MainTab.HOME);refreshSoon();
         },R.string.cancel,null);

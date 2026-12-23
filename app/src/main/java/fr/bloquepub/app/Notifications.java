@@ -16,7 +16,9 @@ final class Notifications {
         n.createNotificationChannel(new NotificationChannel("vpn",c.getString(R.string.notification_channel_vpn),NotificationManager.IMPORTANCE_LOW));
         n.createNotificationChannel(new NotificationChannel("updates",c.getString(R.string.notification_channel_updates),NotificationManager.IMPORTANCE_DEFAULT));
     }
-    static PendingIntent main(Context c){return PendingIntent.getActivity(c,0,new Intent(c,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);}
+    /** Brings the open window back instead of stacking a second one on it. */
+    static Intent open(Context c){return new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);}
+    static PendingIntent main(Context c){return PendingIntent.getActivity(c,0,open(c),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);}
     /** A real one-gesture button, delivered only to this application's private receiver. */
     static Notification.Action action(Context c,String command,int label){
         PendingIntent target=PendingIntent.getBroadcast(c,command.hashCode(),new Intent(c,QuickReceiver.class).setAction(command),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
@@ -28,7 +30,9 @@ final class Notifications {
     private static void cancel(Context c,int id){try{NotificationManager n=c.getSystemService(NotificationManager.class);if(n!=null)n.cancel(id);}catch(RuntimeException ignored){}}
     static void clearUpdate(Context c){cancel(c,2);}
     static void clearProtectionEvent(Context c){cancel(c,3);}
-    static void protectionEvent(Context c,boolean incident){
+    /** offer: a button may restore the protection at once. Never when another VPN took over: asking Android
+     * whether this application is still authorised would itself take the place back. */
+    static void protectionEvent(Context c,boolean incident,boolean offer){
         try{
             channels(c);
             Notification.Builder b=new Notification.Builder(c,"vpn")
@@ -38,7 +42,7 @@ final class Notifications {
                 .setContentText(c.getString(incident?R.string.notification_incident_message:R.string.notification_stopped_message))
                 .setAutoCancel(true).setContentIntent(main(c));
             // Without the Android authorization, only the application can ask for it.
-            if(QuickAction.permitted(c))b.addAction(action(c,QuickAction.RESUME,R.string.enable_protection));
+            if(offer&&QuickAction.permitted(c))b.addAction(action(c,QuickAction.RESUME,R.string.enable_protection));
             c.getSystemService(NotificationManager.class).notify(3,b.build());
         }catch(RuntimeException ignored){}
     }

@@ -156,7 +156,6 @@
     <string name="ui_domain_remove_title">Retirer ce site ?</string>
     <string name="ui_domain_remove_detail">Il pourra de nouveau être bloqué.</string>
     <string name="ui_domain_apply">Enregistrer</string>
-    <string name="ui_security_scan_busy">Vérification en cours…</string>
     <string name="ui_security_scan_failed">La vérification a échoué. Réessayez.</string>
     <string name="ui_domain_discard_title">Quitter sans enregistrer ?</string>
     <string name="ui_domain_discard_detail">Vos changements seront perdus.</string>

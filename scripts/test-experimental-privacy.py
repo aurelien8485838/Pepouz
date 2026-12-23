@@ -70,8 +70,8 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         pref=(policy.JAVA/'AutoStart.java').read_text()
         vpn=(policy.JAVA/'DnsVpn.java').read_text()
         main=(policy.JAVA/'MainActivity.java').read_text()
-        self.assertLess(boot.index('if(!boot&&!wake)return;'),boot.index('RefreshJob.schedule(context)'))
-        self.assertLess(boot.index('if(!AutoStart.canResume(context))return;'),boot.index('context.startForegroundService('))
+        self.assertLess(boot.index('if(!boot&&!wake&&!updated)return;'),boot.index('RefreshJob.schedule(context)'))
+        self.assertLess(boot.index('else if(!AutoStart.canResume(context))return;'),boot.index('context.startForegroundService('))
         self.assertIn('setAction(DnsVpn.BOOT_RESUME)',boot)
         self.assertIn('getBoolean(KEY,false)',pref)
         self.assertIn('requested(context) && VpnService.prepare(context)==null',pref)
@@ -79,7 +79,7 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertIn('putBoolean(KEY,enabled)',pref)
         self.assertIn('.putString(PAUSE,Long.toString(wallDeadline)).commit()',pref)
         self.assertIn('if(!AutoStart.canResume(this))',vpn)
-        self.assertIn('return applyChoice();',vpn)
+        self.assertIn('applyChoice(false,true):applyChoice();',vpn)
         self.assertIn('if(recovering||tun!=null)return START_STICKY;',vpn)
         self.assertIn('if(AutoStart.canResume(this)&&AutoStart.remaining(this)==0)',vpn)
         self.assertIn('stopping=true;AutoStart.remember(this,false);',vpn)
@@ -116,6 +116,38 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertNotIn('PendingIntent.',notification)
         for forbidden in ('startActivity(', 'Net.', 'openConnection(', 'new Thread', 'requestPermissions('):
             self.assertNotIn(forbidden,boot)
+
+    def test_vpn_is_a_good_neighbour_and_never_stuck(self):
+        vpn=(policy.JAVA/'DnsVpn.java').read_text()
+        # Other applications keep their "Wi-Fi only" work: the tunnel follows the cost of the real network.
+        self.assertIn('if(Build.VERSION.SDK_INT>=29)b.setMetered(false);',vpn)
+        # Every accepted foreground start is honoured before any decision to stop.
+        command=vpn.split('public int onStartCommand(',1)[1].split('static boolean warningMessage',1)[0]
+        self.assertLess(command.index('if(!foreground)try{enterForeground('),command.index('if(stopping)'))
+        self.assertIn('stopping=false;recovery.reset();',command)
+        self.assertNotIn('if(stopping)return',command)
+        self.assertEqual(vpn.count('startForeground(1,'),1);self.assertEqual(vpn.count('stopForeground(true)'),1)
+        # prepare() replaces another VPN: automatic paths look first, and the failure path never calls it.
+        choice=vpn.split('private int applyChoice(boolean reconstruct,boolean automatic)',1)[1].split('@Override public int onStartCommand',1)[0]
+        self.assertLess(choice.index('AutoStart.otherVpn(this)'),choice.index('AutoStart.canResume(this)'))
+        failure=vpn.split('private void recoverTunnel(String reason)',1)[1].split('private volatile boolean stopping',1)[0]
+        self.assertNotIn('VpnService.prepare',failure)
+        revoke=vpn.split('public void onRevoke()',1)[1].split('private void closeTunnel',1)[0]
+        self.assertIn('Notifications.protectionEvent(this,false,false)',revoke);self.assertNotIn('prepare(',revoke.replace('// ',''))
+        restore=(policy.JAVA/'AutoStart.java').read_text().split('static boolean restore(',1)[1].split('static boolean canResume(',1)[0]
+        self.assertLess(restore.index('otherVpn(context)'),restore.index('canResume(context)'))
+        self.assertIn('if(id==FILTER)AutoStart.restore(this);',(policy.JAVA/'RefreshJob.java').read_text())
+
+    def test_reopening_and_updating_leave_no_stale_window_or_text(self):
+        main=(policy.JAVA/'MainActivity.java').read_text()
+        notes=(policy.JAVA/'Notifications.java').read_text()
+        self.assertIn('FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP',notes)
+        self.assertEqual(self.manifest().find('application/activity').get(policy.A+'launchMode'),'singleTop')
+        self.assertIn('if(prefs.getInt("wording",0)==BuildConfig.VERSION_CODE)return;',main)
+        self.assertIn('if(allowed&&!notificationsAllowed)DnsVpn.showNotificationAgain();',main)
+        self.assertIn('if(selectedTab==MainTab.APPS&&appChoices==null)loadApps();',main)
+        updates=(policy.JAVA/'Updates.java').read_text()
+        self.assertIn('PackageManager.GET_SIGNATURES | (Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : 0)',updates)
 
     def test_automatic_refresh_plan_and_network_constraints(self):
         job=(policy.JAVA/'RefreshJob.java').read_text()

@@ -331,7 +331,7 @@ class UiPolicy(unittest.TestCase):
 
     def test_motion_is_finite_and_respects_system(self):
         s=source('UiMotion')
-        for marker in ('STATUS_MS=240L, PAGE_MS=220L, FELT_MS=460L, GROUND_MS=320L','ValueAnimator.areAnimatorsEnabled()', '!power.isPowerSaveMode()', 'view.isShown()', 'view.isAttachedToWindow()', 'view.animate().cancel()', 'view.setAlpha(1f);view.setTranslationY(0f)', 'setDuration(STATUS_MS)', 'setDuration(PAGE_MS)'):
+        for marker in ('STATUS_MS=240L, PAGE_MS=220L, FELT_MS=460L, GROUND_MS=320L','ValueAnimator.areAnimatorsEnabled()', '!power.isPowerSaveMode()', 'view.isShown()', 'view.isAttachedToWindow()', 'view.animate().cancel()', 'view.setAlpha(1f);view.setTranslationY(0f)', 'setDuration(PAGE_MS)'):
             self.assertIn(marker,s)
         for marker in ('Handler','postDelayed','setRepeatCount','withEndAction','setListener'):
             self.assertNotIn(marker,s)

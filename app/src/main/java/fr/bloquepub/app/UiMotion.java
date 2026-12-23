@@ -20,13 +20,6 @@ final class UiMotion {
         PowerManager power=(PowerManager)view.getContext().getSystemService(Context.POWER_SERVICE);
         return power!=null&&!power.isPowerSaveMode();
     }
-    static void statusChanged(View view){
-        reset(view);
-        if(!allowed(view))return;
-        // Animate only the new emblem; the text and actual state stay immediate.
-        view.setAlpha(0.90f);
-        view.animate().alpha(1f).setDuration(STATUS_MS).setInterpolator(new DecelerateInterpolator()).start();
-    }
     static void enterPage(View view){
         reset(view);
         if(!allowed(view))return;

@@ -1,7 +1,8 @@
 package fr.bloquepub.app;
 
 import android.content.*;
-import android.net.VpnService;
+import android.net.*;
+import android.os.Build;
 import java.util.*;
 
 /** Exercises real receiver and persisted-choice adapter against host doubles. */
@@ -27,6 +28,8 @@ public final class BootReceiverTest {
     private static final class Device extends Context {
         final Preferences boot=new Preferences(), general=new Preferences();
         int starts; Intent last; boolean failStart, nullStart;
+        final ConnectivityManager networks=new ConnectivityManager();
+        public <T> T getSystemService(Class<T> service){return service.cast(networks);}
         public SharedPreferences getSharedPreferences(String name,int mode){return name.equals("vpn_boot")?boot:general;}
         public ComponentName startForegroundService(Intent intent){starts++;last=intent;if(failStart)throw new IllegalStateException();return nullStart?null:new ComponentName();}
     }
@@ -109,6 +112,32 @@ public final class BootReceiverTest {
         ok(!AutoStart.pauseAt(d,wall,elapsed,0));
         ok(!AutoStart.pauseAt(d,wall,elapsed,3_600_001));
         ok(!AutoStart.hasPause(d));
+        // An update of the application ends the VPN process: the confirmed choice is restored, never invented.
+        Intent updated=new Intent(Intent.ACTION_MY_PACKAGE_REPLACED);
+        ok(AutoStart.remember(d,true));starts=d.starts;refreshes=RefreshJob.calls;int cleaned=Updates.calls;
+        r.onReceive(d,updated);ok(d.starts==starts+1);ok(RefreshJob.calls==refreshes+1);ok(Updates.calls==cleaned+1);
+        ok(DnsVpn.BOOT_RESUME.equals(d.last.getAction()));
+        ok(AutoStart.remember(d,false));r.onReceive(d,updated);ok(d.starts==starts+1);
+        ok(AutoStart.remember(d,true));
+        // Another VPN is in use. prepare() would silently replace it, so it must not even be called.
+        Network other=new Network(),wifi=new Network();
+        d.networks.networks.put(wifi,new NetworkCapabilities(NetworkCapabilities.TRANSPORT_WIFI,-1));ok(!AutoStart.otherVpn(d));
+        d.networks.networks.put(other,new NetworkCapabilities(NetworkCapabilities.TRANSPORT_VPN,-1));ok(AutoStart.otherVpn(d));
+        starts=d.starts;int checks=VpnService.checks;
+        r.onReceive(d,boot);r.onReceive(d,updated);ok(!AutoStart.restore(d));ok(d.starts==starts);ok(VpnService.checks==checks);
+        // At the end of a pause the service is still told, to say so and stop; it is the one that must not take over.
+        ok(AutoStart.pauseAt(d,wall,elapsed));r.onReceive(d,wake);ok(d.starts==starts+1);ok(VpnService.checks==checks);ok(AutoStart.finishPause(d));
+        // Its own tunnel, not yet removed by Android, is not another VPN; older Android cannot tell and waits.
+        d.networks.networks.put(other,new NetworkCapabilities(NetworkCapabilities.TRANSPORT_VPN,10123));ok(!AutoStart.otherVpn(d));
+        Build.VERSION.SDK_INT=29;ok(AutoStart.otherVpn(d));Build.VERSION.SDK_INT=34;
+        // A network query refused by the phone falls back to the ordinary authorisation check.
+        d.networks.fail=true;ok(!AutoStart.otherVpn(d));d.networks.fail=false;d.networks.networks.clear();
+        // Restoration: only an idle service, a confirmed choice and an existing authorisation.
+        starts=d.starts;ok(AutoStart.restore(d));ok(d.starts==starts+1);
+        DnsVpn.idle=false;ok(!AutoStart.restore(d));DnsVpn.idle=true;
+        VpnService.authorized=false;ok(!AutoStart.restore(d));VpnService.authorized=true;
+        ok(AutoStart.remember(d,false));ok(!AutoStart.restore(d));ok(d.starts==starts+1);
+        ok(AutoStart.remember(d,true));d.failStart=true;ok(!AutoStart.restore(d));d.failStart=false;d.nullStart=true;ok(!AutoStart.restore(d));d.nullStart=false;
         System.out.println("BootReceiver: "+assertions+" assertions OK (host Android doubles)");
     }
 }

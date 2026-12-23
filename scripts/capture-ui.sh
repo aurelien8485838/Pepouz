@@ -136,6 +136,49 @@ tap 'Réglages'; tap 'Aide et contact'; tap 'Revoir la présentation'; shot 36b-
 adb shell wm size 2340x1080; adb shell wm density 420; sleep 6; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; shot 37-paysage
 adb shell wm size 1600x2560; adb shell wm density 320; sleep 6; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; shot 38-tablette; tap 'Réglages'; shot 39-tablette-reglages
 adb shell wm size 1080x2340; adb shell wm density 420; sleep 6; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; tap 'Accueil'
+# Behaviour on a real Android, read from the system itself. One line per fact; a failure never hides the others.
+fact() { if [ "$2" = yes ]; then echo "BEHAVIOUR_OK $1"; else echo "BEHAVIOUR_FAILED $1"; fi; }
+tunnel() { for i in $(seq 1 "${1:-20}"); do if adb shell ip addr 2>/dev/null | grep -q '10\.231\.0\.1/'; then echo yes; return; fi; sleep 2; done; echo no; }
+vpn_line() { adb shell dumpsys connectivity | tr -d '\r' | grep 'NetworkAgentInfo' | grep 'Transports:[A-Z_|]*VPN' | tail -1; }
+uid_of() { adb shell pm list packages -U "$1" | tr -d '\r' | grep "package:$1 " | sed 's/.*uid://'; }
+windows() { adb shell dumpsys activity activities | grep -c "Hist .*$pkg/.*MainActivity" || true; }
+behaviour() {
+  fact protection-active-avant "$(tunnel 10)"
+  line="$(vpn_line)"; echo "VPN_LINE ${line:0:900}"
+  fact wifi-non-compte-comme-limite "$(if grep -q 'NOT_METERED' <<< "$line"; then echo yes; else echo no; fi)"
+  adb shell input keyevent 3; sleep 2; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 2; adb shell input keyevent 3; sleep 1
+  adb shell cmd statusbar expand-notifications; sleep 2; tap 'Pépouz’ vous protège' || tap 'Protection limitée' || true; sleep 4; adb shell cmd statusbar collapse; sleep 1
+  echo "WINDOWS $(windows)"; fact une-seule-fenetre "$(if [ "$(windows)" = 1 ]; then echo yes; else echo no; fi)"
+  adb shell input keyevent 3; adb install -r "$apk" > /dev/null; sleep 12
+  fact protection-revenue-apres-mise-a-jour "$(tunnel 20)"
+  adb shell am force-stop "$pkg"; sleep 4
+  fact arret-force-observe "$(if [ "$(tunnel 1)" = no ]; then echo yes; else echo no; fi)"
+  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; fact protection-revenue-a-l-ouverture "$(tunnel 20)"
+  sleep 4; tap 'Accueil' || true
+  if [ -s "${PEPOUZ_OTHER_APK:-}" ]; then
+    other=fr.bloquepub.app.experimental; adb install "$PEPOUZ_OTHER_APK" > /dev/null
+    adb shell appops set "$other" ACTIVATE_VPN allow; adb shell pm grant "$other" android.permission.POST_NOTIFICATIONS
+    tap 'Mettre en pause'; tap '5 min'; sleep 4
+    adb shell am start -W -n "$other/fr.bloquepub.app.MainActivity" > /dev/null; sleep 4; tap 'Activer ma protection'; sleep 12
+    owner="$(vpn_line | grep -o 'OwnerUid: [0-9]*' | tr -dc 0-9)"; echo "OWNER $owner OTHER $(uid_of "$other") OWN $(uid_of "$pkg")"
+    fact autre-vpn-en-place "$(if [ "$owner" = "$(uid_of "$other")" ]; then echo yes; else echo no; fi)"
+    adb shell input keyevent 3; sleep 320
+    owner="$(vpn_line | grep -o 'OwnerUid: [0-9]*' | tr -dc 0-9)"; echo "OWNER $owner"
+    fact fin-de-pause-respecte-l-autre-vpn "$(if [ "$owner" = "$(uid_of "$other")" ]; then echo yes; else echo no; fi)"
+    adb shell cmd statusbar expand-notifications; shot 41-autre-vpn; adb shell cmd statusbar collapse
+    adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 4; shot 42-autre-vpn-accueil
+    owner="$(vpn_line | grep -o 'OwnerUid: [0-9]*' | tr -dc 0-9)"
+    fact ouverture-respecte-l-autre-vpn "$(if [ "$owner" = "$(uid_of "$other")" ]; then echo yes; else echo no; fi)"
+    tap 'Activer' || true; sleep 12; owner="$(vpn_line | grep -o 'OwnerUid: [0-9]*' | tr -dc 0-9)"
+    fact geste-explicite-reprend-la-place "$(if [ "$owner" = "$(uid_of "$pkg")" ]; then echo yes; else echo no; fi)"
+    adb uninstall "$other" > /dev/null || true
+  fi
+  # A crash or an unanswered start would be recorded by Android, whatever the screens show.
+  crashes="$(adb logcat -d -b crash | grep -c "$pkg" || true)"; echo "CRASHES $crashes"; adb logcat -d -b crash | tail -30
+  fact aucun-plantage "$(if [ "$crashes" = 0 ]; then echo yes; else echo no; fi)"
+}
+behaviour || echo BEHAVIOUR_FAILED interrompu
+adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 3; tap 'Accueil'
 if [ "$pkg" != fr.bloquepub.app ]; then # demonstration build only: show the honest failure screen
   tap 'Réglages'; tap 'Aide et contact'; tap 'Désactiver la protection'; tap 'Désactiver'; sleep 4; shot 39b-desactivee
   adb shell am force-stop "$pkg"; sleep 1

@@ -29,8 +29,11 @@ abstract class SecurityDiagnosticActivity extends Activity {
     protected void onAppPermissions(List<AppRow> rows,boolean partial){}
     protected final void visiblePermissions(){
         if(!securityResumed||isFinishing()||isDestroyed())return;
-        if(!PERMISSIONS_SCAN.acquire()){Toast.makeText(this,R.string.ui_security_scan_busy,Toast.LENGTH_SHORT).show();return;}
         final long request=++permissionsRequest;
+        // The previous reading, cancelled when its page closed, may need a moment to end: try again, never wait forever.
+        if(!PERMISSIONS_SCAN.acquire()){
+            getWindow().getDecorView().postDelayed(()->{if(request==permissionsRequest)visiblePermissions();},300);return;
+        }
         Context app=getApplicationContext();
         try{permissionsWorker=new Thread(()->{
           try{

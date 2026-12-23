@@ -60,7 +60,8 @@ public final class UpdateHandoffTest {
                 try(ParcelFileDescriptor fd=provider.openFile(now,"r")){ok(Arrays.equals(fd.readAllForTest(),b));}
                 ok(pm.lastFlags==PackageManager.GET_SIGNATURES);Build.VERSION.SDK_INT=28;
                 try(ParcelFileDescriptor fd=provider.openFile(now,"r")){ok(Arrays.equals(fd.readAllForTest(),b));}
-                ok(pm.lastFlags==PackageManager.GET_SIGNING_CERTIFICATES);
+                // Android 9 returns no certificate for an archive unless the older flag is present too.
+                ok(pm.lastFlags==(PackageManager.GET_SIGNING_CERTIFICATES|PackageManager.GET_SIGNATURES));
                 pm.archive=info(PKG,"1.7.2",29,"cert-B");ok(Updates.verifiedUri(c)==null);denied(()->provider.openFile(now,"r"));
                 pm.archive=info(PKG,"1.7.2",29,"cert-A");
                 int parsed=pm.archiveReads;Files.write(Updates.apk(c).toPath(),new byte[]{21,22,99});

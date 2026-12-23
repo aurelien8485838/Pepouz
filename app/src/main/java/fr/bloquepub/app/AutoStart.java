@@ -1,7 +1,13 @@
 package fr.bloquepub.app;
 
 import android.content.Context;
+import android.content.Intent;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.VpnService;
+import android.os.Build;
+import android.os.Process;
 import android.os.SystemClock;
 
 /** Persisted user intent, independent of observed tunnel health. */
@@ -86,6 +92,26 @@ final class AutoStart {
         inProcess=true;pendingPause=false;elapsedDeadline=0;
         try{return context.getSharedPreferences(FILE,0).edit().putString(PAUSE,"0").commit();}
         catch(RuntimeException unavailable){return false;}
+    }
+    /** Another application's VPN is connected. Read-only, unlike VpnService.prepare(), which would replace it. */
+    static boolean otherVpn(Context context){
+        try{
+            ConnectivityManager networks=context.getSystemService(ConnectivityManager.class);
+            if(networks==null)return false;
+            for(Network network:networks.getAllNetworks()){
+                NetworkCapabilities caps=networks.getNetworkCapabilities(network);
+                // A tunnel of this application that Android has not finished removing is not another VPN.
+                if(caps!=null&&caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+                        &&!(Build.VERSION.SDK_INT>=30&&caps.getOwnerUid()==Process.myUid()))return true;
+            }
+        }catch(RuntimeException unavailable){/* the usual authorisation check still applies */}
+        return false;
+    }
+    /** Restores a protection the user left on, after Android ended the process. Never asks, never replaces another VPN. */
+    static boolean restore(Context context){
+        if(!DnsVpn.idle()||!requested(context)||otherVpn(context)||!canResume(context))return false;
+        try{return context.startForegroundService(new Intent(context,DnsVpn.class).setAction(DnsVpn.BOOT_RESUME))!=null;}
+        catch(RuntimeException refused){return false;}
     }
     static boolean canResume(Context context) {
         try { return requested(context) && VpnService.prepare(context)==null; }

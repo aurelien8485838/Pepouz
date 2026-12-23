@@ -64,7 +64,10 @@ public final class RefreshJob extends JobService {
         return false;
     }
     @Override public boolean onStartJob(JobParameters p){
-        int id=p.getJobId();if(!known(id))return false;executor.cancel(running.remove(id));
+        int id=p.getJobId();if(!known(id))return false;
+        // Some phones end background services to save battery: put back a protection that was left on.
+        if(id==FILTER)AutoStart.restore(this);
+        executor.cancel(running.remove(id));
         final java.util.concurrent.FutureTask<Void> task=new java.util.concurrent.FutureTask<Void>(()->{
             boolean fail=false;
             // Signed mode must never fall back to the unsigned historical download.

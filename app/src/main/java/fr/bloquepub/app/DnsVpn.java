@@ -29,9 +29,17 @@ public final class DnsVpn extends VpnService {
             MAIN.removeCallbacks(service.recover);
             service.unwatchNetwork();
             service.closeTunnel();
-            service.stopForeground(true);
+            service.leaveForeground();
         }
         return context.stopService(new Intent(context,DnsVpn.class));
+    }
+    /** No live service: neither a tunnel, a recovery nor a pause in progress. */
+    static boolean idle(){DnsVpn service=instance.get();return !active&&!recovering&&(service==null||service.destroyed||service.stopping);}
+    /** Android drops a notification posted before the user allowed them: show the current one again. */
+    static void showNotificationAgain(){
+        DnsVpn service=instance.get();
+        if(service==null||service.destroyed||!service.foreground)return;
+        int message=service.lastNotificationMessage;service.lastNotificationMessage=0;service.updateTunnelNotification(message);
     }
     static boolean lockdownNow(){DnsVpn service=instance.get();return service!=null&&!service.destroyed&&service.systemLockdown();}
     // Observed user exclusions on the established tunnel, not pending preferences.
@@ -67,7 +75,6 @@ public final class DnsVpn extends VpnService {
             if(!active||service.destroyed||service.stopping||service.resolver==null)return "Tunnel inactif";
             int observed=service.dnsRouteChoice;
             if(observed!=service.requestedDnsRoute())return "Transition de profil DNS";
-            if(observed==2)return "Résolution de sécurité indisponible : exceptions incompatibles";
             if(observed==1)return "Cloudflare Security / CleanBrowsing Security : route configurée"
                     +(dnsOutage?" ; panne DNS prolongée observée":" ; succès distant et blocages non attestés par ce constat");
             return "DNS standard : Cloudflare / Google";
@@ -91,7 +98,7 @@ public final class DnsVpn extends VpnService {
             // Swap the resolver without interrupting the TUN or local filters.
             try{
                 final int route=requestedDnsRoute();
-                Resolver replacement=new Resolver(H4Admission.tunnelUpstream(route!=0,route==2,(BuildConfig.DEBUG || BuildConfig.LEAN_QUALIFICATION) && BuildConfig.VPN_RECIPE_ROUTE),
+                Resolver replacement=new Resolver(H4Admission.tunnelUpstream(route!=0,false,(BuildConfig.DEBUG || BuildConfig.LEAN_QUALIFICATION) && BuildConfig.VPN_RECIPE_ROUTE),
                         SystemClock::elapsedRealtime,()->Rules.current().generation());
                 replacement.diagnostics(diagnostics);
                 publishResolver(replacement,route);
@@ -118,9 +125,11 @@ public final class DnsVpn extends VpnService {
     private void recoverTunnel(String reason){
         MAIN.removeCallbacks(recover);
         closeTunnel();getSharedPreferences("bp",0).edit().putString("vpn_error",reason).apply();
-        long delay=recovery.nextDelay(stopping||VpnService.prepare(this)!=null);
+        // Never call prepare() here: when another VPN has just replaced this one, it would take the place back.
+        // The delayed attempt checks the choice first, and onRevoke has cancelled it by then.
+        long delay=recovery.nextDelay(stopping);
         if(delay>0){recovering=true;updateTunnelNotification(R.string.protection_reconnecting);MAIN.postDelayed(recover,delay);}
-        else{stopping=true;recovering=false;Notifications.protectionEvent(this,true);stopSelf();}
+        else{Notifications.protectionEvent(this,true,true);finish();}
     }
     private volatile boolean stopping;
     private volatile boolean destroyed; // guarded revoke/destroy transition
@@ -144,7 +153,7 @@ public final class DnsVpn extends VpnService {
     static final String RELOAD="fr.bloquepub.RELOAD";
     static final String BOOT_RESUME="fr.bloquepub.BOOT_RESUME";
     static final String USER_CHOICE="fr.bloquepub.USER_CHOICE";
-    private final Runnable resumePause=()->applyChoice();
+    private final Runnable resumePause=()->applyChoice(false,true);
     // Best-effort wakeup during sleep, without exact-alarm permission. The service
     // timer and boot/sticky deliveries use the same persisted choice and deadline.
     private PendingIntent pauseWakeup(){
@@ -160,16 +169,25 @@ public final class DnsVpn extends VpnService {
         if(Build.VERSION.SDK_INT<29)return false;
         try{return isLockdownEnabled();}catch(RuntimeException unavailable){return true;}
     }
-    private int applyChoice(){return applyChoice(false);}
-    private int applyChoice(boolean reconstruct){
+    private boolean foreground; // main looper only
+    private void enterForeground(int message){
+        Notifications.channels(this);
+        startForeground(1,tunnelNotification(message));foreground=true;lastNotificationMessage=message;
+    }
+    private void leaveForeground(){foreground=false;stopForeground(true);}
+    /** Ordered end of this service. The instance can live a little longer while Android still holds it. */
+    private int finish(){
+        cancelPauseWakeup();MAIN.removeCallbacks(resumePause);MAIN.removeCallbacks(recover);
+        stopping=true;recovering=false;closeTunnel();leaveForeground();stopSelf();
+        return START_NOT_STICKY;
+    }
+    private int applyChoice(){return applyChoice(false,false);}
+    /** automatic: nobody has just asked for it (end of a pause, restart, restoration). */
+    private int applyChoice(boolean reconstruct,boolean automatic){
         MAIN.removeCallbacks(resumePause);
         if(stopping||destroyed)return START_NOT_STICKY;
+        if(!AutoStart.requested(this))return finish();
         boolean lockdown=systemLockdown();
-        if(!AutoStart.canResume(this)){
-            cancelPauseWakeup();
-            stopping=true;recovering=false;MAIN.removeCallbacks(recover);closeTunnel();stopSelf();
-            return START_NOT_STICKY;
-        }
         long remaining=AutoStart.remaining(this);
         if(remaining>0&&lockdown){
             // Android blocks traffic outside the VPN; do not intentionally tear it down.
@@ -179,12 +197,10 @@ public final class DnsVpn extends VpnService {
         }
         if(remaining>0){
             recovering=false;MAIN.removeCallbacks(recover);closeTunnel();
-            try{
-                Notifications.channels(this);
-                startForeground(1,tunnelNotification(R.string.ui_pause_active));lastNotificationMessage=R.string.ui_pause_active;
-            }catch(RuntimeException unavailable){
+            try{enterForeground(R.string.ui_pause_active);}
+            catch(RuntimeException unavailable){
                 getSharedPreferences("bp",0).edit().putString("vpn_error","Reprise automatique indisponible").apply();
-                stopSelf();return START_NOT_STICKY;
+                return finish();
             }
             getSharedPreferences("bp",0).edit().remove("vpn_error").apply();
             schedulePauseWakeup(remaining);
@@ -193,19 +209,37 @@ public final class DnsVpn extends VpnService {
         }
         cancelPauseWakeup();
         if(AutoStart.hasPause(this))AutoStart.finishPause(this);
-        if(!AutoStart.canResume(this)){stopSelf();return START_NOT_STICKY;}
+        if(automatic&&tun==null&&!recovering&&AutoStart.otherVpn(this)){
+            // The user started another VPN meanwhile. Taking its place needs a gesture, never a timer.
+            Notifications.protectionEvent(this,false,false);return finish();
+        }
+        if(!AutoStart.canResume(this)){
+            getSharedPreferences("bp",0).edit().putString("vpn_error","Autorisation VPN nécessaire").apply();
+            Notifications.protectionEvent(this,true,false);return finish();
+        }
         if(recovering||tun!=null)return START_STICKY;
         recovery.reset();return startTunnel(reconstruct);
     }
     @Override public int onStartCommand(Intent intent,int flags,int id){
-        if(stopping)return START_NOT_STICKY;
+        if(destroyed)return START_NOT_STICKY;
+        String action=intent==null?null:intent.getAction();
+        // Turning on "always-on VPN" in Android is an explicit request to be protected.
+        if(SERVICE_INTERFACE.equals(action)&&!AutoStart.requested(this))AutoStart.remember(this,true);
+        // Android ends the application if an accepted start never reaches the foreground, even one that only stops.
+        if(!foreground)try{enterForeground(AutoStart.remaining(this)>0?R.string.ui_pause_active:R.string.tcp_starting);}
+        catch(RuntimeException refused){
+            getSharedPreferences("bp",0).edit().putString("vpn_error","Démarrage automatique indisponible").apply();
+            Notifications.protectionEvent(this,true,true);return finish();
+        }
+        // A stopped instance can stay bound by Android for a moment: a choice made meanwhile still counts.
+        if(stopping){if(!AutoStart.requested(this))return finish();stopping=false;recovery.reset();}
         // Every delivery (including sticky/system restarts) rechecks the latest user choice.
-        if(intent!=null&&RELOAD.equals(intent.getAction())&&AutoStart.canResume(this)
+        if(RELOAD.equals(action)&&AutoStart.canResume(this)
                 &&AutoStart.remaining(this)==0&&tun!=null&&!recovering){
             // A confirmed reload is a recovery-capable reconstruction, not a cold start.
-            closeTunnel();return applyChoice(true);
+            closeTunnel();return applyChoice(true,false);
         }
-        return applyChoice();
+        return BOOT_RESUME.equals(action)?applyChoice(false,true):applyChoice();
     }
     static boolean warningMessage(int message){
         return message==R.string.ui_partial_threats||message==R.string.ui_partial_ads||message==R.string.dns_outage||message==R.string.dns_outage_udp_only||message==R.string.tcp_degraded||message==R.string.experimental_no_filter_title||message==R.string.error_title;
@@ -297,10 +331,13 @@ public final class DnsVpn extends VpnService {
     }
     private int startTunnel(boolean retry){
         try{
-            Notifications.channels(this);
-            startForeground(1,tunnelNotification(R.string.tcp_starting));lastNotificationMessage=R.string.tcp_starting;Notifications.clearProtectionEvent(this);
+            enterForeground(R.string.tcp_starting);Notifications.clearProtectionEvent(this);
             if(VpnService.prepare(this)!=null)throw new IOException("Autorisation VPN nécessaire");
             Builder b=new Builder().setSession(getString(R.string.app_name)).setMtu(Packet.MTU).setBlocking(true).addAddress("10.231.0.1",32).addDnsServer("10.231.0.2").addRoute("10.231.0.2",32).addAddress("fd42:4250::1",128).addDnsServer("fd42:4250::2").addRoute("fd42:4250::2",128);
+            // Android treats a VPN as a paid connection unless told otherwise: "Wi-Fi only" backups and
+            // updates of every other application would silently stop. Follow the real network instead.
+            if(Build.VERSION.SDK_INT>=29)b.setMetered(false);
+            b.setConfigureIntent(Notifications.main(this));
             // Own HTTPS requests use the physical network and its DNS, not the tunnel.
             b.addDisallowedApplication(getPackageName());
             boolean userExclusion=false;
@@ -314,7 +351,7 @@ public final class DnsVpn extends VpnService {
             final long token=++generation;final ParcelFileDescriptor fd=tun;
             final int route=requestedDnsRoute();
             final Resolver localResolver=new Resolver(H4Admission.tunnelUpstream(
-                    route!=0,route==2,(BuildConfig.DEBUG || BuildConfig.LEAN_QUALIFICATION) && BuildConfig.VPN_RECIPE_ROUTE),
+                    route!=0,false,(BuildConfig.DEBUG || BuildConfig.LEAN_QUALIFICATION) && BuildConfig.VPN_RECIPE_ROUTE),
                     SystemClock::elapsedRealtime,()->Rules.current().generation());publishResolver(localResolver,route);watchNetwork();
             workers=new ThreadPoolExecutor(4,4,30,TimeUnit.SECONDS,new ArrayBlockingQueue<>(32));workers.allowCoreThreadTimeOut(true);
             tcpWorkers=new ThreadPoolExecutor(2,2,30,TimeUnit.SECONDS,new ArrayBlockingQueue<>(8));tcpWorkers.allowCoreThreadTimeOut(true);
@@ -335,7 +372,7 @@ public final class DnsVpn extends VpnService {
         }catch(Exception e){
             String reason=e.getClass().getSimpleName();
             if(retry){recoverTunnel(reason);return recovering?START_STICKY:START_NOT_STICKY;}
-            closeTunnel();stopping=true;recovering=false;getSharedPreferences("bp",0).edit().putString("vpn_error",reason).apply();Notifications.protectionEvent(this,true);stopSelf();return START_NOT_STICKY;
+            getSharedPreferences("bp",0).edit().putString("vpn_error",reason).apply();Notifications.protectionEvent(this,true,true);return finish();
         }
     }
     private static void closeQuietly(ParcelFileDescriptor fd){if(fd!=null)try{fd.close();}catch(IOException ignored){}}
@@ -396,9 +433,15 @@ public final class DnsVpn extends VpnService {
     }
     @Override public void onRevoke(){
         synchronized(this){if(destroyed)return;stopping=true;AutoStart.remember(this,false);}
-        MAIN.post(()->{if(destroyed)return;cancelPauseWakeup();MAIN.removeCallbacks(resumePause);recovering=false;MAIN.removeCallbacks(recover);closeTunnel();stopSelf();});
+        // Another VPN or Android's own settings ended the protection: say so, without offering to undo it.
+        MAIN.post(()->{
+            if(destroyed)return;
+            // The reader may have reported the closed tunnel first: that is not a failure to repair.
+            getSharedPreferences("bp",0).edit().remove("vpn_error").apply();
+            Notifications.protectionEvent(this,false,false);finish();
+        });
     }
     private void closeTunnel(){MAIN.removeCallbacks(watchdog);unwatchNetwork();generation++;tcpHealth.stop();active=false;dnsOutage=false;resolver=null;excludedAppsApplied=false;appliedAppExclusions=java.util.Collections.emptySet();if(workers!=null)workers.shutdownNow();if(tcpWorkers!=null)tcpWorkers.shutdownNow();tcpWorkers=null;closeQuietly(readerStop);readerStop=null;if(reader!=null)reader.interrupt();if(tun!=null)try{tun.close();}catch(IOException ignored){}tun=null;workers=null;reader=null;((PepouzeApp)getApplication()).advertisingCounter().checkpointSoon();}
     @Override public void onDestroy(){synchronized(this){destroyed=true;stopping=true;}recovering=false;if(instance.get()==this)instance.clear();
-        if(!AutoStart.hasPause(this))cancelPauseWakeup();MAIN.removeCallbacks(resumePause);MAIN.removeCallbacks(recover);unwatchNetwork();closeTunnel();stopForeground(true);super.onDestroy();}
+        if(!AutoStart.hasPause(this))cancelPauseWakeup();MAIN.removeCallbacks(resumePause);MAIN.removeCallbacks(recover);unwatchNetwork();closeTunnel();leaveForeground();super.onDestroy();}
 }

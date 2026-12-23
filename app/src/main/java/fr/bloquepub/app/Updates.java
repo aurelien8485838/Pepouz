@@ -29,7 +29,9 @@ final class Updates {
         try {
             // Hash before parsing the archive; never parse unverified network bytes.
             if (!UpdatePolicy.OFFICIAL_PACKAGE.equals(c.getPackageName()) || !UpdatePolicy.matches(f, r)) return false;
-            int flags = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+            // Android 9 reads the certificates of an archive only when the older flag is present as well:
+            // without it, every update was refused there.
+            int flags = PackageManager.GET_SIGNATURES | (Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : 0);
             PackageManager pm = c.getPackageManager();
             PackageInfo current = pm.getPackageInfo(c.getPackageName(), flags), next = pm.getPackageArchiveInfo(f.getPath(), flags);
             return next != null && UpdatePolicy.identity(r, c.getPackageName(), next.packageName,

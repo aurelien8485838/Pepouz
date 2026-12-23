@@ -47,8 +47,7 @@ def check_manifest(manifest, allow_boot=False, center_in_main=True):
         boot = app.find('receiver')
         assert boot.attrib == {A+'name':'.BootReceiver', A+'exported':'false'}
         assert len(boot)==1 and boot[0].tag=='intent-filter' and not boot[0].attrib
-        assert len(boot[0])==1 and boot[0][0].tag=='action'
-        assert boot[0][0].attrib == {A+'name':'android.intent.action.BOOT_COMPLETED'} and not list(boot[0][0])
+        assert [(a.tag,a.attrib,list(a)) for a in boot[0]] == [('action',{A+'name':'android.intent.action.'+n},[]) for n in ('BOOT_COMPLETED','MY_PACKAGE_REPLACED')]
     assert app.get(A+'networkSecurityConfig') is None
     assert app.get(A+'debuggable') in (None, 'false')
     p = app.find('provider')
@@ -302,7 +301,7 @@ class PrivacyPolicy(unittest.TestCase):
         self.assertIn('if(retry){recoverTunnel(reason);return recovering?START_STICKY:START_NOT_STICKY;}',s)
         self.assertIn('if(recovering||tun!=null)return START_STICKY;',s)
         self.assertIn('if(!stopping&&recovering&&tun==null){if(AutoStart.canResume(this)&&AutoStart.remaining(this)==0)startTunnel(true);else applyChoice();}',s)
-        self.assertIn('recovery.nextDelay(stopping||VpnService.prepare(this)!=null)',s)
+        self.assertIn('recovery.nextDelay(stopping)',s)
     def test_recovery_notification_not_stale(self):
         s=(JAVA/'DnsVpn.java').read_text().split('void tunnelFailed(',1)[1].split('private volatile boolean stopping',1)[0]
         self.assertIn('recovering=true;updateTunnelNotification(R.string.protection_reconnecting);MAIN.postDelayed(recover',s)
