@@ -30,3 +30,14 @@ Cette version remplace les points contraires ci-dessus.
 - Aucune nouvelle permission. Deux composants : `QuickReceiver` (privé) et `QuickTile` (réservé au système).
 
 Captures réelles validées par le propriétaire le 23 décembre 2026. Page des pourboires et du partage : https://www.ledepanneurnumerique.fr/pepouz/
+
+## Audit de l’interface du 23 décembre 2026
+
+- Changement d’état : les mots de la nouvelle page apparaissent en fondu sur un fond déjà lisible (320 ms), sans texte sombre sur fond sombre.
+- « 0 blocage », « 1 blocage » : accord français exact, quelle que soit la langue du téléphone.
+- Autorisations des applis : une information, sans « À vérifier » répété sur chaque ligne.
+- Sites autorisés : ajouter ou retirer enregistre aussitôt.
+- Sources et licences : une vraie page au lieu d’une fenêtre système.
+- Grand texte et petit écran : aucun mot coupé ; les blocs passent l’un sous l’autre.
+- Alignements : bouton du bas, chevrons et croix sur la même marge ; listes estompées au-dessus de la navigation.
+- Nom affiché avec l’apostrophe typographique : Pépouz’.

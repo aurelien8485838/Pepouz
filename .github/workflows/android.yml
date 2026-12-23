@@ -186,7 +186,7 @@ jobs:
     if: github.ref == 'refs/heads/codex/experimental-dns-21f23' || github.ref == 'refs/heads/codex/jalon-1-21f119' || github.ref == 'refs/heads/codex/jalon-2-recette'
     needs: [android-native, dependency-audit, license-evidence]
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -603,7 +603,7 @@ jobs:
           tools="$ANDROID_HOME/build-tools/35.0.0"
           keytool -genkeypair -keystore "$work/throwaway.p12" -storetype PKCS12 -storepass throwaway -alias t -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Disposable runtime check' 2>/dev/null
           "$tools/apksigner" sign --ks "$work/throwaway.p12" --ks-pass pass:throwaway --out "$work/runtime.apk" "$apk"
-          if PEPOUZ_CAPTURE_PACKAGE=fr.bloquepub.app timeout 1080s bash scripts/capture-ui.sh "$work/runtime.apk" "$work/runtime-captures"; then echo PEPOUZ_PRODUCTION_RUNTIME_TOUR_PASS; else echo PEPOUZ_PRODUCTION_RUNTIME_TOUR_INCOMPLETE; fi
+          if PEPOUZ_CAPTURE_PACKAGE=fr.bloquepub.app timeout 1560s bash scripts/capture-ui.sh "$work/runtime.apk" "$work/runtime-captures"; then echo PEPOUZ_PRODUCTION_RUNTIME_TOUR_PASS; else echo PEPOUZ_PRODUCTION_RUNTIME_TOUR_INCOMPLETE; fi
       - name: Transfer scoped private 0.9.5 encrypted only
         if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Deliver qualified Pepouz 0.9.5 scoped private candidate encrypted once'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
@@ -736,7 +736,7 @@ jobs:
     if: github.ref == 'refs/heads/codex/jalon-2-recette'
     needs: android-build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:

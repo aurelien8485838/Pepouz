@@ -51,7 +51,7 @@ assert nav(old) is None and nav(new).text == 'true'  # API 26 cannot request dar
 app = ET.parse(root/'app/src/main/AndroidManifest.xml').getroot().find('application')
 assert app.get(ns+'icon') == '@mipmap/ic_launcher' and app.get(ns+'roundIcon') == '@mipmap/ic_launcher_round' and app.get(ns+'label') == '${appLabel}'
 strings = {x.get('name'): x.text for x in ET.parse(res/'values/strings.xml').getroot()}
-assert strings['app_name'] == "Pépouz\\'" and strings['brand_slogan'] == 'Naviguez l’esprit tranquille.'
+assert strings['app_name'] == "Pépouz’" and strings['brand_slogan'] == 'Naviguez l’esprit tranquille.'
 
 # Palette equals the approved charter, with readable pairs.
 tokens = json.loads((charter/'tokens.json').read_text())

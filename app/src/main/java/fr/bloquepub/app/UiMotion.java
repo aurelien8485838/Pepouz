@@ -8,7 +8,7 @@ import android.view.animation.DecelerateInterpolator;
 
 /** Finite, view-owned transitions. No callbacks, polling or retained context. */
 final class UiMotion {
-    static final long STATUS_MS=240L, PAGE_MS=220L, FELT_MS=460L;
+    static final long STATUS_MS=240L, PAGE_MS=220L, FELT_MS=460L, GROUND_MS=320L;
     private UiMotion() {}
     static void reset(View view){
         if(view==null)return;

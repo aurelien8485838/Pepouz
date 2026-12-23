@@ -331,7 +331,7 @@ class UiPolicy(unittest.TestCase):
 
     def test_motion_is_finite_and_respects_system(self):
         s=source('UiMotion')
-        for marker in ('STATUS_MS=240L, PAGE_MS=220L, FELT_MS=460L','ValueAnimator.areAnimatorsEnabled()', '!power.isPowerSaveMode()', 'view.isShown()', 'view.isAttachedToWindow()', 'view.animate().cancel()', 'view.setAlpha(1f);view.setTranslationY(0f)', 'setDuration(STATUS_MS)', 'setDuration(PAGE_MS)'):
+        for marker in ('STATUS_MS=240L, PAGE_MS=220L, FELT_MS=460L, GROUND_MS=320L','ValueAnimator.areAnimatorsEnabled()', '!power.isPowerSaveMode()', 'view.isShown()', 'view.isAttachedToWindow()', 'view.animate().cancel()', 'view.setAlpha(1f);view.setTranslationY(0f)', 'setDuration(STATUS_MS)', 'setDuration(PAGE_MS)'):
             self.assertIn(marker,s)
         for marker in ('Handler','postDelayed','setRepeatCount','withEndAction','setListener'):
             self.assertNotIn(marker,s)
@@ -376,7 +376,7 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('Le Dépanneur Numérique',t['about_developer']);self.assertIn('© 2026',t['about_developer'])
         self.assertIn('SUPPORT_EMAIL="pepouz.app@gmail.com"',m);self.assertNotIn('contact@',m)
         self.assertIn('licences respectives',t['about_rights_scope']);self.assertIn('R.string.about_rights_scope',m)
-        self.assertEqual(t['app_name'],"Pépouz\\'");self.assertEqual(t['brand_slogan'],'Naviguez l’esprit tranquille.')
+        self.assertEqual(t['app_name'],"Pépouz’");self.assertEqual(t['brand_slogan'],'Naviguez l’esprit tranquille.')
 
     def test_validated_wording(self):
         t=self.strings()
@@ -460,6 +460,8 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('applied&&!Rules.exceptionsPending()?R.string.ui_exceptions_saved:R.string.ui_exceptions_pending',save)
         failure=save.split('catch(RuntimeException e){',1)[1];self.assertIn('ui_exceptions_pending',failure);self.assertNotIn('ui_exceptions_saved',failure)
         self.assertEqual(s.count('Rules.saveExceptions('),1)
+        # One gesture: adding or removing is saved at once, after the same validation.
+        self.assertIn('fillSites();saveSites();',self.main('private void addSite()'));self.assertIn('siteDraft.remove(draftIndex);fillSites();saveSites();',s)
         self.assertIn('PrivacyUi.privateInput(e)',self.main('private EditText field('))
         self.assertIn('domain.equals(siteDraft.entries.get(draftIndex))',self.main('private void fillSites()'))
         self.assertIn('ExceptionInput.acceptsEdit',self.main('private void buildLongList('))
@@ -538,6 +540,8 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('if(selectedTab==MainTab.HOME&&now-lastBlink>=BLINK_EVERY_MS)',s)
         self.assertIn('if(state!=HomeUiState.PAUSED)startRequestedUntil=0;',s);self.assertIn('elapsedRealtime()+4000',s)
         bar=source('SessionBarView')
+        # The words of a new state are never written on the ground of the old one.
+        self.assertIn('presence((a.getAnimatedFraction()-0.4f)/0.6f)',s);self.assertIn('onAnimationEnd(android.animation.Animator done){presence(1f);}',s)
         self.assertIn('if(!UiMotion.allowed(this))return;',bar);self.assertNotIn('setRepeatCount',bar)
         self.assertIn('if(sessionBar!=null)sessionBar.stop();',s);self.assertIn('if(resumed&&next==MainTab.ACTIVITY)sessionBar.enter();',s)
         self.assertIn('stopMotion();super.onPause()',s);self.assertEqual(s.count('h.postDelayed('),1)
@@ -561,8 +565,8 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('!DnsVpn.active&&!DnsVpn.recovering){selectTab(MainTab.HOME);toggleVpn();}',w)
 
     def test_offline_attribution(self):
-        n=self.main('private void showSources()')
-        for marker in ('getAssets().open("ADS-ATTRIBUTION.txt")','bytes.size()+n>65536','about_no_adaway_notice','about_notice_unavailable'):self.assertIn(marker,n)
+        n=self.main('private void buildSources(LinearLayout page)');self.assertIn('bytes.size()+n>limit',source('MainActivity'))
+        for marker in ('getAssets().open("ADS-ATTRIBUTION.txt"),65536)','about_no_adaway_notice','about_notice_unavailable'):self.assertIn(marker,n)
         self.assertIn('CC BY 3.0',self.strings()['about_adaway_source']);self.assertIn('ne remplace pas les notices complètes',self.strings()['about_components'])
 
     def test_development_center_is_not_a_release_entry_point(self):

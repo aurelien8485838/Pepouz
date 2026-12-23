@@ -28,6 +28,34 @@ final class BrandUi {
     enum ButtonStyle { PRIMARY, SECONDARY, DESTRUCTIVE }
     private BrandUi() {}
     static int dp(Context c, int value) { return Math.round(value * c.getResources().getDisplayMetrics().density); }
+    static int margin(Context c) {
+        int width = c.getResources().getConfiguration().screenWidthDp;
+        return dp(c, width > 0 && width < 360 ? 16 : 24);
+    }
+    /** Usable width of the reading column, in pixels. */
+    static int column(Context c) {
+        int width = c.getResources().getConfiguration().screenWidthDp;
+        return dp(c, width >= 720 ? 680 : width) - 2 * margin(c);
+    }
+    /** Enlarged text on a small screen: side-by-side blocks no longer fit and go one under the other. */
+    static boolean narrow(Context c) {
+        android.content.res.Configuration s = c.getResources().getConfiguration();
+        return s.screenWidthDp / Math.max(1f, s.fontScale) < 260f;
+    }
+    /** Respects the chosen text size, but never cuts a word in two. */
+    static void fit(TextView v, float sp, int width) {
+        float wanted = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, v.getResources().getDisplayMetrics()), longest = 0;
+        android.text.TextPaint paint = new android.text.TextPaint(v.getPaint()); paint.setTextSize(wanted);
+        for (String word : v.getText().toString().split("\\s+")) longest = Math.max(longest, paint.measureText(word));
+        v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, longest > width && width > 0 ? wanted * width / longest * 0.98f : wanted);
+    }
+    /** The list fades out above the navigation instead of being cut; nothing fades under the coloured band. */
+    static final class Page extends ScrollView {
+        Page(Context c, boolean fading) { super(c); setVerticalFadingEdgeEnabled(fading); setFadingEdgeLength(dp(c, 28)); }
+        @Override protected float getTopFadingEdgeStrength() { return 0f; }
+        // A plain colour lets Android draw the fade as one gradient, without an off-screen layer.
+        @Override public int getSolidColor() { return getContext().getColor(R.color.pepouze_background); }
+    }
     static LinearLayout content(ScrollView scroll) {
         Context c = scroll.getContext();
         scroll.setFillViewport(true);
@@ -36,7 +64,7 @@ final class BrandUi {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
         int width = c.getResources().getConfiguration().screenWidthDp;
-        int pad = dp(c, width > 0 && width < 360 ? 16 : 24);
+        int pad = margin(c);
         l.setPadding(pad, pad, pad, pad);l.setClipToPadding(false);
         // Configuration changes recreate both activities. On wide screens keep a readable column.
         scroll.addView(l, new FrameLayout.LayoutParams(width >= 720 ? dp(c, 680) : -1, -2, Gravity.CENTER_HORIZONTAL));
@@ -50,6 +78,7 @@ final class BrandUi {
     static void heading(TextView v) {
         v.setTypeface(font(v.getContext(), true));
         v.setGravity(Gravity.START);
+        v.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
         if (Build.VERSION.SDK_INT >= 28) v.setAccessibilityHeading(true);
     }
     static TextView heading(LinearLayout parent, int label) { return heading(parent, label, 26, 8, 4); }
@@ -60,7 +89,7 @@ final class BrandUi {
         TextView v = new TextView(c);
         v.setText(label); v.setTextSize(size); v.setIncludeFontPadding(false);
         v.setTextColor(c.getColor(R.color.pepouze_onsurface));
-        v.setPadding(0, dp(c, above), 0, dp(c, below)); heading(v);
+        v.setPadding(0, dp(c, above), 0, dp(c, below)); heading(v); fit(v, size, column(c));
         parent.addView(v, new LinearLayout.LayoutParams(-1, -2));
         return v;
     }
@@ -72,6 +101,7 @@ final class BrandUi {
     static TextView text(Context c, CharSequence label, int sizeSp, int gravity) {
         TextView t = new TextView(c);
         t.setText(label); t.setTextSize(sizeSp); t.setTypeface(font(c, false)); t.setTextColor(c.getColor(R.color.pepouze_onsurface));
+        t.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
         t.setGravity(gravity); t.setPadding(0, dp(c, TEXT_PADDING_DP), 0, dp(c, TEXT_PADDING_DP));
         return t;
     }
@@ -112,6 +142,7 @@ final class BrandUi {
         b.setText(label); b.setTextSize(row ? 20 : 18); b.setAllCaps(false);
         b.setTypeface(font(c, !row)); b.setLetterSpacing(0f);
         b.setSingleLine(false); b.setMaxLines(Integer.MAX_VALUE); b.setMinHeight(dp(c, BUTTON_MIN_HEIGHT_DP)); b.setMinimumHeight(dp(c, BUTTON_MIN_HEIGHT_DP));
+        fit(b, row ? 20 : 18, column(c) - dp(c, row ? 28 : 40));
         b.setGravity(Gravity.CENTER_VERTICAL | (row ? Gravity.START : Gravity.CENTER_HORIZONTAL));
         if (primary) { b.setMinHeight(dp(c, PRIMARY_MIN_HEIGHT_DP)); b.setMinimumHeight(dp(c, PRIMARY_MIN_HEIGHT_DP)); }
         b.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},
@@ -159,20 +190,27 @@ final class BrandUi {
     /** Turns a row into a line with its state on the right and an optional explanation under its name. */
     static void state(Button row, CharSequence name, CharSequence state, int color, CharSequence detail) {
         Context c = row.getContext();
+        detail(row, name, detail); row.setContentDescription(name + ", " + state + (detail == null ? "" : ". " + detail));
+        TextView mark = text(c, state, 17, Gravity.END); mark.setTypeface(font(c, true)); mark.setTextColor(c.getColor(color));
+        boolean stacked = narrow(c);
+        mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); mark.setMinWidth(dp(c, 48)); mark.setPadding(stacked ? 0 : dp(c, 12), 0, 0, stacked ? dp(c, 8) : 0);
+        LinearLayout parent = (LinearLayout) row.getParent(); int at = parent.indexOfChild(row); parent.removeView(row);
+        LinearLayout line = new LinearLayout(c); line.setGravity(stacked ? Gravity.START : Gravity.CENTER_VERTICAL);
+        line.setOrientation(stacked ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        row.setCompoundDrawablesRelative(null, null, null, null);
+        line.addView(row, stacked ? new LinearLayout.LayoutParams(-1, -2) : new LinearLayout.LayoutParams(0, -2, 1f)); line.addView(mark, new LinearLayout.LayoutParams(-2, -2));
+        parent.addView(line, at, new LinearLayout.LayoutParams(-1, -2));
+    }
+    /** A smaller explanation under the name of a row. */
+    static void detail(Button row, CharSequence name, CharSequence detail) {
+        Context c = row.getContext();
         android.text.SpannableStringBuilder words = new android.text.SpannableStringBuilder(name);
         if (detail != null && detail.length() != 0) {
             int from = words.length() + 1; words.append('\n').append(detail);
             words.setSpan(new android.text.style.RelativeSizeSpan(0.8f), from, words.length(), 0);
             words.setSpan(new android.text.style.ForegroundColorSpan(c.getColor(R.color.pepouze_onsurfacevariant)), from, words.length(), 0);
         }
-        row.setText(words); row.setContentDescription(name + ", " + state + (detail == null ? "" : ". " + detail));
-        TextView mark = text(c, state, 17, Gravity.END); mark.setTypeface(font(c, true)); mark.setTextColor(c.getColor(color));
-        mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); mark.setMinWidth(dp(c, 48)); mark.setPadding(dp(c, 12), 0, 0, 0);
-        LinearLayout parent = (LinearLayout) row.getParent(); int at = parent.indexOfChild(row); parent.removeView(row);
-        LinearLayout line = new LinearLayout(c); line.setGravity(Gravity.CENTER_VERTICAL);
-        row.setCompoundDrawablesRelative(null, null, null, null);
-        line.addView(row, new LinearLayout.LayoutParams(0, -2, 1f)); line.addView(mark, new LinearLayout.LayoutParams(-2, -2));
-        parent.addView(line, at, new LinearLayout.LayoutParams(-1, -2));
+        row.setText(words); row.setContentDescription(detail == null || detail.length() == 0 ? name : name + ". " + detail);
     }
     /** Navy track, turquoise thumb. Only the look: the native switch keeps its semantics. */
     static void paint(android.widget.Switch control) {

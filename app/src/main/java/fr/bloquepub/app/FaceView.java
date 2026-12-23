@@ -38,8 +38,9 @@ final class FaceView extends View {
     }
     void show(VisageLook next,boolean animate){
         if(next==look)return;
-        look=next;ink.setColor(getContext().getColor(next.ink));ring.setColor(getContext().getColor(next.ring));
-        stop();
+        stop();look=next;
+        final int inkFrom=ink.getColor(),ringFrom=ring.getColor(),inkTo=getContext().getColor(next.ink),ringTo=getContext().getColor(next.ring);
+        ink.setColor(inkTo);ring.setColor(ringTo);
         if(peek)setBackgroundColor(getContext().getColor(next.bg));
         final float[] from=shown,to=CURVES[next.ordinal()];
         if(!animate||!UiMotion.allowed(this)){shown=to;invalidate();return;}
@@ -47,6 +48,8 @@ final class FaceView extends View {
         // Waking up and falling asleep are the two moments worth showing: eyes first, then the mouth.
         final boolean felt=!peek&&(next==VisageLook.ACTIVE||next==VisageLook.PAUSED),smile=next==VisageLook.ACTIVE;
         morph=ValueAnimator.ofFloat(0f,1f);morph.setDuration(felt?UiMotion.FELT_MS:UiMotion.STATUS_MS);
+        final android.animation.ArgbEvaluator mix=new android.animation.ArgbEvaluator();final float pace=felt?UiMotion.FELT_MS/(float)UiMotion.GROUND_MS:1f;
+        if(!peek){ink.setColor(inkFrom);ring.setColor(ringFrom);}
         morph.setInterpolator(felt?new LinearInterpolator():new DecelerateInterpolator());
         morph.addUpdateListener(a->{
             float t=(Float)a.getAnimatedValue(),eyes=felt?eased(t/0.6f):t,mouth=felt?eased((t-0.3f)/0.7f):t;
@@ -54,6 +57,7 @@ final class FaceView extends View {
             if(felt&&smile)mouth+=0.35f*(float)Math.sin(Math.PI*mouth)*mouth;
             float[] step=new float[to.length];
             for(int i=0;i<step.length;i++)step[i]=from[i]+(to[i]-from[i])*(i<12?eyes:mouth);
+            if(!peek){float k=Math.min(1f,t*pace);ink.setColor((Integer)mix.evaluate(k,inkFrom,inkTo));ring.setColor((Integer)mix.evaluate(k,ringFrom,ringTo));}
             shown=step;invalidate();
         });
         morph.start();
@@ -76,7 +80,7 @@ final class FaceView extends View {
     void stop(){
         if(morph==null)return;
         morph.cancel();morph=null;
-        if(look!=null){shown=CURVES[look.ordinal()];invalidate();}
+        if(look!=null){shown=CURVES[look.ordinal()];ink.setColor(getContext().getColor(look.ink));ring.setColor(getContext().getColor(look.ring));invalidate();}
     }
     @Override protected void onDetachedFromWindow(){stop();super.onDetachedFromWindow();}
     private float units(){return peek?26f:74f;}

@@ -28,7 +28,23 @@ adb shell settings put global window_animation_scale 0
 adb install "$apk"
 adb shell appops set "$pkg" ACTIVATE_VPN allow
 adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
-shot() { sleep 2; adb exec-out screencap -p > "$out/$1.png"; test -s "$out/$1.png"; }
+shot() { sleep 2; adb exec-out screencap -p > "$out/$1.png"; test -s "$out/$1.png"; access "$1"; }
+# Accessibility facts read from the real screen: a name and a 48 dp target for every control, nothing outside the screen.
+access() {
+  timeout 20s adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+  adb exec-out cat /sdcard/ui.xml > "$RUNNER_TEMP/access.xml" || true
+  python3 - "$RUNNER_TEMP/access.xml" "$1" "$pkg" "$(adb shell wm density | tail -1 | tr -dc 0-9)" <<'PY' || true
+import re,sys,xml.etree.ElementTree as E
+root=E.parse(sys.argv[1]).getroot();d=int(sys.argv[4])/160;controls=0
+def words(n): return ' '.join(filter(None,[n.get('text'),n.get('content-desc')]+[words(c) for c in n]))
+for n in root.iter('node'):
+    if n.get('package')!=sys.argv[3] or n.get('clickable')!='true': continue
+    x0,y0,x1,y1=map(int,re.findall(r'-?\d+',n.get('bounds')));w,h=(x1-x0)/d,(y1-y0)/d;controls+=1
+    if not words(n).strip(): print('ACCESS_NO_NAME',sys.argv[2],n.get('class'),n.get('bounds'))
+    if w<47.5 or h<47.5: print('ACCESS_SMALL',sys.argv[2],words(n)[:40],round(w),round(h),n.get('bounds'))
+print('ACCESS_CHECKED',sys.argv[2],controls)
+PY
+}
 # Scroll the page and record its first visible labels, so a stuck page cannot pass unnoticed.
 labels() { timeout 20s adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
   adb exec-out cat /sdcard/ui.xml | grep -o 'text="[^"]\+"' | md5sum; }
@@ -60,7 +76,7 @@ PY
 )"
     # shellcheck disable=SC2086
     if [ -n "$xy" ]; then adb shell input tap $xy; return 0; fi
-    if [ "$attempt" -gt 2 ]; then adb shell input swipe 540 1700 540 900 300; fi
+    if [ "$attempt" -gt 2 ]; then read -r w h < <(adb shell wm size | tail -1 | grep -o "[0-9]*x[0-9]*" | tr x " "); adb shell input swipe $((w/2)) $((h*72/100)) $((w/2)) $((h*38/100)) 300; fi
     sleep 2
   done
   echo "UI control not found: $1" >&2; return 1
@@ -71,9 +87,8 @@ tap 'Activer ma protection'; sleep 15; shot 02-accueil
 tap 'Activité'; sleep 3; shot 03-activite
 tap 'Réglages'; shot 04-reglages
 tap 'Sites autorisés'; tap 'Adresse du site'; adb shell input text exemple.fr; tap 'Ajouter'; adb shell input keyevent 111; shot 05-sites
-tap 'Réglages'; shot 06-quitter-sans-enregistrer
-tap 'Rester'; tap 'Enregistrer'; sleep 2; tap 'Réglages'
-tap 'Applications exclues'; sleep 4; shot 07-applications; tap 'Réglages'
+tap 'Réglages'; tap 'Applications exclues'; sleep 4; tap 'Chrome'; sleep 1; shot 06-application-choisie
+tap 'Réglages'; shot 07-quitter-sans-enregistrer; tap 'Quitter'; sleep 1
 tap 'Sécurité du téléphone'; shot 08-securite
 tap 'Autorisations des applis'; sleep 5; shot 09-autorisations; tap 'Réglages'
 tap 'Aide et contact'; shot 10-aide
@@ -82,6 +97,7 @@ tap 'Signaler un problème'; shot 12-signaler; adb shell input keyevent 4
 tap 'Désactiver la protection'; shot 13-desactiver; tap 'Annuler'; tap 'Réglages'
 tap 'Soutenir Pépouz’'; shot 14-soutenir; tap 'Réglages'
 tap 'À propos'; shot 15-a-propos
+tap 'Sources et licences'; shot 15b-licences; tap 'Notices techniques'; sleep 2; shot 15c-notices; adb shell input keyevent 4; adb shell input keyevent 4
 tap 'Vos données'; shot 16-donnees; adb shell input keyevent 4
 tap 'Ce que Pépouz’ ne fait pas'; shot 17-limites
 adb shell cmd statusbar expand-notifications; sleep 2; shot 18-notification
@@ -107,7 +123,23 @@ adb shell cmd statusbar add-tile "$pkg/fr.bloquepub.app.QuickTile" || true
 adb shell cmd statusbar expand-settings; sleep 4; shot 22-reglages-rapides; adb shell cmd statusbar collapse; sleep 1
 adb shell settings put system font_scale 1.5; sleep 4
 adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; tap 'Accueil'; shot 23-accueil-grand-texte; tap 'Réglages'; shot 24-reglages-grand-texte
-adb shell settings put system font_scale 1.0; sleep 2
+# Hardest honest case: a small phone (320 dp) with text twice as large.
+adb shell settings put system font_scale 2.0; adb shell wm size 720x1280; adb shell wm density 360; sleep 6
+adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; tap 'Accueil'; shot 30-petit-accueil
+tap 'Activité'; sleep 1; shot 31-petit-activite; tap 'Réglages'; shot 32-petit-reglages
+tap 'Sites autorisés'; shot 33-petit-sites; adb shell input keyevent 4; sleep 1
+tap 'Sécurité du téléphone'; shot 34-petit-securite; adb shell input keyevent 4; adb shell input keyevent 4; sleep 1
+if tap 'Mettre en pause'; then shot 35-petit-pause; fi; adb shell input keyevent 4
+# The same small phone with ordinary text, then a tall phone on its side, then a tablet.
+adb shell settings put system font_scale 1.0; sleep 5; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; tap 'Accueil'; shot 36-petit-normal
+adb shell wm size 2340x1080; adb shell wm density 420; sleep 6; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; shot 37-paysage
+adb shell wm size 1600x2560; adb shell wm density 320; sleep 6; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; shot 38-tablette; tap 'Réglages'; shot 39-tablette-reglages
+adb shell wm size reset; adb shell wm density reset; sleep 6; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; tap 'Accueil'
+if [ "$pkg" != fr.bloquepub.app ]; then # demonstration build only: show the honest failure screen
+  adb shell am force-stop "$pkg"; sleep 1
+  adb shell "run-as $pkg sed -i 's#</map>#<string name=\"vpn_error\">Essai</string></map>#' shared_prefs/bp.xml" || true
+  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; shot 40-indisponible
+fi
 adb shell input keyevent 3; sleep 2; adb shell input swipe 540 1900 540 500 300; sleep 2; shot 25-icone
 if ! command -v montage > /dev/null; then sudo apt-get update -qq; sudo apt-get install -y -qq imagemagick > /dev/null; fi
 montage "$out"/*.png -resize 400x -tile 6x -geometry +12+12 -background '#808080' "$out/pepouz-ecrans.png"

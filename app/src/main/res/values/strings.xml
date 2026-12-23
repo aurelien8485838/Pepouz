@@ -12,7 +12,7 @@
     <string name="filters_date">Filtres du %1$s</string>
     <string name="auto_updates">Les mises à jour se font toutes seules.</string>
     <string name="vpn_error">Problème : %1$s</string>
-    <string name="app_name">Pépouz\'</string>
+    <string name="app_name">Pépouz’</string>
     <string name="enable_protection">Activer</string>
     <string name="pause_protection">Mettre en pause</string>
     <string name="error_title">Protection indisponible</string>
@@ -156,7 +156,6 @@
     <string name="ui_domain_remove_title">Retirer ce site ?</string>
     <string name="ui_domain_remove_detail">Il pourra de nouveau être bloqué.</string>
     <string name="ui_domain_apply">Enregistrer</string>
-    <string name="ui_domain_finish_input">Ajoutez ce site ou effacez-le d’abord.</string>
     <string name="ui_security_scan_busy">Vérification en cours…</string>
     <string name="ui_security_scan_failed">La vérification a échoué. Réessayez.</string>
     <string name="ui_domain_discard_title">Quitter sans enregistrer ?</string>
@@ -164,8 +163,8 @@
     <string name="ui_domain_keep_editing">Rester</string>
     <string name="ui_domain_discard">Quitter</string>
     <string name="ui_domain_restore_conflict">La liste a changé. Rouvrez-la.</string>
-    <string name="experimental_lean_app_name">Pépouz\' — Test allégé</string>
-    <string name="experimental_app_name">Pépouz\' — Test DNS</string>
+    <string name="experimental_lean_app_name">Pépouz’ — Test allégé</string>
+    <string name="experimental_app_name">Pépouz’ — Test DNS</string>
     <string name="experimental_security_pending">Un instant…</string>
     <string name="experimental_security_failed">Le changement n’a pas marché. Réessayez.</string>
     <string name="experimental_advertising_heading">Publicités et traqueurs</string>
@@ -197,6 +196,9 @@
     <string name="support_close">Fermer</string>
     <string name="about_developer">Créé par Le Dépanneur Numérique\n© 2026</string>
     <string name="about_sources">Sources et licences</string>
+    <string name="about_notices">Notices techniques</string>
+    <string name="notice_next">Suite</string>
+    <string name="notice_previous">Précédent</string>
     <string name="about_rights_scope">Les restrictions propres à Pépouz’ ne modifient pas les droits accordés par les licences des composants et listes de tiers, qui restent soumis à leurs licences respectives.</string>
     <string name="about_sources_intro">Pépouz’ utilise des composants libres et des listes de filtrage. Leur présence et leur activation dépendent de la version installée.</string>
     <string name="about_dns_providers">Services DNS : Cloudflare (https://www.cloudflare.com/) et CleanBrowsing (https://cleanbrowsing.org/). CleanBrowsing Security est un service de secours gratuit susceptible de limiter les requêtes. Le mode de protection disponible dépend de la version installée. Aucun partenariat commercial revendiqué.</string>
@@ -206,7 +208,8 @@
     <string name="about_components">Composants natifs directs : smoltcp 0.13.1 et jni 0.21.1. Les dépendances et leurs licences exactes sont documentées dans les rapports de compilation. Cette présentation ne remplace pas les notices complètes des composants.</string>
     <string name="about_source_code">Dépôt du projet : https://github.com/aurelien8485838/Pepouze</string>
     <string name="ui_protection_normal">Tout fonctionne.</string>
-    <string name="ui_home_count_label">blocages</string>
+    <string name="home_count_one">blocage</string>
+    <string name="home_count_many">blocages</string>
     <string name="about_font">Police de l’interface : Gabarito, © 2023 The Gabarito Project Authors, sous licence SIL Open Font License 1.1, reproduite ci-dessous.</string>
     <string name="ui_verify_protection">Vérifier</string>
     <string name="welcome_activate">Activer ma protection</string>
@@ -218,7 +221,8 @@
     <string name="notification_stopped_message">Touchez pour la réactiver.</string>
     <string name="ui_session_unavailable">Les chiffres arriveront dès l’activation.</string>
     <string name="ui_tests_heading">Vérifiez votre protection</string>
-    <string name="ui_lifetime_label">blocages depuis l’installation</string>
+    <string name="lifetime_count_one">blocage depuis l’installation</string>
+    <string name="lifetime_count_many">blocages depuis l’installation</string>
     <string name="ui_partial_threats">Les sites dangereux ne sont plus bloqués.</string>
     <string name="ui_partial_ads">Les publicités ne sont plus bloquées.</string>
     <string name="welcome_free">Gratuit. Sans compte. Sans pub.</string>
@@ -288,6 +292,7 @@
     <string name="limit_vpn">Il ne fonctionne pas en même temps qu’un autre VPN.</string>
     <string name="tile_active">Vous protège</string>
     <string name="tile_paused">En pause</string>
+    <string name="tile_limited">Limité</string>
     <string name="tile_off">Désactivé</string>
     <string name="ui_back_to">Retour à %1$s</string>
 </resources>

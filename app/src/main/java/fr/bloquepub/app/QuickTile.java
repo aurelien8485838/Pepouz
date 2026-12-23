@@ -40,7 +40,7 @@ public final class QuickTile extends TileService {
         int message=DnsVpn.shownMessage();
         int text=paused?R.string.tile_paused:!QuickAction.running()?R.string.tile_off:
                 message==R.string.ui_filters_active?R.string.tile_active:
-                DnsVpn.warningMessage(message)?R.string.ui_filters_partial:R.string.tcp_starting;
+                DnsVpn.warningMessage(message)?R.string.tile_limited:R.string.tcp_starting;
         tile.setState(QuickAction.running()?Tile.STATE_ACTIVE:Tile.STATE_INACTIVE);
         tile.setIcon(Icon.createWithResource(this,paused?R.drawable.ic_pepouze_notify_pause:!QuickAction.running()?R.drawable.ic_pepouze_notify_stopped:DnsVpn.notificationIcon(message)));
         tile.setLabel(getString(R.string.app_name));

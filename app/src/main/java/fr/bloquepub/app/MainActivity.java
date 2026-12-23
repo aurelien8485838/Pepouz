@@ -1,6 +1,5 @@
 package fr.bloquepub.app;
 
-import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.*;
 import android.content.pm.PackageManager;
@@ -43,9 +42,10 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private TextView brand,status,statusDetail,homeCountLabel,exceptionStatus;
     private AdaptiveCounterView homeAdvertisingCount;
     private Button toggle,install;
+    private LinearLayout counterRow;
     // Activity
     private AdaptiveCounterView activityLifetime;
-    private TextView activityCount,activityAllowed,activityFailed,activityScope,activityEmpty,lifetimeAdvertisingWarning;
+    private TextView activityLifetimeLabel,activityCount,activityAllowed,activityFailed,activityScope,activityEmpty,lifetimeAdvertisingWarning;
     private LinearLayout activityRows;
     private SessionBarView sessionBar;
     private long lastAdvertisingCount=Long.MIN_VALUE,lastActivityLifetime=Long.MIN_VALUE,lastSessionTotal=Long.MIN_VALUE,lastSessionBlocked=Long.MIN_VALUE,lastSessionFailed=Long.MIN_VALUE;
@@ -53,7 +53,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private Switch settingsAds,settingsThreats;
     private TextView settingsAdsStatus,settingsThreatsStatus,details,appExclusionStatus;
     private Button settingsInstall;
-    private LinearLayout securityRows,permissionRows;
+    private LinearLayout securityRows,permissionRows,noticeRows;
 
     private final Runnable tick=new Runnable(){public void run(){
         if(!resumed)return;
@@ -104,7 +104,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(getColor(R.color.pepouze_background));
         host=new FrameLayout(this);root.addView(host,new LinearLayout.LayoutParams(-1,0,1f));
-        footer=new FrameLayout(this);footer.setPadding(dp(16),0,dp(16),dp(8));footer.setVisibility(View.GONE);root.addView(footer,new LinearLayout.LayoutParams(-1,-2));
+        footer=new FrameLayout(this);footer.setPadding(BrandUi.margin(this),0,BrandUi.margin(this),dp(8));footer.setVisibility(View.GONE);root.addView(footer,new LinearLayout.LayoutParams(-1,-2));
         setContentView(root);
         buildBottomNavigation(root);
         buildHome(page(MainTab.HOME));
@@ -121,7 +121,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putString("main_tab",selectedTab.name());}
     @Override public Object onRetainNonConfigurationInstance(){
         // Unsaved sites stay in memory across a rotation; they are never written to a Bundle.
-        return isChangingConfigurations()&&selectedTab==MainTab.SITES&&sitesDirty()?new ExceptionInput.EditorTransfer(sitesSnapshot()):null;
+        return isChangingConfigurations()&&selectedTab==MainTab.SITES&&sitesTyping()?new ExceptionInput.EditorTransfer(sitesSnapshot()):null;
     }
     @Override protected void onStart(){super.onStart();started=true;render();}
     @Override protected void onResume(){super.onResume();resumed=true;
@@ -161,11 +161,13 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             case ABOUT:return R.string.ui_settings_about_title;
             case DATA:return R.string.ui_settings_privacy_title;
             case LIMITS:return R.string.limits_title;
+            case SOURCES:return R.string.about_sources;
+            case NOTICES:return R.string.about_notices;
             default:return R.string.ui_tab_settings;
         }
     }
     private LinearLayout page(MainTab tab){
-        ScrollView scroll=new ScrollView(this);
+        ScrollView scroll=new BrandUi.Page(this,tab!=MainTab.HOME);
         LinearLayout content=BrandUi.content(scroll);
         scroll.setId(tab==MainTab.HOME?R.id.ui_scroll:tab==MainTab.ACTIVITY?R.id.ui_scroll_activity:tab==MainTab.SETTINGS?R.id.ui_scroll_settings:View.NO_ID);
         if(Build.VERSION.SDK_INT>=28)scroll.setAccessibilityPaneTitle(getText(titleOf(tab)));
@@ -203,17 +205,20 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             case ABOUT:buildAbout(content);break;
             case DATA:buildData(content);break;
             case LIMITS:buildLimits(content);break;
+            case SOURCES:buildSources(content);break;
+            case NOTICES:buildNotices(content);break;
             default:break;
         }
     }
     /** These pages show a fresh reading each time; an abandoned draft must not come back. */
-    private static boolean fresh(MainTab tab){return tab==MainTab.SITES||tab==MainTab.APPS||tab==MainTab.SECURITY||tab==MainTab.PERMISSIONS;}
+    private static boolean fresh(MainTab tab){return tab==MainTab.SITES||tab==MainTab.APPS||tab==MainTab.SECURITY||tab==MainTab.PERMISSIONS||tab==MainTab.SOURCES||tab==MainTab.NOTICES;}
     private void drop(MainTab tab){
         host.removeView(scroll(tab));pages[tab.ordinal()]=null;peeks.remove(tab);
         if(tab==MainTab.SITES){siteDraft=null;siteInput=null;siteSearch=null;siteLegacy=null;siteRows=null;siteError=null;}
         if(tab==MainTab.APPS){appChoices=null;appChosen=null;appRows=null;appExclusionStatus=null;}
         if(tab==MainTab.SECURITY)securityRows=null;
         if(tab==MainTab.PERMISSIONS)permissionRows=null;
+        if(tab==MainTab.NOTICES)noticeRows=null;
     }
     private boolean dirty(){return selectedTab==MainTab.SITES?sitesDirty():selectedTab==MainTab.APPS&&appsDirty();}
     private void selectTab(MainTab next){
@@ -260,7 +265,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             MainTab target=tabs[i];
             Button action=pill(bar,titleOf(target),()->selectTab(target));
             action.setMinimumWidth(0);action.setMinWidth(0);action.setGravity(Gravity.CENTER);
-            action.setTextSize(16);action.setPadding(dp(4),dp(8),dp(4),dp(8));
+            action.setTypeface(BrandUi.font(this,true));BrandUi.fit(action,16,(dp(getResources().getConfiguration().screenWidthDp)-dp(32))/3-dp(10));action.setPadding(dp(4),dp(8),dp(4),dp(8));
             action.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1f));
             mainNav[i]=action;
         }
@@ -313,10 +318,18 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         face.show(look,resumed&&changed);for(FaceView eyes:peeks.values())eyes.show(look,resumed&&changed);
         if(ground!=null)ground.cancel();
         if(!changed||!resumed||selectedTab!=MainTab.HOME||!UiMotion.allowed(face)){paintGround(target);refreshBottomNavigation();return;}
-        // Finite: the page changes colour once, together with the expression.
-        ground=android.animation.ValueAnimator.ofArgb(shownGround,target);ground.setDuration(UiMotion.STATUS_MS);
-        ground.addUpdateListener(a->{paintGround((Integer)a.getAnimatedValue());if(selectedTab==MainTab.HOME){navigationBar.setBackgroundColor(shownGround);systemBars(shownGround,shownGround);}});
+        // Finite: the page changes colour once, together with the expression. The new words appear on a ground
+        // that already suits them: never dark on dark, never a hard cut.
+        ground=android.animation.ValueAnimator.ofArgb(shownGround,target);ground.setDuration(UiMotion.GROUND_MS);
+        ground.addListener(new android.animation.AnimatorListenerAdapter(){@Override public void onAnimationEnd(android.animation.Animator done){presence(1f);}});
+        presence(0f);
+        ground.addUpdateListener(a->{presence((a.getAnimatedFraction()-0.4f)/0.6f);paintGround((Integer)a.getAnimatedValue());if(selectedTab==MainTab.HOME){navigationBar.setBackgroundColor(shownGround);systemBars(shownGround,shownGround);}});
         refreshBottomNavigation();ground.start();
+    }
+    /** Opacity of everything written on the coloured page; the face keeps its own movement. */
+    private void presence(float value){
+        float alpha=Math.max(0f,Math.min(1f,value));
+        for(View v:new View[]{brand,status,statusDetail,counterRow,exceptionStatus,toggle,mainNav[0],mainNav[1],mainNav[2]})v.setAlpha(alpha);
     }
     private void paintGround(int color){shownGround=color;scroll(MainTab.HOME).setBackgroundColor(color);}
     private void stopMotion(){
@@ -328,7 +341,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     // ---- Home
     private void buildHome(LinearLayout l){
         l.setClipChildren(false);
-        brand=words(getString(R.string.app_name).replace('\'','’'),22);bold(brand);l.addView(brand);
+        brand=words(getString(R.string.app_name),22);bold(brand);l.addView(brand);
         face=new FaceView(this,false);face.setOnTouchListener((v,e)->{if(e.getActionMasked()==MotionEvent.ACTION_DOWN)face.blink();return false;});
         LinearLayout.LayoutParams faceSize=new LinearLayout.LayoutParams(-1,-2);faceSize.setMargins(-l.getPaddingLeft(),0,-l.getPaddingRight(),dp(4));l.addView(face,faceSize);
         status=words("",44);status.setIncludeFontPadding(false);
@@ -337,9 +350,10 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         status.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,Math.max(24f,Math.min(46f*screen.fontScale,(Math.min(screen.screenWidthDp,680)-48)/6.4f)));
         BrandUi.heading(status);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);l.addView(status);
         statusDetail=words("",19);l.addView(statusDetail);
-        LinearLayout counterRow=new LinearLayout(this);counterRow.setGravity(Gravity.CENTER_VERTICAL);
+        // The figure and its word share one baseline.
+        counterRow=new LinearLayout(this);counterRow.setBaselineAligned(true);
         homeAdvertisingCount=new AdaptiveCounterView(this,true);counterRow.addView(homeAdvertisingCount,new LinearLayout.LayoutParams(-2,-2));
-        homeCountLabel=words(getText(R.string.ui_home_count_label),17);homeCountLabel.setPadding(dp(10),0,0,0);
+        homeCountLabel=words("",17);homeCountLabel.setPadding(dp(10),0,0,0);
         counterRow.addView(homeCountLabel,new LinearLayout.LayoutParams(0,-2,1f));l.addView(counterRow);
         exceptionStatus=words(getText(R.string.ui_exceptions_unapplied),16);bold(exceptionStatus);
         exceptionStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);exceptionStatus.setVisibility(View.GONE);l.addView(exceptionStatus);
@@ -393,6 +407,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             for(int j=i;j<i+2;j++){
                 final int value=minutes[j];
                 Button b=pill(line,labels[j],()->pauseFor(value));
+                BrandUi.fit(b,18,(BrandUi.column(this)-dp(12))/2-dp(40));
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1f);lp.topMargin=dp(12);if(j>i)lp.setMarginStart(dp(12));b.setLayoutParams(lp);b.setMinHeight(dp(60));
             }
         }
@@ -436,7 +451,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     // ---- Activity
     private void buildActivity(LinearLayout activity){
         activityLifetime=new AdaptiveCounterView(this,false);activity.addView(activityLifetime,spaced(12));
-        TextView label=words(getText(R.string.ui_lifetime_label),20);activity.addView(label);
+        activityLifetimeLabel=words("",20);activity.addView(activityLifetimeLabel);
         lifetimeAdvertisingWarning=warning(activity);
         activityScope=words("",26);BrandUi.heading(activityScope);activity.addView(activityScope,spaced(24));
         activityEmpty=words(getText(R.string.ui_session_unavailable),18);activity.addView(activityEmpty);
@@ -471,7 +486,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private Switch protectionSwitch(LinearLayout parent,int title,TextView state,java.util.function.Consumer<Boolean> request){
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,dp(8),0,dp(8));
         LinearLayout words=new LinearLayout(this);words.setOrientation(LinearLayout.VERTICAL);
-        TextView name=words(getText(title),22);bold(name);name.setPadding(0,0,0,0);words.addView(name);
+        TextView name=words(getText(title),22);bold(name);BrandUi.fit(name,22,BrandUi.column(this)-dp(76));name.setPadding(0,0,0,0);words.addView(name);
         state.setPadding(0,0,dp(12),0);state.setTextColor(getColor(R.color.pepouze_onsurfacevariant));words.addView(state);
         row.addView(words,new LinearLayout.LayoutParams(0,-2,1f));
         Switch control=new Switch(this);control.setContentDescription(getString(title));control.setSaveEnabled(false);
@@ -507,7 +522,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         catch(ActivityNotFoundException|SecurityException e){toast(R.string.ui_settings_notifications_failed);}
     }
 
-    // ---- Allowed sites: a private draft, saved only by its button
+    // ---- Allowed sites: adding or removing one is saved at once
     private static final int SITES_SHOWN=200;
     private ExceptionInput.EditorState retainedSites;
     private ExceptionInput.Draft siteDraft;
@@ -518,8 +533,10 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private TextView siteError;
     private boolean sitesDirty(){
         if(siteLegacy!=null)return !siteSaved.equals(siteLegacy.getText().toString());
-        return siteDraft!=null&&(!siteDraft.raw().equals(siteSaved)||siteInput.getText().length()!=0);
+        return false;
     }
+    /** Words typed but not added yet survive a rotation. */
+    private boolean sitesTyping(){return sitesDirty()||siteDraft!=null&&(siteInput.getText().length()!=0||siteSearch!=null&&siteSearch.getText().length()!=0);}
     private ExceptionInput.EditorState sitesSnapshot(){
         return siteLegacy!=null?new ExceptionInput.EditorState(siteSaved,siteRevision,siteLegacy.getText().toString(),"","",true):
                 new ExceptionInput.EditorState(siteSaved,siteRevision,siteDraft.raw(),siteInput.getText().toString(),siteSearch==null?"":siteSearch.getText().toString(),false);
@@ -538,8 +555,9 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         // Historical oversized values must remain editable without allocating a large list.
         if(restore!=null?restore.legacy:!ExceptionInput.Draft.listEligible(siteSaved)){buildLongList(page,restore);return;}
         siteDraft=new ExceptionInput.Draft(restore==null?siteSaved:restore.raw);
-        LinearLayout entry=new LinearLayout(this);entry.setGravity(Gravity.CENTER_VERTICAL);page.addView(entry,spaced(12));
-        siteInput=field(entry,R.string.ui_domain_single_label,new LinearLayout.LayoutParams(0,-2,1f));
+        boolean stacked=BrandUi.narrow(this);
+        LinearLayout entry=new LinearLayout(this);entry.setOrientation(stacked?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);entry.setGravity(Gravity.CENTER_VERTICAL);page.addView(entry,spaced(12));
+        siteInput=field(entry,R.string.ui_domain_single_label,stacked?new LinearLayout.LayoutParams(-1,-2):new LinearLayout.LayoutParams(0,-2,1f));
         siteInput.setHint(R.string.ui_domain_single_hint);siteInput.setSingleLine(true);
         siteInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         siteInput.setImeOptions(siteInput.getImeOptions()|android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
@@ -549,7 +567,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             siteProblem(R.string.ui_domain_invalid);return dest.subSequence(dstart,dend);
         }});
         Button add=primary(entry,R.string.ui_domain_add,this::addSite);
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.setMarginStart(dp(8));add.setLayoutParams(lp);add.setMinHeight(dp(60));add.setMinimumHeight(dp(60));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(stacked?-1:-2,-2);if(stacked)lp.topMargin=dp(8);else lp.setMarginStart(dp(8));add.setLayoutParams(lp);add.setMinHeight(dp(60));add.setMinimumHeight(dp(60));
         siteError=warning(page);
         if(siteDraft.entries.size()>8||restore!=null&&!restore.search.isEmpty()){
             siteSearch=field(page,R.string.ui_domain_search_label,spaced(12));siteSearch.setSingleLine(true);
@@ -576,7 +594,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         ExceptionInput.Draft.Add result=siteDraft.add(siteInput.getText().toString());
         if(result!=ExceptionInput.Draft.Add.OK){siteProblem(result==ExceptionInput.Draft.Add.DUPLICATE?R.string.ui_domain_duplicate:result==ExceptionInput.Draft.Add.TOO_LARGE?R.string.ui_domain_limit:R.string.ui_domain_invalid);siteInput.requestFocus();return;}
         siteInput.setText("");show(siteError,false);if(siteSearch!=null)siteSearch.setText("");
-        fillSites();refreshFooter();
+        fillSites();saveSites();
     }
     private void fillSites(){
         if(siteRows==null)return;
@@ -591,9 +609,9 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             android.util.TypedValue ripple=new android.util.TypedValue();
             if(getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless,ripple,true))remove.setBackgroundResource(ripple.resourceId);
             remove.setOnClickListener(v->ask(R.string.ui_domain_remove_title,domain+"\n"+getString(R.string.ui_domain_remove_detail),null,R.string.ui_domain_remove,()->{
-                if(siteDraft!=null&&draftIndex<siteDraft.entries.size()&&domain.equals(siteDraft.entries.get(draftIndex))){siteDraft.remove(draftIndex);fillSites();refreshFooter();}
+                if(siteDraft!=null&&draftIndex<siteDraft.entries.size()&&domain.equals(siteDraft.entries.get(draftIndex))){siteDraft.remove(draftIndex);fillSites();saveSites();}
             },R.string.cancel,null));
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(48),dp(48));lp.setMarginEnd(-dp(12));line.addView(remove,lp);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(48),dp(48));lp.setMarginEnd(-dp(18));line.addView(remove,lp);
             siteRows.addView(line,new LinearLayout.LayoutParams(-1,-2));
         }
         if(matching.size()>SITES_SHOWN)siteRows.addView(words(getText(R.string.ui_domain_more),16));
@@ -614,7 +632,6 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     }
     private void saveSites(){
         if(!usable()||selectedTab!=MainTab.SITES)return;
-        if(siteLegacy==null&&siteInput.getText().length()!=0){siteProblem(R.string.ui_domain_finish_input);siteInput.requestFocus();return;}
         String raw=siteLegacy!=null?siteLegacy.getText().toString():siteDraft.raw();
         ExceptionInput.Result validation=ExceptionInput.validate(raw);
         if(validation!=ExceptionInput.Result.OK){siteProblem(validation==ExceptionInput.Result.TOO_LARGE?R.string.ui_domain_limit:R.string.ui_domain_invalid);return;}
@@ -754,8 +771,9 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         permissionRows.addView(words(summary,16));
         for(AppRow app:rows){
             Button line=BrandUi.button(permissionRows,app.label,()->openSetting(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.fromParts("package",app.pkg,null))),R.drawable.ic_pepouze_chevron,false);
-            BrandUi.state(line,app.label,getString(app.group==0?R.string.state_review:app.group==1?R.string.state_partial:R.string.state_ok),
-                    app.group==0?R.color.visage_review:app.group==1?R.color.pepouze_onsurfacevariant:R.color.visage_ok,app.detail);
+            // Holding a permission is information, not a fault: no verdict is repeated on every line.
+            if(app.group==1)BrandUi.state(line,app.label,getString(R.string.state_partial),R.color.pepouze_onsurfacevariant,app.detail);
+            else BrandUi.detail(line,app.label,app.detail);
         }
     }
 
@@ -872,7 +890,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         paragraph(page,R.string.ui_settings_about_help);
         row(page,R.string.ui_settings_privacy_title,()->selectTab(MainTab.DATA));
         row(page,R.string.limits_title,()->selectTab(MainTab.LIMITS));
-        row(page,R.string.about_sources,this::showSources);
+        row(page,R.string.about_sources,()->selectTab(MainTab.SOURCES));
         TextView version=words(getString(R.string.brand_version,BuildConfig.VERSION_NAME),19);bold(version);page.addView(version,spaced(12));
         details=words("",16);details.setLineSpacing(0,1.15f);details.setTextColor(getColor(R.color.pepouze_onsurfacevariant));details.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);page.addView(details);
         settingsInstall=primary(page,R.string.ui_install,this::installUpdate);settingsInstall.setVisibility(View.GONE);
@@ -918,80 +936,61 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     }
 
     // ---- Sources and licences
-    private void showSources(){
-        if(!resumed||isFinishing()||isDestroyed())return;
-        StringBuilder text=new StringBuilder(getString(R.string.about_sources_intro));
-        text.append("\n\n").append(getString(R.string.about_components));
-        text.append("\n\n").append(getString(R.string.about_font)).append("\n\n").append(fontLicence());
-        text.append("\n\n").append(getString(R.string.about_rights_scope));
-        text.append("\n\n").append(getString(R.string.about_dns_providers));
-        text.append("\n\n").append(getString(R.string.about_source_code));
-        try(java.io.InputStream in=getAssets().open("ADS-ATTRIBUTION.txt")){
+    /** Long legal text: small, selectable, never balanced line by line. */
+    private void legal(LinearLayout page,CharSequence text){
+        TextView v=words(text,16);v.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);v.setLineSpacing(0,1.12f);v.setTextIsSelectable(true);page.addView(v,spaced(8));
+    }
+    private void buildSources(LinearLayout page){
+        legal(page,getText(R.string.about_sources_intro));legal(page,getText(R.string.about_components));
+        row(page,R.string.about_notices,()->selectTab(MainTab.NOTICES));
+        legal(page,getText(R.string.about_rights_scope));legal(page,getText(R.string.about_dns_providers));legal(page,getText(R.string.about_source_code));
+        try{
+            String notice=read(getAssets().open("ADS-ATTRIBUTION.txt"),65536);
+            legal(page,getText(R.string.about_adaway_source));legal(page,notice);
+        }catch(java.io.FileNotFoundException absent){legal(page,getText(R.string.about_no_adaway_notice));
+        }catch(java.io.IOException unavailable){legal(page,getText(R.string.about_notice_unavailable));}
+        legal(page,getText(R.string.about_font));
+        try{legal(page,read(getResources().openRawResource(R.raw.gabarito_ofl),65536));}
+        catch(java.io.IOException unavailable){legal(page,getText(R.string.about_notice_unavailable));}
+    }
+    /** Closes the stream; refuses an empty or oversized notice instead of showing part of it. */
+    private static String read(java.io.InputStream source,int limit) throws java.io.IOException {
+        try(java.io.InputStream in=source){
             java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
             byte[] buffer=new byte[4096];int n;
             while((n=in.read(buffer))!=-1){
-                if(bytes.size()+n>65536)throw new java.io.IOException("notice too large");
+                if(bytes.size()+n>limit)throw new java.io.IOException("notice too large");
                 bytes.write(buffer,0,n);
             }
             if(bytes.size()==0)throw new java.io.IOException("empty notice");
-            text.append("\n\n").append(getString(R.string.about_adaway_source))
-                .append("\n\n").append(new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));
-        }catch(java.io.FileNotFoundException absent){
-            text.append("\n\n").append(getString(R.string.about_no_adaway_notice));
-        }catch(java.io.IOException unavailable){
-            text.append("\n\n").append(getString(R.string.about_notice_unavailable));
-        }
-        new AlertDialog.Builder(this).setTitle(R.string.about_sources).setMessage(text)
-                .setNeutralButton("Notices Rust",(d,w)->showRustNotices())
-                .setPositiveButton(R.string.support_close,null).show();
-    }
-    private String fontLicence(){
-        try(java.io.InputStream in=getResources().openRawResource(R.raw.gabarito_ofl)){
-            java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();byte[] buffer=new byte[4096];int n;
-            while((n=in.read(buffer))!=-1)bytes.write(buffer,0,n);
             return new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8);
-        }catch(java.io.IOException unavailable){return getString(R.string.about_notice_unavailable);}
-    }
-    private void showRustNotices(){
-        if(!resumed||isFinishing()||isDestroyed())return;
-        try(java.io.InputStream in=getAssets().open("RUST-NOTICES.txt")){
-            java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
-            byte[] buffer=new byte[4096];int n;
-            while((n=in.read(buffer))!=-1){
-                if(bytes.size()+n>2097152)throw new java.io.IOException("notice too large");
-                bytes.write(buffer,0,n);
-            }
-            if(bytes.size()==0)throw new java.io.IOException("empty notice");
-            // A paginated text view avoids laying out the entire inventory at once.
-            String notices=new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8);
-            showRustNoticePage(notices,0);
-        }catch(java.io.IOException unavailable){
-            new AlertDialog.Builder(this).setTitle(R.string.about_sources)
-                    .setMessage(R.string.about_notice_unavailable)
-                    .setPositiveButton(R.string.support_close,null).show();
         }
     }
-    private void showRustNoticePage(String notices,int start){
-        if(!resumed||isFinishing()||isDestroyed())return;
-        int end=Math.min(start+12000,notices.length());
-        if(end<notices.length()&&Character.isHighSurrogate(notices.charAt(end-1)))end--;
-        final int next=end;
-        AlertDialog.Builder builder=new AlertDialog.Builder(this)
-                .setTitle(R.string.about_sources)
-                .setMessage(notices.substring(start,end))
-                .setNegativeButton(R.string.support_close,null);
-        if(start>0)builder.setNeutralButton("Précédent",(d,w)->{
-            int previous=0;
-            while(previous<start){
-                int boundary=Math.min(previous+12000,notices.length());
-                if(boundary<notices.length()&&Character.isHighSurrogate(notices.charAt(boundary-1)))boundary--;
-                if(boundary>=start)break;
-                previous=boundary;
-            }
-            showRustNoticePage(notices,previous);
+    private void buildNotices(LinearLayout page){
+        noticeRows=new LinearLayout(this);noticeRows.setOrientation(LinearLayout.VERTICAL);page.addView(noticeRows,new LinearLayout.LayoutParams(-1,-2));
+        try{showNotice(read(getAssets().open("RUST-NOTICES.txt"),2097152),0);}
+        catch(java.io.IOException unavailable){legal(noticeRows,getText(R.string.about_notice_unavailable));}
+    }
+    // One part at a time avoids laying out the entire inventory at once.
+    private static final int NOTICE_PART=12000;
+    private static int noticeEnd(String notices,int start){
+        int end=Math.min(start+NOTICE_PART,notices.length());
+        return end<notices.length()&&Character.isHighSurrogate(notices.charAt(end-1))?end-1:end;
+    }
+    private void showNotice(String notices,int start){
+        if(noticeRows==null)return;
+        noticeRows.removeAllViews();
+        int next=noticeEnd(notices,start);
+        legal(noticeRows,notices.substring(start,next));
+        if(next<notices.length())pill(noticeRows,R.string.notice_next,()->turnNotice(notices,next));
+        if(start>0)pill(noticeRows,R.string.notice_previous,()->{
+            int previous=0;while(noticeEnd(notices,previous)<start)previous=noticeEnd(notices,previous);
+            turnNotice(notices,previous);
         });
-        if(next<notices.length())builder.setPositiveButton("Suite",(d,w)->showRustNoticePage(notices,next));
-        builder.show();
+    }
+    private void turnNotice(String notices,int start){
+        if(!usable()||selectedTab!=MainTab.NOTICES)return;
+        showNotice(notices,start);scroll(MainTab.NOTICES).scrollTo(0,0);
     }
 
     // ---- First opening
@@ -1003,7 +1002,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(dp(24),dp(24),dp(24),dp(20));l.setClipToPadding(false);l.setClipChildren(false);scroll.addView(l,new FrameLayout.LayoutParams(-1,-2));
         FaceView smile=new FaceView(this,false);smile.show(VisageLook.ACTIVE,false);
         LinearLayout.LayoutParams wide=new LinearLayout.LayoutParams(-1,-2);wide.setMargins(-dp(24),0,-dp(24),dp(8));l.addView(smile,wide);
-        TextView title=words(getText(R.string.welcome_title),40);title.setIncludeFontPadding(false);BrandUi.heading(title);l.addView(title);
+        TextView title=words(getText(R.string.welcome_title),40);title.setIncludeFontPadding(false);BrandUi.heading(title);BrandUi.fit(title,40,dp(getResources().getConfiguration().screenWidthDp-48));l.addView(title);
         paragraph(l,R.string.welcome_message);paragraph(l,R.string.welcome_free);
         l.addView(new Space(this),new LinearLayout.LayoutParams(1,0,1f));
         Button go=primary(l,first?R.string.welcome_activate:R.string.welcome_done,()->{
@@ -1082,7 +1081,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(selectedTab!=MainTab.HOME)face.stop();
         AdvertisingCounter counter=((PepouzeApp)getApplication()).advertisingCounter();
         long lifetimeAdvertising=counter.total();
-        if(lifetimeAdvertising!=lastAdvertisingCount){homeAdvertisingCount.show(lifetimeAdvertising);lastAdvertisingCount=lifetimeAdvertising;}
+        if(lifetimeAdvertising!=lastAdvertisingCount){homeAdvertisingCount.show(lifetimeAdvertising);homeCountLabel.setText(getText(single(lifetimeAdvertising)?R.string.home_count_one:R.string.home_count_many));lastAdvertisingCount=lifetimeAdvertising;}
         if(selectedTab==MainTab.ACTIVITY)renderActivity(counter,lifetimeAdvertising,active);
         if(selectedTab==MainTab.SETTINGS)renderSettingsChoices(choiceView,
                 layer(choiceView.advertisingRequested,running,actualSecurity.loaded,actualSecurity.advertisingActive(),full&&choiceView.stable),
@@ -1100,8 +1099,10 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private static int layer(boolean requested,boolean running,boolean loaded,boolean covered,boolean settled){
         return !requested?R.string.layer_off:!running?R.string.layer_paused:!loaded||!settled?R.string.layer_wait:covered?R.string.layer_on:R.string.layer_unavailable;
     }
+    /** The interface is French on every phone: zero and one are singular, whatever the system language. */
+    private static boolean single(long value){return value==0||value==1;}
     private void renderActivity(AdvertisingCounter counter,long lifetimeAdvertising,boolean active){
-        if(lifetimeAdvertising!=lastActivityLifetime){activityLifetime.show(lifetimeAdvertising);lastActivityLifetime=lifetimeAdvertising;}
+        if(lifetimeAdvertising!=lastActivityLifetime){activityLifetime.show(lifetimeAdvertising);activityLifetimeLabel.setText(getText(single(lifetimeAdvertising)?R.string.lifetime_count_one:R.string.lifetime_count_many));lastActivityLifetime=lifetimeAdvertising;}
         boolean healthy=counter.storageHealthy();
         if(!healthy)setIfChanged(lifetimeAdvertisingWarning,lifetimeAdvertising<0?R.string.ui_lifetime_advertising_unavailable:R.string.ui_lifetime_advertising_save_failed);
         show(lifetimeAdvertisingWarning,!healthy);
