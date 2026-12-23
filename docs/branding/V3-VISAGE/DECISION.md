@@ -50,3 +50,12 @@ Captures réelles validées par le propriétaire le 23 décembre 2026. Page des 
 - L’icône de lancement devient le visage (480 ms) ; le visage voyage entre l’accueil et le bandeau des autres pages (360 ms) ; l’anneau se vide pendant la pause ; une vibration légère confirme pause et reprise. Le regard qui suivait un toucher est retiré en 0.9.9, à la demande du propriétaire ; restent le clignement régulier et le clignement au toucher du visage.
 - Tous finis et coupés par l’interrupteur « Animations et vibrations », par le réglage Android ou par l’économie d’énergie. Le temps de pause restant sur l’anneau est une information : il reste affiché.
 - « Ce lien est-il sûr ? » ne répond jamais « sûr ».
+
+## Choix validés par le propriétaire, 0.9.9
+
+- Barre du bas : picto et texte ; plein si la page est ouverte, contour sinon.
+- Activité : blocages du jour, sept barres, « Depuis l’installation ». Plus de détail de session.
+- Réglages : Protection, Téléphone, Pépouz’. « Exceptions » réunit sites autorisés et applications exclues, déjà choisies en premier. « Mises à jour » est mise en valeur et lance la recherche.
+- Visage : clignement irrégulier, réactions variées au toucher, rare regard de côté, calme après une minute ; les yeux ne suivent plus le doigt. En pause : endormi, avec trois petits « z ».
+- « Ce lien est-il sûr ? » est retiré : cette règle remplace la ligne de la 0.9.8.
+- Tout nouveau texte ou changement visible est soumis au propriétaire avant une version.
