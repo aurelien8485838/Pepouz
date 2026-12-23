@@ -94,13 +94,14 @@ tap 'Activer ma protection'; sleep 15; shot 02-accueil; news_first="$(if [ "$(se
 tap 'Activité'; sleep 3; shot 03-activite
 tap 'Réglages'
 sleep 25; adb logcat -c || true
-probe() { echo "=== $1"; adb shell dumpsys jobscheduler "$pkg" | tr -d '\r' | sed -n '1,170p' | cut -c1-220; }
+probe() { echo "=== $1"; adb shell dumpsys jobscheduler | tr -d '\r' | awk '/^  JOB #/{on=index($0,"bloquepub")>0} /^  [A-Z].*:$/{on=0} on' | cut -c1-200 | head -150
+  adb shell dumpsys connectivity | tr -d '\r' | grep -E "NetworkAgentInfo\{|Active default network|uid.*bloquepub" | cut -c1-900 | head -8; adb shell dumpsys netpolicy | grep -iE "restrict background|$(adb shell pm list packages -U "$pkg" | sed 's/.*uid://' | tr -d '\r')" | head -8 | cut -c1-240; }
 state() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -oE "(Recherche…|Aucune version[^\"&]*|La recherche a[^\"&]*|jour, v[^\"&]*)" | head -1; }
 adb shell input swipe 540 1500 540 500 600; sleep 1; probe avant; echo "ETAT0 $(state)"
 tap 'Mises à jour'; from=$SECONDS; for i in 1 2 3 4 5 6 7 8; do echo "ETAT $((SECONDS-from)) $(state)"; sleep 5; done
-probe pendant; adb logcat -d -v time | grep -iE "JobSched|JobService|bp-|pepouz|bloquepub|jobinfo" | tail -60 | cut -c1-260
+probe pendant; adb shell cmd jobscheduler get-job-state "$pkg" 13; adb shell cmd jobscheduler get-job-state "$pkg" 11; adb logcat -d -v time | grep -v Accessib | grep -iE "NetworkMonitor|JobSched|ConnectivityS|bloquepub" | tail -60 | cut -c1-260
 adb shell ps -T -p "$(adb shell pidof "$pkg" | tr -d '\r')" | tail -40; adb shell run-as "$pkg" cat shared_prefs/bp.xml | grep -E "status|checked" | cut -c1-200
-for i in 1 2 3 4 5 6; do sleep 20; echo "ETAT $((SECONDS-from)) $(state)"; done; probe apres
+echo "--- protection en pause"; tap 'Accueil'; tap 'Réessayer' || true; tap 'Réglages'; tap 'Menaces'; sleep 4; tap 'Accueil'; tap 'Mettre en pause'; tap '15 min'; sleep 5; tap 'Réglages'; for i in 1 2 3 4 5 6; do echo "PAUSE $(state)"; adb shell run-as "$pkg" cat shared_prefs/bp.xml | grep refresh_status; sleep 6; done; probe pause
 exit 0
 tap 'Réglages'; shot 04-reglages
 adb shell input swipe 540 1500 540 500 600; sleep 1; shot 04b-reglages-bas
