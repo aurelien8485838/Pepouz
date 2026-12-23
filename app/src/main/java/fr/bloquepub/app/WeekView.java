@@ -60,13 +60,14 @@ final class WeekView extends LinearLayout {
         private float dp(float x){return x*getResources().getDisplayMetrics().density;}
         @Override protected void onDraw(Canvas canvas){
             boolean chosen=isSelected();float low=getHeight()-dp(30),top=dp(28),tall=low-top,side=dp(4),radius=dp(10);
-            if(chosen)write(canvas,number,dp(18),true);
             // A day without a block keeps a thin line: seen as a day, never as a value. An unknown day keeps nothing.
             if(value>=0){
                 float height=Math.max(dp(3),tall*share*filled),r=Math.min(radius,height/2f);
                 bar.setStyle(Paint.Style.FILL);bar.setColor(getContext().getColor(chosen?R.color.pepouze_primary:R.color.visage_day));
                 canvas.drawRoundRect(side,low-height,getWidth()-side,low,r,r,bar);
-            }
+                // The number sits on its bar.
+                if(chosen)write(canvas,number,low-height-dp(8),true);
+            }else if(chosen)write(canvas,number,low-dp(8),true);
             write(canvas,name,getHeight()-dp(8),chosen);
             if(isFocused()){bar.setStyle(Paint.Style.STROKE);bar.setStrokeWidth(dp(3));bar.setColor(getContext().getColor(R.color.pepouze_onsurface));canvas.drawRoundRect(dp(2),dp(2),getWidth()-dp(2),getHeight()-dp(2),radius,radius,bar);}
         }

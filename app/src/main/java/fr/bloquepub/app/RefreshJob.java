@@ -52,13 +52,20 @@ public final class RefreshJob extends JobService {
         try{c.getSharedPreferences("bp",0).edit().putString(key,value).apply();}
         catch(RuntimeException unavailable){/* no success claim */}
     }
+    private static volatile boolean searching;
+    private static JobInfo.Builder manualJob(Context c){return new JobInfo.Builder(MANUAL,new ComponentName(c,RefreshJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY);}
     static boolean manual(Context c){
         try{
             JobScheduler j=c.getSystemService(JobScheduler.class);
-            if(j!=null&&j.getPendingJob(MANUAL)!=null)return true;
+            // Only a search really under way is left alone: an automatic retry still waiting gives way to the user.
+            if(searching&&j!=null&&j.getPendingJob(MANUAL)!=null)return true;
             c.getSharedPreferences("bp",0).edit().putString("refresh_status",UpdateText.SEARCHING).apply();
-            if(ensure(j,new JobInfo.Builder(MANUAL,new ComponentName(c,RefreshJob.class))
-                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build()))return true;
+            if(j!=null){
+                // Asked by a person who is waiting: Android 12 and later can start it at once, within its own quota.
+                if(android.os.Build.VERSION.SDK_INT>=31)try{if(j.schedule(manualJob(c).setExpedited(true).build())==JobScheduler.RESULT_SUCCESS)return true;}
+                catch(RuntimeException refused){/* the ordinary request follows */}
+                if(j.schedule(manualJob(c).build())==JobScheduler.RESULT_SUCCESS)return true;
+            }
             c.getSharedPreferences("bp",0).edit().putString("refresh_status","La vérification n’a pas démarré. Réessayez.").apply();
         }catch(RuntimeException unavailable){record(c,"refresh_status","La vérification n’a pas démarré. Réessayez.");}
         return false;
@@ -123,14 +130,15 @@ public final class RefreshJob extends JobService {
                     boolean retry=false;
                     try{get();}catch(InterruptedException interrupted){Thread.currentThread().interrupt();retry=true;}
                     catch(ExecutionException failed){retry=true;}
-                    if(id==MANUAL)record(RefreshJob.this,"refresh_status",retry?"Pépouz’ réessaiera tout seul.":UpdateText.DONE);
+                    if(id==MANUAL)searching=false;
+                    if(id==MANUAL)record(RefreshJob.this,"refresh_status",retry?UpdateText.RETRY:UpdateText.DONE);
                     jobFinished(p,retry);
                 });
             }
         };
-        if(id==MANUAL)record(this,"refresh_status",UpdateText.SEARCHING);
+        if(id==MANUAL){searching=true;record(this,"refresh_status",UpdateText.SEARCHING);}
         running.put(id,task);executor.execute(task);return true;
     }
-    @Override public boolean onStopJob(JobParameters p){executor.cancel(running.remove(p.getJobId()));if(p.getJobId()==MANUAL)record(this,"refresh_status","Pépouz’ réessaiera tout seul.");return true;}
-    @Override public void onDestroy(){for(FutureTask<?> f:running.values())executor.cancel(f);running.clear();executor.shutdownNow();super.onDestroy();}
+    @Override public boolean onStopJob(JobParameters p){executor.cancel(running.remove(p.getJobId()));if(p.getJobId()==MANUAL){searching=false;record(this,"refresh_status",UpdateText.RETRY);}return true;}
+    @Override public void onDestroy(){for(FutureTask<?> f:running.values())executor.cancel(f);running.clear();executor.shutdownNow();searching=false;super.onDestroy();}
 }

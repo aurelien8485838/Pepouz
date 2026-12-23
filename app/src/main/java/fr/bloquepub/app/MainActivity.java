@@ -9,8 +9,6 @@ import android.os.*;
 import android.provider.Settings;
 import android.view.*;
 import android.widget.*;
-import java.text.DateFormat;
-import java.util.Date;
 import java.util.List;
 
 /** The three main pages and the pages nested under Settings. Presentation and explicit commands only. */
@@ -1119,7 +1117,9 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(choice.advertisingRequested&&!legacy&&!Rules.maintenanceError(prefs,"signed_advertising_checked").isEmpty()
                 ||choice.securityRequested&&Rules.hasConfiguredSecurityFeed()&&!Rules.maintenanceError(prefs,"signed_security_checked").isEmpty())lines.add(getString(R.string.retry_filters));
         String refresh=prefs.getString("refresh_status","");
-        if(!UpdateText.SEARCHING.equals(refresh)&&!UpdateText.DONE.equals(refresh))lines.add(refresh);
+        // A retry is announced only when the line above does not already say that the search failed.
+        boolean said=UpdateText.RETRY.equals(refresh)&&UpdateText.FAILED.equals(prefs.getString("apk_status",""));
+        if(!said&&!UpdateText.SEARCHING.equals(refresh)&&!UpdateText.DONE.equals(refresh))lines.add(refresh);
         // Scheduling problems are independent of the last authenticated renewal.
         for(String key:new String[]{"filter_schedule_status","security_schedule_status","initial_filter_schedule_status","apk_schedule_status"})lines.add(prefs.getString(key,""));
         if(!error.isEmpty())lines.add(getString(R.string.vpn_error,error));

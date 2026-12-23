@@ -7,7 +7,7 @@ import java.time.format.DateTimeFormatter;
 final class UpdateText {
     private UpdateText(){}
     static final String SEARCHING="Vérification en cours…",LATEST="Vous avez la dernière version.",NOTHING="Aucune version publiée pour l’instant.",
-            FOUND="Nouvelle version trouvée. Elle arrivera en Wi-Fi.",FAILED="Mise à jour indisponible pour l’instant.",READY="Nouvelle version prête.",DONE="Tout est à jour.";
+            FOUND="Nouvelle version trouvée. Elle arrivera en Wi-Fi.",FAILED="Mise à jour indisponible pour l’instant.",READY="Nouvelle version prête.",DONE="Tout est à jour.",RETRY="Pépouz’ réessaiera tout seul.";
     /** @param checked day of the last completed search, or null when there was none. */
     static String line(boolean ready,String refresh,String outcome,LocalDate checked,LocalDate today){
         if(ready)return "Nouvelle version prête. Touchez pour l’installer.";

@@ -94,8 +94,8 @@ tap 'Activer ma protection'; sleep 15; shot 02-accueil; news_first="$(if [ "$(se
 tap 'Activité'; sleep 3; shot 03-activite
 tap 'Réglages'; shot 04-reglages
 adb shell input swipe 540 1500 540 500 600; sleep 1; shot 04b-reglages-bas
-tap 'Mises à jour'; sleep 1; shot 04c-recherche; for i in 1 2 3 4 5 6 7 8; do said="$(sees 'La recherche a')$(sees 'Aucune version publi')$(sees 'À jour, v')"; case "$said" in *yes*) break;; esac; sleep 4; done
-shot 04c-recherche-finie; fact mise-a-jour-dit-la-verite "$(case "$said" in *yes*) echo yes;; *) echo no;; esac)"
+tap 'Mises à jour'; sleep 1; shot 04c-recherche; from=$SECONDS; echo "GITHUB_API $(curl -s -m 10 -o /dev/null -w "%{http_code}" https://api.github.com/repos/aurelien8485838/Pepouze/releases/latest || true)"; for i in $(seq 1 18); do said="$(sees 'La recherche a')$(sees 'Aucune version publi')$(sees 'À jour, v')"; case "$said" in *yes*) break;; esac; sleep 4; done
+echo "RECHERCHE_SECONDES $((SECONDS-from))"; shot 04c-recherche-finie; fact mise-a-jour-dit-la-verite "$(case "$said" in *yes*) echo yes;; *) echo no;; esac)"
 tap 'Comment fonctionne Pépouz’'; shot 04d-comment; adb shell input swipe 540 1500 540 400 600; sleep 1; shot 04e-comment-bas; tap 'Réglages'
 tap 'Exceptions'; sleep 3; shot 05a-exceptions-vides
 tap 'Ajouter un site'; tap 'Adresse du site'; sleep 3; adb shell input text exemple.fr; sleep 1; tap 'Ajouter'; adb shell input keyevent 111; shot 05-sites
