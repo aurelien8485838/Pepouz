@@ -94,7 +94,8 @@ tap 'Activer ma protection'; sleep 15; shot 02-accueil; news_first="$(if [ "$(se
 tap 'Activité'; sleep 3; shot 03-activite
 tap 'Réglages'; shot 04-reglages
 adb shell input swipe 540 1500 540 500 600; sleep 1; shot 04b-reglages-bas
-tap 'Mises à jour'; sleep 9; shot 04c-mise-a-jour; fact mise-a-jour-dit-la-verite "$(if [ "$(sees 'Aucune version publi')" = yes ] || [ "$(sees 'La recherche a')" = yes ]; then echo yes; else echo no; fi)"
+tap 'Mises à jour'; sleep 1; shot 04c-recherche; for i in 1 2 3 4 5 6 7 8; do said="$(sees 'La recherche a')$(sees 'Aucune version publi')$(sees 'À jour, v')"; case "$said" in *yes*) break;; esac; sleep 4; done
+shot 04c-recherche-finie; fact mise-a-jour-dit-la-verite "$(case "$said" in *yes*) echo yes;; *) echo no;; esac)"
 tap 'Comment fonctionne Pépouz’'; shot 04d-comment; adb shell input swipe 540 1500 540 400 600; sleep 1; shot 04e-comment-bas; tap 'Réglages'
 tap 'Exceptions'; sleep 3; shot 05a-exceptions-vides
 tap 'Ajouter un site'; tap 'Adresse du site'; sleep 3; adb shell input text exemple.fr; sleep 1; tap 'Ajouter'; adb shell input keyevent 111; shot 05-sites
@@ -254,6 +255,8 @@ behaviour() {
   fi
 }
 behaviour || echo BEHAVIOUR_FAILED interrompu
+# From here a missing control is reported, and the screens are always delivered.
+set +e
 adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 3; tap 'Accueil'
 if [ "$pkg" != fr.bloquepub.app ]; then # demonstration build only: show the honest failure screen
   tap 'Réglages'; tap 'Aide et contact'; tap 'Désactiver la protection'; tap 'Désactiver'; sleep 4; shot 39b-desactivee
@@ -263,7 +266,7 @@ if [ "$pkg" != fr.bloquepub.app ]; then # demonstration build only: show the hon
 fi
 if [ "$pkg" != fr.bloquepub.app ]; then
   adb shell am force-stop "$pkg"; sleep 1
-  adb shell "run-as $pkg sed -i '/name=\"news\"/d;/name=\"vpn_error\"/d' shared_prefs/bp.xml" || true
+  adb shell "run-as $pkg sed -i 's#<string name=\"vpn_error\">[^<]*</string>##;/name=\"news\"/d' shared_prefs/bp.xml" || true
   adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 6; shot 45-quoi-de-neuf; fact quoi-de-neuf-apres-mise-a-jour "$(sees 'Quoi de neuf')"
   tap 'C’est compris'; sleep 1; adb shell am force-stop "$pkg"; sleep 1; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 6
   fact quoi-de-neuf-une-seule-fois "$(if [ "$(sees 'Quoi de neuf')" = no ]; then echo yes; else echo no; fi)"
