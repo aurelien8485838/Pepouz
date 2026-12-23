@@ -92,6 +92,16 @@ adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"
 sleep 5; shot 01-bienvenue
 tap 'Activer ma protection'; sleep 15; shot 02-accueil; news_first="$(if [ "$(sees 'Quoi de neuf')" = no ]; then echo yes; else echo no; fi)"
 tap 'Activité'; sleep 3; shot 03-activite
+tap 'Réglages'
+sleep 25; adb logcat -c || true
+probe() { echo "=== $1"; adb shell dumpsys jobscheduler "$pkg" | tr -d '\r' | sed -n '1,170p' | cut -c1-220; }
+state() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -oE "(Recherche…|Aucune version[^\"&]*|La recherche a[^\"&]*|jour, v[^\"&]*)" | head -1; }
+adb shell input swipe 540 1500 540 500 600; sleep 1; probe avant; echo "ETAT0 $(state)"
+tap 'Mises à jour'; from=$SECONDS; for i in 1 2 3 4 5 6 7 8; do echo "ETAT $((SECONDS-from)) $(state)"; sleep 5; done
+probe pendant; adb logcat -d -v time | grep -iE "JobSched|JobService|bp-|pepouz|bloquepub|jobinfo" | tail -60 | cut -c1-260
+adb shell ps -T -p "$(adb shell pidof "$pkg" | tr -d '\r')" | tail -40; adb shell run-as "$pkg" cat shared_prefs/bp.xml | grep -E "status|checked" | cut -c1-200
+for i in 1 2 3 4 5 6; do sleep 20; echo "ETAT $((SECONDS-from)) $(state)"; done; probe apres
+exit 0
 tap 'Réglages'; shot 04-reglages
 adb shell input swipe 540 1500 540 500 600; sleep 1; shot 04b-reglages-bas
 tap 'Mises à jour'; sleep 1; shot 04c-recherche; from=$SECONDS; echo "GITHUB_API $(curl -s -m 10 -o /dev/null -w "%{http_code}" https://api.github.com/repos/aurelien8485838/Pepouze/releases/latest || true)"; for i in $(seq 1 18); do said="$(sees 'La recherche a')$(sees 'Aucune version publi')$(sees 'À jour, v')"; case "$said" in *yes*) break;; esac; sleep 4; done
