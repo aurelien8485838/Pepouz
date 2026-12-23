@@ -42,7 +42,7 @@
     <string name="ui_expand">Afficher : %1$s</string>
     <string name="ui_collapse">Masquer : %1$s</string>
     <string name="ui_blocked_label">Bloquées</string>
-    <string name="ui_lifetime_advertising_help">Une même demande peut compter plusieurs fois. Les sites dangereux ne sont pas comptés.</string>
+    <string name="ui_lifetime_advertising_help">Une même demande peut compter plusieurs fois. Les menaces ne sont pas comptées.</string>
     <string name="ui_lifetime_advertising_unavailable">Total indisponible.</string>
     <string name="ui_lifetime_advertising_save_failed">Le total n’a pas été enregistré.</string>
     <string name="ui_current_tunnel">Cette session</string>
@@ -69,7 +69,7 @@
     <string name="ui_apps_write_failed">Vos exclusions n’ont pas été enregistrées. Réessayez.</string>
     <string name="ui_apps_reload_failed">Enregistré. Faites une pause puis reprenez pour l’appliquer.</string>
     <string name="ui_exceptions_unapplied">Vos sites autorisés ne sont pas encore pris en compte.</string>
-    <string name="ui_security_status">Sites dangereux</string>
+    <string name="ui_security_status">Menaces</string>
     <string name="ui_tab_home">Accueil</string>
     <string name="ui_tab_activity">Activité</string>
     <string name="ui_tab_settings">Réglages</string>
@@ -114,7 +114,7 @@
     <string name="ui_settings_privacy_title">Vos données</string>
     <string name="ui_settings_privacy_help">Pépouz’ n’enregistre pas les sites que vous visitez et ne collecte rien.</string>
     <string name="ui_dns_privacy_standard">Pour ouvrir un site, votre téléphone doit demander son adresse. Pépouz’ envoie cette demande, chiffrée, à Cloudflare ou Google.</string>
-    <string name="ui_dns_privacy_protective">Pour ouvrir un site, votre téléphone doit demander son adresse. Pépouz’ envoie cette demande, chiffrée, à Cloudflare ou CleanBrowsing. Si la protection contre les sites dangereux est coupée, elle va à Cloudflare ou Google.</string>
+    <string name="ui_dns_privacy_protective">Pour ouvrir un site, votre téléphone doit demander son adresse. Pépouz’ envoie cette demande, chiffrée, à Cloudflare ou CleanBrowsing. Si la protection contre les menaces est coupée, elle va à Cloudflare ou Google.</string>
     <string name="ui_settings_about_title">À propos</string>
     <string name="ui_settings_about_help">Gratuit, sans pub, sans abonnement, sans compte.</string>
     <string name="ui_audit_no_tests">Aucun test automatique lancé.</string>
@@ -178,7 +178,7 @@
     <string name="ui_stop_durable_detail">Elle restera arrêtée jusqu’à ce que vous la réactiviez.</string>
     <string name="ui_pause_lockdown">Android impose ce VPN. Changez ce réglage dans « VPN dans Android ».</string>
     <string name="welcome_title">Bonjour, moi c’est Pépouz’</string>
-    <string name="welcome_message">Je bloque des publicités, des traqueurs et des sites dangereux.</string>
+    <string name="welcome_message">Je bloque des publicités, des traqueurs et des menaces.</string>
     <string name="welcome_done">C’est compris</string>
     <string name="welcome_reopen">Revoir la présentation</string>
     <string name="support_title">Aide et contact</string>
@@ -222,7 +222,7 @@
     <string name="ui_tests_heading">Vérifiez votre protection</string>
     <string name="lifetime_count_one">blocage depuis l’installation</string>
     <string name="lifetime_count_many">blocages depuis l’installation</string>
-    <string name="ui_partial_threats">Les sites dangereux ne sont plus bloqués.</string>
+    <string name="ui_partial_threats">Les menaces ne sont plus bloquées.</string>
     <string name="ui_partial_ads">Les publicités ne sont plus bloquées.</string>
     <string name="welcome_free">Gratuit. Sans compte. Sans pub.</string>
     <string name="welcome_vpn">Android vous demandera d’accepter un VPN local.</string>
@@ -237,10 +237,12 @@
     <string name="ui_failed_label">Échecs</string>
     <string name="layer_on">Bloqués</string>
     <string name="layer_off">Non bloqués</string>
+    <string name="layer_on_threats">Bloquées</string>
+    <string name="layer_off_threats">Non bloquées</string>
     <string name="layer_unavailable">Indisponible pour l’instant</string>
     <string name="layer_wait">En préparation…</string>
     <string name="layer_paused">En pause avec la protection</string>
-    <string name="ui_domains_threats">Les sites dangereux restent bloqués, même ici.</string>
+    <string name="ui_domains_threats">Les menaces restent bloquées, même ici.</string>
     <string name="ui_domain_more">Utilisez la recherche pour voir la suite.</string>
     <string name="ui_apps_confirm_one">Exclure cette application ?</string>
     <string name="ui_apps_confirm_many">Exclure ces applications ?</string>

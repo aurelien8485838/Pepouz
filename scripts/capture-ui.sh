@@ -112,11 +112,11 @@ adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3
 tap 'Accueil'; sleep 2; shot 20-pause
 tap 'Reprendre'; sleep 12
 # The demonstration build has no approved security route: switch that layer off to reach the pause sheet.
-tap 'Réglages'; tap 'Sites dangereux'; sleep 4; shot 20b-reglage-coupe; tap 'Accueil'; tap 'Mettre en pause'; shot 20c-choix-pause
+tap 'Réglages'; tap 'Menaces'; sleep 4; shot 20b-reglage-coupe; tap 'Accueil'; tap 'Mettre en pause'; shot 20c-choix-pause
 adb shell "screenrecord --time-limit 24 --size 540x1170 /sdcard/motion.mp4" & film=$!
 sleep 2; tap 'Jusqu’à demain, 8 h'; sleep 5; shot 20d-pause-demain; tap 'Reprendre'; sleep 10; tap 'Activité'; sleep 3; tap 'Accueil'
 wait "$film" || true; adb pull /sdcard/motion.mp4 "$RUNNER_TEMP/motion.mp4" > /dev/null || true
-tap 'Réglages'; tap 'Sites dangereux'; sleep 3
+tap 'Réglages'; tap 'Menaces'; sleep 3
 # A forced dark phone must not change the application.
 adb shell cmd uimode night yes; sleep 4; tap 'Accueil'; shot 21-telephone-sombre; adb shell cmd uimode night no; sleep 3
 adb shell cmd statusbar add-tile "$pkg/fr.bloquepub.app.QuickTile" || true

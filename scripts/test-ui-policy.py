@@ -382,7 +382,7 @@ class UiPolicy(unittest.TestCase):
     def test_validated_wording(self):
         t=self.strings()
         for key,value in {'ui_filters_active':'Pépouz’ vous protège','ui_protection_normal':'Tout fonctionne.','ui_filters_partial':'Protection limitée',
-                'ui_partial_threats':'Les sites dangereux ne sont plus bloqués.','ui_partial_ads':'Les publicités ne sont plus bloquées.','error_title':'Protection indisponible',
+                'ui_partial_threats':'Les menaces ne sont plus bloquées.','ui_partial_ads':'Les publicités ne sont plus bloquées.','error_title':'Protection indisponible',
                 'ui_pause_active':'Pépouz’ est en pause','ui_resume_now':'Reprendre','enable_protection':'Activer','pause_protection':'Mettre en pause',
                 'welcome_title':'Bonjour, moi c’est Pépouz’','tip_free':'Pépouz’ est gratuit et le restera.','support_title':'Aide et contact'}.items():
             self.assertEqual(t[key],value,key)

@@ -1097,7 +1097,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(selectedTab==MainTab.ACTIVITY)renderActivity(counter,lifetimeAdvertising,active);
         if(selectedTab==MainTab.SETTINGS)renderSettingsChoices(choiceView,
                 layer(choiceView.advertisingRequested,running,actualSecurity.loaded,actualSecurity.advertisingActive(),full&&choiceView.stable),
-                layer(choiceView.securityRequested,running,actualSecurity.loaded,securityCovered,full&&settled));
+                threats(layer(choiceView.securityRequested,running,actualSecurity.loaded,securityCovered,full&&settled)));
         if(selectedTab==MainTab.ABOUT)renderAbout(prefs,choiceView,error);
         if(selectedTab==MainTab.APPS&&appExclusionStatus!=null){
             boolean pending=DnsVpn.active&&!AppExclusions.current(this).equals(DnsVpn.appliedAppExclusions);
@@ -1111,6 +1111,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private static int layer(boolean requested,boolean running,boolean loaded,boolean covered,boolean settled){
         return !requested?R.string.layer_off:!running?R.string.layer_paused:!loaded||!settled?R.string.layer_wait:covered?R.string.layer_on:R.string.layer_unavailable;
     }
+    /** "Menaces" is feminine: the same states, in agreement. */
+    private static int threats(int state){return state==R.string.layer_on?R.string.layer_on_threats:state==R.string.layer_off?R.string.layer_off_threats:state;}
     /** The interface is French on every phone: zero and one are singular, whatever the system language. */
     private static boolean single(long value){return value==0||value==1;}
     private void renderActivity(AdvertisingCounter counter,long lifetimeAdvertising,boolean active){

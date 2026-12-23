@@ -11,6 +11,7 @@ Lecture du code Android et du pont natif Rust. Défauts confirmés puis corrigé
 - **« VPN permanent »** activé dans Android alors que la protection était désactivée : l'application refusait de démarrer.
 - **Fenêtre en double** en touchant la notification ; **notification absente** quand l'autorisation arrive après le démarrage ; **liste d'applications bloquée sur « chargement »** après un aller-retour ; **« nouvelle version prête »** affiché après installation.
 - **Android 9** : les mises à jour téléchargées étaient toujours refusées (certificats de l'archive non lus).
+- Texte, à la demande du propriétaire : « Sites dangereux » devient « Menaces » partout, avec l’accord « Bloquées ».
 - Code mort retiré : route DNS « exceptions incompatibles », animation et texte inutilisés. L'outil de test interne, absent de l'APK de production (vérifié dans le DEX), garde des fonctions anciennes non reliées.
 
 ## 23 décembre 2026 — kit de signature 0.9.5 corrigé
