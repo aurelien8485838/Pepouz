@@ -434,8 +434,7 @@ public final class DnsVpn extends VpnService {
     @Override public void onRevoke(){
         synchronized(this){if(destroyed)return;stopping=true;AutoStart.remember(this,false);}
         // Another VPN or Android's own settings ended the protection: say so, without offering to undo it.
-        MAIN.post(()->{
-            if(destroyed)return;
+        MAIN.post(()->{if(destroyed)return;
             // The reader may have reported the closed tunnel first: that is not a failure to repair.
             getSharedPreferences("bp",0).edit().remove("vpn_error").apply();
             Notifications.protectionEvent(this,false,false);finish();
