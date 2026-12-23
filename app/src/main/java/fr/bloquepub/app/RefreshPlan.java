@@ -34,6 +34,7 @@ final class RefreshPlan {
     static boolean startupLegacyDue(long lastSuccess,long now){
         return lastSuccess<=0||now<lastSuccess||now-lastSuccess>=FILTER_PERIOD_MS;
     }
+    static boolean appDue(long lastSuccess,long now){return lastSuccess<=0||now<lastSuccess||now-lastSuccess>=APK_PERIOD_MS/2;}
     static boolean signedDue(boolean manual,long lastSuccess,long now,long expires){
         if(manual||lastSuccess<=0||now<lastSuccess||expires<=now||now<0)return true;
         return now-lastSuccess>=COALESCE_MS||expires-now<=EXPIRY_MARGIN_MS;

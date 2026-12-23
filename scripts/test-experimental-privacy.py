@@ -153,16 +153,19 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         job=(policy.JAVA/'RefreshJob.java').read_text()
         plan=(policy.JAVA/'RefreshPlan.java').read_text()
         main=(policy.JAVA/'MainActivity.java').read_text()
-        for marker in ('JobInfo.Builder(FILTER,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)',
+        for marker in ('JobInfo.Builder(FILTER,n).setRequiredNetworkType(network(false))',
                 '.setPeriodic(FILTER_PERIOD_MS).setPersisted(true)',
-                'JobInfo.Builder(APK,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)',
+                'JobInfo.Builder(APK,n).setRequiredNetworkType(network(true))',
                 '.setPeriodic(APK_PERIOD_MS).setPersisted(true)',
-                'JobInfo.Builder(FILTER_NOW,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)',
-                'Rules.needsInitialFilterCheck(c)','j.getPendingJob(job.getId())!=null||j.schedule(job)==JobScheduler.RESULT_SUCCESS',
-                'if(!signed&&fetchFilters(id,','if(checksApp(id))','if(!known(id))return false;',
+                'JobInfo.Builder(FILTER_NOW,n).setRequiredNetworkType(network(false))',
+                'Rules.needsInitialFilterCheck(c)','waiting!=null&&waiting.getNetworkType()==job.getNetworkType()||j.schedule(job)==JobScheduler.RESULT_SUCCESS',
+                # Excluded from its own tunnel, the application would wait for ever for a network that Android does not grant it.
+                'DnsVpn.active||DnsVpn.recovering?JobInfo.NETWORK_TYPE_NONE:unmetered?JobInfo.NETWORK_TYPE_UNMETERED:JobInfo.NETWORK_TYPE_ANY','cm!=null&&cm.getActiveNetwork()!=null&&!cm.isActiveNetworkMetered()',
+                'if(!signed&&fetchFilters(id,','if(checksApp(id)&&(id==MANUAL||appDue(','if(!known(id))return false;',
                 'jobFinished(p,retry)'):
             self.assertIn(marker,job)
         self.assertIn('return job==APK||job==MANUAL;',plan)
+        self.assertEqual((policy.JAVA/'DnsVpn.java').read_text().count('RefreshJob.protectionChanged(this)'),2) # started, stopped
         self.assertIn('if(job!=FILTER&&job!=FILTER_NOW)return false;',plan)
         self.assertIn('now<lastSuccess',plan)
         self.assertIn('RefreshJob.schedule(this)',main)

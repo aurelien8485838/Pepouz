@@ -7,29 +7,42 @@ public final class RefreshJob extends JobService {
     private final RefreshQueue executor=new RefreshQueue();
     private final java.util.Map<Integer,FutureTask<?>> running=new java.util.HashMap<>();
     private final android.os.Handler main=new android.os.Handler(android.os.Looper.getMainLooper());
-    static void schedule(Context c){
+    /** This application is excluded from its own tunnel. While that tunnel is up, Android 15 compares the job with it,
+     * finds no usable network and never starts the job: filters would no longer be renewed. During the protection
+     * the condition is therefore dropped; every task already handles an absent network, and an application is
+     * downloaded only on a network observed as unmetered. */
+    private static int network(boolean unmetered){
+        return DnsVpn.active||DnsVpn.recovering?JobInfo.NETWORK_TYPE_NONE:unmetered?JobInfo.NETWORK_TYPE_UNMETERED:JobInfo.NETWORK_TYPE_ANY;
+    }
+    /** The protection has just started or stopped: the waiting jobs take the condition that suits. */
+    static void protectionChanged(Context context){
+        final Context app=context.getApplicationContext();
+        try{new Thread(()->{try{schedule(app);}catch(RuntimeException unavailable){/* the next opening schedules again */}},"bp-schedule").start();}
+        catch(RuntimeException unavailable){/* the next opening schedules again */}
+    }
+    static synchronized void schedule(Context c){
         JobScheduler j;
         try{j=c.getSystemService(JobScheduler.class);}catch(RuntimeException unavailable){j=null;}
         ComponentName n=new ComponentName(c,RefreshJob.class);
-        record(c,"filter_schedule_status",ensure(j,new JobInfo.Builder(FILTER,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+        record(c,"filter_schedule_status",ensure(j,new JobInfo.Builder(FILTER,n).setRequiredNetworkType(network(false))
                 .setPeriodic(FILTER_PERIOD_MS).setPersisted(true).build())?"":"La mise à jour automatique est arrêtée. Redémarrez Pépouz’.");
         // Preserve six-hour Ads cadence. An additional job is installed only for a
         // locally configured signed Security feed; upstream protective DNS is not a feed.
         if(Rules.hasConfiguredSecurityFeed()){
-            record(c,"security_schedule_status",ensure(j,new JobInfo.Builder(SECURITY,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+            record(c,"security_schedule_status",ensure(j,new JobInfo.Builder(SECURITY,n).setRequiredNetworkType(network(false))
                     .setPeriodic(SECURITY_PERIOD_MS).setPersisted(true).build())?"":"La mise à jour automatique est arrêtée. Redémarrez Pépouz’.");
         }else{
             record(c,"security_schedule_status","");
             if(j!=null)try{if(j.getPendingJob(SECURITY)!=null)j.cancel(SECURITY);}catch(RuntimeException unavailable){/* no security feed */}
         }
-        record(c,"apk_schedule_status",ensure(j,new JobInfo.Builder(APK,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
+        record(c,"apk_schedule_status",ensure(j,new JobInfo.Builder(APK,n).setRequiredNetworkType(network(true))
                 .setPeriodic(APK_PERIOD_MS).setPersisted(true).build())?"":"La mise à jour automatique est arrêtée. Redémarrez Pépouz’.");
         // First successful filter update, not merely first successful scheduling. Do not
         // download an APK automatically on metered networks through the manual job.
         try{
             boolean due=Rules.needsInitialFilterCheck(c);
             record(c,"initial_filter_schedule_status",!due||ensure(j,new JobInfo.Builder(FILTER_NOW,n)
-                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build())?"":"La mise à jour automatique est arrêtée. Redémarrez Pépouz’.");
+                    .setRequiredNetworkType(network(false)).build())?"":"La mise à jour automatique est arrêtée. Redémarrez Pépouz’.");
         }catch(RuntimeException unavailable){record(c,"initial_filter_schedule_status","La mise à jour automatique est arrêtée. Redémarrez Pépouz’.");}
     }
     /** Retry filter maintenance without downloading an APK, changing user choices,
@@ -38,14 +51,17 @@ public final class RefreshJob extends JobService {
         try{
             JobScheduler j=c.getSystemService(JobScheduler.class);
             ComponentName n=new ComponentName(c,RefreshJob.class);
-            boolean scheduled=ensure(j,new JobInfo.Builder(FILTER_NOW,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
+            boolean scheduled=ensure(j,new JobInfo.Builder(FILTER_NOW,n).setRequiredNetworkType(network(false)).build());
             record(c,"initial_filter_schedule_status",scheduled?"":"La mise à jour automatique est arrêtée. Redémarrez Pépouz’.");
             return scheduled;
         }catch(RuntimeException unavailable){record(c,"initial_filter_schedule_status","La mise à jour automatique est arrêtée. Redémarrez Pépouz’.");return false;}
     }
     private static boolean ensure(JobScheduler j,JobInfo job){
         if(j==null)return false;
-        try{return j.getPendingJob(job.getId())!=null||j.schedule(job)==JobScheduler.RESULT_SUCCESS;}
+        try{
+            JobInfo waiting=j.getPendingJob(job.getId());
+            return waiting!=null&&waiting.getNetworkType()==job.getNetworkType()||j.schedule(job)==JobScheduler.RESULT_SUCCESS;
+        }
         catch(RuntimeException unavailable){return false;}
     }
     private static void record(Context c,String key,String value){
@@ -53,7 +69,7 @@ public final class RefreshJob extends JobService {
         catch(RuntimeException unavailable){/* no success claim */}
     }
     private static volatile boolean searching;
-    private static JobInfo.Builder manualJob(Context c){return new JobInfo.Builder(MANUAL,new ComponentName(c,RefreshJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY);}
+    private static JobInfo.Builder manualJob(Context c){return new JobInfo.Builder(MANUAL,new ComponentName(c,RefreshJob.class)).setRequiredNetworkType(network(false));}
     static boolean manual(Context c){
         try{
             JobScheduler j=c.getSystemService(JobScheduler.class);
@@ -101,7 +117,8 @@ public final class RefreshJob extends JobService {
                 catch(java.io.IOException|RuntimeException unavailable){fail=true;}
             }
             RuleParser.checkInterrupted();
-            if(checksApp(id)){String outcome;
+            // Starting or ending a pause renews the schedule: the daily search must not become an hourly one.
+            if(checksApp(id)&&(id==MANUAL||appDue(getSharedPreferences("bp",0).getLong("apk_checked",0),System.currentTimeMillis()))){String outcome;
                 try{outcome=Updates.check(this,()->{
                     try{
                         android.net.ConnectivityManager cm=getSystemService(android.net.ConnectivityManager.class);

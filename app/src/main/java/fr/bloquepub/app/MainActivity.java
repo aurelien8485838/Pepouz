@@ -1116,9 +1116,10 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             lines.add(getString(R.string.filters_signed_state,actual.advertisingProtection.description()));
         if(choice.advertisingRequested&&!legacy&&!Rules.maintenanceError(prefs,"signed_advertising_checked").isEmpty()
                 ||choice.securityRequested&&Rules.hasConfiguredSecurityFeed()&&!Rules.maintenanceError(prefs,"signed_security_checked").isEmpty())lines.add(getString(R.string.retry_filters));
-        String refresh=prefs.getString("refresh_status","");
+        // One announcement of a retry is enough.
+        boolean announced=!lines.isEmpty();String refresh=prefs.getString("refresh_status","");
         // A retry is announced only when the line above does not already say that the search failed.
-        boolean said=UpdateText.RETRY.equals(refresh)&&UpdateText.FAILED.equals(prefs.getString("apk_status",""));
+        boolean said=UpdateText.RETRY.equals(refresh)&&(announced||UpdateText.FAILED.equals(prefs.getString("apk_status","")));
         if(!said&&!UpdateText.SEARCHING.equals(refresh)&&!UpdateText.DONE.equals(refresh))lines.add(refresh);
         // Scheduling problems are independent of the last authenticated renewal.
         for(String key:new String[]{"filter_schedule_status","security_schedule_status","initial_filter_schedule_status","apk_schedule_status"})lines.add(prefs.getString(key,""));

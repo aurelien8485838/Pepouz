@@ -358,7 +358,7 @@ public final class DnsVpn extends VpnService {
             final NetworkDiagnostics stats=NetworkDiagnostics.forTunnel(((PepouzeApp)getApplication()).advertisingCounter());diagnostics=stats;localResolver.diagnostics(stats);
             final TcpHealth health=new TcpHealth();tcpHealth=health;
             final ThreadPoolExecutor tcpPool=tcpWorkers;
-            ThreadPoolExecutor pool=workers;recovering=false;active=true;getSharedPreferences("bp",0).edit().remove("vpn_error").apply();
+            ThreadPoolExecutor pool=workers;recovering=false;active=true;getSharedPreferences("bp",0).edit().remove("vpn_error").apply();RefreshJob.protectionChanged(this);
             // A private pipe wakes the blocking poll on shutdown without periodic
             // 500 ms polling. On descriptor exhaustion keep the proven timed path.
             ParcelFileDescriptor[] wake=null;
@@ -443,5 +443,5 @@ public final class DnsVpn extends VpnService {
     }
     private void closeTunnel(){MAIN.removeCallbacks(watchdog);unwatchNetwork();generation++;tcpHealth.stop();active=false;dnsOutage=false;resolver=null;excludedAppsApplied=false;appliedAppExclusions=java.util.Collections.emptySet();if(workers!=null)workers.shutdownNow();if(tcpWorkers!=null)tcpWorkers.shutdownNow();tcpWorkers=null;closeQuietly(readerStop);readerStop=null;if(reader!=null)reader.interrupt();if(tun!=null)try{tun.close();}catch(IOException ignored){}tun=null;workers=null;reader=null;((PepouzeApp)getApplication()).advertisingCounter().checkpointSoon();}
     @Override public void onDestroy(){synchronized(this){destroyed=true;stopping=true;}recovering=false;if(instance.get()==this)instance.clear();
-        if(!AutoStart.hasPause(this))cancelPauseWakeup();MAIN.removeCallbacks(resumePause);MAIN.removeCallbacks(recover);unwatchNetwork();closeTunnel();leaveForeground();super.onDestroy();}
+        if(!AutoStart.hasPause(this))cancelPauseWakeup();MAIN.removeCallbacks(resumePause);MAIN.removeCallbacks(recover);unwatchNetwork();closeTunnel();leaveForeground();RefreshJob.protectionChanged(this);super.onDestroy();}
 }

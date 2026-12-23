@@ -92,17 +92,6 @@ adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"
 sleep 5; shot 01-bienvenue
 tap 'Activer ma protection'; sleep 15; shot 02-accueil; news_first="$(if [ "$(sees 'Quoi de neuf')" = no ]; then echo yes; else echo no; fi)"
 tap 'Activité'; sleep 3; shot 03-activite
-tap 'Réglages'
-sleep 25; adb logcat -c || true
-probe() { echo "=== $1"; adb shell dumpsys jobscheduler | tr -d '\r' | awk '/^  JOB #/{on=index($0,"bloquepub")>0} /^  [A-Z].*:$/{on=0} on' | cut -c1-200 | head -150
-  adb shell dumpsys connectivity | tr -d '\r' | grep -E "NetworkAgentInfo\{|Active default network|uid.*bloquepub" | cut -c1-900 | head -8; adb shell dumpsys netpolicy | grep -iE "restrict background|$(adb shell pm list packages -U "$pkg" | sed 's/.*uid://' | tr -d '\r')" | head -8 | cut -c1-240; }
-state() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -oE "(Recherche…|Aucune version[^\"&]*|La recherche a[^\"&]*|jour, v[^\"&]*)" | head -1; }
-adb shell input swipe 540 1500 540 500 600; sleep 1; probe avant; echo "ETAT0 $(state)"
-tap 'Mises à jour'; from=$SECONDS; for i in 1 2 3 4 5 6 7 8; do echo "ETAT $((SECONDS-from)) $(state)"; sleep 5; done
-probe pendant; adb shell cmd jobscheduler get-job-state "$pkg" 13; adb shell cmd jobscheduler get-job-state "$pkg" 11; adb logcat -d -v time | grep -v Accessib | grep -iE "NetworkMonitor|JobSched|ConnectivityS|bloquepub" | tail -60 | cut -c1-260
-adb shell ps -T -p "$(adb shell pidof "$pkg" | tr -d '\r')" | tail -40; adb shell run-as "$pkg" cat shared_prefs/bp.xml | grep -E "status|checked" | cut -c1-200
-echo "--- protection en pause"; tap 'Accueil'; tap 'Réessayer' || true; tap 'Réglages'; tap 'Menaces'; sleep 4; tap 'Accueil'; tap 'Mettre en pause'; tap '15 min'; sleep 5; tap 'Réglages'; for i in 1 2 3 4 5 6; do echo "PAUSE $(state)"; adb shell run-as "$pkg" cat shared_prefs/bp.xml | grep refresh_status; sleep 6; done; probe pause
-exit 0
 tap 'Réglages'; shot 04-reglages
 adb shell input swipe 540 1500 540 500 600; sleep 1; shot 04b-reglages-bas
 tap 'Mises à jour'; sleep 1; shot 04c-recherche; from=$SECONDS; echo "GITHUB_API $(curl -s -m 10 -o /dev/null -w "%{http_code}" https://api.github.com/repos/aurelien8485838/Pepouze/releases/latest || true)"; for i in $(seq 1 18); do said="$(sees 'La recherche a')$(sees 'Aucune version publi')$(sees 'À jour, v')"; case "$said" in *yes*) break;; esac; sleep 4; done
@@ -199,6 +188,10 @@ measures() {
 }
 behaviour() {
   fact protection-active-avant "$(tunnel 10)"
+  # The renewal jobs must stay startable while the protection runs: no condition on a network Android would never grant.
+  sleep 5; jobs="$(adb shell dumpsys jobscheduler | tr -d '\r' | awk '/^  JOB #/{on=index($0,"'"$pkg"'/")>0} /^  [A-Z].*:$/{on=0} on')"
+  echo "TACHES $(grep -c 'JOB #' <<< "$jobs") RESEAU_ATTENDU $(grep -c 'Unsatisfied constraints:.*CONNECTIVITY' <<< "$jobs")"
+  fact renouvellement-possible-sous-protection "$(if [ "$(grep -c 'JOB #' <<< "$jobs")" -ge 2 ] && ! grep -q 'Unsatisfied constraints:.*CONNECTIVITY' <<< "$jobs"; then echo yes; else echo no; fi)"
   # Encrypted DNS must reuse its connection: one new connection per request would cost time and battery.
   https() { adb shell cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | awk '$3 ~ /:01BB$/ {print $2}' | sort -u; }
   https > "$RUNNER_TEMP/https0"; for i in $(seq 1 12); do adb shell ping -c1 -W1 "mesure$i$RANDOM.example.com" > /dev/null 2>&1 || true; done
