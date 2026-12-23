@@ -536,6 +536,7 @@ class UiPolicy(unittest.TestCase):
         for forbidden in ('setRepeatCount','Handler','postDelayed'):self.assertNotIn(forbidden,f)
         self.assertIn('!UiMotion.allowed(this))return;',f);self.assertIn('BLINK_EVERY_MS=5200L',s)
         self.assertIn('if(selectedTab==MainTab.HOME&&now-lastBlink>=BLINK_EVERY_MS)',s)
+        self.assertIn('if(state!=HomeUiState.PAUSED)startRequestedUntil=0;',s);self.assertIn('elapsedRealtime()+4000',s)
         bar=source('SessionBarView')
         self.assertIn('if(!UiMotion.allowed(this))return;',bar);self.assertNotIn('setRepeatCount',bar)
         self.assertIn('if(sessionBar!=null)sessionBar.stop();',s);self.assertIn('if(resumed&&next==MainTab.ACTIVITY)sessionBar.enter();',s)

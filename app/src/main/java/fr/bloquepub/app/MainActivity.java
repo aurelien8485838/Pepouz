@@ -24,6 +24,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private final Handler h=new Handler(Looper.getMainLooper());
     private boolean resumed,started,checkingInstall,diagnosticBusy;
     private long fastUntil,appsRequest,installRequest,diagnosticRequest,lastBlink;
+    private long startRequestedUntil;
     private int displayedAction=R.string.enable_protection;
     private MainTab selectedTab;
     private Dialog sheet,welcomeDialog;
@@ -421,6 +422,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private void startVpn(){
         if(!AutoStart.remember(this,true)){recordError("Choix de protection non enregistré");toast(R.string.ui_boot_choice_failed);return;}
         if(!deliverChoice()){recordError("Démarrage automatique indisponible");toast(R.string.ui_vpn_start_failed);return;}
+        startRequestedUntil=SystemClock.elapsedRealtime()+4000;
         Notifications.clearProtectionEvent(this);refreshSoon();maybeAskNotifications();
     }
     private void maybeAskNotifications(){
@@ -1030,6 +1032,9 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         Rules.ChoiceView choiceView=Rules.choiceView(this);
         SecurityRulePublication.State actualSecurity=choiceView.actual;
         HomeUiState state=HomeUiState.resolve(active,recovering,DnsVpn.tcpHealth.state(),!error.isEmpty(),DnsVpn.dnsOutage);
+        // Android accepted the start but the tunnel is not observed yet: say "starting", never "off", for at most 4 s.
+        if(state!=HomeUiState.PAUSED)startRequestedUntil=0;
+        else if(SystemClock.elapsedRealtime()<startRequestedUntil&&AutoStart.canResume(this)&&AutoStart.remaining(this)==0)state=HomeUiState.STARTING;
         // A ready tunnel alone is not enough for the positive overall indicator.
         boolean full=state.full();
         boolean settled=choiceView.stable&&!choiceView.securityMismatch()&&!choiceView.advertisingMismatch()
