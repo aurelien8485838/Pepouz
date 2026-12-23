@@ -127,7 +127,7 @@ adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; tap 'Acc
 adb shell settings put system font_scale 2.0; adb shell wm size 720x1280; adb shell wm density 360; sleep 6
 adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; tap 'Accueil'; shot 30-petit-accueil
 tap 'Activité'; sleep 1; shot 31-petit-activite; tap 'Réglages'; shot 32-petit-reglages
-tap 'Sites autorisés'; shot 33-petit-sites; tap 'Retirer exemple.fr'; shot 33b-petit-retirer; tap 'Annuler'; adb shell input keyevent 4; sleep 1
+tap 'Sites autorisés'; shot 33-petit-sites; tap 'Retirer exemple.fr'; shot 33b-petit-retirer; tap 'Annuler'; sleep 1; adb shell input keyevent 4; sleep 1; shot 33c-petit-retour
 tap 'Sécurité du téléphone'; shot 34-petit-securite; adb shell input keyevent 4; adb shell input keyevent 4; sleep 1
 if tap 'Mettre en pause'; then shot 35-petit-pause; fi; adb shell input keyevent 4
 # The same small phone with ordinary text, then a tall phone on its side, then a tablet.

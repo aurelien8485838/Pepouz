@@ -464,6 +464,8 @@ class UiPolicy(unittest.TestCase):
         # One gesture: adding or removing is saved at once, after the same validation.
         self.assertIn('fillSites();saveSites();',self.main('private void addSite()'));self.assertIn('siteDraft.remove(draftIndex);fillSites();saveSites();',s)
         self.assertIn('PrivacyUi.privateInput(e)',self.main('private EditText field('))
+        # The keyboard opens only when the field is touched, never by itself after a sheet.
+        self.assertIn('android:windowSoftInputMode="stateAlwaysHidden"',(MAIN/'AndroidManifest.xml').read_text())
         self.assertIn('domain.equals(siteDraft.entries.get(draftIndex))',self.main('private void fillSites()'))
         self.assertIn('ExceptionInput.acceptsEdit',self.main('private void buildLongList('))
         self.assertIn('même ici',self.strings()['ui_domains_threats'])
