@@ -21,7 +21,7 @@ adb shell settings put global window_animation_scale 0; adb shell settings put g
 fact() { if [ "$2" = yes ]; then echo "QUALIFICATION_OK api=$api $1"; else echo "QUALIFICATION_FAILED api=$api $1"; fi; }
 no() { if [ "$1" = no ]; then echo yes; else echo no; fi; }
 dump() { timeout 25s adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > "$RUNNER_TEMP/q.xml" 2>/dev/null; }
-sees() { dump; if sed 's/\xc2\xa0/ /g' "$RUNNER_TEMP/q.xml" | grep -qF "$1"; then echo yes; else echo no; fi; }
+sees() { dump; if [ "$(sed 's/\xc2\xa0/ /g' "$RUNNER_TEMP/q.xml" | grep -cF "$1")" -gt 0 ]; then echo yes; else echo no; fi; }
 tap() {
   for attempt in 1 2 3 4 5; do dump
     xy="$(python3 - "$RUNNER_TEMP/q.xml" "$1" <<'PY'
@@ -40,16 +40,19 @@ PY
   done; echo "UI control not found: $1"; return 1; }
 shot() { sleep 1; adb exec-out screencap -p > "$out/api$api-$1.png"; }
 open() { adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 4; }
-tunnel() { for i in $(seq 1 "${1:-20}"); do if adb shell ip addr 2>/dev/null | grep -q '10\.231\.0\.1/'; then echo yes; return; fi; sleep 2; done; echo no; }
+tunnel() { for i in $(seq 1 "${1:-20}"); do if [ "$(adb shell ip addr 2>/dev/null | grep -c '10\.231\.0\.1/')" -gt 0 ]; then echo yes; return; fi; sleep 2; done; echo no; }
 # A name is resolved when ping prints an address, whether or not the host answers.
-resolves() { if adb shell ping -c1 -W1 "$1" 2>&1 | grep -qE '^PING .*\([0-9a-f.:]+\)'; then echo yes; else echo no; fi; }
+# Read first, then search: a reader that closes the pipe early would turn a success into a failure.
+resolves() { local said; said="$(adb shell ping -c1 -W1 "$1" 2>&1 | tr -d '\r')"; if grep -qE '^PING .*\([0-9a-f.:]+\)' <<< "$said"; then echo yes; else echo no; fi; }
 retry() { for i in $(seq 1 "$2"); do [ "$(resolves "$1")" = yes ] && { echo yes; return; }; sleep 2; done; echo no; }
 pid() { adb shell pidof "$pkg" | tr -d '\r'; }
 state() { local p; p="$(pid)"; echo "ETAT $1 pss_kio=$(adb shell dumpsys meminfo "$pkg" | tr -d '\r' | grep -m1 -E 'TOTAL( PSS)?:? ' | grep -oE '[0-9]+' | head -1) descripteurs=$(adb shell run-as "$pkg" ls /proc/"$p"/fd 2>/dev/null | wc -l) fils=$(adb shell run-as "$pkg" ls /proc/"$p"/task 2>/dev/null | wc -l) cpu_tics=$(adb shell cat /proc/"$p"/stat | tr -d '\r' | awk '{print $14+$15}')"; }
 crashes() { adb logcat -d -b crash 2>/dev/null | grep -c "$pkg"; }
 
-adb install "$apk" > /dev/null; fact installation "$(if adb shell pm list packages | grep -q "$pkg"; then echo yes; else echo no; fi)"
-fact nom-publicitaire-resolu-sans-protection "$(retry ad.doubleclick.net 5)"
+adb install "$apk" > /dev/null; fact installation "$(if [ "$(adb shell pm list packages | grep -c "$pkg")" -gt 0 ]; then echo yes; else echo no; fi)"
+adb shell ping -c1 -W1 example.com 2>&1 | head -3
+# Without this control, every later "blocked" would mean nothing.
+if [ "$(retry ad.doubleclick.net 15)" = yes ]; then fact nom-publicitaire-resolu-sans-protection yes; else fact nom-publicitaire-resolu-sans-protection no; echo "INSTRUMENT INVALIDE"; exit 1; fi
 adb shell appops set "$pkg" ACTIVATE_VPN allow; adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS 2>/dev/null
 open; shot 01-bienvenue; tap 'Activer ma protection'; fact protection-demarree "$(tunnel)"; sleep 12; open; shot 02-accueil
 fact site-normal-accessible "$(retry example.com 8)"
@@ -65,7 +68,7 @@ adb shell svc power stayon false; adb shell input keyevent KEYCODE_SLEEP; adb sh
 fact tunnel-en-veille-profonde "$(tunnel 2)"; fact bloque-en-veille-profonde "$(no "$(resolves ad.doubleclick.net)")"
 adb shell dumpsys deviceidle unforce; adb shell dumpsys battery reset; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell svc power stayon true; fact reseau-apres-veille "$(retry www.kernel.org 15)"
 echo "== processus tue brutalement"
-adb shell input keyevent 3; sleep 2; old="$(pid)"; adb shell run-as "$pkg" kill -9 "$old"; sleep 3; fact protection-revenue-apres-processus-tue "$(tunnel 45)"; echo "PROCESSUS $old -> $(pid)"
+adb shell input keyevent 3; sleep 2; adb root > /dev/null 2>&1; sleep 4; adb wait-for-device; old="$(pid)"; adb shell kill -9 "$old"; sleep 3; fact processus-vraiment-tue "$(if [ "$old" != "$(pid)" ]; then echo yes; else echo no; fi)"; fact protection-revenue-apres-processus-tue "$(tunnel 45)"; echo "PROCESSUS $old -> $(pid)"
 sleep 6; fact bloque-apres-processus-tue "$(no "$(resolves ad.doubleclick.net)")"; fact site-normal-apres-processus-tue "$(retry example.net 10)"
 echo "== memoire insuffisante"
 for level in RUNNING_CRITICAL COMPLETE; do adb shell am send-trim-memory "$pkg" "$level" 2>&1 | head -1; done; sleep 3; fact protection-apres-manque-de-memoire "$(tunnel 3)"
@@ -76,7 +79,7 @@ for f in $files; do case "$f" in shared_prefs/bp.xml) ;; *) adb shell "run-as $p
 open; fact ouverture-avec-fichiers-abimes "$(if [ -n "$(pid)" ]; then echo yes; else echo no; fi)"; tap 'Activer ma protection' > /dev/null || tap 'Activer' > /dev/null || true; fact protection-avec-fichiers-abimes "$(tunnel 20)"; sleep 10
 fact bloque-avec-fichiers-abimes "$(no "$(resolves ad.doubleclick.net)")"; shot 05-fichiers-abimes
 adb shell am force-stop "$pkg"; adb shell "run-as $pkg sh -c 'echo abime > shared_prefs/bp.xml'"; open; fact ouverture-avec-choix-abimes "$(if [ -n "$(pid)" ]; then echo yes; else echo no; fi)"; shot 06-choix-abimes
-tap 'Activer ma protection' > /dev/null || tap 'Activer' > /dev/null || true; sleep 2; fact protection-avec-choix-abimes "$(tunnel 20)"; sleep 8
+tap 'Activer ma protection' > /dev/null || tap 'Activer' > /dev/null || true; sleep 2; fact bloque-avec-choix-abimes "$(sleep 8; no "$(resolves ad.doubleclick.net)")"; fact protection-avec-choix-abimes "$(tunnel 20)"; sleep 8
 if [ "$api" -ge 28 ]; then
   echo "== DNS prive d'Android"
   adb shell settings put global private_dns_specifier dns.google; adb shell settings put global private_dns_mode hostname; sleep 25
@@ -88,9 +91,8 @@ if [ "$api" -ge 28 ]; then
   fact dns-prive-automatique-compatible "$(no "$(resolves googleads.g.doubleclick.net)")"
 fi
 echo "== horloge et langue"
-if [ "$api" -le 33 ]; then adb root > /dev/null 2>&1; adb wait-for-device; sleep 3; fi
 now="$(adb shell date +%s | tr -dc 0-9)"
-if adb shell id | grep -q 'uid=0'; then
+if [ "$(adb shell id | grep -c 'uid=0')" -gt 0 ]; then
   adb shell settings put global auto_time 0
   adb shell date -u @"$((now+40*86400))" > /dev/null; sleep 8; open; shot 08-dans-40-jours; fact site-normal-dans-40-jours "$(retry example.com 5)"
   adb shell date -u @"$((now-400*86400))" > /dev/null; sleep 6; open; fact ouverture-date-passee "$(if [ -n "$(pid)" ]; then echo yes; else echo no; fi)"
@@ -103,9 +105,9 @@ echo "== paquets quelconques envoyes au tunnel"
 adb shell 'for i in $(seq 1 400); do head -c $((RANDOM%1400+1)) /dev/urandom | nc -u -w1 -q0 10.231.0.2 53 > /dev/null 2>&1 & if [ $((i%40)) = 0 ]; then wait; fi; done; wait; for i in $(seq 1 60); do head -c $((RANDOM%4000+1)) /dev/urandom | nc -w1 10.231.0.2 53 > /dev/null 2>&1 & if [ $((i%12)) = 0 ]; then wait; fi; done; wait'
 fact site-normal-apres-paquets-quelconques "$(retry www.mozilla.org 10)"; fact tunnel-apres-paquets-quelconques "$(tunnel 2)"
 echo "== six mille gestes au hasard"
-adb shell pm list packages | grep -q chrome && adb shell pm disable-user com.android.chrome > /dev/null 2>&1
+adb shell pm disable-user com.android.chrome > /dev/null 2>&1
 adb shell monkey -p "$pkg" --throttle 25 -s 20261223 --pct-syskeys 0 --pct-anyevent 0 --ignore-timeouts 6000 > "$RUNNER_TEMP/monkey.txt" 2>&1; tail -3 "$RUNNER_TEMP/monkey.txt"
-fact gestes-au-hasard-sans-plantage "$(if grep -q 'Monkey finished' "$RUNNER_TEMP/monkey.txt" && ! grep -qE 'CRASH|ANR|NOT RESPONDING' "$RUNNER_TEMP/monkey.txt"; then echo yes; else echo no; fi)"; grep -m5 -A12 'CRASH' "$RUNNER_TEMP/monkey.txt"
+fact gestes-au-hasard-sans-plantage "$(if grep -q 'Events injected: 6000' "$RUNNER_TEMP/monkey.txt" && ! grep -qE 'CRASH|ANR|NOT RESPONDING' "$RUNNER_TEMP/monkey.txt"; then echo yes; else echo no; fi)"; grep -m5 -A12 'CRASH' "$RUNNER_TEMP/monkey.txt"
 adb shell input keyevent 3; open; state fin; shot 09-fin
 echo "== redemarrage"
 tap 'Accueil' > /dev/null; if [ "$(tunnel 1)" = no ]; then tap 'Activer ma protection' || tap 'Activer' || tap 'Reprendre'; sleep 12; fi

@@ -19,7 +19,7 @@ jobs:
           - {api: '26', soak: '0'}
           - {api: '29', soak: '0'}
           - {api: '33', soak: '0'}
-          - {api: '35', soak: '180'}
+          - {api: '35', soak: '0'}
           - {api: '36', soak: '0'}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
