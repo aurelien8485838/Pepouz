@@ -1,0 +1,42 @@
+name: Qualification finale — plusieurs Android, pannes et endurance
+on:
+  push:
+    branches: [codex/qualification-finale]
+permissions:
+  contents: read
+jobs:
+  android:
+    if: github.repository == 'aurelien8485838/Pepouze'
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {api: '26', soak: '0'}
+          - {api: '29', soak: '0'}
+          - {api: '33', soak: '0'}
+          - {api: '35', soak: '180'}
+          - {api: '36', soak: '0'}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: android-actions/setup-android@138b5fb1cf087fdb4c5f3c621466fe304d0cf2e3
+      # Demonstration APK of an already qualified build. Read-only access to this repository's runs.
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: Pepouze-phone-preview
+          path: phone-preview
+          run-id: 51425555283
+          github-token: ${{ github.token }}
+      - name: Qualify on a disposable emulator
+        env:
+          API: ${{ matrix.api }}
+          SOAK: ${{ matrix.soak }}
+        run: |
+          (cd phone-preview && sha256sum --strict -c Pepouze-phone-preview.apk.sha256)
+          bash scripts/qualify-android.sh phone-preview/Pepouze-phone-preview.apk "$API" "$RUNNER_TEMP/evidence" "$SOAK"

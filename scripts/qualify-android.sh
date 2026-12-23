@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+# Final qualification on one Android version: disposable emulator, demonstration APK.
+# Usage: qualify-android.sh APK API EVIDENCE [SOAK_MINUTES]. One line per fact; a failure never hides the others.
+set -euo pipefail
+apk="$1"; api="$2"; out="$3"; soak="${4:-0}"; pkg=fr.bloquepub.app.experimental; mkdir -p "$out"
+image="system-images;android-$api;google_apis;x86_64"
+sdkmanager --list 2>/dev/null | grep -oE 'system-images;android-3[6-9][^|]*x86_64' | sort -u | head -20 || true
+for attempt in 1 2 3; do sdkmanager emulator platform-tools "$image" > /dev/null && break; test "$attempt" -lt 3; sleep 10; done
+sudo chmod 666 /dev/kvm
+export ANDROID_USER_HOME="$RUNNER_TEMP/q-user" ANDROID_AVD_HOME="$RUNNER_TEMP/q-user/avd"; mkdir -p "$ANDROID_AVD_HOME"
+printf 'no\n' | avdmanager create avd --force --name q --package "$image" --path "$ANDROID_AVD_HOME/q.avd"
+cfg="$ANDROID_AVD_HOME/q.avd/config.ini"; sed -i '/^hw.lcd\./d;/^skin\./d;/^hw.ramSize/d' "$cfg"
+printf '%s\n' hw.lcd.width=1080 hw.lcd.height=2340 hw.lcd.density=420 skin.name=1080x2340 skin.path=1080x2340 hw.ramSize=3072 >> "$cfg"
+export PATH="$ANDROID_HOME/platform-tools:$PATH" ANDROID_SERIAL=emulator-5554
+"$ANDROID_HOME/emulator/emulator" -avd q -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/q.log" 2>&1 &
+emu=$!; trap 'adb emu kill || true; kill "$emu" 2>/dev/null || true' EXIT
+booted() { for i in $(seq 1 180); do [ "$(timeout 5s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" = 1 ] && break; sleep 2; done; sleep 20; }
+booted; set +e
+echo "ANDROID api=$(adb shell getprop ro.build.version.sdk | tr -d '\r') release=$(adb shell getprop ro.build.version.release | tr -d '\r')"
+adb shell settings put global window_animation_scale 0; adb shell settings put global hide_error_dialogs 1; adb shell svc power stayon true
+fact() { if [ "$2" = yes ]; then echo "QUALIFICATION_OK api=$api $1"; else echo "QUALIFICATION_FAILED api=$api $1"; fi; }
+no() { if [ "$1" = no ]; then echo yes; else echo no; fi; }
+dump() { timeout 25s adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > "$RUNNER_TEMP/q.xml" 2>/dev/null; }
+sees() { dump; if sed 's/\xc2\xa0/ /g' "$RUNNER_TEMP/q.xml" | grep -qF "$1"; then echo yes; else echo no; fi; }
+tap() {
+  for attempt in 1 2 3 4 5; do dump
+    xy="$(python3 - "$RUNNER_TEMP/q.xml" "$1" <<'PY'
+import re,sys,xml.etree.ElementTree as E
+try: nodes=list(E.parse(sys.argv[1]).iter('node'))
+except Exception: nodes=[]
+norm=lambda v:v.replace('\u2019',"'").replace('\u00a0',' ').casefold().strip()
+for n in [n for n in reversed(nodes) if n.get('clickable')=='true']+nodes:
+    if any(v==norm(sys.argv[2]) or v.startswith((norm(sys.argv[2])+'\n',norm(sys.argv[2])+'. ')) for v in (norm(n.get('text')),norm(n.get('content-desc')))):
+        a=list(map(int,re.findall(r'\d+',n.get('bounds')))); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
+PY
+)"
+    # shellcheck disable=SC2086
+    if [ -n "$xy" ]; then adb shell input tap $xy; return 0; fi
+    if [ "$attempt" -gt 2 ]; then adb shell input swipe 540 1700 540 900 300; fi; sleep 2
+  done; echo "UI control not found: $1"; return 1; }
+shot() { sleep 1; adb exec-out screencap -p > "$out/api$api-$1.png"; }
+open() { adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 4; }
+tunnel() { for i in $(seq 1 "${1:-20}"); do if adb shell ip addr 2>/dev/null | grep -q '10\.231\.0\.1/'; then echo yes; return; fi; sleep 2; done; echo no; }
+# A name is resolved when ping prints an address, whether or not the host answers.
+resolves() { if adb shell ping -c1 -W1 "$1" 2>&1 | grep -qE '^PING .*\([0-9a-f.:]+\)'; then echo yes; else echo no; fi; }
+retry() { for i in $(seq 1 "$2"); do [ "$(resolves "$1")" = yes ] && { echo yes; return; }; sleep 2; done; echo no; }
+pid() { adb shell pidof "$pkg" | tr -d '\r'; }
+state() { local p; p="$(pid)"; echo "ETAT $1 pss_kio=$(adb shell dumpsys meminfo "$pkg" | tr -d '\r' | grep -m1 -E 'TOTAL( PSS)?:? ' | grep -oE '[0-9]+' | head -1) descripteurs=$(adb shell run-as "$pkg" ls /proc/"$p"/fd 2>/dev/null | wc -l) fils=$(adb shell run-as "$pkg" ls /proc/"$p"/task 2>/dev/null | wc -l) cpu_tics=$(adb shell cat /proc/"$p"/stat | tr -d '\r' | awk '{print $14+$15}')"; }
+crashes() { adb logcat -d -b crash 2>/dev/null | grep -c "$pkg"; }
+
+adb install "$apk" > /dev/null; fact installation "$(if adb shell pm list packages | grep -q "$pkg"; then echo yes; else echo no; fi)"
+fact nom-publicitaire-resolu-sans-protection "$(retry ad.doubleclick.net 5)"
+adb shell appops set "$pkg" ACTIVATE_VPN allow; adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS 2>/dev/null
+open; shot 01-bienvenue; tap 'Activer ma protection'; fact protection-demarree "$(tunnel)"; sleep 12; open; shot 02-accueil
+fact site-normal-accessible "$(retry example.com 8)"
+for ad in ad.doubleclick.net googleads.g.doubleclick.net pagead2.googlesyndication.com; do fact "bloque-$ad" "$(no "$(resolves "$ad")")"; done
+for site in www.google.com www.wikipedia.org www.service-public.fr www.ameli.fr www.laposte.fr www.leboncoin.fr; do fact "ouvre-$site" "$(retry "$site" 3)"; done
+tap 'Activité'; sleep 2; shot 03-activite; tap 'Réglages'; sleep 1; shot 04-reglages; tap 'Accueil'
+state depart
+echo "== panne et retour du réseau"
+adb shell svc wifi disable; adb shell svc data disable; sleep 8; fact tunnel-conserve-hors-ligne "$(tunnel 3)"; for i in 1 2 3 4 5; do resolves "panne$i.example.org" > /dev/null; done
+adb shell svc wifi enable; adb shell svc data enable; from=$SECONDS; back="$(retry www.debian.org 40)"; echo "RETOUR_RESEAU_SECONDES $((SECONDS-from))"; fact retour-du-reseau "$back"; fact bloque-apres-retour "$(no "$(resolves ad.doubleclick.net)")"
+echo "== veille profonde"
+adb shell svc power stayon false; adb shell input keyevent KEYCODE_SLEEP; adb shell dumpsys battery unplug; adb shell dumpsys deviceidle force-idle; sleep 20
+fact tunnel-en-veille-profonde "$(tunnel 2)"; fact bloque-en-veille-profonde "$(no "$(resolves ad.doubleclick.net)")"
+adb shell dumpsys deviceidle unforce; adb shell dumpsys battery reset; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell svc power stayon true; fact reseau-apres-veille "$(retry www.kernel.org 15)"
+echo "== processus tue brutalement"
+adb shell input keyevent 3; sleep 2; old="$(pid)"; adb shell run-as "$pkg" kill -9 "$old"; sleep 3; fact protection-revenue-apres-processus-tue "$(tunnel 45)"; echo "PROCESSUS $old -> $(pid)"
+sleep 6; fact bloque-apres-processus-tue "$(no "$(resolves ad.doubleclick.net)")"; fact site-normal-apres-processus-tue "$(retry example.net 10)"
+echo "== memoire insuffisante"
+for level in RUNNING_CRITICAL COMPLETE; do adb shell am send-trim-memory "$pkg" "$level" 2>&1 | head -1; done; sleep 3; fact protection-apres-manque-de-memoire "$(tunnel 3)"
+echo "== fichiers prives abimes"
+adb shell am force-stop "$pkg"; sleep 1
+files="$(adb shell run-as "$pkg" find files shared_prefs -type f 2>/dev/null | tr -d '\r')"; echo "$files"
+for f in $files; do case "$f" in shared_prefs/bp.xml) ;; *) adb shell "run-as $pkg sh -c 'echo abime > $f'";; esac; done
+open; fact ouverture-avec-fichiers-abimes "$(if [ -n "$(pid)" ]; then echo yes; else echo no; fi)"; tap 'Activer ma protection' > /dev/null || tap 'Activer' > /dev/null || true; fact protection-avec-fichiers-abimes "$(tunnel 20)"; sleep 10
+fact bloque-avec-fichiers-abimes "$(no "$(resolves ad.doubleclick.net)")"; shot 05-fichiers-abimes
+adb shell am force-stop "$pkg"; adb shell "run-as $pkg sh -c 'echo abime > shared_prefs/bp.xml'"; open; fact ouverture-avec-choix-abimes "$(if [ -n "$(pid)" ]; then echo yes; else echo no; fi)"; shot 06-choix-abimes
+tap 'Activer ma protection' > /dev/null || tap 'Activer' > /dev/null || true; sleep 2; fact protection-avec-choix-abimes "$(tunnel 20)"; sleep 8
+if [ "$api" -ge 28 ]; then
+  echo "== DNS prive d'Android"
+  adb shell settings put global private_dns_specifier dns.google; adb shell settings put global private_dns_mode hostname; sleep 25
+  echo "DNS_PRIVE site=$(resolves "a$RANDOM.example.com") normal=$(resolves www.gnu.org) publicite=$(resolves googleads.g.doubleclick.net)"
+  adb shell dumpsys connectivity | tr -d '\r' | grep -iE 'privatedns' | cut -c1-300 | head -6
+  open; shot 07-dns-prive; ad="$(resolves googleads.g.doubleclick.net)"; says="$(sees 'vous protège')"; echo "DNS_PRIVE affiche_protege=$says"
+  fact dns-prive-jamais-annonce-protege "$(if [ "$ad" = yes ] && [ "$says" = yes ]; then echo no; else echo yes; fi)"
+  adb shell settings put global private_dns_mode opportunistic; adb shell settings delete global private_dns_specifier; sleep 12
+  fact dns-prive-automatique-compatible "$(no "$(resolves googleads.g.doubleclick.net)")"
+fi
+echo "== horloge et langue"
+if [ "$api" -le 33 ]; then adb root > /dev/null 2>&1; adb wait-for-device; sleep 3; fi
+now="$(adb shell date +%s | tr -dc 0-9)"
+if adb shell id | grep -q 'uid=0'; then
+  adb shell settings put global auto_time 0
+  adb shell date -u @"$((now+40*86400))" > /dev/null; sleep 8; open; shot 08-dans-40-jours; fact site-normal-dans-40-jours "$(retry example.com 5)"
+  adb shell date -u @"$((now-400*86400))" > /dev/null; sleep 6; open; fact ouverture-date-passee "$(if [ -n "$(pid)" ]; then echo yes; else echo no; fi)"
+  adb shell date -u @"$((now+60))" > /dev/null; adb shell settings put global auto_time 1; sleep 5
+fi
+echo "== mille requetes simultanees"
+adb shell 'for b in $(seq 1 50); do for i in $(seq 1 20); do ping -c1 -W1 c$b-$i.example.com > /dev/null 2>&1 & done; wait; done'
+fact site-normal-apres-charge "$(retry www.python.org 10)"; fact bloque-apres-charge "$(no "$(resolves ad.doubleclick.net)")"; state apres-charge
+echo "== paquets quelconques envoyes au tunnel"
+adb shell 'for i in $(seq 1 400); do head -c $((RANDOM%1400+1)) /dev/urandom | nc -u -w1 -q0 10.231.0.2 53 > /dev/null 2>&1 & if [ $((i%40)) = 0 ]; then wait; fi; done; wait; for i in $(seq 1 60); do head -c $((RANDOM%4000+1)) /dev/urandom | nc -w1 10.231.0.2 53 > /dev/null 2>&1 & if [ $((i%12)) = 0 ]; then wait; fi; done; wait'
+fact site-normal-apres-paquets-quelconques "$(retry www.mozilla.org 10)"; fact tunnel-apres-paquets-quelconques "$(tunnel 2)"
+echo "== six mille gestes au hasard"
+adb shell pm list packages | grep -q chrome && adb shell pm disable-user com.android.chrome > /dev/null 2>&1
+adb shell monkey -p "$pkg" --throttle 25 -s 20261223 --pct-syskeys 0 --pct-anyevent 0 --ignore-timeouts 6000 > "$RUNNER_TEMP/monkey.txt" 2>&1; tail -3 "$RUNNER_TEMP/monkey.txt"
+fact gestes-au-hasard-sans-plantage "$(if grep -q 'Monkey finished' "$RUNNER_TEMP/monkey.txt" && ! grep -qE 'CRASH|ANR|NOT RESPONDING' "$RUNNER_TEMP/monkey.txt"; then echo yes; else echo no; fi)"; grep -m5 -A12 'CRASH' "$RUNNER_TEMP/monkey.txt"
+adb shell input keyevent 3; open; state fin; shot 09-fin
+echo "== redemarrage"
+tap 'Accueil' > /dev/null; if [ "$(tunnel 1)" = no ]; then tap 'Activer ma protection' || tap 'Activer' || tap 'Reprendre'; sleep 12; fi
+if [ "$(tunnel 5)" = yes ]; then adb logcat -d -b crash > "$out/api$api-plantages.txt"; before="$(crashes)"; adb reboot; sleep 25; adb wait-for-device; booted; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; fact protection-revenue-apres-redemarrage "$(tunnel 45)"; fact bloque-apres-redemarrage "$(sleep 8; no "$(resolves ad.doubleclick.net)")"; else before="$(crashes)"; echo "REDEMARRAGE non joue : protection arretee par les gestes au hasard"; fi
+adb logcat -d -b crash | grep -A25 "$pkg" | head -60; echo "PLANTAGES avant=$before apres=$(crashes)"; fact aucun-plantage "$(if [ "$before" = 0 ] && [ "$(crashes)" = 0 ]; then echo yes; else echo no; fi)"
+anr="$(adb logcat -d | grep -c "ANR in $pkg")"; fact aucun-blocage-de-l-ecran "$(if [ "$anr" = 0 ]; then echo yes; else echo no; fi)"
+
+if [ "$soak" -gt 0 ]; then
+  echo "== endurance : $soak minutes"; open; tap 'Accueil' > /dev/null; [ "$(tunnel 3)" = yes ] || { tap 'Activer ma protection' || tap 'Activer' || tap 'Reprendre'; sleep 12; }
+  first="$(pid)"; adb shell input keyevent 3; adb shell svc power stayon false; adb shell input keyevent KEYCODE_SLEEP; sleep 60
+  state repos-debut; sleep 900; state repos-fin-15min
+  bad=0; leak=0; total=0; end=$((SECONDS+soak*60)); round=0
+  while [ $SECONDS -lt $end ]; do round=$((round+1))
+    adb shell "for i in \$(seq 1 60); do ping -c1 -W1 e$round-\$i.example.com > /dev/null 2>&1 & ping -c1 -W1 pagead2.googlesyndication.com > /dev/null 2>&1 & [ \$((i%10)) = 0 ] && wait; done; wait"
+    total=$((total+120)); [ "$(retry example.org 3)" = yes ] || bad=$((bad+1)); [ "$(resolves ad.doubleclick.net)" = no ] || leak=$((leak+1))
+    if [ $((round%12)) = 0 ]; then adb shell svc wifi disable; adb shell svc data disable; sleep 6; adb shell svc wifi enable; adb shell svc data enable; [ "$(retry example.com 30)" = yes ] || bad=$((bad+1)); fi
+    if [ $((round%10)) = 1 ]; then state "tour-$round"; fi; sleep 12
+  done
+  state endurance-fin; echo "ENDURANCE minutes=$soak tours=$round requetes=$total echecs=$bad fuites=$leak processus=$first->$(pid)"
+  fact endurance-sans-echec "$(if [ "$bad" = 0 ] && [ "$leak" = 0 ]; then echo yes; else echo no; fi)"; fact endurance-meme-processus "$(if [ "$first" = "$(pid)" ]; then echo yes; else echo no; fi)"
+  fact endurance-sans-plantage "$(if [ "$(crashes)" = 0 ]; then echo yes; else echo no; fi)"
+fi
+command -v montage > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq imagemagick > /dev/null; }
+montage "$out"/*.png -resize 330x -tile 5x -geometry +10+10 -background '#808080' "$RUNNER_TEMP/q.png"; convert "$RUNNER_TEMP/q.png" -quality 84 "$RUNNER_TEMP/q.jpg"
+echo PEPOUZ_SHEET_BEGIN; base64 -w 1000 "$RUNNER_TEMP/q.jpg"; echo PEPOUZ_SHEET_END
+exit 0
