@@ -72,7 +72,8 @@ try: nodes=list(E.parse(sys.argv[1]).iter('node'))
 except E.ParseError: nodes=[]
 norm=lambda v:v.replace('\u2019',"'").replace('\u00a0',' ').casefold().strip()
 for n in [n for n in reversed(nodes) if n.get('clickable')=='true']+nodes:
-    if norm(sys.argv[2]) in (norm(n.get('text')),norm(n.get('content-desc'))):
+    # A row may carry its state under its name: the name alone is enough to find it.
+    if any(v==norm(sys.argv[2]) or v.startswith((norm(sys.argv[2])+'\n',norm(sys.argv[2])+'. ')) for v in (norm(n.get('text')),norm(n.get('content-desc')))):
         a=list(map(int,re.findall(r'\d+',n.get('bounds')))); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
 PY
 )"

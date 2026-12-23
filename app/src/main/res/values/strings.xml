@@ -19,7 +19,9 @@
     <string name="brand_reconnecting_detail">Pépouz’ se reconnecte.</string>
     <string name="brand_error_detail">Si le problème continue, écrivez-nous.</string>
     <string name="brand_update_notification">Nouvelle version prête</string>
-    <string name="brand_version">Version %1$s</string>
+    <string name="brand_version">Version %1$s bêta</string>
+    <string name="lab_version">Pépouz’ Filter Lab, version %1$d</string>
+    <string name="lab_unknown">Pépouz’ Filter Lab, version indisponible</string>
     <string name="tcp_starting">Un instant…</string>
     <string name="tcp_degraded">Protection limitée</string>
     <string name="tcp_degraded_detail">Touchez Réessayer pour la relancer.</string>
@@ -316,6 +318,7 @@
     <string name="how_see_text">Je vois les adresses demandées, jamais le contenu des pages. Je n’enregistre pas les sites visités.</string>
     <string name="how_left">Pourquoi reste-t-il des publicités ?</string>
     <string name="how_left_text">Certaines ont la même adresse que le site. Les bloquer casserait la page.</string>
+    <string name="how_limit">Pépouz’ s’efforce de protéger votre téléphone contre les publicités et les menaces. Aucune application ne peut le garantir à 100 %.</string>
     <string name="about_title">À propos de Pépouz’</string>
     <string name="about_1">Plus de liberté. Moins de tracas. L’esprit Pépouz’.</string>
     <string name="about_2">Votre smartphone est là pour vous simplifier la vie, pas pour vous envahir de publicités ou vous exposer à des dangers.</string>

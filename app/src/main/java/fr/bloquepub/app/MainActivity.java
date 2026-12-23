@@ -268,7 +268,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         }
     }
     /** These pages show a fresh reading each time; an abandoned draft must not come back. */
-    private static boolean fresh(MainTab tab){return tab==MainTab.SITES||tab==MainTab.APPS||tab==MainTab.SECURITY||tab==MainTab.PERMISSIONS||tab==MainTab.SOURCES||tab==MainTab.NOTICES||tab==MainTab.EXCEPTIONS;}
+    private static boolean fresh(MainTab tab){return tab==MainTab.SITES||tab==MainTab.APPS||tab==MainTab.SECURITY||tab==MainTab.PERMISSIONS||tab==MainTab.SOURCES||tab==MainTab.NOTICES||tab==MainTab.EXCEPTIONS||tab==MainTab.ABOUT;}
     private void drop(MainTab tab){
         host.removeView(scroll(tab));pages[tab.ordinal()]=null;peeks.remove(tab);
         if(tab==MainTab.SITES){siteDraft=null;siteInput=null;siteSearch=null;siteLegacy=null;siteRows=null;siteError=null;}
@@ -1076,6 +1076,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         }
         int[] questions={R.string.how_vpn,R.string.how_see,R.string.how_left},answers={R.string.how_vpn_text,R.string.how_see_text,R.string.how_left_text};
         for(int i=0;i<questions.length;i++){group(page,questions[i],20);((LinearLayout.LayoutParams)paragraph(page,answers[i]).getLayoutParams()).topMargin=0;}
+        ((LinearLayout.LayoutParams)note(page,R.string.how_limit).getLayoutParams()).topMargin=dp(24);
     }
 
     // ---- About
@@ -1087,6 +1088,11 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         row(page,R.string.limits_title,()->selectTab(MainTab.LIMITS));
         row(page,R.string.about_sources,()->selectTab(MainTab.SOURCES));
         TextView version=words(getString(R.string.brand_version,BuildConfig.VERSION_NAME),16);version.setTextColor(getColor(R.color.pepouze_onsurfacevariant));page.addView(version,spaced(12));
+        // The number of the signed filters really in use: it grows by itself with every renewal.
+        SecurityRulePublication.State filters=Rules.current();
+        TextView lab=words(filters.advertisingProtection==SecurityRulePublication.AdvertisingProtection.ACTIVE&&filters.advertisingManifest!=null?
+                getString(R.string.lab_version,filters.advertisingManifest.sequence()):getString(R.string.lab_unknown),16);
+        lab.setTextColor(getColor(R.color.pepouze_onsurfacevariant));page.addView(lab);
         ((LinearLayout.LayoutParams)note(page,R.string.about_developer).getLayoutParams()).topMargin=0;
     }
     private void buildData(LinearLayout page){

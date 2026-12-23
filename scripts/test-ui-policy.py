@@ -540,7 +540,10 @@ class UiPolicy(unittest.TestCase):
         for n in range(1,9):self.assertIn(f'R.string.about_{n}',about)
         for n in range(1,7):self.assertIn(f'R.string.data_{n}',data)
         for n in range(1,5):self.assertIn(f'R.string.how_{n}_text',how)
+        self.assertIn('Aucune application ne peut le garantir à 100 %.',t['how_limit']);self.assertIn('R.string.how_limit',how)
         self.assertEqual(t['about_1'],'Plus de liberté. Moins de tracas. L’esprit Pépouz’.');self.assertIn('R.string.brand_slogan',about)
+        # Beta is a word on screen only: the update rules compare plain version numbers.
+        self.assertEqual(t['brand_version'],'Version %1$s bêta');self.assertIn('filters.advertisingManifest.sequence()',about);self.assertNotIn('bêta',(ROOT/'app/build.gradle').read_text())
         self.assertEqual(t['data_1'],'Votre vie privée vous appartient.')
         self.assertNotIn('garde aucune trace',' '.join(t.values()))
 
