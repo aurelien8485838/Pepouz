@@ -36,6 +36,10 @@ public final class AdsDelegationV2Test {
         for(String n:List.of("over","under","wrong_body","long_expiry"))
             reject(()->trust.verifyFeed(wire(f,n),0,NOW));
         reject(()->trust.verifyFeed(good,3,NOW));
+        // The mandate covers its first and its last generation, and nothing beside them.
+        var scope=DelegatedFeedTrust.class.getDeclaredMethod("requireCorpusAndSequence",long.class,byte[].class);scope.setAccessible(true);
+        for(long s:new long[]{3,6,9})scope.invoke(trust,s,hash(body));
+        for(long s:new long[]{2,10})try{scope.invoke(trust,s,hash(body));throw new AssertionError("Generation outside the mandate");}catch(java.lang.reflect.InvocationTargetException expected){if(!(expected.getCause() instanceof IOException))throw expected;}
         reject(()->trust.verifyFeed(good,0,NOW+DAY));
         reject(()->DelegatedFeedTrust.decode(ADS,"adaway",delegate,root,rootPin,checkpoint,message,sig,NOW));
         reject(()->DelegatedFeedTrust.decodeV2(ADS,"adaway",delegate,root,rootPin,new byte[32],message,sig,NOW));

@@ -36,7 +36,12 @@ enum HomeUiState {
     }
 
     /** The tunnel being READY is necessary but not sufficient for an affirmative summary. */
-    enum Coverage { UNCONFIRMED, BOTH, PARTIAL, NONE }
+    enum Coverage { UNCONFIRMED, BOTH, WEAKENED, PARTIAL, NONE }
+    /** Both layers work, but only the backup service has been looking for threats for a while. */
+    Coverage coverage(boolean settled, boolean loaded, boolean advertising, boolean security, boolean weakened) {
+        Coverage plain=coverage(settled,loaded,advertising,security);
+        return plain==Coverage.BOTH&&weakened?Coverage.WEAKENED:plain;
+    }
     Coverage coverage(boolean settled, boolean loaded, boolean advertising, boolean security) {
         if(!full()||!settled||!loaded)return Coverage.UNCONFIRMED;
         if(advertising&&security)return Coverage.BOTH;
@@ -52,6 +57,7 @@ enum HomeUiState {
         if(!full())return tone();
         switch(coverage){
             case BOTH:return Tone.ACTIVE;
+            case WEAKENED:
             case PARTIAL:return Tone.WARNING;
             case NONE:return Tone.ERROR;
             default:return Tone.INFO;

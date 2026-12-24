@@ -141,6 +141,13 @@ tap 'Open'; sleep 6; fact bouton-ouvrir-ouvre "$(same "$(front)" 1)"; shot bouto
 fact quoi-de-neuf-absent "$(no "$(sees 'Quoi de neuf')")"
 adb shell input keyevent 3; sleep 2; adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 5; fact icone-ouvre "$(same "$(front)" 1)"
 tap 'Réglages'; sleep 2; shot reglages-apres; fact ecran-des-reglages-vu "$(sees 'Exceptions')"; fact reglages-conserves "$(sees 'Désactivées')"
+# A long outage: only the backup service is left, and it recognises far fewer threats. The interface must say so, then take it back.
+shows() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; if adb exec-out cat /sdcard/ui.xml | grep -qF "$1"; then echo yes; else echo no; fi; }
+adb shell iptables -I OUTPUT -d 1.1.1.2 -j DROP; adb shell iptables -I OUTPUT -d 1.0.0.2 -j DROP; open; tap "Accueil"; from=$SECONDS; weak=no
+for i in $(seq 1 24); do resolves "s$i-$RANDOM.wikipedia.org" > /dev/null; weak="$(shows "moins bien bloqu")"; [ "$weak" = yes ] && break; sleep 5; done
+echo "SECOURS_ANNONCE $weak secondes=$((SECONDS-from))"; fact secours-annonce-sur-l-accueil "$weak"; shot secours-accueil; tap "Réglages"; sleep 2; fact secours-annonce-dans-les-reglages "$(shows "Moins bien bloqu")"; shot secours-reglages; tap "Accueil"
+adb shell iptables -D OUTPUT -d 1.1.1.2 -j DROP; adb shell iptables -D OUTPUT -d 1.0.0.2 -j DROP; back=no
+for i in $(seq 1 20); do resolves "r$i-$RANDOM.wikipedia.org" > /dev/null; back="$(shows "Tout fonctionne")"; [ "$back" = yes ] && break; sleep 4; done; fact secours-retire-des-le-retour "$back"
 sleep 15; fact ancien-fichier-nettoye "$(same "$(stored)" 0)"
 if [ -n "$rotation" ]; then
   # The public host still serves the list of the previous key: it must be refused without losing the new one.

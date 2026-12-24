@@ -1,3 +1,21 @@
+## 24 décembre 2026 — 0.9.1 publiée, installée sur le téléphone du propriétaire
+
+- APK signée par le propriétaire, contrôlée : certificat `86e64eee…`, signatures v2 et v3 valides, contenu identique au candidat. SHA-256 `2c6875a2c35077468b339a2dcaaf341f6f10e1deff6b3af623aa25146650d54c`, 2 498 439 octets.
+- Publiée par le propriétaire (`v0.9.1`, commit `3848142c`) : la session de l’agent n’a pas le droit de créer une version GitHub. Fichier public retéléchargé, empreinte identique.
+- Téléphone réel : capture 0.9.0 à 19 h 25, puis 0.9.1 bêta à 19 h 55, VPN actif, filtres version 8. Le chemin exact d’installation n’est pas visible sur la capture.
+- Endurance 0.9.0, Android 15 : deux fois 180 min, 89 880 et 90 000 requêtes, 0 échec, 0 fuite, même processus.
+- Reste : 24 h d’usage réel, batterie, TalkBack, autres téléphones, renouvellement des filtres dès le 15 janvier 2027.
+
+## 24 décembre 2026 — 0.9.1 : première mise à jour réelle, à signer
+
+- Accord du propriétaire (17 h 38) : fusion de la PR n° 6, faite (`64acaa91`) ; préparation de la 0.9.1, qu’il signe et que l’agent publie. Sa 0.9.0 est signée (sa déclaration).
+- Tâches de `main` vérifiées après fusion : accès Ads 51626612725 (génération 8, `NOT_DUE`), surveillance 51626618153, réussies.
+- Candidat **non signé** 0.9.1 / code 50 : 2 492 843 octets, SHA-256 `a7039155fcbb7a0c54ebb05e69a97f5814aa17a06747d8b52e6c13d7c5c4253b`, commit `3848142c`, exécution 51635310401. Clé de transport détruite.
+- Seul changement de code : sous Android 10, la touche Menu ouvrait un menu vide et invisible qui retenait les gestes. Séries de gestes : 0/6 avant, 6/6 après. L’explication « fenêtre du système » notée plus bas était fausse.
+- Mise à jour réelle 0.9.0 → 0.9.1 sur émulateur : 56 sur 56 (51635310597). Un essai précédent, 51626840965, avait 0 site ouvert sur 12 pendant la panne simulée de Cloudflare : le secours CleanBrowsing ne répondait pas, cause exacte non établie.
+- L’ancienne 0.9.1 interne (code 38, jamais publiée) n’est plus un numéro accepté.
+- Publication : autorisée pour la 0.9.1 seulement, après contrôle du fichier signé.
+
 ## 24 décembre 2026 — 0.9.0 bêta construite, kit de signature remis
 
 - Candidat **non signé** 0.9.0 / code 49, paquet `fr.pepouz.app` : 2 492 843 octets, SHA-256 `ebea1175973ff6776833cb1d49ba69dece7d686f99e5b1f8b6c2f80fa38e6794`, commit `9cf269ac`, exécution 51610582695. Octets identiques à ceux des essais 51605991523 et 51610582551. Parcours de production : 52 constats, 0 plantage. Clé de transport détruite après remise.

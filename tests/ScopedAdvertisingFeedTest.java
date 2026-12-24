@@ -9,6 +9,8 @@ public final class ScopedAdvertisingFeedTest {
         String h="pepouz:ads:scope:v1\n",body=h+"e:ads.test\ne:child.ads.test\ns:suffix.test\ne:safe.test\n";
         ScopedAdvertisingFeed.Parsed parsed=ScopedAdvertisingFeed.parse(bytes(body));
         if(!parsed.exact.equals(Set.of("ads.test","child.ads.test","safe.test"))||!parsed.suffix.equals(Set.of("suffix.test")))throw new AssertionError("scope lost");
+        // Every top-level letter counts, from ".ai" to ".za".
+        if(ScopedAdvertisingFeed.parse(bytes(h+"e:ads.ai\ns:ads.za\n")).suffix.size()!=1)throw new AssertionError("first and last letters");
         try{parsed.exact.add("injected.test");throw new AssertionError("mutable exact");}catch(UnsupportedOperationException expected){}
         try{parsed.suffix.clear();throw new AssertionError("mutable suffix");}catch(UnsupportedOperationException expected){}
         FilterIndex i=parsed.index(Set.of("safe.test"));

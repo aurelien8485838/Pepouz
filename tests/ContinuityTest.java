@@ -38,6 +38,27 @@ public final class ContinuityTest {
             down[0]=true;ask(q,p,time,x,h);ask(q,p,time,x,h);h.reset();down[0]=false;
             calls.clear();ask(q,p,time,x,h);ok(calls.equals(Collections.singletonList(0)));
         }
+        // Weaker protection is announced on evidence spread over a minute, and withdrawn at the first good answer.
+        {
+            AtomicLong t=new AtomicLong();Net.RouteHealth w=new Net.RouteHealth(t::get);final long s=1_000_000_000L;
+            w.firstMissed();ok(!w.weakened());t.addAndGet(300*s);w.firstMissed();ok(!w.weakened());
+            t.addAndGet(600*s);ok(!w.weakened());                       // time alone, without a new failure, proves nothing
+            w.firstAnswered();w.firstMissed();w.firstMissed();
+            t.addAndGet(59*s);w.firstMissed();ok(!w.weakened());
+            t.addAndGet(s);w.firstMissed();ok(w.weakened());
+            t.addAndGet(3600*s);ok(w.weakened());
+            w.firstAnswered();ok(!w.weakened());
+            w.firstMissed();w.firstMissed();t.addAndGet(60*s);w.firstMissed();ok(w.weakened());w.reset();ok(!w.weakened());
+            // Through the whole route: Cloudflare silent, backup answering, one new name every ten seconds.
+            AtomicLong n=new AtomicLong();boolean[] dead={true};Net.RouteHealth r=new Net.RouteHealth(n::get);long start=0,seen=-1;
+            Net.DnsExchange x=(u,query,b)->{if(u.contains("cloudflare")&&dead[0]){n.addAndGet(4*s);throw new SocketTimeoutException();}return good;};
+            for(int i=0;i<20;i++){ask(q,Net.DnsProfile.PROTECTIVE_CANDIDATE,n,x,r);if(seen<0&&r.weakened())seen=n.get();n.addAndGet(10*s);}
+            ok(seen>=60*s&&seen<=120*s);
+            dead[0]=false;for(int i=0;i<5;i++){ask(q,Net.DnsProfile.PROTECTIVE_CANDIDATE,n,x,r);n.addAndGet(10*s);}ok(!r.weakened());
+            // The resolver of the tunnel reports exactly what its route has observed, and nothing without one.
+            boolean[] weak={false};Resolver tunnel=new Resolver(new Resolver.Upstream(){public byte[] resolve(byte[] z){return good;}@Override public boolean weakened(){return weak[0];}},n::get);
+            ok(!tunnel.weakened());weak[0]=true;ok(tunnel.weakened());ok(!new Resolver(z->good,n::get).weakened());
+        }
         // A refusal by the protective second service is a decision: the first one is not asked for another opinion.
         AtomicLong time=new AtomicLong();Net.RouteHealth h=new Net.RouteHealth(time::get);h.firstMissed();h.firstMissed();
         List<String> asked=new ArrayList<>();byte[] refusal=Dns.error(q,Dns.question(q),3);

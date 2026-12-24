@@ -136,9 +136,7 @@ final class Net {
      * exception semantics and profile-scoped cache/health are complete. */
     enum DnsProfile {
         STANDARD("https://cloudflare-dns.com/dns-query","https://dns.google/dns-query"),
-        PROTECTIVE_CANDIDATE("https://security.cloudflare-dns.com/dns-query","https://doh.cleanbrowsing.org/doh/security-filter/"),
-        PROTECTIVE_QUAD9_CANDIDATE("https://security.cloudflare-dns.com/dns-query","tls://dns.quad9.net:853"),
-        PROTECTIVE_CONTROLD_CANDIDATE("https://security.cloudflare-dns.com/dns-query","https://freedns.controld.com/p1");
+        PROTECTIVE_CANDIDATE("https://security.cloudflare-dns.com/dns-query","https://doh.cleanbrowsing.org/doh/security-filter/");
         private final String primary, secondary;
         DnsProfile(String primary,String secondary){this.primary=primary;this.secondary=secondary;}
     }
@@ -149,8 +147,8 @@ final class Net {
     /** Remembers that the first service is down, so that each new name does not wait for it again.
      * Only a query that the second service did answer counts: a phone without network accuses nobody. */
     static final class RouteHealth {
-        static final int MISSES=2;static final long REST_NANOS=30_000_000_000L;
-        private final LongSupplier clock;private int misses;private long since;
+        static final int MISSES=2;static final long REST_NANOS=30_000_000_000L,WEAK_NANOS=60_000_000_000L;
+        private final LongSupplier clock;private int misses;private long since,down,lastMiss;
         RouteHealth(LongSupplier clock){this.clock=clock;}
         /** After the rest, exactly one query tries the first service again; the others keep the second. */
         synchronized boolean secondFirst(){
@@ -160,7 +158,9 @@ final class Net {
             since=now;return false;
         }
         synchronized void firstAnswered(){misses=0;}
-        synchronized void firstMissed(){misses=Math.min(MISSES,misses+1);since=clock.getAsLong();}
+        synchronized void firstMissed(){long now=clock.getAsLong();if(misses<MISSES&&++misses==MISSES)down=now;since=lastMiss=now;}
+        /** The second service has been alone for a while: failures observed a minute apart, never the mere passing of time. */
+        synchronized boolean weakened(){return misses>=MISSES&&lastMiss-down>=WEAK_NANOS;}
         synchronized void reset(){misses=0;}
     }
     /** One fixed profile with its own memory, forgotten whenever the network changes. */
@@ -169,6 +169,7 @@ final class Net {
         Route(DnsProfile profile,DnsExchange exchange){this.profile=profile;this.exchange=java.util.Objects.requireNonNull(exchange);}
         @Override public byte[] resolve(byte[] q)throws IOException{return resolveProfile(q,profile,new Budget(DNS_TOTAL_MS),exchange,health);}
         @Override public void networkChanged(){health.reset();}
+        @Override public boolean weakened(){return health.weakened();}
     }
     static Resolver.Upstream standardUpstream(){return new Route(DnsProfile.STANDARD,Net::exchangeDns);}
     /** Fixed resolver construction for an admitted protective route. No automatic
@@ -181,8 +182,7 @@ final class Net {
         return protectiveUpstream(admission,DnsProfile.PROTECTIVE_CANDIDATE,exchange);
     }
     static Resolver.Upstream protectiveUpstream(H4Admission.Outcome admission,DnsProfile profile,DnsExchange exchange) throws IOException {
-        if(admission!=H4Admission.Outcome.ELIGIBLE_FOR_REVIEW ||
-           (profile!=DnsProfile.PROTECTIVE_CANDIDATE && profile!=DnsProfile.PROTECTIVE_QUAD9_CANDIDATE))
+        if(admission!=H4Admission.Outcome.ELIGIBLE_FOR_REVIEW || profile!=DnsProfile.PROTECTIVE_CANDIDATE)
             throw new IOException("Profil de sécurité non qualifié");
         return new Route(profile,exchange);
     }
@@ -293,46 +293,6 @@ final class Net {
         }
         return false;
     }
-    // Fixed Quad9 candidate only: authenticated DNS-over-TLS, no plaintext fallback.
-    // The VPN owner UID already bypasses its own tunnel, as for the HTTPS transport.
-    private static byte[] exchangeQuad9Tls(byte[] q,Budget budget)throws IOException{
-        if(q.length<12||q.length>65535)throw new IOException("Invalid DNS length");
-        final String host="dns.quad9.net";
-        javax.net.ssl.SSLSocketFactory factory=(javax.net.ssl.SSLSocketFactory)javax.net.ssl.SSLSocketFactory.getDefault();
-        try(Socket raw=new Socket()){
-            raw.connect(new InetSocketAddress(host,853),budget.timeout(3000));
-            raw.setSoTimeout(budget.timeout(4000));
-            try(javax.net.ssl.SSLSocket tls=(javax.net.ssl.SSLSocket)factory.createSocket(raw,host,853,true)){
-                javax.net.ssl.SSLParameters params=tls.getSSLParameters();
-                params.setEndpointIdentificationAlgorithm("HTTPS");
-                params.setServerNames(java.util.Collections.singletonList(new javax.net.ssl.SNIHostName(host)));
-                tls.setSSLParameters(params);
-                java.util.List<String> protocols=new java.util.ArrayList<>();
-                for(String protocol:tls.getSupportedProtocols())
-                    if("TLSv1.2".equals(protocol)||"TLSv1.3".equals(protocol))protocols.add(protocol);
-                if(protocols.isEmpty())throw new IOException("Modern TLS unavailable");
-                tls.setEnabledProtocols(protocols.toArray(new String[0]));
-                tls.setSoTimeout(budget.timeout(4000));
-                tls.startHandshake();
-                budget.check();
-                DataOutputStream out=new DataOutputStream(tls.getOutputStream());
-                out.writeShort(q.length);out.write(q);out.flush();
-                DataInputStream in=new DataInputStream(tls.getInputStream());
-                tls.setSoTimeout(budget.timeout(4000));
-                int size=in.readUnsignedShort();
-                if(size<12)throw new IOException("Invalid DNS length");
-                byte[] result=new byte[size];
-                int offset=0;
-                while(offset<size){
-                    tls.setSoTimeout(budget.timeout(4000));
-                    int n=in.read(result,offset,size-offset);
-                    if(n<=0)throw new EOFException("Incomplete DNS response");
-                    offset+=n;budget.check();
-                }
-                return result;
-            }
-        }
-    }
     // Equivalent to splitting at the first semicolon and trimming ASCII whitespace,
     // without regex/split arrays or substrings on the per-query HTTPS path.
     static boolean dnsMime(String value){
@@ -344,7 +304,6 @@ final class Net {
         return end-from==expected.length()&&value.regionMatches(true,from,expected,0,expected.length());
     }
     static byte[] exchangeDns(String url,byte[] q,Budget budget)throws IOException{
-        if("tls://dns.quad9.net:853".equals(url))return exchangeQuad9Tls(q,budget);
         HttpsURLConnection c=null;
         try{
             budget.check();c=open(url);budget.configure(c,3000,4000);c.setUseCaches(false);

@@ -108,6 +108,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     }
 
     // ---- Life cycle
+    // Pépouz’ has no options menu. On Android 10, the Menu key would otherwise put an empty, invisible one in front of the page.
+    @Override public boolean onCreateOptionsMenu(android.view.Menu menu){return false;}
     @Override public void onCreate(Bundle b){
         // The system owns the starting window. Restore the normal theme before inflating UI.
         setTheme(R.style.AppTheme);super.onCreate(b);
@@ -1256,7 +1258,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         boolean securityCovered=HomeUiState.securityCoverage(localSecurity,H4Admission.APPROVED_ROUTE,remoteSecurity);
         long pause=!running&&error.isEmpty()?AutoStart.remaining(this):0;
         pauseShare=pause>0?AutoStart.share(this):0f;
-        HomeUiState.Coverage coverage=state.coverage(settled,actualSecurity.loaded,actualSecurity.advertisingActive(),securityCovered);
+        boolean weakened=!localSecurity&&DnsVpn.threatsWeakened();
+        HomeUiState.Coverage coverage=state.coverage(settled,actualSecurity.loaded,actualSecurity.advertisingActive(),securityCovered,weakened);
         look=VisageLook.of(state,coverage);boolean repaint=look!=shownLook;
         if(repaint)applyLook();else if(look==VisageLook.PAUSED)face.show(look,false,pauseShare);
         CharSequence title,description;
@@ -1271,6 +1274,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             case ACTIVE:
                 switch(coverage){
                     case BOTH:title=getText(R.string.ui_filters_active);description=getText(DnsVpn.excludedAppsApplied?R.string.brand_active_detail:R.string.ui_protection_normal);break;
+                    case WEAKENED:title=getText(R.string.ui_filters_partial);description=getText(R.string.ui_weak_threats);break;
                     case PARTIAL:title=getText(R.string.ui_filters_partial);description=getText(actualSecurity.advertisingActive()?R.string.ui_partial_threats:R.string.ui_partial_ads);break;
                     case NONE:title=getText(R.string.error_title);description=getText(R.string.experimental_no_filter_detail);break;
                     default:title=getText(R.string.ui_filters_checking);description=getText(R.string.ui_filters_checking_detail);break;
@@ -1300,7 +1304,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(selectedTab==MainTab.ACTIVITY)renderActivity(counter,lifetimeAdvertising);
         if(selectedTab==MainTab.SETTINGS)renderSettingsChoices(choiceView,
                 layer(choiceView.advertisingRequested,running,actualSecurity.loaded,actualSecurity.advertisingActive(),full&&choiceView.stable),
-                threats(layer(choiceView.securityRequested,running,actualSecurity.loaded,securityCovered,full&&settled)));
+                threats(layer(choiceView.securityRequested,running,actualSecurity.loaded,securityCovered,full&&settled),weakened));
         if(selectedTab==MainTab.SETTINGS){
             boolean motion=UiMotion.wanted(this);if(settingsMotion.isChecked()!=motion)settingsMotion.setChecked(motion);
             setIfChanged(settingsMotionStatus,!motion?R.string.motion_off:UiMotion.systemAllows(this)?R.string.motion_on:R.string.motion_system);
@@ -1319,7 +1323,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         return !requested?R.string.layer_off:!running?R.string.layer_paused:!loaded||!settled?R.string.layer_wait:covered?R.string.layer_on:R.string.layer_unavailable;
     }
     /** "Menaces" is feminine: the same states, in agreement. */
-    private static int threats(int state){return state==R.string.layer_on?R.string.layer_on_threats:state==R.string.layer_off?R.string.layer_off_threats:state;}
+    private static int threats(int state,boolean weakened){return state==R.string.layer_on?weakened?R.string.layer_weak_threats:R.string.layer_on_threats:state==R.string.layer_off?R.string.layer_off_threats:state;}
     /** The interface is French on every phone: zero and one are singular, whatever the system language. */
     private static boolean single(long value){return value==0||value==1;}
     private void renderActivity(AdvertisingCounter counter,long lifetimeAdvertising){
