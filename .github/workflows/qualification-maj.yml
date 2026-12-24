@@ -1,8 +1,8 @@
-name: Qualification finale — mise à jour de bout en bout
+name: Touche Menu sur Android 10
 # Rehearsal only: throwaway signer, stand-in release host, no release and no exported APK.
 on:
   push:
-    branches: [codex/version-1]
+    branches: [codex/diagnostic-menu]
 permissions:
   contents: read
 jobs:
@@ -20,7 +20,6 @@ jobs:
         # Add {essai: android, api: '26'|'29'|'33'|'35'|'36'|'37.0', soak: minutes} back as soon as that code changes.
         include:
           - {essai: maj}
-          - {essai: parcours}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with: {persist-credentials: false, fetch-depth: 0}
@@ -73,8 +72,7 @@ jobs:
         if: matrix.essai == 'maj'
         run: |
           set -euo pipefail
-          bash scripts/qualify-update.sh "$RUNNER_TEMP/0.9.0.apk" 0.9.0 "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/0.9.1.apk" 0.9.1 50 | tee "$RUNNER_TEMP/facts.log"
-          if grep -a '^UPDATE_FAILED' "$RUNNER_TEMP/facts.log"; then exit 1; fi
+          timeout 1500 bash scripts/qualify-menu.sh
       - name: Qualify the production build on one Android version
         if: matrix.essai == 'android'
         env:
