@@ -1,3 +1,12 @@
+## 24 décembre 2026 — 0.9.10, qualification finale : NO GO publication, GO installation privée
+
+- Corrigés : coupure d’Internet avec un DNS privé nommé (`DnsVpn.waitForAutomaticDns`) ; filtres perdus au moindre recul d’horloge (`SecurityRulePublication.current`) puis bloqués après une date avancée (`Rules.recoverFilters`) ; fichier de filtres abîmé définitif (`SecurityFeedStore.setAsideDamaged`) ; service non relancé par Android 16 (`RefreshJob`, tâche GUARD, 15 min) ; texte des filtres périmés ; cadre de sélection au clavier. Sur `main` : tâche hebdomadaire de maintien des planifications (PR 4, accord du propriétaire).
+- Contrat modifié volontairement : une date rétablie permet de reprendre une liste signée non expirée sans redémarrer ; un enregistrement illisible est remplacé par le socle signé, plancher du mandat conservé. Ancres, clés et portée inchangées.
+- Textes validés par le propriétaire : DNS privé et filtres périmés.
+- Preuves : exécution 51465538077 (commit `5a3c1906`), APK de production, 51 constats sur 52 (l’écart vient du cache DNS d’Android dans l’essai) ; Android 8, 13, 16, 17 en démonstration (51473985861) ; fuzzing Java 44 millions de tours et natif 18 millions sans défaut.
+- Candidat **non signé** 0.9.10 / code 47 : 2 499 875 octets, SHA-256 `c6762a5dd8425c34568a814bb120da8bd7ab667f340fcd91682532db3366ec9a`. Kit rejoué, outils Android simulés ; clé de transport détruite.
+- Ouvert : endurance 3 h (51477764980) en cours, 24 h sur téléphone réel, signature réelle, TalkBack, batterie, G5, rotation de clé, première mise à jour réelle, protection de `main`.
+
 ## 23 décembre 2026 — 0.9.9, points validés un par un et renouvellement réparé
 
 - Validé par le propriétaire : barre du bas en pictos, Activité (blocages du jour, 7 jours, total), Réglages en trois groupes, page « Exceptions », ligne « Mises à jour » visible, visage plus vivant et endormi en pause, « Comment fonctionne Pépouz’ », textes « À propos » et « Vos données », versions de l’application (bêta) et de Filter Lab, « Quoi de neuf ? » une seule fois. « Ce lien est-il sûr ? » et le regard qui suit le doigt sont supprimés.
