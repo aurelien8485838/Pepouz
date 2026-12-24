@@ -248,6 +248,7 @@ jobs:
           python3 scripts/test-prepare-ads-distribution.py
           python3 scripts/test-check-ads-https.py
           if [ "$GITHUB_REF" = 'refs/heads/codex/jalon-2-recette' ]; then python3 scripts/probe-j3-github-https.py; fi
+          python3 scripts/test-names.py
           python3 scripts/test-ui-policy.py
           python3 scripts/test-qualify-security-feed.py
           python3 scripts/test-review-filter-candidate.py
