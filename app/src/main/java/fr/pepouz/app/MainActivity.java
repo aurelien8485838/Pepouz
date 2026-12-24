@@ -108,6 +108,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     }
 
     // ---- Life cycle
+    // Pépouz’ has no options menu. On Android 10, the Menu key would otherwise put an empty, invisible one in front of the page.
+    @Override public boolean onCreateOptionsMenu(android.view.Menu menu){return false;}
     @Override public void onCreate(Bundle b){
         // The system owns the starting window. Restore the normal theme before inflating UI.
         setTheme(R.style.AppTheme);super.onCreate(b);
