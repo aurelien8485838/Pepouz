@@ -1,4 +1,4 @@
-# Pépouz' — 19-BR3a : démarrage natif et glyphes fonctionnels
+# Pépouz’ — 19-BR3a : démarrage natif et glyphes fonctionnels
 
 Candidate 1.9.6/35. Base BR2b, 417 fichiers, SHA-256 `77bc0996e522ce16a363cfd3ff7feb5bc08add56632f3e3a3a51b0c1081fc04d`, les trois empreintes du manifeste vérifiées. Dépôt de travail synthétique propre `1362ef1fedff4bde633984781ff6876fc16c232b`, sans filiation GitHub. Branche distante `codex/preparation-1.9.6` vérifiée au commit `7422fa9f102dc679fe7c301f8f486ec054b69abd` ; pas de nouvelle CI ni de réinspection des logs/artefacts du lot 18b. Pack V2.8 et contrat UI/UX consultés. Aucun push, publication verrouillée, patch global différé.
 

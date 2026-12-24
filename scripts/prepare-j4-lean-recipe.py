@@ -10,7 +10,7 @@ import re
 import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
-PACKAGE='fr.bloquepub.app.experimental.lean'
+PACKAGE='fr.pepouz.app.experimental.lean'
 
 
 def verify(apk, report):

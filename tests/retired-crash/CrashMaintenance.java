@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 
 /** Candidate maintenance entry point. Production has no qualified collector and
  * deliberately installs no owner. No scheduling, file access or history in that state.

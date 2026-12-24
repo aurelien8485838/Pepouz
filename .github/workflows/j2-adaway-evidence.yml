@@ -7,10 +7,10 @@ on:
     paths:
       - .github/workflows/j2-adaway-evidence.yml
       - tests/LiveAdvertisingCandidateTest.java
-      - app/src/main/java/fr/bloquepub/app/FilterIndex.java
-      - app/src/main/java/fr/bloquepub/app/ScopedAdvertisingFeed.java
-      - app/src/main/java/fr/bloquepub/app/RuleParser.java
-      - app/src/main/java/fr/bloquepub/app/SecurityDomainFeed.java
+      - app/src/main/java/fr/pepouz/app/FilterIndex.java
+      - app/src/main/java/fr/pepouz/app/ScopedAdvertisingFeed.java
+      - app/src/main/java/fr/pepouz/app/RuleParser.java
+      - app/src/main/java/fr/pepouz/app/SecurityDomainFeed.java
       - scripts/prepare-advertising-candidate.py
       - scripts/acquire-j3-adaway.py
       - scripts/test-acquire-j3-adaway.py
@@ -88,10 +88,10 @@ jobs:
               candidate.write_bytes(body)
               classes = pathlib.Path(tmp) / 'classes'
               classes.mkdir()
-              java_src = pathlib.Path('app/src/main/java/fr/bloquepub/app')
+              java_src = pathlib.Path('app/src/main/java/fr/pepouz/app')
               sources = [str(java_src / (name + '.java')) for name in ('RuleParser', 'FilterIndex', 'SecurityDomainFeed', 'ScopedAdvertisingFeed')]
               subprocess.run(['javac', '--release', '17', '-encoding', 'UTF-8', '-d', str(classes), *sources, 'tests/LiveAdvertisingCandidateTest.java'], check=True, timeout=20)
-              completed = subprocess.run(['java', '-cp', str(classes), 'fr.bloquepub.app.LiveAdvertisingCandidateTest', str(candidate)], check=True, timeout=10, capture_output=True, text=True)
+              completed = subprocess.run(['java', '-cp', str(classes), 'fr.pepouz.app.LiveAdvertisingCandidateTest', str(candidate)], check=True, timeout=10, capture_output=True, text=True)
               print(completed.stdout)
               (folder / 'java-review.json').write_text(json.dumps({'candidate_sha256': result['candidate_sha256'], 'status': 'passed', 'summary': completed.stdout.strip(), 'admitted': False}, indent=2), encoding='utf-8')
               # Independent fresh acquisition, same isolated test trust anchors.
@@ -130,7 +130,7 @@ jobs:
               second_candidate = root / 'second-candidate.txt'
               second_candidate.write_bytes(second_body)
               second_test = subprocess.run(
-                  ['java','-cp',str(classes),'fr.bloquepub.app.LiveAdvertisingCandidateTest',str(second_candidate)],
+                  ['java','-cp',str(classes),'fr.pepouz.app.LiveAdvertisingCandidateTest',str(second_candidate)],
                   check=True,timeout=10,capture_output=True,text=True)
               print('Second actual acquisition:')
               print(second_test.stdout)
@@ -189,7 +189,7 @@ jobs:
               changed = lines[0] + b''.join(sorted(lines[2:] + [added]))
               changed_path = root / 'changed-rehearsal.txt'
               changed_path.write_bytes(changed)
-              subprocess.run(['java','-cp',str(classes),'fr.bloquepub.app.LiveAdvertisingCandidateTest',str(changed_path)],check=True,timeout=10)
+              subprocess.run(['java','-cp',str(classes),'fr.pepouz.app.LiveAdvertisingCandidateTest',str(changed_path)],check=True,timeout=10)
               with closing(recovery.connect(dbpath)) as db:
                   recovery.retain_family(db,'advertising',pair(3,changed),reviewed(changed),psl,psl_hash,now,2)
                   try:
@@ -215,9 +215,9 @@ jobs:
           pin=$(sha256sum "$psl" | cut -d' ' -f1)
           python3 scripts/acquire-j3-adaway.py --allow-network --psl "$psl" --psl-sha256 "$pin" --output "$work/candidate"
           mkdir "$work/classes"
-          src=app/src/main/java/fr/bloquepub/app
+          src=app/src/main/java/fr/pepouz/app
           javac --release 17 -encoding UTF-8 -d "$work/classes" "$src"/{RuleParser,FilterIndex,SecurityDomainFeed,ScopedAdvertisingFeed}.java tests/LiveAdvertisingCandidateTest.java
-          java -cp "$work/classes" fr.bloquepub.app.LiveAdvertisingCandidateTest "$work/candidate/candidate.txt" | tee "$work/java.txt"
+          java -cp "$work/classes" fr.pepouz.app.LiveAdvertisingCandidateTest "$work/candidate/candidate.txt" | tee "$work/java.txt"
           python3 - "$work" <<'PY'
           import hashlib, json, pathlib, sys
           root = pathlib.Path(sys.argv[1])

@@ -14,14 +14,14 @@ import time
 import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
-PACKAGE="fr.bloquepub.app"
+PACKAGE="fr.pepouz.app"
 G3={"signed-advertising-manifest.txt":"ce6afbb1023cf1bffd0b8430b025c22154b945f1105e26547a804ea5a558ab98",
     "signed-advertising-domains.txt":"89884d23414c56418ebc2701b2503fa3875d808ccd68aa72831a456c57c7fb3c",
     "signed-advertising-public.der":"416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10",
     "ADS-ATTRIBUTION.txt":"0842cc9c10f66fcb57aa62254c6081609ff64146b580fe1ddb7f76a61423ddbf"}
 KEY="e4fe85b88fa2e4d75b579e9e3d87801cf03af79aec1ca9491f36b3c0e305dd36"
 PSL="16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3"
-MARKERS=(b"PEPOUZE TEST REPORT v2",b"PEPOUZ TEST REPORT v2",b"bp-memory-foreground",b"bp-memory-background",b"endurance-report.txt",b"PEPOUZ_OFFICIAL_ADS_FRESH_PASS",b"PEPOUZ_OFFICIAL_ADS_RENEWAL_PASS")
+MARKERS=(b"PEPOUZ TEST REPORT v2",b"PEPOUZ TEST REPORT v2",b"bp-memory-foreground",b"bp-memory-background",b"endurance-report.txt",b"PEPOUZ_OFFICIAL_ADS_FRESH_PASS",b"PEPOUZ_OFFICIAL_ADS_RENEWAL_PASS")
 
 def load(name):
     s=importlib.util.spec_from_file_location(name,ROOT/'scripts'/f'{name}.py')
@@ -150,8 +150,8 @@ def contents(z, pins=G3):
     return data
 
 def scoped_report(version,code,scoped):
-    v2=(("0.9.4",41),("0.9.5",42),("0.9.6",43),("0.9.7",44),("0.9.8",45),("0.9.9",46),("0.9.10",47),("0.9.11",48),("1.0.0",49))
-    if (version in ("0.9.4","0.9.5","0.9.6","0.9.7","0.9.8","0.9.9","0.9.10","0.9.11","1.0.0") or code in (41,42,43,44,45,46,47,48,49) or scoped is not None):
+    v2=(("0.9.4",41),("0.9.5",42),("0.9.6",43),("0.9.7",44),("0.9.8",45),("0.9.9",46),("0.9.10",47),("0.9.11",48),("0.9.0",49))
+    if (version in ("0.9.4","0.9.5","0.9.6","0.9.7","0.9.8","0.9.9","0.9.10","0.9.11","0.9.0") or code in (41,42,43,44,45,46,47,48,49) or scoped is not None):
         if (version,code) not in v2 or scoped is None:
             raise ValueError("V2 candidate requires independent scoped handoff")
         return load('scoped-ads-handoff').load_report(*scoped)

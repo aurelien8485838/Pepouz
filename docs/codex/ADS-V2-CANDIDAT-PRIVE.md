@@ -3,16 +3,16 @@
 Base Android f7bc0c4986a0050ff3006e698f363d0e34a21e88, CI745 :
 compilation Android et quatre ABI, contrôles hôte/dépendances et recette DoH
 réussis (publication et build privé ignorés par conception).
-Filter Lab b3a77d8dc1b3e0bb3e0b86053e2220d6cf63035d, CI80 Linux/Windows verte.
+Pépouz’ Filter Lab b3a77d8dc1b3e0bb3e0b86053e2220d6cf63035d, CI80 Linux/Windows verte.
 
 ## Préparation et admission en une chaîne
 
-Le candidat prévu porte l'identité de production fr.bloquepub.app, version
+Le candidat prévu porte l'identité de production fr.pepouz.app, version
 0.9.4/code 41. Cette version ne peut être construite à l'aide de l'ancien
 profil G3. L'overlay précédent (0.9.3/code 40) reste inchangé.
 
 1. Produire sur le PC les véritables clés et le mandat hors ligne avec
-   les scripts Filter Lab déjà qualifiés. Maintenir le canal direct jusqu'à
+   les scripts Pépouz’ Filter Lab déjà qualifiés. Maintenir le canal direct jusqu'à
    admission du nouveau candidat. Ne pas publier le seed délégué avant
    qualification du téléphone. Conserver indépendamment le SHA256 du
    handoff.json exact produit par prepare-ads-initial-transition.

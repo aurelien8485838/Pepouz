@@ -7,8 +7,8 @@ The simulated metadata must not be used as evidence of a published asset.
 import argparse, hashlib, importlib.util, json, os, pathlib, re, subprocess, tempfile, time, zipfile
 
 ROOT=pathlib.Path(__file__).resolve().parent
-BASE='https://github.com/aurelien8485838/Pepouze/releases/download/'
-NAME='BloquePub.apk'
+BASE='https://github.com/aurelien8485838/Pepouz/releases/download/'
+NAME='Pepouz.apk'
 MAX_APK=5*1024*1024-1
 CURRENT='0.9.1'
 CURRENT_CODE=38
@@ -45,7 +45,7 @@ def signing(raw,now_ms=None,pin=SIGNING):
     need(sha(raw)==pin,'SIGNING_REPORT_PIN')
     r=parse(raw)
     exact(r,{'schema':'pepouz-final-apk-binary-review-v1','apk_sha256':APK,'apk_bytes':APK_BYTES,
-             'source_unsigned_sha256':UNSIGNED,'signer_sha256':CERT,'package':'fr.bloquepub.app',
+             'source_unsigned_sha256':UNSIGNED,'signer_sha256':CERT,'package':'fr.pepouz.app',
              'version':VERSION,'version_code':CODE,'binary_checks':'passed','payload_unchanged':True,
              'private_candidate':True,'operational_approval':False,'publication_authorized':False,
              'runtime_qualification':False},'SIGNING_REPORT_IDENTITY')

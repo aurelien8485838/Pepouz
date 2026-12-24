@@ -1,4 +1,4 @@
-# Pépouze 1.6.1 — chaîne de compilation et dépendances
+# Pépouz’ 1.6.1 — chaîne de compilation et dépendances
 
 Base GitHub : `9af438316ad53639977b4ae18ed8f784c97f9602` (1.6.0).
 
@@ -28,14 +28,14 @@ La compilation reste dépendante des services GitHub, du runner ubuntu-latest et
 
 ## Vérification de la CI 1.6.1 — 3 décembre 2026
 
-Commit GitHub `60dde2099acbfca7a2f6b6d26fac3000894bfee3`, exécution [47010175038](https://github.com/aurelien8485838/BloquePub/actions/runs/47010175038).
+Commit GitHub `60dde2099acbfca7a2f6b6d26fac3000894bfee3`, exécution [47010175038](https://github.com/aurelien8485838/Pepouz/actions/runs/47010175038).
 Les sept jobs actifs ont réussi et `release` a été ignoré.
 
 - `host-test` (143925672548) : 7 tests Rust, smoke JNI et 48 échanges DNS JNI (16 multisessions + 32 pipeline). `android-build` (143926481568) : 175776 assertions Java, test du centre embarqué, 8 tests Python de packaging et contrôle branding. `dependency-audit` (143925672929) : 9 tests Python de politique, 19 références à 6 actions épinglées, 44 paquets externes crates.io.
 - Les six manifestes officiels aux SHA de l'inventaire déclarent `node24`. Les sept journaux actifs ne montrent aucun avertissement Node.js 20. Le téléchargement des artefacts émet encore un avertissement Node `DEP0005` sur l'API `Buffer()`, sans échec ni écart d'intégrité lors de cette exécution.
 - Les ZIP des artefacts APK, Lint et Cargo.lock passent le contrôle d'intégrité et concordent avec les SHA-256 GitHub. Le verrou exporté correspond octet pour octet au fichier versionné. Les XML Lint debug et release signalent chacun 0 erreur et 4 avertissements historiques (2 `IconXmlAndPng`, 2 `MonochromeLauncherIcon`).
-- APK de test (artefact 15672584584) : 2 532 137 octets, SHA-256 `948765a668b8047f86a20d01df44153d910cc6e6ef6d36980209477ccb8f83e8`. SHA-256 du ZIP : `3f2a991fda440b9a5502ea2fd236553b2a84c74c03f53de0710c8e145eb3888d`. `aapt` confirme `fr.bloquepub.app`, 1.6.1/23, API 26 à partir du minimum et cible 35. `apksigner` confirme v2 avec certificat Android Debug. `zipalign -c -P 16 -v 4`, le contrôle d'architecture APK et les 4 segments ELF LOAD par bibliothèque ont été revérifiés localement pour arm64-v8a, armeabi-v7a, x86 et x86_64. Le build release de cette CI est non signé.
-- Cargo-audit 0.23.0 a chargé 1596 avis et inspecté 45 entrées du verrou, projet compris. Aucun avis de type vulnérabilité bloquante n'a été affiché. Les neuf avertissements d'insécurité mémoire `RUSTSEC-2026-0574` à `RUSTSEC-2026-0582` portent tous sur `heapless 0.8.0`, avec remède annoncé à partir de 0.9.4. Le statut vert autorisait cette catégorie par défaut. L'installation verrouillée du scanner signale aussi le retrait de `pin-project-lite 0.2.17`, qui relève du verrou du scanner et ne figure pas dans celui de Pépouze.
+- APK de test (artefact 15672584584) : 2 532 137 octets, SHA-256 `948765a668b8047f86a20d01df44153d910cc6e6ef6d36980209477ccb8f83e8`. SHA-256 du ZIP : `3f2a991fda440b9a5502ea2fd236553b2a84c74c03f53de0710c8e145eb3888d`. `aapt` confirme `fr.pepouz.app`, 1.6.1/23, API 26 à partir du minimum et cible 35. `apksigner` confirme v2 avec certificat Android Debug. `zipalign -c -P 16 -v 4`, le contrôle d'architecture APK et les 4 segments ELF LOAD par bibliothèque ont été revérifiés localement pour arm64-v8a, armeabi-v7a, x86 et x86_64. Le build release de cette CI est non signé.
+- Cargo-audit 0.23.0 a chargé 1596 avis et inspecté 45 entrées du verrou, projet compris. Aucun avis de type vulnérabilité bloquante n'a été affiché. Les neuf avertissements d'insécurité mémoire `RUSTSEC-2026-0574` à `RUSTSEC-2026-0582` portent tous sur `heapless 0.8.0`, avec remède annoncé à partir de 0.9.4. Le statut vert autorisait cette catégorie par défaut. L'installation verrouillée du scanner signale aussi le retrait de `pin-project-lite 0.2.17`, qui relève du verrou du scanner et ne figure pas dans celui de Pépouz’.
 
 ## Correctif local de validation 1.6.1
 

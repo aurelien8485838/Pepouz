@@ -23,7 +23,7 @@ def main():
     results=[]
     # Immutable commit and mutable branch: the latter is essential for future renewal.
     for ref in (commit,'codex/jalon-2-recette'):
-        url='https://raw.githubusercontent.com/aurelien8485838/Pepouze/'+ref+'/'+path
+        url='https://raw.githubusercontent.com/aurelien8485838/Pepouz/'+ref+'/'+path
         for attempt in range(2):
             req=urllib.request.Request(url,headers={'Accept-Encoding':'identity','Cache-Control':'no-cache, no-store','User-Agent':'Pepouz-J3-recipe/1'})
             with opener.open(req,timeout=20) as r:

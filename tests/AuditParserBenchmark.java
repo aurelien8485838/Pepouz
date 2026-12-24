@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.io.*;
 import java.util.Locale;
 /** Host-only comparison of frozen lot-4 parser and block parser. */

@@ -1,4 +1,4 @@
-# Pépouz' — 19-BR4 : contre-audit statique de la marque
+# Pépouz’ — 19-BR4 : contre-audit statique de la marque
 
 Candidate 1.9.6/35. Base BR3b, 427 fichiers, SHA-256 `a89c353c054ac48e34853ee090b4c34f676650d762b08954c97258152d3c686d`, trois empreintes du manifeste et CRC vérifiés. Pack V2.8 original, 53 fichiers, CRC et SHA-256 `852a27f5428954110ef3e2d2fd169833d21ce1bf72f36ad7059548ea2650bc7f`. Dépôt local synthétique propre `70a047e2c428a9203cbefb671dffd2d89cb61bde`, sans filiation GitHub. Branche distante `codex/preparation-1.9.6` vérifiée au commit `7422fa9f102dc679fe7c301f8f486ec054b69abd` ; CI historique 47536745290 : huit jobs réussis, release et maven-checksum-candidate ignorés. Ni logs ni artefacts de cette CI intégralement revérifiés ; elle ne couvre pas ce delta. Aucun push, patch global différé, publication verrouillée.
 

@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 
 import android.annotation.TargetApi;
 import android.app.ActivityManager;

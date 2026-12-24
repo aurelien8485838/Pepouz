@@ -130,13 +130,13 @@ class PrepareTest(unittest.TestCase):
         self.assertTrue(r['conversion_compatible'])
         self.out.write_bytes(body)
         root = pathlib.Path(__file__).resolve().parents[1]
-        src = root/'app/src/main/java/fr/bloquepub/app'
+        src = root/'app/src/main/java/fr/pepouz/app'
         classes = self.out.parent/'classes'
         classes.mkdir()
         subprocess.run(['javac', '--release', '17', '-encoding', 'UTF-8', '-d', str(classes),
                         *(str(src/(n+'.java')) for n in ('RuleParser', 'FilterIndex', 'SecurityDomainFeed')),
                         str(root/'tests/AdvertisingCandidateInterop.java')], check=True, timeout=60)
-        subprocess.run(['java', '-cp', str(classes), 'fr.bloquepub.app.AdvertisingCandidateInterop',
+        subprocess.run(['java', '-cp', str(classes), 'fr.pepouz.app.AdvertisingCandidateInterop',
                         str(self.source), str(self.base), str(self.out)], check=True, timeout=60)
 
     def test_cli_no_output_for_rejection_and_no_overwrite(self):

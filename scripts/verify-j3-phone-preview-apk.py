@@ -53,7 +53,7 @@ def verify(apk, review):
 
 def verify_lean(apk, badging, tree):
     packages=re.findall(r"(?m)^package: name='([^']+)'",badging)
-    if packages!=["fr.bloquepub.app.experimental.lean"]:
+    if packages!=["fr.pepouz.app.experimental.lean"]:
         raise ValueError("Wrong lean qualification package")
     if re.search(r"(?m)^application-debuggable\b",badging) or any(x in tree for x in ("TestCenterActivity","DohRecipeActivity","VpnRecipeActivity")):
         raise ValueError("Development activity in lean qualification")
@@ -68,7 +68,7 @@ def verify_lean(apk, badging, tree):
     review.manifest_surface(badging,tree,application_id=packages[0])
     with zipfile.ZipFile(apk) as z:
         dex=[z.read(n) for n in z.namelist() if re.fullmatch(r"classes\d*\.dex",n)]
-        markers=(b"PEPOUZE TEST REPORT v2",b"PEPOUZ TEST REPORT v2",b"bp-memory-foreground",b"bp-memory-background",b"endurance-report.txt",b"PEPOUZ_OFFICIAL_ADS_FRESH_PASS",b"PEPOUZ_OFFICIAL_ADS_RENEWAL_PASS")
+        markers=(b"PEPOUZ TEST REPORT v2",b"PEPOUZ TEST REPORT v2",b"bp-memory-foreground",b"bp-memory-background",b"endurance-report.txt",b"PEPOUZ_OFFICIAL_ADS_FRESH_PASS",b"PEPOUZ_OFFICIAL_ADS_RENEWAL_PASS")
         if not dex or any(marker in d for d in dex for marker in markers):
             raise ValueError("Development diagnostics in lean APK")
         if z.read("assets/recipe-ads-pin.txt")!=b"416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10":

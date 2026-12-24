@@ -1,4 +1,4 @@
-# Pépouz' — Lot 20c3 : cohérence et coût des diagnostics TCP concurrents
+# Pépouz’ — Lot 20c3 : cohérence et coût des diagnostics TCP concurrents
 
 ## Modification ciblée
 Base 20c2 : trois SHA-256 conformes, 452 fichiers. Distant confirmé 475eb98d5fbdeff6102dc765028e241594ee89ff, arbre 12824b1d3810867afb10f92a4fb0206cb23ec67a ; CI connue 47577283343 sur 19o2, pas sur le delta local.

@@ -22,9 +22,9 @@ for name,domains in [('ads',ads),('cyber',cyber)]:
  (out/(name+'.txt')).write_bytes(b''.join(d+b'\n' for d in sorted(domains)))
 PY
 sha256sum "$work/ads.txt" "$work/cyber.txt"
-src=app/src/main/java/fr/bloquepub/app
+src=app/src/main/java/fr/pepouz/app
 javac --release 17 -d "$work" "$src/RuleParser.java" "$src/FilterIndex.java" "$src/SecurityDomainFeed.java" tests/RealHybridCapacityBenchmark.java
 for heap in 48 64 80; do
  echo "heap=$heap MiB"
- /usr/bin/time -f 'max_rss_kib=%M exit=%x' java -Xms16m -Xmx${heap}m -XX:+UseSerialGC -cp "$work" fr.bloquepub.app.RealHybridCapacityBenchmark "$work/ads.txt" "$work/cyber.txt"
+ /usr/bin/time -f 'max_rss_kib=%M exit=%x' java -Xms16m -Xmx${heap}m -XX:+UseSerialGC -cp "$work" fr.pepouz.app.RealHybridCapacityBenchmark "$work/ads.txt" "$work/cyber.txt"
 done

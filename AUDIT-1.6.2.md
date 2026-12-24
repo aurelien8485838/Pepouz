@@ -1,4 +1,4 @@
-# Pépouze 1.6.2 — validation des datagrammes UDP du VPN
+# Pépouz’ 1.6.2 — validation des datagrammes UDP du VPN
 
 Candidate locale 1.6.2/24, dans le worktree `codex/preparation-1.6.2`, à partir de main `60dde2099acbfca7a2f6b6d26fac3000894bfee3` et du correctif 1.6.1 validé localement (arbre `6082215085523cb983b043d6d38b8fd63eab3199`). Main est toujours en 1.6.1 et le correctif 1.6.1 attend sa CI propre. Le patch candidat est cumulatif et s'applique sur main à ce commit.
 

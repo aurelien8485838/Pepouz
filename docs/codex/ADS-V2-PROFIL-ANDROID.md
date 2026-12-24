@@ -8,7 +8,7 @@ le checkout ordinaire, aucune activation implicite.
 
 ## Entrées de l'overlay du futur candidat
 
-Après exécution hors ligne de Filter Lab prepare-ads-root-review et
+Après exécution hors ligne de Pépouz’ Filter Lab prepare-ads-root-review et
 prepare-ads-initial-transition, vérifier indépendamment le handoff.json
 et son SHA256, son expiration, ainsi que l'inventaire exact android/.
 Conserver les empreintes de root DER, scope canonique, delegate DER et
@@ -27,7 +27,7 @@ static final Configuration APPROVED = Configuration.scopedAdvertising(
 
 Les quatre constantes ci-dessus sont des chaînes hexadécimales littérales
 issues d'une revue indépendante, jamais lues depuis les assets. Les fichiers
-publics exacts sont ceux de la remise Filter Lab. Pas de clé privée dans
+publics exacts sont ceux de la remise Pépouz’ Filter Lab. Pas de clé privée dans
 l'APK ni de rotation de namespace (signed-filters-v1). Ne pas modifier
 l'overlay 0.9.3 existant. Avant de fabriquer un nouveau candidat, étendre
 et qualifier le vérificateur de binaire et la recette de signature pour

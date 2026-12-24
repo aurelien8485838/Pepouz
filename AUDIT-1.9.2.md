@@ -1,4 +1,4 @@
-# Pépouze 1.9.2 — consolidation expérimentale, non RC
+# Pépouz’ 1.9.2 — consolidation expérimentale, non RC
 
 Base distante vérifiée : `949a1a7d34f750f1da9024531abe1e29a52b30b7` (1.9.1/30). CI 47113141832 : six jobs réussis, Android construit mais audit Maven échoué (128 composants, 12 affectés, 48 avis distincts). Publication ignorée. Les 259 fichiers locaux correspondent à l'inventaire de référence ; divergence connue du seul PDF CHARTE-V2 par rapport au distant, hors patch.
 

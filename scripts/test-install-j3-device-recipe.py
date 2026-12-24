@@ -39,7 +39,7 @@ class SetupTest(unittest.TestCase):
             args=tuple(map(str,args))
             self.calls.append(args)
             if args[0]=="aapt":
-                pkg="fr.bloquepub.app" if self.bad_package else m.PKG
+                pkg="fr.pepouz.app" if self.bad_package else m.PKG
                 return ("package: name='"+pkg+"' versionCode='35'\napplication-debuggable\n").encode()
             if args[0]=="openssl":
                 pathlib.Path(args[args.index("-out")+1]).write_bytes(b"test ephemeral key")

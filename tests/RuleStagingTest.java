@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -11,7 +11,7 @@ public final class RuleStagingTest {
     static InputStream bytes(String s){return new ByteArrayInputStream(s.getBytes(StandardCharsets.UTF_8));}
     static String list(int n){StringBuilder b=new StringBuilder();for(int i=0;i<n;i++)b.append("||tracker").append(i).append(".example.net^\n");return b.toString();}
     public static void main(String[] args)throws Exception{
-        File dir=Files.createTempDirectory("pepouze-stage-test-").toFile();
+        File dir=Files.createTempDirectory("pepouz-stage-test-").toFile();
         try{
             String raw=list(1200)+"@@||safe.tracker0.example.net^\n";
             try(RuleStaging s=new RuleStaging(dir)){

@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.util.*;
 /** Host-only mixed lookup microbenchmark, no network or Android performance claim. */
 public final class IndexLookupBenchmark {

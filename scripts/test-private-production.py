@@ -24,7 +24,7 @@ class Candidate(unittest.TestCase):
         for name in ('domains.txt','RUST-NOTICES.txt','experimental-domains.txt','experimental-manifest.txt','experimental-public.der'):
             p=root/m.ASSETS/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b'fixture')
         for abi in m.NATIVE:
-            p=root/'app/src/main/jniLibs'/abi/'libbloquepub_tcp_spike.so';p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b'fixture')
+            p=root/'app/src/main/jniLibs'/abi/'libpepouz_tcp.so';p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b'fixture')
         (root/'.github').mkdir()
     def test_isolated_stage(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -35,7 +35,7 @@ class Candidate(unittest.TestCase):
             self.assertFalse((root/'.github').exists())
             self.assertEqual(set(p.name for p in (root/m.ASSETS).iterdir()),set(fake)|{'domains.txt','RUST-NOTICES.txt'})
             gradle=(root/'app/build.gradle').read_text()
-            self.assertIn("applicationId 'fr.bloquepub.app'",gradle)
+            self.assertIn("applicationId 'fr.pepouz.app'",gradle)
             self.assertIn("versionCode 38",gradle)
             self.assertIn("versionName '0.9.1'",gradle)
             self.assertIn("minifyEnabled true",gradle)
@@ -85,7 +85,7 @@ class Candidate(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'reviewed source decision has changed'):
                 m.source_overlay(root)
             self.assertTrue((root/'.github').is_dir())
-            self.assertIn("applicationId 'fr.bloquepub.app.experimental'",(root/'app/build.gradle').read_text())
+            self.assertIn("applicationId 'fr.pepouz.app.experimental'",(root/'app/build.gradle').read_text())
     def test_refusals(self):
         with self.assertRaises(ValueError):m.stage(ROOT,Path('psl'),allow_network=True)
         with tempfile.TemporaryDirectory() as tmp:

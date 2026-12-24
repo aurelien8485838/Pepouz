@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.nio.file.*;
 import java.io.IOException;
 final class ProtectionPreferenceFileTest {

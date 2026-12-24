@@ -13,7 +13,7 @@ import subprocess
 import time
 
 ROOT=Path(__file__).resolve().parent
-PKG="fr.bloquepub.app.experimental"
+PKG="fr.pepouz.app.experimental"
 PROBE=PKG+".test"
 MODES=("h4-protected","h4-standard","h4-protected")
 EXPECTED={(server,transport,name) for server in ("10.231.0.2","fd42:4250::2")
@@ -67,7 +67,7 @@ def qualify(a,confirm=input):
     # For any other binary, retain the independent manifest check.
     if a.probe_sha256!="a7520dd31910311483731feab1a220ded5ee124af51f87490aab5f61077e35d0":
         info=command("aapt","dump","badging",a.probe_apk).decode("utf-8","replace")
-        if not re.search(r"(?m)^package: name='fr\.bloquepub\.app\.experimental\.test' ",info):
+        if not re.search(r"(?m)^package: name='fr\.pepouz\.app\.experimental\.test' ",info):
             raise ValueError("unexpected probe package")
     def identity():
         dev.require_physical()
@@ -101,7 +101,7 @@ def qualify(a,confirm=input):
                 nonce=secrets.token_hex(16)
                 command("adb","shell","am","force-stop",PROBE)
                 command("adb","shell","am","start","-W","-a",mode,"--es","h4_nonce",nonce,
-                        "-n",PROBE+"/fr.bloquepub.app.VpnProbeActivity")
+                        "-n",PROBE+"/fr.pepouz.app.VpnProbeActivity")
                 pid=dev.adb("shell","pidof",PROBE)
                 if not re.fullmatch(r"[1-9][0-9]*",pid):raise ValueError("probe PID unavailable")
                 rows=None

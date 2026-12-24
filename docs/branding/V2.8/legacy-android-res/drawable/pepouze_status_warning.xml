@@ -1,8 +1,0 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="64dp" android:height="64dp" android:viewportWidth="128" android:viewportHeight="128">
-    <!-- Derived from official mascotte-pause.svg; geometry unchanged. -->
-    <path android:fillColor="@color/pepouze_status_warning_fill" android:pathData="M36 0 H92 A36 36 0 0 1 128 36 V92 A36 36 0 0 1 92 128 H36 A36 36 0 0 1 0 92 V36 A36 36 0 0 1 36 0 Z"/>
-    <path android:pathData="M30 49 L51 49" android:fillColor="#00000000" android:strokeColor="@color/pepouze_status_warning_ink" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
-    <path android:pathData="M71 49 L92 49" android:fillColor="#00000000" android:strokeColor="@color/pepouze_status_warning_ink" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
-    <path android:pathData="M44 76 L81 76" android:fillColor="#00000000" android:strokeColor="@color/pepouze_status_warning_ink" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
-</vector>

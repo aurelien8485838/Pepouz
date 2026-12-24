@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.io.*;
 import java.util.*;
 /** Standalone comparison; compile against either 1.5.1 or 1.5.2 sources via scripts/benchmark-loading.sh. */

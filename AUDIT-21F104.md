@@ -1,4 +1,4 @@
-# 21f104 — cohérence transactionnelle de l’export Filter Lab
+# 21f104 — cohérence transactionnelle de l’export Pépouz’ Filter Lab
 Base 21f103, officielle 21f73 inchangée. Archive originale testée par ZIP, 745 fichiers ; deux copies identiques dans le répertoire de travail, pas deux copies dans le ZIP original. Git temporaire local uniquement. Distant et CI du SHA exact non revérifiés dans cette intervention.
 
 Corrections : un token déjà réservé avec une autre configuration est refusé ; export sous BEGIN IMMEDIATE (sérialisation avec réservation/abandon), contrôle de l'empreinte du journal et du contenu ; fichier temporaire synchronisé puis lien physique atomique sans écrasement ; nettoyage en cas d'erreur ; contrôle des alias physiques de bases pour la CLI de cycle. Aucun changement Android, dépendance, permission ou contrat. Le lien physique nécessite un système de fichiers compatible ; pas de recette Windows, pas de garantie de durabilité après coupure électrique (répertoire non synchronisé). Un export reste historique et doit être revalidé avant préparation. Les exports antérieurs ne sont pas révoqués par ce mécanisme.

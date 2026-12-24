@@ -16,7 +16,7 @@ import os
 TARGETS = ('aarch64-linux-android', 'armv7-linux-androideabi',
            'i686-linux-android', 'x86_64-linux-android')
 REGISTRY = 'registry+https://github.com/rust-lang/crates.io-index'
-ROOT_NAME = 'bloquepub-tcp-spike'
+ROOT_NAME = 'pepouz-tcp'
 MAX_FILE = 2 * 1024 * 1024
 MAX_TOTAL = 16 * 1024 * 1024
 # Only these verified gap identities may request external evidence. Never take
@@ -139,7 +139,7 @@ def provenance(raw):
 
 def git_evidence(repo, revision, package_path):
     """Fetch one immutable revision into a bare temporary repo; never checkout or run code."""
-    with tempfile.TemporaryDirectory(prefix='pepouze-licence-') as tmp:
+    with tempfile.TemporaryDirectory(prefix='pepouz-licence-') as tmp:
         def git(*args, check=True):
             return subprocess.run(['git', '--literal-pathspecs', '-C', tmp, '-c', 'http.followRedirects=false',
                                    '-c', 'credential.helper=', '-c', 'core.hooksPath=/dev/null',

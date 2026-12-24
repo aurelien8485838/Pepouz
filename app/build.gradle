@@ -52,11 +52,11 @@ android {
         if (!leanQualification) sourceSets { debug { assets.setSrcDirs([file(localPreview).canonicalFile]) } }
     }
     buildFeatures { buildConfig true }
-    namespace 'fr.bloquepub.app'
+    namespace 'fr.pepouz.app'
     compileSdk 35
     defaultConfig {
-        applicationId 'fr.bloquepub.app.experimental'
-        testInstrumentationRunner 'fr.bloquepub.app.DohDeviceRecipe'
+        applicationId 'fr.pepouz.app.experimental'
+        testInstrumentationRunner 'fr.pepouz.app.DohDeviceRecipe'
         minSdk 26
         targetSdk 35
         versionCode 38
@@ -69,7 +69,7 @@ android {
             release {
                 storeFile file(System.getenv('BP_KEYSTORE'))
                 storePassword System.getenv('BP_STORE_PASSWORD')
-                keyAlias 'bloquepub'
+                keyAlias 'pepouz'
                 keyPassword System.getenv('BP_KEY_PASSWORD')
             }
         }
@@ -106,7 +106,7 @@ android {
     def verifyTcpLibraries = tasks.register('verifyTcpLibraries') {
         doLast {
             ['arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'].each { abi ->
-                def lib = file("src/main/jniLibs/${abi}/libbloquepub_tcp_spike.so")
+                def lib = file("src/main/jniLibs/${abi}/libpepouz_tcp.so")
                 if (!lib.isFile() || lib.length() == 0) {
                     throw new GradleException("Missing required TCP library: ${abi}")
                 }

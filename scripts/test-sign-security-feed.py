@@ -34,20 +34,20 @@ class SigningTest(unittest.TestCase):
             subprocess.run(['openssl','dgst','-sha256','-verify',str(pub),'-signature',str(sig)],input=canonical,check=True,stdout=subprocess.DEVNULL)
             # Verify the exact same fixture against the actual Android-independent Java code.
             root = pathlib.Path(__file__).resolve().parents[1]
-            src = root/'app/src/main/java/fr/bloquepub/app'
+            src = root/'app/src/main/java/fr/pepouz/app'
             classes = p/'classes'; classes.mkdir()
             der = p/'pub.der'; manifest = p/'manifest'; manifest.write_bytes(wire)
             subprocess.run(['openssl','pkey','-pubin','-in',str(pub),'-outform','DER','-out',str(der)],check=True)
             names = ('RuleParser', 'FilterIndex', 'SecurityDomainFeed', 'SecurityFeedManifest', 'SecurityManifestWire')
             subprocess.run(['javac','--release','17','-encoding','UTF-8','-d',str(classes),
                             *(str(src/(n+'.java')) for n in names),str(root/'tests/SecuritySigningInterop.java')],check=True,timeout=60)
-            subprocess.run(['java','-cp',str(classes),'fr.bloquepub.app.SecuritySigningInterop',
+            subprocess.run(['java','-cp',str(classes),'fr.pepouz.app.SecuritySigningInterop',
                             str(der),str(manifest),str(feed)],check=True,timeout=60)
             advertising = signer.sign(feed,key,'synthetic',2,200,100,approved,psl,digest,'advertising')
             self.assertTrue(advertising.startswith(b'pepouze.advertising-feed.v1\n'))
             self.assertNotEqual(wire,advertising)
             manifest.write_bytes(advertising)
-            subprocess.run(['java','-cp',str(classes),'fr.bloquepub.app.SecuritySigningInterop',
+            subprocess.run(['java','-cp',str(classes),'fr.pepouz.app.SecuritySigningInterop',
                             str(der),str(manifest),str(feed),'ADVERTISING'],check=True,timeout=60)
             with self.assertRaises(ValueError):
                 signer.sign(feed,key,'synthetic',2,200,100,approved,psl,digest,'unknown')
@@ -83,7 +83,7 @@ class SigningTest(unittest.TestCase):
             document=trust.canonical(policy)
             sig=signer.sign_bytes(p/'root.pem',document)
             checkpoint=(1,trust.digest(document))
-            src=root/'app/src/main/java/fr/bloquepub/app'
+            src=root/'app/src/main/java/fr/pepouz/app'
             classes=p/'classes'; classes.mkdir()
             names=('RuleParser','FilterIndex','SecurityDomainFeed','SecurityFeedManifest','SecurityManifestWire','DelegatedFeedTrust')
             subprocess.run(['javac','--release','17','-encoding','UTF-8','-d',str(classes),
@@ -96,7 +96,7 @@ class SigningTest(unittest.TestCase):
                 signature=p/'delegation.sig'; signature.write_bytes(signer.sign_bytes(p/'root.pem',message))
                 detached[family]=signature.read_bytes(); pins[family]=trust.digest(message)
                 manifest=p/'manifest'; manifest.write_bytes(signer.sign(feed,p/(family+'.pem'),'synthetic',2,200,100,trust.digest(feed.read_bytes()),psl,psl_hash,family))
-                subprocess.run(['java','-cp',str(classes),'fr.bloquepub.app.DelegationSigningInterop',
+                subprocess.run(['java','-cp',str(classes),'fr.pepouz.app.DelegationSigningInterop',
                     str(p/'root.der'),str(p/(family+'.der')),str(delegation),str(signature),str(manifest),str(feed),family.upper()],check=True,timeout=60)
             for family in family_keys:
                 options=dict(family=family,body=feed.read_bytes(),reviewed_body_sha256=trust.digest(feed.read_bytes()),

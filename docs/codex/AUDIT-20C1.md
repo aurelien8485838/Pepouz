@@ -1,4 +1,4 @@
-# Pépouz' — Lot 20c1 : cache DNS, allocation sans diagnostics
+# Pépouz’ — Lot 20c1 : cache DNS, allocation sans diagnostics
 
 ## Base et changement
 SHA-256 des trois livrables 20b2 vérifiés ; 448 fichiers de base. Distant confirmé 475eb98d5fbdeff6102dc765028e241594ee89ff, arbre 12824b1d3810867afb10f92a4fb0206cb23ec67a ; aucun push. CI précédente 19o2 seulement, artefacts détaillés non réinspectés.

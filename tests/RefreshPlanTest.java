@@ -1,5 +1,5 @@
-package fr.bloquepub.app;
-import static fr.bloquepub.app.RefreshPlan.*;
+package fr.pepouz.app;
+import static fr.pepouz.app.RefreshPlan.*;
 
 public final class RefreshPlanTest {
     private static int assertions;

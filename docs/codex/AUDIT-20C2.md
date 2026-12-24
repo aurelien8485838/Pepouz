@@ -1,4 +1,4 @@
-# Pépouz' — Lot 20c2 : dimensionnement des réponses UDP
+# Pépouz’ — Lot 20c2 : dimensionnement des réponses UDP
 
 ## Changement
 Base 20c1 : trois empreintes SHA-256 vérifiées, 449 fichiers. Dns.udpSize retourne la limite historique 512 avant de parser le nom quand le message ne peut pas contenir un unique OPT admissible (null, longueur <17, ANCOUNT/NSCOUNT non nuls ou ARCOUNT différent de 1). Les autres cas passent toujours par Dns.question et les contrôles OPT existants. Aucun assouplissement de validation, aucune modification du traitement TCP, de la politique DNS ou du MTU. DnsVpn.send utilise Dns.fitUdp, qui appelle udpSize ; optimisation sur le chemin UDP réel. Aucun changement de permission, dépendance, branding ou version 1.9.6/35.

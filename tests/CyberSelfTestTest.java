@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.util.*;
 import java.nio.file.*;
 public final class CyberSelfTestTest {

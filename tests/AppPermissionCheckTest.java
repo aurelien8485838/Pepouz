@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 public final class AppPermissionCheckTest {
     private static int n;
     private static void check(boolean value){n++;if(!value)throw new AssertionError(n);}

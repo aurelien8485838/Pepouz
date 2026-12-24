@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -206,7 +206,7 @@ public final class AdsMandateRenewalTest {
         Path dir=Files.createTempDirectory("ads-mandate-route");
         try{start(dir,MANIFEST);}finally{Files.deleteIfExists(dir);} // mandate route must be distinct
     }
-    /** The reviewed production mandate, in the exact wire format Filter Lab exports. */
+    /** The reviewed production mandate, in the exact wire format Pépouz’ Filter Lab exports. */
     static void production()throws Exception{
         Path dir=Path.of("docs/codex/qualification-ads-g4/android");
         var keys=KeyFactory.getInstance("RSA");

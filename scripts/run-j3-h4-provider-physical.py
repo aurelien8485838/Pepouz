@@ -13,7 +13,7 @@ import subprocess
 import time
 
 ROOT=Path(__file__).resolve().parent
-PKG="fr.bloquepub.app.experimental"
+PKG="fr.pepouz.app.experimental"
 APK="fda066163f1112937f846a8adf3c7c8e100d1a5e658ddb49452d9f209410bda0"
 REPORT="files/doh-recipe.txt"
 MARKERS=("Cloudflare benign=4/4 protection=1/1",
@@ -89,7 +89,7 @@ def main():
                 raise ValueError("Recette interrompue par l'opérateur.")
             identity()
             previous=stat_token(dev.adb)
-            started=dev.adb("shell","am","start","-W","-n",PKG+"/fr.bloquepub.app.DohRecipeActivity")
+            started=dev.adb("shell","am","start","-W","-n",PKG+"/fr.pepouz.app.DohRecipeActivity")
             if "Status: ok" not in started or "Warning:" in started or "Error:" in started:
                 raise ValueError("Activité de recette non démarrée.")
             print("Tests DNS en cours (jusqu'à 5 minutes)...",flush=True)

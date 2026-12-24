@@ -85,7 +85,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def query_batch(queries):
-    req = urllib.request.Request(ENDPOINT, data=json.dumps({'queries': queries}).encode('utf-8'), headers={'Content-Type': 'application/json', 'Accept': 'application/json', 'User-Agent': 'Pepouze-CI-Maven-Audit/1'}, method='POST')
+    req = urllib.request.Request(ENDPOINT, data=json.dumps({'queries': queries}).encode('utf-8'), headers={'Content-Type': 'application/json', 'Accept': 'application/json', 'User-Agent': 'Pepouz-CI-Maven-Audit/1'}, method='POST')
     opener = urllib.request.build_opener(NoRedirect())
     with opener.open(req, timeout=30) as response:
         if response.status != 200 or response.headers.get_content_type() != 'application/json':

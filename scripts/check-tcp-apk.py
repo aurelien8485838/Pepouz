@@ -36,7 +36,7 @@ def check(apk, ordinary=False):
             if libs:
                 raise ValueError('Unexpected native code in ordinary APK')
             return
-        expected = {f'lib/{abi}/libbloquepub_tcp_spike.so' for abi in ABIS}
+        expected = {f'lib/{abi}/libpepouz_tcp.so' for abi in ABIS}
         if set(libs) != expected or len(libs) != len(expected):
             raise ValueError('Missing, duplicate or unexpected native libraries')
         for path in libs:

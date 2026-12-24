@@ -1,4 +1,4 @@
-name: "Pépouz' — qualification officielle G3"
+name: "Pépouz’ — qualification officielle G3"
 on:
   workflow_dispatch:
   push:

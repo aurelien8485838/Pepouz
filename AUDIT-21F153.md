@@ -9,6 +9,6 @@ Base ZIP 21f152 : les trois SHA-256 (source, patch intermédiaire, cumulatif) co
 - `python3 scripts/test-ci-checks.py` : 26/26, deux nouveaux tests statiques de la procédure Windows (verrou Debug/opt-in et présence/ordre/échec des contrôles APK).
 - `python3 scripts/test-supply-chain.py` : 9/9 ; `python3 scripts/check-supply-chain.py` : conforme ; `python3 scripts/check-branding.py` : conforme.
 - `git diff --check` : conforme. Python 3.13.5, OpenJDK 21.0.12.1, Linux. PowerShell, Gradle et SDK Android absents : aucune exécution native du script Windows, aucune compilation Android ni vérification d'un APK réel. La provenance des bibliothèques natives du commit exact reste à vérifier indépendamment ; présence et architecture seules ne prouvent pas cette provenance. La signature vérifiée par apksigner n'est pas une preuve d'identité du signataire officiel.
-- Suites JVM et Filter Lab intégrales non rejouées : code moteur et laboratoire inchangés. Aucun nouveau corpus indépendant ni qualification des fournisseurs H4/H5.
+- Suites JVM et Pépouz’ Filter Lab intégrales non rejouées : code moteur et laboratoire inchangés. Aucun nouveau corpus indépendant ni qualification des fournisseurs H4/H5.
 
 J2 ouvert, 212 exigences conservées. Aucun push, publication, dépense ou signature officielle. Priorité : recette GitHub et Windows sur le même état, puis qualification réelle des protections.

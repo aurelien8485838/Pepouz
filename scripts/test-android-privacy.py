@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = ROOT / 'app/src/main'
 A = '{http://schemas.android.com/apk/res/android}'
-JAVA = MAIN / 'java/fr/bloquepub/app'
+JAVA = MAIN / 'java/fr/pepouz/app'
 PERMISSIONS = {'INTERNET', 'ACCESS_NETWORK_STATE', 'FOREGROUND_SERVICE',
                'FOREGROUND_SERVICE_SPECIAL_USE', 'POST_NOTIFICATIONS',
                'RECEIVE_BOOT_COMPLETED', 'REQUEST_INSTALL_PACKAGES'}
@@ -243,15 +243,14 @@ class PrivacyPolicy(unittest.TestCase):
                        'UpdatePolicy.checkPending(pendingValid ? pending : null, r);',
                        'if (pendingValid && r.same(pending))', 'Net.copy(in, out, r.size)'):
             self.assertIn(marker,s)
-        self.assertNotIn('BloquePub.apk.sha256',s)
+        self.assertNotIn('Pepouz.apk.sha256',s)
 
     def test_canonical_update_repository(self):
         updates=(JAVA/'Updates.java').read_text()
         policy=(JAVA/'UpdatePolicy.java').read_text()
-        self.assertIn('static final String API = "https://api.github.com/repos/aurelien8485838/Pepouze/releases/latest";', updates)
-        self.assertIn('static final String BASE = "https://github.com/aurelien8485838/Pepouze/releases/download/";', policy)
-        self.assertNotIn('aurelien8485838/BloquePub', updates+policy)
-        self.assertIn('static final String NAME = "BloquePub.apk";', policy)
+        self.assertIn('static final String API = "https://api.github.com/repos/aurelien8485838/Pepouz/releases/latest";', updates)
+        self.assertIn('static final String BASE = "https://github.com/aurelien8485838/Pepouz/releases/download/";', policy)
+        self.assertIn('static final String NAME = "Pepouz.apk";', policy)
         self.assertIn('Net.get(API, false, metadataBudget)', updates)
         self.assertIn('Net.get(r.url(), true, downloadBudget)', updates)
 

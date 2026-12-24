@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 base=$(cd "${1:?checkout baseline required}" && pwd)
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
-src=app/src/main/java/fr/bloquepub/app
+src=app/src/main/java/fr/pepouz/app
 if [[ $# -ge 2 ]]; then input=$(realpath "$2"); else
  input="$work/mixed.txt"
  python3 - "$input" <<'PY'
@@ -23,5 +23,5 @@ for variant in old new; do
 done
 for variant in old new new old; do
  echo "variant=$variant"
- /usr/bin/time -f 'max_rss_kib=%M' java -Xms16m -Xmx128m -XX:+UseSerialGC -cp "$work/$variant" fr.bloquepub.app.RebuildPeakBenchmark "$input" app/src/main/assets/domains.txt
+ /usr/bin/time -f 'max_rss_kib=%M' java -Xms16m -Xmx128m -XX:+UseSerialGC -cp "$work/$variant" fr.pepouz.app.RebuildPeakBenchmark "$input" app/src/main/assets/domains.txt
 done

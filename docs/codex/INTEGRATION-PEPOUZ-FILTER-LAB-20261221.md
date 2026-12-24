@@ -1,11 +1,11 @@
-# Intégration Pépouz’ + Filter Lab — 21 décembre 2026
+# Intégration Pépouz’ + Pépouz’ Filter Lab — 21 décembre 2026
 
 ## Preuves et décisions
-- Filter Lab: codex/filter-lab-final, 7130688d4dd03f61e32206f98f4d93796286efd4, CI76 (50804874406), revue Linux et Windows hors ligne réussies. Ce n'est pas une publication.
+- Pépouz’ Filter Lab: codex/filter-lab-final, 7130688d4dd03f61e32206f98f4d93796286efd4, CI76 (50804874406), revue Linux et Windows hors ligne réussies. Ce n'est pas une publication.
 - Android: 89f187a9e7fe85f4149e39ec99d5fca25e026cf1, CI741 (50771569340), échec de la construction privée 0.9.3: exportSecurityInventory exigeait debugRuntimeClasspath, absent par conception de la variante privée. Aucun transfert APK 0.9.3 réalisé. L'ancien déclencheur de transfert est retiré.
 - Inventaire de production explicite (root/app buildscript et releaseRuntime), sans inventaire Debug fictif. L'audit observe réellement le graphe Release, exige les métadonnées admises et le graphe Lint corrigé. Les inventaires ordinaires restent inchangés. Nouvelle qualification privée ponctuelle, sans export ni signature ni publication, à constater sur CI.
 - Mandat Ads v2: canonique Python/OpenSSL -> Java; empreinte du corpus, plage de séquences, durée et époque de politique bornées; signature root, identité distincte, validation avant téléchargement et anti-rollback. V1 historique maintenu, pas de retour V2 -> V1. Migration atomique du cache direct authentifié via ancienne clé publique épinglée et plancher au moins égal au plancher local. Aucun mandat de production ni clé privée dans ce lot.
-- Tests locaux ciblés: DelegatedFeedTrustTest, AdsDelegationV2Test (jeu de données public généré avec le vrai producteur Filter Lab, clés temporaires détruites), audit Maven observé (4), politique Maven (8). Les dépendances Java locales proviennent en partie d'un instantané antérieur; la CI sur sources exactes reste nécessaire. Pas de preuve physique nouvelle.
+- Tests locaux ciblés: DelegatedFeedTrustTest, AdsDelegationV2Test (jeu de données public généré avec le vrai producteur Pépouz’ Filter Lab, clés temporaires détruites), audit Maven observé (4), politique Maven (8). Les dépendances Java locales proviennent en partie d'un instantané antérieur; la CI sur sources exactes reste nécessaire. Pas de preuve physique nouvelle.
 
 ## Admission opérationnelle restante
 1. Obtenir la CI Android exacte verte, puis renouveler G3 par la voie directe existante si nécessaire: expiration au 1er janvier 2027, fenêtre G4 à partir du 25 décembre selon la cadence actuelle. Vérifier l'hébergement réel et les filtres du téléphone avant tout changement de confiance.

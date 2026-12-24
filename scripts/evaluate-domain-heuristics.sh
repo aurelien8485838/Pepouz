@@ -5,6 +5,6 @@ if [[ $# -ne 1 && ( $# -ne 2 || "$1" != --inventory ) && ( $# -ne 3 || ( "$1" !=
 root=$(cd "$(dirname "$0")/.." && pwd)
 out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
 javac --release 17 -encoding UTF-8 -d "$out" \
-  "$root/app/src/main/java/fr/bloquepub/app/DomainHeuristics.java" \
+  "$root/app/src/main/java/fr/pepouz/app/DomainHeuristics.java" \
   "$root/tests/DomainHeuristicEvaluation.java"
-java -cp "$out" fr.bloquepub.app.DomainHeuristicEvaluation "$@"
+java -cp "$out" fr.pepouz.app.DomainHeuristicEvaluation "$@"

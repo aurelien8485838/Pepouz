@@ -1,4 +1,4 @@
-# Pépouz' — 19m / 8m : transitions natives ciblées
+# Pépouz’ — 19m / 8m : transitions natives ciblées
 
 Base 19l SHA-256 `d51c57830155cf22739808fff04dd7e1ca253e8874965c6bc80759c712808619`, trois empreintes vérifiées. HEAD local synthétique `500a80a213b3fba8c70a4265b0ca1869a4df409f` (440 fichiers). Distant non revérifié, aucun push.
 

@@ -3,9 +3,9 @@
 import argparse, importlib.util, json, re, secrets, subprocess, time
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent
-PACKAGE='fr.bloquepub.app.experimental.lean'
+PACKAGE='fr.pepouz.app.experimental.lean'
 APK='3af6e42c82eb5c097312fbf2c69b1b030dc945784bbf526db5ed4518c0789d2e'
-PROBE='fr.bloquepub.app.experimental.test'
+PROBE='fr.pepouz.app.experimental.test'
 PROBE_SHA='a7520dd31910311483731feab1a220ded5ee124af51f87490aab5f61077e35d0'
 MODE='h4-protected'
 
@@ -29,7 +29,7 @@ def run(dev,h4,report,consent,nonce=None):
     stage='START_PROBE'
     try:
         h4.command('adb','shell','am','force-stop',PROBE)
-        h4.command('adb','shell','am','start','-W','-a',MODE,'--es','h4_nonce',nonce,'-n',PROBE+'/fr.bloquepub.app.VpnProbeActivity')
+        h4.command('adb','shell','am','start','-W','-a',MODE,'--es','h4_nonce',nonce,'-n',PROBE+'/fr.pepouz.app.VpnProbeActivity')
         stage='PROBE_PID'
         pid=dev.adb('shell','pidof',PROBE)
         if not re.fullmatch('[1-9][0-9]*',pid):raise ValueError('Probe PID unavailable')

@@ -9,7 +9,7 @@ Ce registre documentaire ne change ni le moteur, ni les exigences, ni les autori
 - PowerShell natif, JDK 17, Gradle 8.14.8, lintDebug et assembleDebug, contrôle APK, zipalign 16 Kio, signature debug v2 : contrôles réussis selon le job.
 - APK : 3508572 octets ; SHA-256 ab6540804e4d21a4af5ea32529cf146df1c8e417f5fea24c5478957278721457.
 - Certificat debug SHA-256 : 0c134c22deee02d0468442b0188d3d210eadec955c04b20978325e3fe9a8aea8.
-- Rapport : https://github.com/aurelien8485838/Pepouze/actions/runs/48025252797/artifacts/16151764109
+- Rapport : https://github.com/aurelien8485838/Pepouz/actions/runs/48025252797/artifacts/16151764109
 - Les corrections Python et stderr restent à intégrer à la branche de recette principale. Les preuves binaires n'ont pas été téléchargées ni recalculées indépendamment. Pas de test physique ni signature officielle.
 
 ## H5
@@ -21,7 +21,7 @@ Ce registre documentaire ne change ni le moteur, ni les exigences, ni les autori
 - Runs 48004031903, 48013173359, 48014865982, 48017199086 : échecs partiels de campagne, rapports conservés.
 - Trois premières campagnes : 72/90 réponses ; DNS4EU 0/18. Quatrième : six échecs DNS4EU ; contrôle cURL HTTP/1.1 exit 35, Cloudflare HTTP 200.
 - Cloudflare Security : blocage démonstratif A et AAAA avec EDE 16 constaté. CleanBrowsing : résolution observée, blocage non démontré avec les noms employés.
-- Rapport dernière campagne : https://github.com/aurelien8485838/Pepouze/actions/runs/48017199086/artifacts/16147911540
+- Rapport dernière campagne : https://github.com/aurelien8485838/Pepouz/actions/runs/48017199086/artifacts/16147911540
 - Pas de second réseau indépendant démontré, pas de qualification définitive ni activation.
 
 ## Décision

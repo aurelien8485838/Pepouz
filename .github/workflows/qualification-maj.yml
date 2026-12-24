@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   maj:
-    if: github.repository == 'aurelien8485838/Pepouze'
+    if: github.repository_owner == 'aurelien8485838'
     permissions:
       contents: read
       actions: read
@@ -43,7 +43,7 @@ jobs:
           set -euo pipefail
           python3 scripts/bundle-rust-notices.py rust-notice-evidence experimental/smoltcp/Cargo.lock app/src/main/assets/RUST-NOTICES.txt
           for pair in 'aarch64-linux-android:arm64-v8a' 'armv7-linux-androideabi:armeabi-v7a' 'i686-linux-android:x86' 'x86_64-linux-android:x86_64'; do
-            mkdir -p "app/src/main/jniLibs/${pair#*:}"; cp "native-out/native-${pair%:*}/libbloquepub_tcp_spike.so" "app/src/main/jniLibs/${pair#*:}/"
+            mkdir -p "app/src/main/jniLibs/${pair#*:}"; cp "native-out/native-${pair%:*}/libpepouz_tcp.so" "app/src/main/jniLibs/${pair#*:}/"
           done
           psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
           build() { # commit, version, handoff folder, handoff fingerprint
@@ -59,7 +59,7 @@ jobs:
           build HEAD 1.0.0 docs/codex/qualification-ads-g8 6465f5c16976ea989a81d3b35e8592c5d5ceb3e1bf85a1d1025a34c35abec0a7
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         if: matrix.essai == 'parcours'
-        with: {name: Pepouze-phone-preview, path: other, run-id: 51541737028, github-token: '${{ github.token }}'}
+        with: {name: Pepouz-phone-preview, path: other, run-id: 51541737028, github-token: '${{ github.token }}'}
       - name: Tour of the production screens, with a disposable signer
         if: matrix.essai == 'parcours'
         run: |
@@ -67,7 +67,7 @@ jobs:
           tools="$ANDROID_HOME/build-tools/35.0.0"; work="$(mktemp -d)"
           keytool -genkeypair -keystore "$work/t.p12" -storetype PKCS12 -storepass throwaway -alias t -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Disposable runtime check' 2>/dev/null
           "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/1.0.0.apk" "$work/a.apk"; "$tools/apksigner" sign --ks "$work/t.p12" --ks-pass pass:throwaway --out "$work/runtime.apk" "$work/a.apk"
-          PEPOUZ_CAPTURE_PACKAGE=fr.bloquepub.app PEPOUZ_OTHER_APK="$(find "$PWD/other" -name '*.apk' | head -1)" timeout 3600s bash scripts/capture-ui.sh "$work/runtime.apk" "$work/captures"
+          PEPOUZ_CAPTURE_PACKAGE=fr.pepouz.app PEPOUZ_OTHER_APK="$(find "$PWD/other" -name '*.apk' | head -1)" timeout 3600s bash scripts/capture-ui.sh "$work/runtime.apk" "$work/captures"
       - name: Rehearse the whole update
         if: matrix.essai == 'maj'
         run: bash scripts/qualify-update.sh "$RUNNER_TEMP/0.9.11.apk" 0.9.11 "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/1.0.0.apk" 1.0.0 49
@@ -81,4 +81,4 @@ jobs:
           tools="$ANDROID_HOME/build-tools/35.0.0"; work="$(mktemp -d)"
           keytool -genkeypair -keystore "$work/t.p12" -storetype PKCS12 -storepass throwaway -alias t -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Disposable runtime check' 2>/dev/null
           "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/1.0.0.apk" "$work/a.apk"; "$tools/apksigner" sign --ks "$work/t.p12" --ks-pass pass:throwaway --out "$work/runtime.apk" "$work/a.apk"
-          PEPOUZ_QUALIFY_PACKAGE=fr.bloquepub.app bash scripts/qualify-android.sh "$work/runtime.apk" "$API" "$RUNNER_TEMP/evidence" "$SOAK"
+          PEPOUZ_QUALIFY_PACKAGE=fr.pepouz.app bash scripts/qualify-android.sh "$work/runtime.apk" "$API" "$RUNNER_TEMP/evidence" "$SOAK"

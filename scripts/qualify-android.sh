@@ -2,7 +2,7 @@
 # Final qualification on one Android version: disposable emulator, demonstration APK.
 # Usage: qualify-android.sh APK API EVIDENCE [SOAK_MINUTES]. One line per fact; a failure never hides the others.
 set -euo pipefail
-apk="$1"; api="$2"; out="$3"; soak="${4:-0}"; pkg="${PEPOUZ_QUALIFY_PACKAGE:-fr.bloquepub.app.experimental}"; mkdir -p "$out"
+apk="$1"; api="$2"; out="$3"; soak="${4:-0}"; pkg="${PEPOUZ_QUALIFY_PACKAGE:-fr.pepouz.app.experimental}"; mkdir -p "$out"
 image="system-images;android-$api;google_apis;x86_64"; api="${api%%.*}"
 sdkmanager --list 2>/dev/null | grep -oE 'system-images;android-3[7-9][^|]*google_apis;x86_64' | sort -u | head -8 || true
 for attempt in 1 2 3; do sdkmanager emulator platform-tools "$image" > /dev/null && break; test "$attempt" -lt 3; sleep 10; done
@@ -39,7 +39,7 @@ PY
     if [ "$attempt" -gt 2 ]; then adb shell input swipe 540 1700 540 900 300; fi; sleep 2
   done; echo "UI control not found: $1"; return 1; }
 shot() { sleep 1; adb exec-out screencap -p > "$out/api$api-$1.png"; }
-open() { adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 4; }
+open() { adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity" > /dev/null; sleep 4; }
 tunnel() { for i in $(seq 1 "${1:-20}"); do if [ "$(adb shell ip addr 2>/dev/null | grep -c '10\.231\.0\.1/')" -gt 0 ]; then echo yes; return; fi; sleep 2; done; echo no; }
 # A name is resolved when ping prints an address, whether or not the host answers.
 # Read first, then search: a reader that closes the pipe early would turn a success into a failure.
@@ -73,7 +73,7 @@ killed() {
     old="$(pid)"; adb logcat -c; adb shell kill -9 "$old"; from=$SECONDS; back=no
     while [ $((SECONDS-from)) -lt 420 ]; do if [ "$(tunnel 1)" = yes ] && [ "$(pid)" != "$old" ]; then back=yes; break; fi; sleep 3; done
     echo "TUE $place revenue=$back secondes=$((SECONDS-from)) pid=$old->$(pid)"
-    adb logcat -d | tr -d '\r' | grep -E "bloquepub" | grep -iE "ActivityManager|restart|died|kill|ForegroundService|denied|Vpn" | cut -c1-260 | head -20
+    adb logcat -d | tr -d '\r' | grep -E "pepouz" | grep -iE "ActivityManager|restart|died|kill|ForegroundService|denied|Vpn" | cut -c1-260 | head -20
     adb shell dumpsys activity services "$pkg" | tr -d '\r' | grep -iE "ServiceRecord|restart|crash|startRequested|isForeground" | head -12
   done
 }

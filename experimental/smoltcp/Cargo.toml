@@ -1,5 +1,5 @@
 [package]
-name = "bloquepub-tcp-spike"
+name = "pepouz-tcp"
 version = "0.1.0"
 edition = "2021"
 publish = false

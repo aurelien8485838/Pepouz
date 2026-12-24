@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 
 public final class StabilityAuditTest {
     private static void check(boolean b){if(!b)throw new AssertionError();}

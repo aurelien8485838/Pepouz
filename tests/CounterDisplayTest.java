@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.util.Locale;
 public class CounterDisplayTest {
     private static void equal(String got,String expected){if(!got.equals(expected))throw new AssertionError(got+" != "+expected);}

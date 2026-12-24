@@ -4,6 +4,6 @@
          normal network permissions; no changes to production privileges. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <queries><package android:name="fr.bloquepub.app.experimental" /><package android:name="fr.bloquepub.app" /></queries>
-    <application><activity android:name="fr.bloquepub.app.VpnProbeActivity" android:exported="true" /><activity android:name="fr.bloquepub.app.DnsLatencyProbeActivity" android:exported="true" /></application>
+    <queries><package android:name="fr.pepouz.app.experimental" /><package android:name="fr.pepouz.app" /></queries>
+    <application><activity android:name="fr.pepouz.app.VpnProbeActivity" android:exported="true" /><activity android:name="fr.pepouz.app.DnsLatencyProbeActivity" android:exported="true" /></application>
 </manifest>

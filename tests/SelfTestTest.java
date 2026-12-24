@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.io.*;
 import java.net.SocketTimeoutException;
 import java.nio.file.*;
@@ -27,7 +27,7 @@ public final class SelfTestTest {
         if(bad.fail!=2)throw new AssertionError(bad.text());
         SelfTest.Report escaping=new SelfTest.Report();
         escaping.add("QUOTE",SelfTest.Status.WARN,"\"\\\n\t\r\b\f\u0000é😀");
-        String expected="{\"schema\":\"pepouze.selftest.v1\",\"summary\":{\"pass\":0,\"fail\":0,\"skip\":0,\"warn\":1,\"info\":0},\"tests\":[{\"id\":\"QUOTE\",\"scope\":\"SYNTHETIC\",\"status\":\"WARN\",\"duration_ms\":null,\"detail\":\"\\\"\\\\\\u000a\\u0009\\u000d\\u0008\\u000c\\u0000é\\ud83d\\ude00\"}]}";
+        String expected="{\"schema\":\"pepouz.selftest.v1\",\"summary\":{\"pass\":0,\"fail\":0,\"skip\":0,\"warn\":1,\"info\":0},\"tests\":[{\"id\":\"QUOTE\",\"scope\":\"SYNTHETIC\",\"status\":\"WARN\",\"duration_ms\":null,\"detail\":\"\\\"\\\\\\u000a\\u0009\\u000d\\u0008\\u000c\\u0000é\\ud83d\\ude00\"}]}";
         require(escaping.json().equals(expected),"JSON escape and schema");
         require(escaping.text().contains("1 WARN"),"text warning summary");
         SelfTest.Report failure=new SelfTest.Report();

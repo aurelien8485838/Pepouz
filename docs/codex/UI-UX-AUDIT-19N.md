@@ -1,4 +1,4 @@
-# Pépouz' — 19n / 8n : accessibilité ciblée
+# Pépouz’ — 19n / 8n : accessibilité ciblée
 
 Base locale 19m, 442 fichiers, SHA-256 `d5f5a5a71f29f2e3199f41d48304eb459ef2f239b4d2fb402f47f8f14f8f3860` ; manifeste complet vérifié. Git local synthétique, HEAD `23df2aed0cd39187f74b6824712d6ae9dd23dc70` ; distant non revérifié, aucun push. Les 40 choix de l’atelier 7 demeurent proposés, non validés en bloc ; les exigences d’accessibilité déjà approuvées et le mandat V2.8 priment.
 

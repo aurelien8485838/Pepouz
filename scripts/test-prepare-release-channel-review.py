@@ -6,7 +6,7 @@ s=importlib.util.spec_from_file_location('release',ROOT/'prepare-release-channel
 r=importlib.util.module_from_spec(s);s.loader.exec_module(r)
 def sig():
     return dict(schema='pepouz-final-apk-binary-review-v1',apk_sha256=r.APK,apk_bytes=r.APK_BYTES,
-        source_unsigned_sha256=r.UNSIGNED,signer_sha256=r.CERT,package='fr.bloquepub.app',version=r.VERSION,version_code=r.CODE,
+        source_unsigned_sha256=r.UNSIGNED,signer_sha256=r.CERT,package='fr.pepouz.app',version=r.VERSION,version_code=r.CODE,
         binary_checks='passed',payload_unchanged=True,private_candidate=True,operational_approval=False,publication_authorized=False,
         runtime_qualification=False,signed_ads=dict(sequence=3,bytes=151444,domains=6538,expires_ms=r.EXPIRES,
             body_sha256='89884d23414c56418ebc2701b2503fa3875d808ccd68aa72831a456c57c7fb3c',
@@ -16,9 +16,9 @@ class Tests(unittest.TestCase):
     def test_exact_metadata(self):
         x=r.check_metadata(r.expected_metadata())
         self.assertEqual(x['asset_sha256'],r.APK);self.assertEqual(x['asset_bytes'],2391411)
-        self.assertEqual(x['install_path'],f'/update/v0.9.2/{r.APK}/2391411/BloquePub.apk')
+        self.assertEqual(x['install_path'],f'/update/v0.9.2/{r.APK}/2391411/Pepouz.apk')
     def test_sidecar_optional_but_not_substitute(self):
-        x=r.expected_metadata();x['assets'].append({'name':'BloquePub.apk.sha256'})
+        x=r.expected_metadata();x['assets'].append({'name':'Pepouz.apk.sha256'})
         r.check_metadata(x)
         x['assets'][0]['digest']=None
         with self.assertRaises(ValueError):r.check_metadata(x)
@@ -27,8 +27,8 @@ class Tests(unittest.TestCase):
                        lambda x:x.update(tag_name='v0.9.3'),lambda x:x.update(draft=0),
                        lambda x:x['assets'][0].update(state='new'),lambda x:x['assets'][0].update(size=True),
                        lambda x:x['assets'][0].update(size=2391412),lambda x:x['assets'][0].update(digest='sha256:'+'1'*64),
-                       lambda x:x['assets'][0].update(browser_download_url='https://evil.invalid/BloquePub.apk'),
-                       lambda x:x['assets'][0].update(name='Pepouz.apk'),lambda x:x['assets'].append({'name':'other.apk'}),
+                       lambda x:x['assets'][0].update(browser_download_url='https://evil.invalid/Pepouz.apk'),
+                       lambda x:x['assets'][0].update(name='Autre.apk'),lambda x:x['assets'].append({'name':'other.apk'}),
                        lambda x:x['assets'].append(copy.deepcopy(x['assets'][0]))):
             x=r.expected_metadata();modify(x)
             with self.subTest(x=x),self.assertRaises(ValueError):r.check_metadata(x)

@@ -138,12 +138,12 @@ def campaign(folder, network, network_only=False):
         (folder/'acquisition.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
         # Compile from the actual candidate, not an absent prebuilt JAR.
         with tempfile.TemporaryDirectory() as temp:
-            src = ROOT / 'app/src/main/java/fr/bloquepub/app'
+            src = ROOT / 'app/src/main/java/fr/pepouz/app'
             args = ['javac', '--release', '17', '-encoding', 'UTF-8', '-d', temp, str(src/'Dns.java'), str(src/'Net.java'), str(ROOT/'tests/DnsProviderQualification.java')]
             compilation = run('h4-compile', args, folder)
             results.append(compilation)
             if compilation['status'] == 'executed_ok':
-                results.append(run('h4-probe', ['java', '-cp', temp, 'fr.bloquepub.app.DnsProviderQualification', '--consent-public-tests', '--edns'], folder, 420))
+                results.append(run('h4-probe', ['java', '-cp', temp, 'fr.pepouz.app.DnsProviderQualification', '--consent-public-tests', '--edns'], folder, 420))
             else:
                 results.append(dict(name='h4-probe', status='failed', error='compilation_failed'))
     else:

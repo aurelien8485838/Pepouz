@@ -1,6 +1,6 @@
-# Pépouz' — lot 19g / atelier 8g : refonte de l'accueil
+# Pépouz’ — lot 19g / atelier 8g : refonte de l'accueil
 
-Candidate 1.9.6/35, package fr.bloquepub.app. Base BR4 (429 fichiers) : SHA-256 f1d387c2833ebb3d30495031c61e85d11ffc7b3388d9f5ed731f03efc06122d1, trois empreintes du manifeste et CRC vérifiés. Dépôt local synthétique propre e422055b3bd739612f18704ae6f0ffc0c1d9b506, sans filiation GitHub. Branche distante codex/preparation-1.9.6 revérifiée au SHA 7422fa9f102dc679fe7c301f8f486ec054b69abd ; les preuves CI historiques BR4 concernent 18b, aucune nouvelle CI, aucun push. Pas de réinspection des logs/artefacts CI. AGENTS.md, référentiel V2.8, spécification et sections de reprise consultés.
+Candidate 1.9.6/35, package fr.pepouz.app. Base BR4 (429 fichiers) : SHA-256 f1d387c2833ebb3d30495031c61e85d11ffc7b3388d9f5ed731f03efc06122d1, trois empreintes du manifeste et CRC vérifiés. Dépôt local synthétique propre e422055b3bd739612f18704ae6f0ffc0c1d9b506, sans filiation GitHub. Branche distante codex/preparation-1.9.6 revérifiée au SHA 7422fa9f102dc679fe7c301f8f486ec054b69abd ; les preuves CI historiques BR4 concernent 18b, aucune nouvelle CI, aucun push. Pas de réinspection des logs/artefacts CI. AGENTS.md, référentiel V2.8, spécification et sections de reprise consultés.
 
 ## Constats et corrections
 - Accueil BR4 : carte de protection et deux synthèses existantes mais aucun accès rapide ; avertissement d’exceptions et mise à jour en bas. Le compteur ne conserve pas d’historique. Pas d’architecture ou de fonctions à réinventer.

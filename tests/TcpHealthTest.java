@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 public final class TcpHealthTest {
  static int n;
  static void ok(boolean b){n++;if(!b)throw new AssertionError("health "+n);}

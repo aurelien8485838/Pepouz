@@ -26,8 +26,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p recipe phone-preview evidence
-          gh api repos/aurelien8485838/Pepouze/actions/artifacts/16631801483/zip > "$RUNNER_TEMP/recipe.zip"
-          gh api repos/aurelien8485838/Pepouze/actions/artifacts/16631990984/zip > "$RUNNER_TEMP/preview.zip"
+          gh api repos/aurelien8485838/Pepouz/actions/artifacts/16631801483/zip > "$RUNNER_TEMP/recipe.zip"
+          gh api repos/aurelien8485838/Pepouz/actions/artifacts/16631990984/zip > "$RUNNER_TEMP/preview.zip"
           printf '%s  %s\n' 3387faad227d8f8877063b213135d9396dd4752fc85682691844626de91533b7 "$RUNNER_TEMP/recipe.zip" a19775cc104e92a4eff03cf722a61a5fd75edb04b6a4e95417357750abea211c "$RUNNER_TEMP/preview.zip" | sha256sum --strict -c -
           unzip -q "$RUNNER_TEMP/recipe.zip" -d recipe
           unzip -q "$RUNNER_TEMP/preview.zip" -d phone-preview

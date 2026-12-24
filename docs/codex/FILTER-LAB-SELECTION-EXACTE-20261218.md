@@ -1,6 +1,6 @@
-# Filter Lab — sélection incrémentale exacte AdGuard (18 décembre 2026)
+# Pépouz’ Filter Lab — sélection incrémentale exacte AdGuard (18 décembre 2026)
 
-Base 9b2b5e6cfcf64e11060f0324ee9be096e3c09f7d. CI Filter Lab 12 réussie (50388609735, preuve 17267656972) : G3 HTTPS authentifiée, AdAway identique à 6538 règles, projection large AdGuard 209179 règles/4847287 octets, au-delà de 100000 règles et 4 Mio ; 226 exceptions non résolues, 113 conflits avec la base, aucune admission. Qualification G3 CI3 réussie. Aucun changement Android.
+Base 9b2b5e6cfcf64e11060f0324ee9be096e3c09f7d. CI Pépouz’ Filter Lab 12 réussie (50388609735, preuve 17267656972) : G3 HTTPS authentifiée, AdAway identique à 6538 règles, projection large AdGuard 209179 règles/4847287 octets, au-delà de 100000 règles et 4 Mio ; 226 exceptions non résolues, 113 conflits avec la base, aucune admission. Qualification G3 CI3 réussie. Aucun changement Android.
 
 ## Sélection de qualification uniquement
 - Conserver tous les noms exacts de la base authentifiée ; vérifier la grammaire stricte de cette base.

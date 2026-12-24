@@ -1,4 +1,4 @@
-# Pépouze — lot 19e : composants natifs partagés, première passe
+# Pépouz’ — lot 19e : composants natifs partagés, première passe
 5 décembre 2026 — candidate 1.9.6 / 35, publication verrouillée.
 
 ## Base et preuves

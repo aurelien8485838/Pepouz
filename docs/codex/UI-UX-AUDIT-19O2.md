@@ -1,4 +1,4 @@
-# Pépouz' — 19o2 / 8o : éditeur individuel des sites autorisés
+# Pépouz’ — 19o2 / 8o : éditeur individuel des sites autorisés
 
 ## Base et autorité
 Archive 19o1 SHA-256 `501a4ba9e733a39e56d5bea71ef39a230c95a12ee2844b564e8c31a105baba29` ; trois empreintes du manifeste conformes. Import Git local synthétique `a45941a6963a7dfae13d9dc27578c2f392c37507`. Distant vérifié en lecture seule : `codex/preparation-1.9.6`, `7422fa9f102dc679fe7c301f8f486ec054b69abd`. Aucun push, pas de changement de version (1.9.6/35), package ou publication. AGENTS, ETAT, feuille de route, contrat UI/UX et branding V2.8 restent applicables.

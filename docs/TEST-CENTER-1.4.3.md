@@ -1,7 +1,7 @@
-# Centre de tests Pépouze 1.4.3
+# Centre de tests Pépouz’ 1.4.3
 
 ## Procédure
-1. Installer l'unique APK Debug de la CI 1.4.3 (signature compatible requise), ouvrir Pépouze et activer le VPN.
+1. Installer l'unique APK Debug de la CI 1.4.3 (signature compatible requise), ouvrir Pépouz’ et activer le VPN.
 2. Ouvrir « Centre de tests complet », lancer la campagne hors ligne. Les tests sont isolés et ne modifient ni les règles ni les compteurs du VPN réel. Le test JNI utilise les moteurs natifs thread-local séparés. Un crash natif fatal pourrait néanmoins arrêter le processus; la campagne n'est pas une garantie de sécurité.
 3. Facultatif : cocher le consentement au test DoH. Deux requêtes fixes A/AAAA pour example.com sont effectuées via le résolveur HTTPS habituel (Cloudflare puis Google si nécessaire). Ce trafic est hors tunnel et les fournisseurs voient les requêtes. Les durées incluent les opérations réellement effectuées par le résolveur.
 4. Effectuer les essais manuels indiqués dans l'écran, en particulier les commandes Termux/dig avec le VPN actif et Termux non exclu. Les quatre familles/protocoles et les compteurs doivent être vérifiés. Les exceptions peuvent modifier les réponses attendues. Ne pas activer le verrouillage VPN ni provoquer de crash natif sur un téléphone courant. Ne pas déclarer un test réussi sans preuve.
@@ -9,6 +9,6 @@
 
 ## Interprétation
 - PASS/FAIL/SKIP portent sur chaque contrôle automatique; INFO n'entre pas dans leur total. Les contrôles manuels restent des déclarations distinctes. Les 12 contrôles Java couvrent les filtres embarqués, exceptions, parseur DNS, 4 canaux de politique DNS simulée, paquets UDP IPv4/IPv6, cache, cadrage TCP et état de repli. Les 4 contrôles natifs couvrent 8 échanges multisessions et 16 pipelinés par famille, soit 48 au total. Ils génèrent des paquets synthétiques sans TUN et vérifient le moteur installé sur l'appareil.
-- Les compteurs du tunnel sont observés, non modifiés par les tests internes. Le delta n'est fourni que si l'instance des statistiques est identique. Les mesures d'observation commencent à l'ouverture de l'écran ou au lancement de la campagne; une recréation de l'écran réinitialise cette référence. Une mesure de batterie n'est pas une mesure de surconsommation attribuable à Pépouze. Le CPU indiqué est celui du thread de campagne, non celui de l'ensemble du processus.
+- Les compteurs du tunnel sont observés, non modifiés par les tests internes. Le delta n'est fourni que si l'instance des statistiques est identique. Les mesures d'observation commencent à l'ouverture de l'écran ou au lancement de la campagne; une recréation de l'écran réinitialise cette référence. Une mesure de batterie n'est pas une mesure de surconsommation attribuable à Pépouz’. Le CPU indiqué est celui du thread de campagne, non celui de l'ensemble du processus.
 - Les sockets de l'application sont exclues de son VPN. Ni le test DoH ni les tests synthétiques ne démontrent le chemin Android réel. Le test des publicités réelles, les changements réseau, la veille, l'endurance, la mise à jour et les permissions doivent être vérifiés séparément. Pas de note globale ou garantie à 100 %.
 - Les contrôles Android Lint, la signature, les 4 ABI et l'alignement 16 Kio sont vérifiés en CI, pas par ce centre. Le rapport n'est pas envoyé automatiquement et n'est pas un journal persistant; conserver le fichier si nécessaire. Une campagne interrompue doit être relancée.

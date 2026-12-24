@@ -53,10 +53,10 @@ class Checks(unittest.TestCase):
 
     def test_development_report_marker_matches_renamed_export(self):
         workflow=(ROOT.parent/'.github/workflows/android.yml').read_text()
-        source=(ROOT.parent/'app/src/main/java/fr/bloquepub/app/TestCenterActivity.java').read_text()
+        source=(ROOT.parent/'app/src/main/java/fr/pepouz/app/TestCenterActivity.java').read_text()
         self.assertIn('PEPOUZ TEST REPORT v2',source)
         self.assertIn('for marker in (b"PEPOUZ TEST REPORT v2"',workflow)
-        self.assertIn('assert b"PEPOUZE TEST REPORT v2" not in release',workflow)
+        self.assertIn('assert b"PEPOUZ TEST REPORT v2" not in release',workflow)
         self.assertIn('assert marker not in release',workflow)
 
     def test_j2_recipe_gates(self):
@@ -89,7 +89,7 @@ class Checks(unittest.TestCase):
         workflow=(ROOT.parent/'.github/workflows/android.yml').read_text()
         build=workflow.split('  android-build:\n',1)[1].split('  maven-checksum-candidate:',1)[0]
         self.assertIn('    needs: [android-native, dependency-audit, license-evidence]\n',build)
-        upload=build.index('name: Pepouze-test-experimental-dns')
+        upload=build.index('name: Pepouz-test-experimental-dns')
         for gate in ('python3 scripts/check-maven-pins.py', 'python3 scripts/audit-maven.py'):
             self.assertLess(build.index(gate),upload)
         artifact=build[:upload].rsplit('      - ',1)[1]
@@ -124,7 +124,7 @@ class Checks(unittest.TestCase):
         self.assertEqual(symbols.verify(self.symbol_table(symbols.EXPECTED)), 11)
     def test_native_symbols_prototype(self):
         with self.assertRaisesRegex(ValueError, 'extra='):
-            symbols.verify(self.symbol_table(symbols.EXPECTED | {'Java_fr_bloquepub_experimental_NativeTcp_start'}))
+            symbols.verify(self.symbol_table(symbols.EXPECTED | {'Java_fr_pepouz_experimental_NativeTcp_start'}))
     def test_native_symbols_missing(self):
         with self.assertRaisesRegex(ValueError, 'missing='):
             symbols.verify(self.symbol_table(symbols.EXPECTED - {symbols.PREFIX + 'stop'}))
@@ -162,7 +162,7 @@ class Checks(unittest.TestCase):
             z.writestr('classes.dex',b'dex\n')
             for abi,(cls,machine) in abis.items():
                 b=bytearray(64);b[:4]=b'\x7fELF';b[4]=cls;b[5]=1;struct.pack_into('<H',b,18,machine)
-                z.writestr(f'lib/{abi}/libbloquepub_tcp_spike.so',b)
+                z.writestr(f'lib/{abi}/libpepouz_tcp.so',b)
     def test_apk_native_free(self):
         with tempfile.TemporaryDirectory() as d:
             p=pathlib.Path(d)/'app.apk';self.make_apk(p,{});apk.check(p,True)
@@ -195,7 +195,7 @@ class Checks(unittest.TestCase):
             p=pathlib.Path(d)/'app.apk';self.make_apk(p,apk.ABIS)
             with zipfile.ZipFile(p) as z:
                 entries={n:z.read(n) for n in z.namelist()}
-            target='lib/arm64-v8a/libbloquepub_tcp_spike.so'
+            target='lib/arm64-v8a/libpepouz_tcp.so'
             entries[target]=entries[target][:52]
             with zipfile.ZipFile(p,'w') as z:
                 for name,data in entries.items():z.writestr(name,data)

@@ -1,4 +1,4 @@
-# Pépouz' — 19l / 8l : finition rédactionnelle ciblée
+# Pépouz’ — 19l / 8l : finition rédactionnelle ciblée
 
 Base 19k2 : SHA-256 `16e2f88d4764f202e8b3d9c233c53515a8d889c4162ce0ff92d16e6fe44f4462`, trois empreintes du manifeste vérifiées, 439 fichiers initiaux comparés octet pour octet. HEAD local synthétique `27ca40344be725c8e9dd92068f7feab9f8f1a427`. Distant non revérifié ; aucune modification distante.
 

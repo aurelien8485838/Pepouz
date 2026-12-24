@@ -1,10 +1,10 @@
-# Pépouze — lot 19a / atelier 8a : audit préalable UI/UX
+# Pépouz’ — lot 19a / atelier 8a : audit préalable UI/UX
 Date : 5 décembre 2026. Version 1.9.6 / 35, inchangée.
 
 ## Référence et intégrité
-- Dépôt aurelien8485838/Pepouze, branche codex/preparation-1.9.6, HEAD distant 7422fa9f102dc679fe7c301f8f486ec054b69abd (lot 18b).
-- CI66 https://github.com/aurelien8485838/Pepouze/actions/runs/47536745290 : métadonnées vérifiées, 8 jobs réussis, 2 ignorés (maven-checksum-candidate, release). Journaux détaillés et artefacts non inspectés ; cette CI ne valide pas 18c–18e.
-- Base locale restaurée depuis Pepouze-1.9.6-bloc3-18e-projet.zip ; SHA-256 6278e00ea627cc74a060d8606e7684e2db1ec8c6424e5dc9f776cf1eb803325f ; journal 18e ddc17e09de486981ab4ca51a492ee38f575ec5a92ca2d5ce3dc87c400d97dfc6. Deux empreintes conformes au manifeste, ZIP intact. Dépôt de travail temporaire propre, commit de référence synthétique b103d08b7ec7dae02953be99d6ba963c84bbef8f (sans lien de parenté revendiqué avec GitHub).
+- Dépôt aurelien8485838/Pepouz, branche codex/preparation-1.9.6, HEAD distant 7422fa9f102dc679fe7c301f8f486ec054b69abd (lot 18b).
+- CI66 https://github.com/aurelien8485838/Pepouz/actions/runs/47536745290 : métadonnées vérifiées, 8 jobs réussis, 2 ignorés (maven-checksum-candidate, release). Journaux détaillés et artefacts non inspectés ; cette CI ne valide pas 18c–18e.
+- Base locale restaurée depuis Pepouz-1.9.6-bloc3-18e-projet.zip ; SHA-256 6278e00ea627cc74a060d8606e7684e2db1ec8c6424e5dc9f776cf1eb803325f ; journal 18e ddc17e09de486981ab4ca51a492ee38f575ec5a92ca2d5ce3dc87c400d97dfc6. Deux empreintes conformes au manifeste, ZIP intact. Dépôt de travail temporaire propre, commit de référence synthétique b103d08b7ec7dae02953be99d6ba963c84bbef8f (sans lien de parenté revendiqué avec GitHub).
 - Arbre distant non tronqué, 419 entrées. Comparaison ciblée de 13 blobs locaux/distant : 11 identiques, dont MainActivity, BrandUi, HomeUiState, TestCenterActivity, Notifications, SecurityFeedStore et 5 PNG ; 2 divergences, CyberSelfTest et SecurityDiagnosticActivity. Conservation de la base locale 18e impérative ; pas de remplacement par le distant, comparaison exhaustive restant à faire.
 
 ## Décisions et identité

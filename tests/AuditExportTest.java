@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -18,9 +18,9 @@ public final class AuditExportTest {
         ok(AuditExport.cell("a,\"b\"\nç").equals("\"a,\"\"b\"\"\nç\""));
         SelfTest.Report r=new SelfTest.Report();r.add("ID",SelfTest.Scope.LIVE_SNAPSHOT,SelfTest.Status.INFO,"=1,é\n\"test\"");
         ok(r.csv().contains("\"LIVE_SNAPSHOT\",\"INFO\",\"\",\"'=1,é\n\"\"test\"\"\""));
-        byte[] archive=AuditExport.archive("Pépouze\n",r);Map<String,byte[]> files=unzip(archive);
+        byte[] archive=AuditExport.archive("Pépouz’\n",r);Map<String,byte[]> files=unzip(archive);
         ok(files.keySet().equals(new LinkedHashSet<>(Arrays.asList("rapport.txt","automatique.json","automatique.csv","SHA256SUMS.txt"))));
-        ok(Arrays.equals(files.get("rapport.txt"),AuditExport.utf8("Pépouze\n")));
+        ok(Arrays.equals(files.get("rapport.txt"),AuditExport.utf8("Pépouz’\n")));
         ok(Arrays.equals(files.get("automatique.json"),AuditExport.utf8(r.json())));
         ok(Arrays.equals(files.get("automatique.csv"),AuditExport.utf8(r.csv())));
         String manifest=new String(files.remove("SHA256SUMS.txt"),StandardCharsets.UTF_8);
@@ -29,7 +29,7 @@ public final class AuditExportTest {
         ok(unzip(AuditExport.archive("aucune campagne",null)).size()==2);
         oversized("x".repeat(AuditExport.MAX_BYTES+1),null);oversized("é".repeat(AuditExport.MAX_BYTES/2+1),null);oversized("x".repeat(AuditExport.MAX_BYTES),r);
         for(int action=0;action<6;action++){
-            AuditExport.Prepared prepared=AuditExport.prepare(action,"Pépouze",r);
+            AuditExport.Prepared prepared=AuditExport.prepare(action,"Pépouz’",r);
             ok(prepared.extension.equals(new String[]{".txt",".txt",".txt",".json",".csv",".zip"}[action]));
             if(action<5)ok(Arrays.equals(prepared.bytes,AuditExport.utf8(prepared.preview)));
             else {ok(unzip(prepared.bytes).size()==4);ok(prepared.preview.contains(r.json()));ok(prepared.preview.contains(r.csv()));}

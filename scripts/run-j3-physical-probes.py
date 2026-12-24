@@ -10,7 +10,7 @@ import subprocess
 import time
 
 ROOT=Path(__file__).resolve().parent
-PKG="fr.bloquepub.app.experimental"
+PKG="fr.pepouz.app.experimental"
 PROBE=PKG+".test"
 DOMAINS=("example.com","malware.testcategory.com","googleads.g.doubleclick.net",
          "securepubads.g.doubleclick.net","pagead2.googlesyndication.com","ad.doubleclick.net")
@@ -58,7 +58,7 @@ def qualify(a):
         if not re.fullmatch(r"[0-9a-f]{64}",value):raise ValueError("invalid digest")
     if sha(a.probe_apk)!=a.probe_sha256:raise ValueError("probe digest mismatch")
     info=command("aapt","dump","badging",a.probe_apk).decode("utf-8","replace")
-    if not re.search(r"(?m)^package: name='fr\.bloquepub\.app\.experimental\.test' ",info):
+    if not re.search(r"(?m)^package: name='fr\.pepouz\.app\.experimental\.test' ",info):
         raise ValueError("unexpected probe package")
     dev.require_physical()
     if dev.installed_apk_hash(PKG)!=a.apk_sha256:raise ValueError("VPN APK mismatch")
@@ -80,7 +80,7 @@ def qualify(a):
         command("adb","install","--no-reinstall",a.probe_apk)
     if dev.installed_apk_hash(PROBE)!=a.probe_sha256:raise ValueError("installed probe mismatch")
     command("adb","shell","am","force-stop",PROBE)
-    command("adb","shell","am","start","-W","-a","live-ads","-n",PROBE+"/fr.bloquepub.app.VpnProbeActivity")
+    command("adb","shell","am","start","-W","-a","live-ads","-n",PROBE+"/fr.pepouz.app.VpnProbeActivity")
     pid=dev.adb("shell","pidof",PROBE)
     if not re.fullmatch(r"\d+",pid):raise ValueError("probe PID unavailable")
     passed=False; count=0; log=""

@@ -4,7 +4,7 @@ Base candidate 21f145 : deux empreintes SHA-256 vérifiées. Git local reconstit
 
 ## Modification
 
-Le validateur historique devient une campagne hôte consolidée : liste explicite de 25 scripts Python, suite Filter Lab, JVM, expérimentale, tests du validateur et revue des acquisitions. Chaque résultat exécuté contient nom, taille et SHA-256 du journal. Contrôle du SHA-256 du validateur et de l'identité candidate au début/à la fin ; ce contrôle n'atteste pas l'ensemble des sources. Réseau public non demandé par défaut ; TLS privé de laboratoire sur boucle locale. Aucun changement de code Android, Filter Lab, permission, dépendance, politique de blocage, contrat, workflow ou branding à ce stade. Aucune admission ni publication.
+Le validateur historique devient une campagne hôte consolidée : liste explicite de 25 scripts Python, suite Pépouz’ Filter Lab, JVM, expérimentale, tests du validateur et revue des acquisitions. Chaque résultat exécuté contient nom, taille et SHA-256 du journal. Contrôle du SHA-256 du validateur et de l'identité candidate au début/à la fin ; ce contrôle n'atteste pas l'ensemble des sources. Réseau public non demandé par défaut ; TLS privé de laboratoire sur boucle locale. Aucun changement de code Android, Pépouz’ Filter Lab, permission, dépendance, politique de blocage, contrat, workflow ou branding à ce stade. Aucune admission ni publication.
 
 ## Première campagne (conservée)
 
@@ -12,7 +12,7 @@ Code 1 : 30 suites réussies, une suite historique autonome en échec. test-andr
 
 ## Seconde campagne (finale)
 
-Code 0 : 30 suites executed_ok ; 1 contrôle historique not_applicable, réseau public not_requested. 323 tests Filter Lab, 54 confidentialité actuelle, 105 politique UI, 23 CI, 9 supply-chain, 10 validateur (2 nouveaux cas, test d'empreinte étendu), 16 revue acquisitions ; JVM et expérimental complets code 0. Tests H4/H5, TLS privé, Maven, licences, signature et bundle réussis. Vérification des 30 journaux (taille/SHA-256) et empreinte du validateur conforme au fichier final. Branding et supply-chain conformes. Les archives conservent les logs bruts. Le test de capacité Linux et les tests Windows natifs ne sont pas rejoués dans cette campagne portable. Aucun APK, RustSec, build Android, Lint ou CI nouvelle exécutés ici. L'absence de réseau public est volontaire ; aucune qualification juridique, H4/H5 réelle ou statistique indépendante n'est acquise.
+Code 0 : 30 suites executed_ok ; 1 contrôle historique not_applicable, réseau public not_requested. 323 tests Pépouz’ Filter Lab, 54 confidentialité actuelle, 105 politique UI, 23 CI, 9 supply-chain, 10 validateur (2 nouveaux cas, test d'empreinte étendu), 16 revue acquisitions ; JVM et expérimental complets code 0. Tests H4/H5, TLS privé, Maven, licences, signature et bundle réussis. Vérification des 30 journaux (taille/SHA-256) et empreinte du validateur conforme au fichier final. Branding et supply-chain conformes. Les archives conservent les logs bruts. Le test de capacité Linux et les tests Windows natifs ne sont pas rejoués dans cette campagne portable. Aucun APK, RustSec, build Android, Lint ou CI nouvelle exécutés ici. L'absence de réseau public est volontaire ; aucune qualification juridique, H4/H5 réelle ou statistique indépendante n'est acquise.
 
 ## Intégration et suite
 

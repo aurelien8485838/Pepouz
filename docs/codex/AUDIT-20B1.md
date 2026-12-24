@@ -1,4 +1,4 @@
-# Pépouz' — Lot 20b1 : limitation et interruption des vérifications d'autorisations
+# Pépouz’ — Lot 20b1 : limitation et interruption des vérifications d'autorisations
 
 ## Base vérifiée
 Archive 20a : SHA-256 4a9c519e54d5c517589dc90aededdecaf691258d3ec5ccec0904aac72f34f75c ; archive, audit et journal vérifiés. Base locale 446 fichiers. GitHub branche codex/preparation-1.9.6 : commit 475eb98d5fbdeff6102dc765028e241594ee89ff, parent 7422fa9f102dc679fe7c301f8f486ec054b69abd, arbre 12824b1d3810867afb10f92a4fb0206cb23ec67a conforme à la cible du patch global 18c–19o2. CI 47577283343 terminée, huit jobs réussis, dont host-test, collecte licences, audit dépendances/RustSec, quatre ABI, assemblage APK et étape Lint/rapports ; publication et candidat checksums Maven ignorés. Statuts et étapes consultés, logs détaillés et artefacts non téléchargés : pas de preuve du poids, des signatures, ni du contenu Lint. Cette CI concerne 19o2, pas 20a/20b1. Aucun push de notre part. Le PDF historique divergent reste hors des futurs deltas vers GitHub.

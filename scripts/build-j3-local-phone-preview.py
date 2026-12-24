@@ -63,7 +63,7 @@ def main():
     if gradle is None:
         p.error("Gradle executable unavailable")
     for abi in ("arm64-v8a","armeabi-v7a","x86","x86_64"):
-        if not (ROOT/"app/src/main/jniLibs"/abi/"libbloquepub_tcp_spike.so").is_file():
+        if not (ROOT/"app/src/main/jniLibs"/abi/"libpepouz_tcp.so").is_file():
             p.error("all four prebuilt native libraries required")
     spec = importlib.util.spec_from_file_location("verify",ROOT/"scripts/verify-j3-phone-preview-apk.py")
     verifier = importlib.util.module_from_spec(spec)
@@ -85,7 +85,7 @@ def main():
                         "-PpepouzLocalPreviewAssets="+str(staged/"assets")]+(["-PpepouzLeanQualification=true"] if a.lean else []),
                         cwd=ROOT,env=env,check=True)
         with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
-            candidate=Path(tmp)/"Pepouze-local-preview.apk"
+            candidate=Path(tmp)/"Pepouz-local-preview.apk"
             shutil.copyfile(apk,candidate)
             if qualification_key is not None:
                 # The SDK re-signs the debug APK in the private temporary directory.
@@ -104,7 +104,7 @@ def main():
                 tree=subprocess.check_output([str(aapt),"dump","xmltree",str(candidate),"AndroidManifest.xml"],env=env,text=True,timeout=60)
                 verifier.verify_lean(candidate,badging,tree)
                 result["lean_qualification"]=True
-                result["package"]="fr.bloquepub.app.experimental.lean"
+                result["package"]="fr.pepouz.app.experimental.lean"
             result["apk_signer_certificate_sha256"]=pin
             result["apk_signer_mode"]="operator-pinned-qualification" if qualification_key is not None else "debug-unpinned"
             subprocess.run([str(aligner),"-c","-P","16","4",str(candidate)],env=env,check=True)

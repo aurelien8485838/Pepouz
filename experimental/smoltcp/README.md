@@ -29,8 +29,8 @@ cargo +1.85.1 generate-lockfile
 cargo +1.85.1 test --locked
 cargo +1.85.1 build --locked
 mkdir -p classes
-javac --release 17 -d classes java/fr/bloquepub/experimental/*.java
-java -Xcheck:jni -Djava.library.path=target/debug -cp classes fr.bloquepub.experimental.NativeSmoke
+javac --release 17 -d classes java/fr/pepouz/experimental/*.java
+java -Xcheck:jni -Djava.library.path=target/debug -cp classes fr.pepouz.experimental.NativeSmoke
 ```
 CI prévoit également 4 compilations NDK. Ces commandes n'ont pas été exécutées ici (sauf javac). Le Cargo.lock n'est pas encore disponible.
 

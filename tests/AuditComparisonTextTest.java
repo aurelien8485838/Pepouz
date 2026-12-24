@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 public final class AuditComparisonTextTest {
     public static void main(String[] args){
         SelfTest.Report a=new SelfTest.Report(),b=new SelfTest.Report();

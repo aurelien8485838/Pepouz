@@ -89,7 +89,7 @@ UX-3-47	3	Accessibilité ergonomique	Gestes	Facultatifs avec alternative visible
 UX-3-48	3	Accessibilité ergonomique	Ordre de lecture TalkBack	Logique et contrôlé	VALIDE
 UX-3-49	3	Accessibilité ergonomique	Grandes tailles de caractères	Interface adaptative sans perte de contenu	VALIDE
 UX-3-50	3	Accessibilité ergonomique	Informations importantes	Texte, symbole et couleur	VALIDE
-UX-4-01	4	Accueil	En-tête	Logo officiel Pépouze et titre sobre	VALIDE
+UX-4-01	4	Accueil	En-tête	Logo officiel Pépouz’ et titre sobre	VALIDE
 UX-4-02	4	Accueil	Indicateur principal	Logo officiel souriant vert si fonctionnement normal, orange neutre en alerte, rouge sans sourire en cas de problème ; état textuel conservé. Remplace le bouclier approuvé initialement.	VALIDE_MODIFIE
 UX-4-03	4	Accueil	Position de l'état de protection	En haut de l'écran	VALIDE
 UX-4-04	4	Accueil	Commande principale	Dans la carte de protection	VALIDE
@@ -151,8 +151,8 @@ UX-4-59	4	Interfaces transversales	Chargement initial	Logo sobre et état réel 
 UX-4-60	4	Interfaces transversales	Confirmation importante	Conséquences et commandes explicites	VALIDE
 UX-5-01	5	Identité et tonalité	Ton général	Professionnel, accessible et rassurant	VALIDE
 UX-5-02	5	Identité et tonalité	Adresse à l’utilisateur	Vouvoiement	VALIDE
-UX-5-03	5	Identité et tonalité	Personnalité de Pépouze	Sobre et bienveillante	VALIDE
-UX-5-04	5	Identité et tonalité	Usage du nom Pépouze	Lorsque pertinent	VALIDE
+UX-5-03	5	Identité et tonalité	Personnalité de Pépouz’	Sobre et bienveillante	VALIDE
+UX-5-04	5	Identité et tonalité	Usage du nom Pépouz’	Lorsque pertinent	VALIDE
 UX-5-05	5	Identité et tonalité	Humour	Absent des messages fonctionnels et de sécurité	VALIDE
 UX-5-06	5	Identité et tonalité	Ponctuation	Sobre, sans exclamations superflues	VALIDE
 UX-5-07	5	Identité et tonalité	Émojis	Aucun dans les textes fonctionnels	VALIDE

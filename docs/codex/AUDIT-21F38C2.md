@@ -1,4 +1,4 @@
-# Pépouz' — 21f38c2 : convergence lors de la reconstruction
+# Pépouz’ — 21f38c2 : convergence lors de la reconstruction
 
 Base expérimentale 21f38c1 : quatre empreintes conformes ; 512 fichiers, commit local synthétique f5a395bfa786270f2f1f3f04615766ffebefe140. GitHub non vérifié (résolution DNS impossible). Aucun push.
 

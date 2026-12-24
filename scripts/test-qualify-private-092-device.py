@@ -4,7 +4,7 @@ from unittest.mock import patch
 s=importlib.util.spec_from_file_location('q',pathlib.Path(__file__).with_name('qualify-private-092-device.py'))
 q=importlib.util.module_from_spec(s);s.loader.exec_module(q)
 DUMP="""Packages:
-  Package [fr.bloquepub.app] (abcd):
+  Package [fr.pepouz.app] (abcd):
     versionCode=38 minSdk=26 targetSdk=35
     versionName=0.9.1
     User 0: ceDataInode=1812 installed=true hidden=false stopped=false
@@ -12,7 +12,7 @@ DUMP="""Packages:
       lastDisabledCaller: null
 """
 OLD_DUMP="""Packages:
-  Package [fr.bloquepub.app] (abcd):
+  Package [fr.pepouz.app] (abcd):
     versionName=0.9.1
     versionCode=38 minSdk=26 targetSdk=35
     firstInstallTime=2026-12-19 10:11:12

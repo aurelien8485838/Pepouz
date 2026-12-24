@@ -1,4 +1,4 @@
-# Pépouz' — 21f36 : séparation des couches, moteur expérimental
+# Pépouz’ — 21f36 : séparation des couches, moteur expérimental
 
 ## Base et périmètre
 Base 21f35 : quatre fichiers conformes au manifeste SHA-256, archive source SHA-256 `3633d7cb0b57d6798a2fe33709b769ca1b736090c7c60bc3453d0cf829e9c59c`, CRC OK, 502 fichiers suivis. Commit local synthétique `cc7fdbbda795deb48f19837e59d676620b79bab8`, sans filiation GitHub revendiquée. Tentative `git ls-remote` impossible (DNS github.com indisponible), distant et CI du commit exact non revérifiés. Aucun push. Version 1.9.6/35 inchangée.

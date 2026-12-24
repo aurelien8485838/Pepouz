@@ -3,7 +3,7 @@
 import sys
 from pathlib import Path
 
-PREFIX = 'Java_fr_bloquepub_app_MultiTcp_'
+PREFIX = 'Java_fr_pepouz_app_MultiTcp_'
 EXPECTED = {PREFIX + name for name in (
     'start', 'stop', 'offer', 'poll', 'take', 'state', 'read', 'write',
     'abort', 'relisten', 'finish',

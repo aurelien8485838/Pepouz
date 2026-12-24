@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 public final class AuditMetricsTest {
     static int checks;
     static void check(boolean ok){if(!ok)throw new AssertionError("check "+checks);checks++;}

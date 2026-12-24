@@ -20,7 +20,7 @@
     <string name="brand_reconnecting_detail">Pépouz’ se reconnecte.</string>
     <string name="brand_error_detail">Si le problème continue, écrivez-nous.</string>
     <string name="brand_update_notification">Nouvelle version prête</string>
-    <string name="brand_version">Version %1$s</string>
+    <string name="brand_version">Version %1$s bêta</string>
     <string name="lab_version">Pépouz’ Filter Lab, version %1$d</string>
     <string name="lab_unknown">Pépouz’ Filter Lab, version indisponible</string>
     <string name="tcp_starting">Un instant…</string>
@@ -194,7 +194,7 @@
     <string name="about_no_adaway_notice">Aucune notice AdAway embarquée dans cette version.</string>
     <string name="about_notice_unavailable">La notice embarquée ne peut pas être lue.</string>
     <string name="about_components">Composants natifs directs : smoltcp 0.13.1 et jni 0.21.1. Les dépendances et leurs licences exactes sont documentées dans les rapports de compilation. Cette présentation ne remplace pas les notices complètes des composants.</string>
-    <string name="about_source_code">Dépôt du projet : https://github.com/aurelien8485838/Pepouze</string>
+    <string name="about_source_code">Dépôt du projet : https://github.com/aurelien8485838/Pepouz</string>
     <string name="ui_protection_normal">Tout fonctionne.</string>
     <string name="home_count_one">blocage</string>
     <string name="home_count_many">blocages</string>

@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.util.Set;
 import java.util.Random;
 public final class ExactAdvertisingIndexTest {

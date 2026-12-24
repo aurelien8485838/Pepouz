@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.util.*;
 public final class SecurityAuditTest {
     private static void check(boolean b){if(!b)throw new AssertionError();}

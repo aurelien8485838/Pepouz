@@ -1,10 +1,10 @@
-# Pépouz' — 21f38c3 : états, récupération des commandes et rapports
+# Pépouz’ — 21f38c3 : états, récupération des commandes et rapports
 
 6 décembre 2026. Copie expérimentale isolée, version `1.9.6-experimental` / 35. Base 21f38c2 : les quatre empreintes du manifeste sont conformes, ZIP CRC OK, 513 fichiers. Commit Git local synthétique `b3f11debce5c61da68eb7816c53b7be0a596c498` (sans filiation distante revendiquée). Aucun push.
 
 ## Référence distante
 
-`git ls-remote` a échoué (résolution DNS). Vérification alternative en lecture seule par l'API GitHub : la branche `codex/preparation-1.9.6` pointe toujours sur [`9e0ab33e49e714443559ada06283daa04d117543`](https://github.com/aurelien8485838/Pepouze/commit/9e0ab33e49e714443559ada06283daa04d117543). [CI 47650000391](https://github.com/aurelien8485838/Pepouze/actions/runs/47650000391), événement push du SHA ci-dessus : terminée, succès, huit jobs actifs réussis (audit dépendances, tests hôte, preuves licences, quatre ABI natives, build Android) ; Maven candidat et release ignorés. Métadonnées des jobs contrôlées, pas de réinspection des journaux, Lint, APK ou autres artefacts de cette CI. Cette preuve historique ne couvre **aucun** delta expérimental 21f38c3. Ne pas fusionner sur la branche de référence.
+`git ls-remote` a échoué (résolution DNS). Vérification alternative en lecture seule par l'API GitHub : la branche `codex/preparation-1.9.6` pointe toujours sur [`9e0ab33e49e714443559ada06283daa04d117543`](https://github.com/aurelien8485838/Pepouz/commit/9e0ab33e49e714443559ada06283daa04d117543). [CI 47650000391](https://github.com/aurelien8485838/Pepouz/actions/runs/47650000391), événement push du SHA ci-dessus : terminée, succès, huit jobs actifs réussis (audit dépendances, tests hôte, preuves licences, quatre ABI natives, build Android) ; Maven candidat et release ignorés. Métadonnées des jobs contrôlées, pas de réinspection des journaux, Lint, APK ou autres artefacts de cette CI. Cette preuve historique ne couvre **aucun** delta expérimental 21f38c3. Ne pas fusionner sur la branche de référence.
 
 ## Constats et corrections
 

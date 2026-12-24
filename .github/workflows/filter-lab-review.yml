@@ -1,4 +1,4 @@
-name: "Filter Lab — qualification Ads"
+name: "Pépouz’ Filter Lab — qualification Ads"
 on:
   workflow_dispatch:
   push:

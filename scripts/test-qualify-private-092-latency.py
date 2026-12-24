@@ -67,7 +67,7 @@ class Tests(unittest.TestCase):
             out=l.run(dev,None,PIN,'Wi-Fi',lambda _:'OUI')
         self.assertEqual(out['failure_stage'],'IDENTITY')
     def test_source_scope(self):
-        java=(ROOT.parent/'app/src/androidTest/java/fr/bloquepub/app/DnsLatencyProbeActivity.java').read_text()
+        java=(ROOT.parent/'app/src/androidTest/java/fr/pepouz/app/DnsLatencyProbeActivity.java').read_text()
         self.assertIn('https://security.cloudflare-dns.com/dns-query',java)
         self.assertIn('setInstanceFollowRedirects(false)',java)
         self.assertIn('Proxy.NO_PROXY',java)

@@ -4,7 +4,7 @@
 # Usage: qualify-update.sh UNSIGNED_APK VERSION EVIDENCE [NEXT_UNSIGNED_APK NEXT_VERSION NEXT_CODE]
 # Without a real next version, a disposable copy of the first one is given another number.
 set -euo pipefail
-apk="$1"; version="$2"; out="$3"; api=33; pkg=fr.bloquepub.app; next="${5:-0.9.99}"; next_code="${6:-999}"; mkdir -p "$out"
+apk="$1"; version="$2"; out="$3"; api=33; pkg=fr.pepouz.app; next="${5:-0.9.99}"; next_code="${6:-999}"; mkdir -p "$out"
 tools="$ANDROID_HOME/build-tools/35.0.0"; work="$(mktemp -d)"
 for who in ours other; do keytool -genkeypair -keystore "$work/$who.p12" -storetype PKCS12 -storepass throwaway -alias t -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Disposable $who" 2>/dev/null; done
 sign() { "$tools/zipalign" -P 16 -f 4 "$2" "$work/aligned.apk"; "$tools/apksigner" sign --ks "$work/$1.p12" --ks-pass pass:throwaway --out "$3" "$work/aligned.apk"; }
@@ -98,7 +98,7 @@ names version-actuelle avant
 home version-actuelle; outage version-actuelle "www.lemonde.fr www.lefigaro.fr www.ouest-france.fr www.sudouest.fr www.ladepeche.fr www.midilibre.fr www.service-public.fr www.education.gouv.fr www.inserm.fr www.cnrs.fr www.inrae.fr www.ademe.fr"; sleep 35
 open; tap 'Réglages'; sleep 2; tap 'Animations et vibrations'; sleep 2; fact choix-pose-avant "$(sees 'Désactivées')"; shot reglages
 echo "== aucune publication"; search; fact aucune-publication-dite "$(await 'Aucune version publiée' 25)"; shot aucune
-[ "$(asks api.github.com)" -gt 0 ] || { echo "INSTRUMENT INVALIDE : le faux serveur n'a rien reçu"; adb logcat -d | grep -iE "bloquepub|cert" | tail -20; }
+[ "$(asks api.github.com)" -gt 0 ] || { echo "INSTRUMENT INVALIDE : le faux serveur n'a rien reçu"; adb logcat -d | grep -iE "pepouz|cert" | tail -20; }
 offer() { printf '{"version":"%s","apk":"%s","digest":"%s"}' "$1" "$2" "$3" > "$work/state.new"; mv "$work/state.new" "$work/state"; }
 echo "== version plus ancienne"; offer 0.9.1 "$work/next.apk" "$(sha "$work/next.apk")"; tap 'Mises à jour'
 fact ancienne-version-ignoree "$(await 'À jour' 25)"; shot ancienne; fact rien-telecharge "$(same "$(asks release-assets)" 0)"
@@ -132,7 +132,7 @@ tap 'Réglages'; sleep 2; shot reglages-apres; fact ecran-des-reglages-vu "$(see
 sleep 15; fact ancien-fichier-nettoye "$(same "$(stored)" 0)"
 if [ -n "$rotation" ]; then
   # The public host still serves the list of the previous key: it must be refused without losing the new one.
-  tap 'Accueil'; sleep 2; shot accueil-apres; tap 'Réglages'; sleep 2; tap 'Mises à jour'; sleep 25; shot recherche-hote-precedent; adb logcat -d | grep -ci 'fr.bloquepub.app.*RefreshJob'; fact recherche-faite "$(sees 'vérifié aujourd')"; names hote-encore-ancien apres
+  tap 'Accueil'; sleep 2; shot accueil-apres; tap 'Réglages'; sleep 2; tap 'Mises à jour'; sleep 25; shot recherche-hote-precedent; adb logcat -d | grep -ci 'fr.pepouz.app.*RefreshJob'; fact recherche-faite "$(sees 'vérifié aujourd')"; names hote-encore-ancien apres
   adb reboot; sleep 25; adb wait-for-device; for i in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
   adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; fact protection-revenue-apres-redemarrage "$(tunnel 45)"; sleep 10; names apres-redemarrage apres
 fi

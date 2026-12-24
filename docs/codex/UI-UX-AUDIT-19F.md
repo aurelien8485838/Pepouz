@@ -1,4 +1,4 @@
-# Pépouze — lot 19f : navigation principale native
+# Pépouz’ — lot 19f : navigation principale native
 5 décembre 2026 — candidate 1.9.6 / 35, publication verrouillée.
 
 ## Base et preuves

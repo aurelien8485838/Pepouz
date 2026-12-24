@@ -173,7 +173,7 @@ class DeliveryTest(unittest.TestCase):
         shutil.copyfile(Path(__file__).with_name("verify-j3-phone-preview-apk.py"),
                         checkout/"scripts/verify-j3-phone-preview-apk.py")
         for abi in ("arm64-v8a","armeabi-v7a","x86","x86_64"):
-            lib=checkout/"app/src/main/jniLibs"/abi/"libbloquepub_tcp_spike.so"
+            lib=checkout/"app/src/main/jniLibs"/abi/"libpepouz_tcp.so"
             lib.parent.mkdir(parents=True)
             lib.write_bytes(b"fixture")
         apk=checkout/"app/build/outputs/apk/debug/app-debug.apk"
@@ -251,7 +251,7 @@ class DeliveryTest(unittest.TestCase):
             self.assertTrue(result["apk_alignment_verified"])
             self.assertFalse(result["android_execution_verified"])
             self.assertFalse(result["publication_authorized"])
-            self.assertEqual(result["apk_sha256"],m.sha(out/"Pepouze-local-preview.apk"))
+            self.assertEqual(result["apk_sha256"],m.sha(out/"Pepouz-local-preview.apk"))
             self.assertFalse(apk.exists())
             self.assertTrue(any("-PpepouzLocalPreviewAssets="+str(assets) in args for args in calls))
             self.assertEqual(result["apk_signer_certificate_sha256"],pin)
@@ -274,7 +274,7 @@ class DeliveryTest(unittest.TestCase):
                     result=json.loads((signed/"verification.json").read_text())
                     self.assertEqual(result["apk_signer_certificate_sha256"],pin)
                     self.assertEqual(result["apk_signer_mode"],"operator-pinned-qualification")
-                    self.assertEqual(result["apk_sha256"],m.sha(signed/"Pepouze-local-preview.apk"))
+                    self.assertEqual(result["apk_sha256"],m.sha(signed/"Pepouz-local-preview.apk"))
 
     def test_g4_operator_window_and_public_export(self):
         g4=m.load("qualify-g4-local")

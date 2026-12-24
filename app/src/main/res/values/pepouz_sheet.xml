@@ -8,8 +8,8 @@
         <item name="android:backgroundDimEnabled">true</item>
         <item name="android:backgroundDimAmount">0.55</item>
         <item name="android:windowAnimationStyle">@style/PepouzSheetMotion</item>
-        <item name="android:colorAccent">@color/pepouze_primary</item>
-        <item name="android:textColorPrimary">@color/pepouze_onsurface</item>
+        <item name="android:colorAccent">@color/pepouz_primary</item>
+        <item name="android:textColorPrimary">@color/pepouz_onsurface</item>
     </style>
     <style name="PepouzSheet" parent="PepouzSheetBase" />
     <style name="PepouzSheetMotion">

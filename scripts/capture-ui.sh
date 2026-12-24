@@ -2,7 +2,7 @@
 # Visual review only: disposable emulator, demonstration APK, no qualification verdict.
 set -euo pipefail
 apk="$1"; out="$2"; mkdir -p "$out"
-pkg="${PEPOUZ_CAPTURE_PACKAGE:-fr.bloquepub.app.experimental}"
+pkg="${PEPOUZ_CAPTURE_PACKAGE:-fr.pepouz.app.experimental}"
 for attempt in 1 2 3; do
   sdkmanager 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64' > /dev/null && break
   test "$attempt" -lt 3; sleep 10
@@ -88,13 +88,13 @@ fact() { if [ "$2" = yes ]; then echo "BEHAVIOUR_OK $1"; else echo "BEHAVIOUR_FA
 # Words really on screen, read once.
 sees() { timeout 20s adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
   if adb exec-out cat /sdcard/ui.xml | sed 's/\xc2\xa0/ /g' | grep -qF "$1"; then echo yes; else echo no; fi; }
-adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"
+adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity"
 sleep 5; shot 01-bienvenue
 tap 'Activer ma protection'; sleep 15; shot 02-accueil; news_first="$(if [ "$(sees 'Quoi de neuf')" = no ]; then echo yes; else echo no; fi)"
 tap 'Activité'; sleep 3; shot 03-activite
 tap 'Réglages'; shot 04-reglages
 adb shell input swipe 540 1500 540 500 600; sleep 1; shot 04b-reglages-bas
-tap 'Mises à jour'; sleep 1; shot 04c-recherche; from=$SECONDS; echo "GITHUB_API $(curl -s -m 10 -o /dev/null -w "%{http_code}" https://api.github.com/repos/aurelien8485838/Pepouze/releases/latest || true)"; for i in $(seq 1 18); do said="$(sees 'La recherche a')$(sees 'Aucune version publi')$(sees 'À jour, v')"; case "$said" in *yes*) break;; esac; sleep 4; done
+tap 'Mises à jour'; sleep 1; shot 04c-recherche; from=$SECONDS; echo "GITHUB_API $(curl -s -m 10 -o /dev/null -w "%{http_code}" https://api.github.com/repos/aurelien8485838/Pepouz/releases/latest || true)"; for i in $(seq 1 18); do said="$(sees 'La recherche a')$(sees 'Aucune version publi')$(sees 'À jour, v')"; case "$said" in *yes*) break;; esac; sleep 4; done
 echo "RECHERCHE_SECONDES $((SECONDS-from))"; shot 04c-recherche-finie; fact mise-a-jour-dit-la-verite "$(case "$said" in *yes*) echo yes;; *) echo no;; esac)"
 tap 'Comment fonctionne Pépouz’'; shot 04d-comment; adb shell input swipe 540 1500 540 400 600; sleep 1; shot 04e-comment-bas; tap 'Réglages'
 tap 'Exceptions'; sleep 3; shot 05a-exceptions-vides
@@ -122,9 +122,9 @@ adb shell cmd statusbar collapse; sleep 2
 adb shell cmd statusbar expand-notifications; sleep 2
 tap 'Mettre en pause'; sleep 5; adb shell cmd statusbar expand-notifications; sleep 2; shot 19-notification-pause
 adb shell cmd statusbar collapse; sleep 1
-adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3
+adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity"; sleep 3
 adb shell input keyevent 4; adb shell input keyevent 4; adb shell input keyevent 4; sleep 1
-adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3
+adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity"; sleep 3
 tap 'Accueil'; sleep 2; shot 20-pause
 tap 'Reprendre'; sleep 12
 # The demonstration build has no approved security route: switch that layer off to reach the pause sheet.
@@ -146,23 +146,23 @@ wait "$film" || true; adb shell settings put global animator_duration_scale 1; a
 tap 'Réglages'; tap 'Menaces'; sleep 3
 # A forced dark phone must not change the application.
 adb shell cmd uimode night yes; sleep 4; tap 'Accueil'; shot 21-telephone-sombre; adb shell cmd uimode night no; sleep 3
-adb shell cmd statusbar add-tile "$pkg/fr.bloquepub.app.QuickTile" || true
+adb shell cmd statusbar add-tile "$pkg/fr.pepouz.app.QuickTile" || true
 adb shell cmd statusbar expand-settings; sleep 4; shot 22-reglages-rapides; adb shell cmd statusbar collapse; sleep 1
 adb shell settings put system font_scale 1.5; sleep 4
-adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; tap 'Accueil'; shot 23-accueil-grand-texte; tap 'Réglages'; shot 24-reglages-grand-texte
+adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity"; sleep 3; tap 'Accueil'; shot 23-accueil-grand-texte; tap 'Réglages'; shot 24-reglages-grand-texte
 # Hardest honest case: a small phone (320 dp) with text twice as large.
 adb shell settings put system font_scale 2.0; adb shell wm size 720x1280; adb shell wm density 360; sleep 6
-adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; tap 'Accueil'; shot 30-petit-accueil
+adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity"; sleep 3; tap 'Accueil'; shot 30-petit-accueil
 tap 'Activité'; sleep 1; shot 31-petit-activite; tap 'Réglages'; shot 32-petit-reglages
 tap 'Exceptions'; sleep 3; shot 33a-petit-exceptions; tap 'Ajouter un site'; shot 33-petit-sites; tap 'Retirer exemple.fr'; shot 33b-petit-retirer; tap 'Annuler'; sleep 1; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1; shot 33c-petit-retour
 tap 'Sécurité du téléphone'; shot 34-petit-securite; adb shell input keyevent 4; adb shell input keyevent 4; sleep 1
 if tap 'Mettre en pause'; then shot 35-petit-pause; fi; adb shell input keyevent 4
 # The same small phone with ordinary text, then a tall phone on its side, then a tablet.
-adb shell settings put system font_scale 1.0; sleep 5; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; tap 'Accueil'; shot 36-petit-normal
+adb shell settings put system font_scale 1.0; sleep 5; adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity"; sleep 3; tap 'Accueil'; shot 36-petit-normal
 tap 'Réglages'; tap 'Aide et contact'; tap 'Revoir la présentation'; shot 36b-petit-bienvenue; tap 'C’est compris'; sleep 1; tap 'Accueil'
-adb shell wm size 2340x1080; adb shell wm density 420; sleep 6; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; shot 37-paysage
-adb shell wm size 1600x2560; adb shell wm density 320; sleep 6; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; shot 38-tablette; tap 'Réglages'; shot 39-tablette-reglages
-adb shell wm size 1080x2340; adb shell wm density 420; sleep 6; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; tap 'Accueil'
+adb shell wm size 2340x1080; adb shell wm density 420; sleep 6; adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity"; sleep 3; shot 37-paysage
+adb shell wm size 1600x2560; adb shell wm density 320; sleep 6; adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity"; sleep 3; shot 38-tablette; tap 'Réglages'; shot 39-tablette-reglages
+adb shell wm size 1080x2340; adb shell wm density 420; sleep 6; adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity"; sleep 3; tap 'Accueil'
 # Behaviour on a real Android, read from the system itself. One line per fact; a failure never hides the others.
 tunnel() { for i in $(seq 1 "${1:-20}"); do if adb shell ip addr 2>/dev/null | grep -q '10\.231\.0\.1/'; then echo yes; return; fi; sleep 2; done; echo no; }
 vpn_line() { adb shell dumpsys connectivity | tr -d '\r' | grep 'NetworkAgentInfo' | grep -E 'Transports: *[A-Z_|]*VPN' | tail -1; }
@@ -174,9 +174,9 @@ windows() { adb shell dumpsys activity activities | grep -c "Hist .*$pkg/.*MainA
 # Weight and speed of the running application, with and without motion. Emulator figures: only the difference matters.
 frames() { adb shell dumpsys gfxinfo "$pkg" reset > /dev/null; sleep 21; adb shell dumpsys gfxinfo "$pkg" | tr -d '\r' | grep -m 1 'Total frames rendered' | tr -dc 0-9; }
 memory() { adb shell dumpsys meminfo "$pkg" | tr -d '\r' | grep -m 1 'TOTAL PSS' | awk '{print $3}'; }
-starts() { for i in 1 2 3 4 5 6 7; do adb shell am start -S -W -n "$pkg/fr.bloquepub.app.MainActivity" | tr -d '\r' | grep TotalTime | tr -dc 0-9; echo; sleep 4; done | sort -n | sed -n 4p; }
+starts() { for i in 1 2 3 4 5 6 7; do adb shell am start -S -W -n "$pkg/fr.pepouz.app.MainActivity" | tr -d '\r' | grep TotalTime | tr -dc 0-9; echo; sleep 4; done | sort -n | sed -n 4p; }
 measures() {
-  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 3; tap 'Accueil'; sleep 4
+  adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity" > /dev/null; sleep 3; tap 'Accueil'; sleep 4
   echo "MESURE animations=oui demarrage_ms=$(starts) images_en_21s=$(sleep 8; frames) memoire_kio=$(memory)"
   if tap 'Réglages' && only_locate=1 tap 'Animations et vibrations'; then
     tap 'Animations et vibrations'; tap 'Accueil'; sleep 3
@@ -184,7 +184,7 @@ measures() {
     tap 'Réglages'; fact choix-des-animations-conserve "$(sees 'content-desc="Animations et vibrations" checkable="true" checked="false"')"; tap 'Animations et vibrations'; tap 'Accueil'
   fi
   adb shell input keyevent 3; sleep 20; echo "MESURE arriere_plan memoire_kio=$(memory)"
-  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 3
+  adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity" > /dev/null; sleep 3
 }
 # Read first, then search: a reader that closes the pipe early would turn a success into a failure.
 resolves() { local said; said="$(adb shell ping -c1 -W1 "$1" 2>&1 | tr -d '\r')"; if grep -qE '^PING .*\([0-9a-f.:]+\)' <<< "$said"; then echo yes; else echo no; fi; }
@@ -203,7 +203,7 @@ damage() {
   adb shell date -u @"$((now+25))" > /dev/null; adb shell settings put global auto_time 1; sleep 75; names date-retablie
   adb shell am force-stop "$pkg"; sleep 1
   for f in $(adb shell find "/data/data/$pkg/files" -name 'advertising-feed.bin' | tr -d '\r'); do echo "ABIME $f"; adb shell "echo abime > $f"; done
-  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; fact protection-apres-fichier-abime "$(tunnel 20)"; sleep 10; names filtre-abime
+  adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity" > /dev/null; fact protection-apres-fichier-abime "$(tunnel 20)"; sleep 10; names filtre-abime
 }
 behaviour() {
   fact protection-active-avant "$(tunnel 10)"
@@ -217,63 +217,63 @@ behaviour() {
   https > "$RUNNER_TEMP/https1"; echo "HTTPS_NOUVELLES_CONNEXIONS $(comm -13 "$RUNNER_TEMP/https0" "$RUNNER_TEMP/https1" | wc -l) POUR_12_DEMANDES (avant $(wc -l < "$RUNNER_TEMP/https0"))"
   # What the user really gets: ordinary names open, advertising and threat names do not.
   names normal-et-publicite
-  if [ "$pkg" = fr.bloquepub.app ]; then
+  if [ "$pkg" = fr.pepouz.app ]; then
     said="$(adb shell ping -c1 -W1 malware.testcategory.com 2>&1 | tr -d '\r' | head -1)"; fact menace-de-demonstration-bloquee "$(case "$said" in *'(0.0.0.0)'*|*nknown*|*'127.0.0.1'*) echo yes;; *) echo no;; esac)"; echo "MENACE_DEMO $said"
   fi
   # A provider chosen by name in Android's "private DNS": the phone must keep its Internet, and the page must say why.
   adb shell settings put global private_dns_specifier dns.google; adb shell settings put global private_dns_mode hostname; sleep 12
   fact dns-prive-laisse-internet "$(retry_name www.gnu.org 12)"; fact dns-prive-retire-le-tunnel "$(if [ "$(tunnel 1)" = no ]; then echo yes; else echo no; fi)"
-  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 4; tap 'Accueil' || true; sleep 2; shot 47-dns-prive; fact dns-prive-explique "$(sees 'Le DNS privé de votre téléphone')"
+  adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity" > /dev/null; sleep 4; tap 'Accueil' || true; sleep 2; shot 47-dns-prive; fact dns-prive-explique "$(sees 'Le DNS privé de votre téléphone')"
   adb shell cmd statusbar expand-notifications; sleep 2; shot 48-dns-prive-notification; adb shell cmd statusbar collapse; sleep 1
   adb shell settings put global private_dns_mode opportunistic; adb shell settings delete global private_dns_specifier > /dev/null
   fact dns-prive-retour-tout-seul "$(tunnel 20)"; sleep 8; names apres-dns-prive
   # Android 16 no longer restarts a killed service: the quarter-hour job must do it.
-  echo "TACHE_GARDE $(adb shell dumpsys jobscheduler | tr -d '\r' | grep -c "$pkg/fr.bloquepub.app.RefreshJob" || true)"
+  echo "TACHE_GARDE $(adb shell dumpsys jobscheduler | tr -d '\r' | grep -c "$pkg/fr.pepouz.app.RefreshJob" || true)"
   line="$(vpn_line)"; echo "VPN_LINE ${line:0:900}"
   if [ -z "$line" ]; then adb shell dumpsys connectivity | grep -m 6 'VPN' | cut -c1-600; fi
   fact wifi-non-compte-comme-limite "$(if grep -q 'NOT_METERED' <<< "$line"; then echo yes; else echo no; fi)"
-  adb shell input keyevent 3; sleep 2; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 2; adb shell input keyevent 3; sleep 1
+  adb shell input keyevent 3; sleep 2; adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity" > /dev/null; sleep 2; adb shell input keyevent 3; sleep 1
   adb shell cmd statusbar expand-notifications; sleep 2; tap 'Pépouz’ vous protège' || tap 'Protection limitée' || true; sleep 4; adb shell cmd statusbar collapse; sleep 1
   echo "WINDOWS $(windows)"; fact une-seule-fenetre "$(if [ "$(windows)" = 1 ]; then echo yes; else echo no; fi)"
   adb shell input keyevent 3; adb install -r "$apk" > /dev/null; sleep 12
   fact protection-revenue-apres-mise-a-jour "$(tunnel 20)"
   adb shell am force-stop "$pkg"; sleep 4
   fact arret-force-observe "$(if [ "$(tunnel 1)" = no ]; then echo yes; else echo no; fi)"
-  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; fact protection-revenue-a-l-ouverture "$(tunnel 20)"
+  adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity" > /dev/null; fact protection-revenue-a-l-ouverture "$(tunnel 20)"
   sleep 4; tap 'Accueil' || true
   if [ -n "${PEPOUZ_OTHER_APK:-}" ]; then
-    other=fr.bloquepub.app.experimental; adb install "$PEPOUZ_OTHER_APK" > /dev/null
+    other=fr.pepouz.app.experimental; adb install "$PEPOUZ_OTHER_APK" > /dev/null
     adb shell appops set "$other" ACTIVATE_VPN allow; adb shell pm grant "$other" android.permission.POST_NOTIFICATIONS
     tap 'Mettre en pause'; tap '5 min'; sleep 4
-    adb shell am start -W -n "$other/fr.bloquepub.app.MainActivity" > /dev/null; sleep 4; tap 'Activer ma protection'; sleep 12
+    adb shell am start -W -n "$other/fr.pepouz.app.MainActivity" > /dev/null; sleep 4; tap 'Activer ma protection'; sleep 12
     fact autre-vpn-en-place "$(owned_by "$other")"
     adb shell input keyevent 3; sleep 320
     fact fin-de-pause-respecte-l-autre-vpn "$(owned_by "$other")"
     adb shell cmd statusbar expand-notifications; shot 41-autre-vpn; adb shell cmd statusbar collapse
-    adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 4; shot 42-autre-vpn-accueil
+    adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity" > /dev/null; sleep 4; shot 42-autre-vpn-accueil
     fact ouverture-respecte-l-autre-vpn "$(owned_by "$other")"
     tap 'Activer' || true; sleep 12
     fact geste-explicite-reprend-la-place "$(owned_by "$pkg")"
     adb uninstall "$other" > /dev/null || true
   fi
   # Stop, then start again before Android has finished closing the old tunnel.
-  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 3; tap 'Accueil' || true; sleep 3
+  adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity" > /dev/null; sleep 3; tap 'Accueil' || true; sleep 3
   only_locate=1 tap 'Mettre en pause' || only_locate=1 tap 'Réessayer' || true; button="$last_xy"
   tap 'Réglages'; tap 'Aide et contact'; tap 'Désactiver la protection'; sleep 2; only_locate=1 tap 'Désactiver' || true; stop="$last_xy"
   adb shell "input tap $stop; input tap $button; input tap $button; sleep 0.3; input tap $button"; sleep 4; shot 43-activer-juste-apres
   fact activer-juste-apres-un-arret "$(tunnel 10)"
   # The notification must appear when the permission arrives while the protection is already running.
   adb shell pm revoke "$pkg" android.permission.POST_NOTIFICATIONS || true; sleep 3
-  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; fact protection-sans-notification "$(tunnel 15)"; sleep 4
+  adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity" > /dev/null; fact protection-sans-notification "$(tunnel 15)"; sleep 4
   adb shell input keyevent 3; adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS; sleep 2
-  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 4
+  adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity" > /dev/null; sleep 4
   adb shell dumpsys notification --noredact | grep "NotificationRecord.*pkg=$pkg " | head -3 || true
   fact notification-apres-autorisation "$(if adb shell dumpsys notification | grep -q "NotificationRecord.*pkg=$pkg .*id=1 "; then echo yes; else echo no; fi)"
   measures || true
   # A crash or an unanswered start would be recorded by Android, whatever the screens show.
   crashes="$(adb logcat -d -b crash | grep -c "$pkg" || true)"; echo "CRASHES $crashes"; adb logcat -d -b crash | tail -30
   fact aucun-plantage "$(if [ "$crashes" = 0 ]; then echo yes; else echo no; fi)"
-  if [ "$pkg" = fr.bloquepub.app ]; then
+  if [ "$pkg" = fr.pepouz.app ]; then
     # "Always-on VPN" chosen in Android while the protection is off, then a real restart of the phone.
     tap 'Accueil' || true; tap 'Réglages'; tap 'Aide et contact'; tap 'Désactiver la protection'; tap 'Désactiver'; sleep 5
     fact arret-demande-respecte "$(if [ "$(tunnel 1)" = no ]; then echo yes; else echo no; fi)"
@@ -286,7 +286,7 @@ behaviour() {
     adb shell settings put global window_animation_scale 0; adb shell wm size 1080x2340; adb shell wm density 420; sleep 3
     echo "APRES_REDEMARRAGE $(adb shell dumpsys window | tr -d '\r' | grep -m 2 -E 'mCurrentFocus|isKeyguardShowing' | tr '\n' ' ')"
     adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 3
-    adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 5; shot 44-apres-redemarrage
+    adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity" > /dev/null; sleep 5; shot 44-apres-redemarrage
     echo "APRES_DEVERROUILLAGE $(adb shell dumpsys window | tr -d '\r' | grep -m 1 mCurrentFocus)"
     damage
     crashes="$(adb logcat -d -b crash | grep -c "$pkg" || true)"; fact aucun-plantage-apres-redemarrage "$(if [ "$crashes" = 0 ]; then echo yes; else echo no; fi)"
@@ -295,23 +295,23 @@ behaviour() {
 behaviour || echo BEHAVIOUR_FAILED interrompu
 # From here a missing control is reported, and the screens are always delivered.
 set +e
-adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 3; tap 'Accueil'
-if [ "$pkg" != fr.bloquepub.app ]; then # demonstration build only: show the honest failure screen
+adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity" > /dev/null; sleep 3; tap 'Accueil'
+if [ "$pkg" != fr.pepouz.app ]; then # demonstration build only: show the honest failure screen
   tap 'Réglages'; tap 'Aide et contact'; tap 'Désactiver la protection'; tap 'Désactiver'; sleep 4; shot 39b-desactivee
   adb shell am force-stop "$pkg"; sleep 1
   adb shell "run-as $pkg sed -i 's#</map>#<string name=\"vpn_error\">Essai</string></map>#' shared_prefs/bp.xml" || true
-  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity"; sleep 3; shot 40-indisponible
+  adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity"; sleep 3; shot 40-indisponible
 fi
-if [ "$pkg" != fr.bloquepub.app ]; then
+if [ "$pkg" != fr.pepouz.app ]; then
   adb shell am force-stop "$pkg"; sleep 1
   adb shell "run-as $pkg sed -i 's#<string name=\"vpn_error\">[^<]*</string>##;/name=\"news\"/d' shared_prefs/bp.xml" || true
-  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 6; shot 45-quoi-de-neuf; fact quoi-de-neuf-apres-mise-a-jour "$(sees 'Quoi de neuf')"
-  tap 'C’est compris'; sleep 1; adb shell am force-stop "$pkg"; sleep 1; adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 6
+  adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity" > /dev/null; sleep 6; shot 45-quoi-de-neuf; fact quoi-de-neuf-apres-mise-a-jour "$(sees 'Quoi de neuf')"
+  tap 'C’est compris'; sleep 1; adb shell am force-stop "$pkg"; sleep 1; adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity" > /dev/null; sleep 6
   fact quoi-de-neuf-une-seule-fois "$(if [ "$(sees 'Quoi de neuf')" = no ]; then echo yes; else echo no; fi)"
   # A week of figures written the way the application writes them, to see the chart as a user will.
   adb shell am force-stop "$pkg"; sleep 1; today="$(( $(adb shell date +%s | tr -dc 0-9) / 86400 ))"
   printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><string name="total">12480</string><string name="week">1|%s|%s|214,265,198,371,402,243,186</string></map>\n' "$today" "$((today-30))" | adb shell "run-as $pkg sh -c 'cat > shared_prefs/advertising_counter.xml'" || true
-  adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 5; tap 'Activité'; sleep 2; shot 46-semaine; fact semaine-lue "$(sees '265 blocages')"
+  adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity" > /dev/null; sleep 5; tap 'Activité'; sleep 2; shot 46-semaine; fact semaine-lue "$(sees '265 blocages')"
 fi
 fact installation-neuve-sans-quoi-de-neuf "${news_first:-no}"
 adb shell input keyevent 3; sleep 2; adb shell input swipe 540 1900 540 500 300; sleep 2; shot 25-icone
@@ -337,7 +337,7 @@ if [ -n "${PEPOUZ_PREVIOUS_APK:-}" ]; then
     file="$apk"; [ "$which" = maintenant ] || file="$PEPOUZ_PREVIOUS_APK"
     adb uninstall "$pkg" > /dev/null || true; adb install "$file" > /dev/null
     adb shell appops set "$pkg" ACTIVATE_VPN allow; adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
-    adb shell am start -W -n "$pkg/fr.bloquepub.app.MainActivity" > /dev/null; sleep 5; tap 'Activer ma protection' || true; sleep 20
+    adb shell am start -W -n "$pkg/fr.pepouz.app.MainActivity" > /dev/null; sleep 5; tap 'Activer ma protection' || true; sleep 20
     m="$(starts || true)"; sleep 10; echo "COMPARAISON $pass $which octets=$(stat -c %s "$file") demarrage_ms=$m memoire_kio=$(memory || true)"
   done; done
 fi

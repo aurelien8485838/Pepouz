@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = ROOT / 'app/src/main'
-JAVA = MAIN / 'java/fr/bloquepub/app'
+JAVA = MAIN / 'java/fr/pepouz/app'
 RES = MAIN / 'res'
 
 def source(name):
@@ -126,8 +126,8 @@ class UiPolicy(unittest.TestCase):
     def test_status_vectors_preserve_official_expression(self):
         ns='{http://schemas.android.com/apk/res/android}'
         svg_ns='{http://www.w3.org/2000/svg}'
-        for role,original,ink in (('warning','pause','pepouze_status_warning_ink'),('info','pause','pepouze_status_info_ink'),('error','error','pepouze_error')):
-            vector=ET.parse(ROOT/'docs/branding/V2.8/legacy-android-res/drawable'/('pepouze_status_'+role+'.xml')).getroot()
+        for role,original,ink in (('warning','pause','pepouz_status_warning_ink'),('info','pause','pepouz_status_info_ink'),('error','error','pepouz_error')):
+            vector=ET.parse(ROOT/'docs/branding/V2.8/legacy-android-res/drawable'/('pepouz_status_'+role+'.xml')).getroot()
             self.assertEqual(vector.tag,'vector')
             self.assertEqual(vector.get(ns+'viewportWidth'),'128')
             self.assertEqual(vector.get(ns+'viewportHeight'),'128')
@@ -136,7 +136,7 @@ class UiPolicy(unittest.TestCase):
             paths=vector.findall('path')
             official=ET.parse(ROOT/'docs/branding/06-illustrations'/('mascotte-'+original+'.svg')).getroot().findall(svg_ns+'path')
             self.assertEqual(len(paths),len(official)+1)
-            self.assertEqual(paths[0].get(ns+'fillColor'),'@color/pepouze_status_'+role+'_fill')
+            self.assertEqual(paths[0].get(ns+'fillColor'),'@color/pepouz_status_'+role+'_fill')
             for actual,ref in zip(paths[1:],official):
                 for v,s in (('pathData','d'),('strokeWidth','stroke-width'),('strokeLineCap','stroke-linecap'),('strokeLineJoin','stroke-linejoin')):
                     self.assertEqual(actual.get(ns+v),ref.get(s))
@@ -162,7 +162,7 @@ class UiPolicy(unittest.TestCase):
         spec=(ROOT/'docs/ui-ux/SPECIFICATION.md').read_text()
         self.assertIn('Branding V2.8',spec)
         self.assertIn('pepouz_active.xml',spec)
-        self.assertNotIn('Réutiliser `pepouze_happy.png`',spec)
+        self.assertNotIn('Réutiliser `pepouz_happy.png`',spec)
         self.assertNotIn('Gris neutre à l’arrêt volontaire : recommandation distincte à confirmer',spec)
 
     def test_notification_prompt_not_on_launch(self):
@@ -186,7 +186,7 @@ class UiPolicy(unittest.TestCase):
 
     def test_system_font_and_button_outline(self):
         s=source('BrandUi')
-        for marker in ('c.getResources().getFont(R.font.gabarito)','b.setLetterSpacing(0f)','if (destructive) normal.setStroke(dp(c, 1), c.getColor(R.color.pepouze_error))','b.setCompoundDrawableTintList(b.getTextColors())'):
+        for marker in ('c.getResources().getFont(R.font.gabarito)','b.setLetterSpacing(0f)','if (destructive) normal.setStroke(dp(c, 1), c.getColor(R.color.pepouz_error))','b.setCompoundDrawableTintList(b.getTextColors())'):
             self.assertIn(marker,s)
         # Only the approved open-licence family, byte for byte, with its licence.
         import hashlib
@@ -519,7 +519,7 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('PauseText.clock(AutoStart.remaining(this)',v)
         self.assertIn('Notifications.action(this,QuickAction.RESUME,R.string.ui_resume_now)',v)
         self.assertIn('else if(active||recovering)builder.addAction(Notifications.action(this,QuickAction.PAUSE,R.string.pause_protection))',v)
-        for state in ('active','warning','error','progress','pause','unknown'):self.assertIn('R.drawable.ic_pepouze_notify_'+state,v)
+        for state in ('active','warning','error','progress','pause','unknown'):self.assertIn('R.drawable.ic_pepouz_notify_'+state,v)
 
     def test_security_exceptions_are_retired_safely(self):
         v=source('DnsVpn');route=v.split('private int requestedDnsRoute(){',1)[1].split('\n    }',1)[0]
@@ -543,7 +543,7 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('Aucune application ne peut le garantir à 100 %.',t['how_limit']);self.assertIn('R.string.how_limit',how)
         self.assertEqual(t['about_1'],'Plus de liberté. Moins de tracas. L’esprit Pépouz’.');self.assertIn('R.string.brand_slogan',about)
         # Beta is a word on screen only: the update rules compare plain version numbers.
-        self.assertEqual(t['brand_version'],'Version %1$s');self.assertIn('filters.advertisingManifest.sequence()',about);self.assertNotIn('bêta',(ROOT/'app/build.gradle').read_text())
+        self.assertEqual(t['brand_version'],'Version %1$s bêta');self.assertIn('filters.advertisingManifest.sequence()',about);self.assertNotIn('bêta',(ROOT/'app/build.gradle').read_text())
         self.assertEqual(t['data_1'],'Votre vie privée vous appartient.')
         self.assertNotIn('garde aucune trace',' '.join(t.values()))
 

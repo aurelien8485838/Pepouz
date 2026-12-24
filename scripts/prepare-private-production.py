@@ -20,8 +20,8 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 CI664 = '3af6e42c82eb5c097312fbf2c69b1b030dc945784bbf526db5ed4518c0789d2e'
 VERSION, CODE = '0.9.1', 38
-CANDIDATES = {'0.9.1':38,'0.9.2':39,'0.9.3':40,'0.9.4':41,'0.9.5':42,'0.9.6':43,'0.9.7':44,'0.9.8':45,'0.9.9':46,'0.9.10':47,'0.9.11':48,'1.0.0':49}
-JAVA = Path('app/src/main/java/fr/bloquepub/app')
+CANDIDATES = {'0.9.1':38,'0.9.2':39,'0.9.3':40,'0.9.4':41,'0.9.5':42,'0.9.6':43,'0.9.7':44,'0.9.8':45,'0.9.9':46,'0.9.10':47,'0.9.11':48,'0.9.0':49}
+JAVA = Path('app/src/main/java/fr/pepouz/app')
 ASSETS = Path('app/src/main/assets')
 NATIVE = ('arm64-v8a','armeabi-v7a','x86','x86_64')
 
@@ -36,13 +36,13 @@ def replace_once(text, old, new):
 
 def source_overlay(source, candidate_version=VERSION, *, scoped_report=None):
     """Return all transformed texts first; no partial source edits on mismatch."""
-    if candidate_version not in CANDIDATES or ((candidate_version in ('0.9.4','0.9.5','0.9.6','0.9.7','0.9.8','0.9.9','0.9.10','0.9.11','1.0.0'))!=(scoped_report is not None)): raise ValueError('unsupported private candidate version or profile')
+    if candidate_version not in CANDIDATES or ((candidate_version in ('0.9.4','0.9.5','0.9.6','0.9.7','0.9.8','0.9.9','0.9.10','0.9.11','0.9.0'))!=(scoped_report is not None)): raise ValueError('unsupported private candidate version or profile')
     paths = [Path('app/build.gradle'), JAVA/'SignedFeedBootstrap.java', JAVA/'H4Admission.java',
              Path('app/src/main/res/values/strings.xml')]
     gradle, bootstrap, admission, strings = [(source/p).read_text(encoding='utf-8') for p in paths]
     # Replace the entire experimental Gradle wrapper only in this isolated copy.
     # Preserve the reviewed toolchain and exact release hardening configuration.
-    for marker in ("applicationId 'fr.bloquepub.app.experimental'", "versionCode 38",
+    for marker in ("applicationId 'fr.pepouz.app.experimental'", "versionCode 38",
                    "versionName '0.9.1-experimental'", "minSdk 26", "targetSdk 35",
                    'minifyEnabled true','shrinkResources true','verifyTcpLibraries'):
         if marker not in gradle: raise ValueError('reviewed Gradle configuration changed: '+marker)
@@ -52,10 +52,10 @@ if (providers.gradleProperty('pepouzPrivateProduction').orNull != 'true' || Syst
     throw new GradleException('Explicit private unsigned candidate required; no release credentials')
 }
 android {
-    namespace 'fr.bloquepub.app'
+    namespace 'fr.pepouz.app'
     compileSdk 35
     defaultConfig {
-        applicationId 'fr.bloquepub.app'
+        applicationId 'fr.pepouz.app'
         minSdk 26
         targetSdk 35
         versionCode 38
@@ -81,7 +81,7 @@ androidComponents {
 def verifyTcpLibraries = tasks.register('verifyTcpLibraries') {
     doLast {
         ['arm64-v8a','armeabi-v7a','x86','x86_64'].each { abi ->
-            if (!file("src/main/jniLibs/${abi}/libbloquepub_tcp_spike.so").isFile())
+            if (!file("src/main/jniLibs/${abi}/libpepouz_tcp.so").isFile())
                 throw new GradleException("Missing native library: ${abi}")
         }
     }
@@ -164,7 +164,7 @@ def stage(source, psl, *, lean=None, local_bundle=None, allow_network=False, can
     overlay=source_overlay(source,candidate_version,scoped_report=reviewed)
     assets=source/ASSETS
     if not (assets/'RUST-NOTICES.txt').is_file(): raise ValueError('verified Rust notices required')
-    if not all((source/'app/src/main/jniLibs'/abi/'libbloquepub_tcp_spike.so').is_file() for abi in NATIVE):
+    if not all((source/'app/src/main/jniLibs'/abi/'libpepouz_tcp.so').is_file() for abi in NATIVE):
         raise ValueError('all four verified native libraries required')
     allowed={'domains.txt','RUST-NOTICES.txt','experimental-domains.txt','experimental-manifest.txt','experimental-public.der'}
     if {p.name for p in assets.iterdir()}!=allowed: raise ValueError('unexpected source asset inventory')
@@ -176,7 +176,7 @@ def stage(source, psl, *, lean=None, local_bundle=None, allow_network=False, can
     for p in assets.glob('experimental-*'): p.unlink()
     for name,raw in files.items(): (assets/name).write_bytes(raw)
     for path,text in overlay.items(): (source/path).write_text(text,encoding='utf-8')
-    result={'schema':'pepouz-private-production-source-v1','package':'fr.bloquepub.app',
+    result={'schema':'pepouz-private-production-source-v1','package':'fr.pepouz.app',
             'version':candidate_version,'version_code':CANDIDATES[candidate_version],'signed_ads':verified,'signature_mode':'unsigned-only',
             'publication_authorized':False,'operational_approval':False,
             'assets_sha256':{n:hashlib.sha256(raw).hexdigest() for n,raw in files.items()},

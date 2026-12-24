@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 public final class AuditCampaignTest {
     private static void require(boolean value){if(!value)throw new AssertionError();}
     public static void main(String[] args)throws Exception{

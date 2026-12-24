@@ -123,7 +123,7 @@ class AdsRenewalEvidence(unittest.TestCase):
             commands.append(args)
             if args==('get-serialno',):return 'private-serial'
             if args==('shell','uiautomator','dump','/dev/tty'):
-                return '<hierarchy><node package="fr.bloquepub.app" text="Filtre publicitaire vérifié (génération 5), valable jusqu’au 20 janvier 2027. Dernière vérification publicitaire réussie : oui"/></hierarchy>'
+                return '<hierarchy><node package="fr.pepouz.app" text="Filtre publicitaire vérifié (génération 5), valable jusqu’au 20 janvier 2027. Dernière vérification publicitaire réussie : oui"/></hierarchy>'
             raise AssertionError(args)
         dev=types.SimpleNamespace(adb=adb)
         samples=iter([{'boot_id':'boot','uptime_seconds':10,'vpn_owner_observation':True},

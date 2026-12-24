@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.util.*;
 import java.lang.management.ManagementFactory;
 public final class UnionBench {

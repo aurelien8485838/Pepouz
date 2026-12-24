@@ -10,7 +10,7 @@ import ssl
 import sys
 
 state, cert, key = map(pathlib.Path, sys.argv[1:4])
-REPO = "/aurelien8485838/Pepouze/releases/download/"
+REPO = "/aurelien8485838/Pepouz/releases/download/"
 
 
 class Host(http.server.BaseHTTPRequestHandler):
@@ -35,8 +35,8 @@ class Host(http.server.BaseHTTPRequestHandler):
             tag = "v" + s["version"]
             apk = pathlib.Path(s["apk"])
             return self.reply(200, json.dumps({"tag_name": tag, "draft": False, "prerelease": False, "assets": [{
-                "name": "BloquePub.apk", "state": "uploaded", "size": apk.stat().st_size, "digest": "sha256:" + s["digest"],
-                "browser_download_url": "https://github.com" + REPO + tag + "/BloquePub.apk"}]}).encode(),
+                "name": "Pepouz.apk", "state": "uploaded", "size": apk.stat().st_size, "digest": "sha256:" + s["digest"],
+                "browser_download_url": "https://github.com" + REPO + tag + "/Pepouz.apk"}]}).encode(),
                 Content_Type="application/json")
         if name == "github.com" and self.path.startswith(REPO):
             return self.reply(302, Location="https://release-assets.githubusercontent.com/github-production-release-asset/essai")

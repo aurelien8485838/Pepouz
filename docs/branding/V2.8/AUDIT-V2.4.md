@@ -1,4 +1,4 @@
-# Pépouz' — audit V2.4
+# Pépouz’ — audit V2.4
 Base : archive raccordement V2.3. Les ressources graphiques sont inchangées.
 
 ## Correctifs

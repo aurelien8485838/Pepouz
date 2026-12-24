@@ -36,7 +36,7 @@ for p in sources:
     for kind, name in re.findall(r'(?<!android:)@('+KINDS+r')/([\w.]+)', text) + re.findall(r'(?<!android\.)\bR\.('+KINDS+r')\.(\w+)', text):
         assert (kind, name) in resources, (p, kind, name); used.add((kind, name))
 # No retired text, image or colour can stay behind in the application.
-unused = {k for k in resources if k[0] in ('string','drawable','color') and k not in used} - {('color','pepouze_onprimarycontainer')}
+unused = {k for k in resources if k[0] in ('string','drawable','color') and k not in used} - {('color','pepouz_onprimarycontainer')}
 assert not unused, unused
 
 # One clear appearance, whatever the setting of the phone.
@@ -55,7 +55,7 @@ assert strings['app_name'] == "Pépouz’" and strings['brand_slogan'] == 'Navig
 
 # Palette equals the approved charter, with readable pairs.
 tokens = json.loads((charter/'tokens.json').read_text())
-palette = {c.get('name').removeprefix('pepouze_'): c.text for c in ET.parse(res/'values/pepouze_colors.xml').getroot()}
+palette = {c.get('name').removeprefix('pepouz_'): c.text for c in ET.parse(res/'values/pepouz_colors.xml').getroot()}
 assert tokens['colors'] == {'light': palette}
 visage = {c.get('name'): c.text for c in ET.parse(res/'values/visage_colors.xml').getroot()}
 for state, (bg, ink, ring) in tokens['visage']['light'].items():
@@ -80,13 +80,13 @@ for folder in ('mipmap-anydpi','mipmap-anydpi-v33'):
     for name in ('ic_launcher','ic_launcher_round'):
         node = ET.parse(res/folder/(name+'.xml')).getroot(); assert node.tag == 'adaptive-icon'
         assert node.find('foreground').get(ns+'drawable') == '@drawable/pepouz_launcher_foreground'
-        assert node.find('background').get(ns+'drawable') == '@color/pepouze_primary'
+        assert node.find('background').get(ns+'drawable') == '@color/pepouz_primary'
         if folder.endswith('v33'): assert node.find('monochrome').get(ns+'drawable') == '@drawable/pepouz_launcher_monochrome'
 for density in ('mdpi','hdpi','xhdpi','xxhdpi','xxxhdpi'):
     for name in ('ic_launcher','ic_launcher_round'): assert (res/('mipmap-'+density)/(name+'.png')).is_file()
 glyphs = set()
 for name in ('notify_active','notify_warning','notify_error','notify_pause','notify_progress','notify_unknown','notify_stopped','notification'):
-    paths = list(ET.parse(res/'drawable'/f'ic_pepouze_{name}.xml').getroot().iter('path'))
+    paths = list(ET.parse(res/'drawable'/f'ic_pepouz_{name}.xml').getroot().iter('path'))
     assert len(paths) == 1 and paths[0].get(ns+'fillColor') == '#FFFFFFFF' and paths[0].get(ns+'fillType') == 'evenOdd', name
     glyphs.add(paths[0].get(ns+'pathData'))
 assert len(glyphs) == 8

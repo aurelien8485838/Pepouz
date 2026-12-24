@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 public final class TunnelRecoveryTest {
     private static int checks;
     private static void eq(long actual,long expected){if(actual!=expected)throw new AssertionError(actual+" != "+expected);checks++;}

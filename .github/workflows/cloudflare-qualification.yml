@@ -6,7 +6,7 @@ on:
 permissions: {}
 jobs:
   qualify:
-    if: github.repository == 'aurelien8485838/Pepouze' && github.event.head_commit.message == 'J3 qualify Pages with descriptive application user agent'
+    if: github.repository_owner == 'aurelien8485838' && github.event.head_commit.message == 'J3 qualify Pages with descriptive application user agent'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -50,7 +50,7 @@ jobs:
           failed=False
           for name,size in (("qualification.txt",32),("signed-advertising-domains.txt",39),("signed-advertising-manifest.txt",48)):
               for attempt in range(2):
-                  req=urllib.request.Request("https://pepouze-filters.pages.dev/"+name, headers={"User-Agent":"Pepouze-Filter-Qualification/1.0","Accept":"text/plain"})
+                  req=urllib.request.Request("https://pepouze-filters.pages.dev/"+name, headers={"User-Agent":"Pepouz-Filter-Qualification/1.0","Accept":"text/plain"})
                   try:
                       with opener.open(req,timeout=15) as response:
                           raw=response.read(1024)

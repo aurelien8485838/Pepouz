@@ -1,4 +1,4 @@
-import fr.bloquepub.app.*;
+import fr.pepouz.app.*;
 import java.util.*;
 public class CoreTest {
  static int checks=0;

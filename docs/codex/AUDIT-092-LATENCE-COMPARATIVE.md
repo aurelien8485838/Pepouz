@@ -13,7 +13,7 @@ Rapport local : latences individuelles, médianes, p95 nearest-rank, min/max, di
 
 ## Utilisation après CI réussie
 
-Récupérer uniquement l'APK **app-debug-androidTest.apk** de l'artefact expérimental du commit exact ; le hash doit correspondre au fichier Pepouze-probe.apk.sha256 de cette CI, à vérifier indépendamment. Ne pas installer le candidat expérimental principal ni remplacer l'APK officiel. Sur appareil de recette dédié, installation manuelle du probe test uniquement (adb install -t, après contrôle d'empreinte ; si conflit de signature, arrêter et ne désinstaller aucune application). La possibilité d'installer/lancer le probe seul sur l'appareil physique n'est pas encore confirmée. Ne pas réutiliser le pin du probe privé antérieur.
+Récupérer uniquement l'APK **app-debug-androidTest.apk** de l'artefact expérimental du commit exact ; le hash doit correspondre au fichier Pepouz-probe.apk.sha256 de cette CI, à vérifier indépendamment. Ne pas installer le candidat expérimental principal ni remplacer l'APK officiel. Sur appareil de recette dédié, installation manuelle du probe test uniquement (adb install -t, après contrôle d'empreinte ; si conflit de signature, arrêter et ne désinstaller aucune application). La possibilité d'installer/lancer le probe seul sur l'appareil physique n'est pas encore confirmée. Ne pas réutiliser le pin du probe privé antérieur.
 
     py -3 scripts/qualify-private-092-latency.py --probe-sha256 EMPREINTE_CI_EXACTE --network Wi-Fi --output RAPPORT-WIFI.json
     py -3 scripts/qualify-private-092-latency.py --probe-sha256 EMPREINTE_CI_EXACTE --network mobile --output RAPPORT-MOBILE.json

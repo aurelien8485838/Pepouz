@@ -21,7 +21,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Python 3.11+ est requis.' }
 $gradle = Get-Command gradle -ErrorAction SilentlyContinue
 if (!$gradle) { throw 'Gradle 8.14.8 est requis ; aucune installation automatique.' }
 foreach ($abi in @('arm64-v8a','armeabi-v7a','x86','x86_64')) {
-  $lib = "app/src/main/jniLibs/$abi/libbloquepub_tcp_spike.so"
+  $lib = "app/src/main/jniLibs/$abi/libpepouz_tcp.so"
   if (!(Test-Path -LiteralPath $lib -PathType Leaf) -or (Get-Item -LiteralPath $lib).Length -eq 0) { throw "Bibliotheque native absente : $lib. Utilisez les quatre ABI verifiees du meme commit." }
 }
 $gradleVersion = & gradle --version

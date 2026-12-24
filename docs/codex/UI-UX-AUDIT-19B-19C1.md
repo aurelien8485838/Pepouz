@@ -1,8 +1,8 @@
-# Pépouze — lot 19b et première passe 19c1
+# Pépouz’ — lot 19b et première passe 19c1
 5 décembre 2026 — candidate 1.9.6 / 35, publication verrouillée.
 
 ## Base et autorité
-- `Pepouze-1.9.6-lot19a-projet.zip`, rapport 19a et journal 19a : trois SHA-256 conformes au manifeste, ZIP intact. Dépôt de travail synthétique propre, base `a06433133049fde1cc152bc205e127c23fbf2154` (aucune filiation GitHub revendiquée).
+- `Pepouz-1.9.6-lot19a-projet.zip`, rapport 19a et journal 19a : trois SHA-256 conformes au manifeste, ZIP intact. Dépôt de travail synthétique propre, base `a06433133049fde1cc152bc205e127c23fbf2154` (aucune filiation GitHub revendiquée).
 - Branche distante `codex/preparation-1.9.6`, HEAD `7422fa9f102dc679fe7c301f8f486ec054b69abd` confirmé via GitHub avant modification (lot 18b). CI66 47536745290 : métadonnées 8 jobs réussis, deux ignorés, contrôlées au lot 19a ; journaux et artefacts CI non réinspectés, nouvelle CI non exécutée. Comparaison exhaustive de l'arbre distant/local encore ouverte. Les développements 18c–18e sont conservés dans la base locale, pas réappliqués ni remplacés.
 - AGENTS.md, mandat de reprise, audit 19a, ETAT.md, feuille de route, documentation de branding et classes UI concernées lus. Pas de push, fusion, tag ni changement de paramètres distants.
 

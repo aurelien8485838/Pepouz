@@ -1,4 +1,4 @@
-name: "Android CI — Pépouz'"
+name: "Android CI — Pépouz’"
 on:
   workflow_dispatch:
   push:
@@ -78,7 +78,7 @@ jobs:
         run: python3 scripts/test-check-j3-operational-candidate.py
       - name: Validate local AdAway acquisition package offline
         run: python3 scripts/test-acquire-j3-adaway.py
-      - name: Validate Filter Lab automatic review cycle offline
+      - name: Validate Pépouz’ Filter Lab automatic review cycle offline
         run: python3 scripts/test-prepare-filter-lab-cycle.py
       - name: Validate review-only Android delivery overlay
         run: python3 scripts/test-stage-j3-android-overlay.py
@@ -122,9 +122,9 @@ jobs:
           cargo +1.93.1 test --locked
           cargo +1.93.1 build --locked
           mkdir -p classes
-          javac --release 17 -encoding UTF-8 -d classes java/fr/bloquepub/experimental/*.java ../../app/src/main/java/fr/bloquepub/app/{Dns,Packet,TcpIpPacket,TcpDnsFraming,TcpSessions,TcpTransportAdapter,MultiTcp,MultiTcpTransport,NativeSelfTest}.java
-          java -Xcheck:jni -Djava.library.path=target/debug -cp classes fr.bloquepub.experimental.NativeSmoke
-          java -Xcheck:jni -Djava.library.path=target/debug -cp classes fr.bloquepub.experimental.NativeMultiSmoke
+          javac --release 17 -encoding UTF-8 -d classes java/fr/pepouz/experimental/*.java ../../app/src/main/java/fr/pepouz/app/{Dns,Packet,TcpIpPacket,TcpDnsFraming,TcpSessions,TcpTransportAdapter,MultiTcp,MultiTcpTransport,NativeSelfTest}.java
+          java -Xcheck:jni -Djava.library.path=target/debug -cp classes fr.pepouz.experimental.NativeSmoke
+          java -Xcheck:jni -Djava.library.path=target/debug -cp classes fr.pepouz.experimental.NativeMultiSmoke
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: cargo-lock
@@ -172,7 +172,7 @@ jobs:
           export "$var=$linker"
           export RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384"
           cargo +1.93.1 build --locked --release --target "$RUST_TARGET"
-          elf="target/$RUST_TARGET/release/libbloquepub_tcp_spike.so"
+          elf="target/$RUST_TARGET/release/libpepouz_tcp.so"
           "$(dirname "$linker")/llvm-readelf" -lW "$elf" > elf-layout.txt
           python3 ../../scripts/check-elf-alignment.py elf-layout.txt
           "$(dirname "$linker")/llvm-readelf" --dyn-syms --wide "$elf" > elf-symbols.txt
@@ -180,7 +180,7 @@ jobs:
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: native-${{ matrix.target }}
-          path: experimental/smoltcp/target/${{ matrix.target }}/release/libbloquepub_tcp_spike.so
+          path: experimental/smoltcp/target/${{ matrix.target }}/release/libpepouz_tcp.so
           if-no-files-found: error
   android-build:
     if: github.ref == 'refs/heads/codex/experimental-dns-21f23' || github.ref == 'refs/heads/codex/jalon-1-21f119' || github.ref == 'refs/heads/codex/jalon-2-recette'
@@ -222,8 +222,8 @@ jobs:
             abi="${pair#*:}"
             dst="app/src/main/jniLibs/$abi"
             mkdir -p "$dst"
-            cp "native-out/native-$target/libbloquepub_tcp_spike.so" "$dst/"
-            test -s "$dst/libbloquepub_tcp_spike.so"
+            cp "native-out/native-$target/libpepouz_tcp.so" "$dst/"
+            test -s "$dst/libpepouz_tcp.so"
           done
           bash scripts/test.sh
           python3 -m unittest discover -s filter-lab/tests
@@ -310,9 +310,9 @@ jobs:
           aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
           "$aapt" dump xmltree "$apk" AndroidManifest.xml > app/build/reports/security/debug-manifest.txt
           "$aapt" dump xmltree "$release" AndroidManifest.xml > app/build/reports/security/release-manifest.txt
-          grep -F 'fr.bloquepub.app.DohRecipeActivity' app/build/reports/security/debug-manifest.txt
-          grep -F 'fr.bloquepub.app.VpnRecipeActivity' app/build/reports/security/debug-manifest.txt
-          grep -F 'fr.bloquepub.app.TestCenterActivity' app/build/reports/security/debug-manifest.txt
+          grep -F 'fr.pepouz.app.DohRecipeActivity' app/build/reports/security/debug-manifest.txt
+          grep -F 'fr.pepouz.app.VpnRecipeActivity' app/build/reports/security/debug-manifest.txt
+          grep -F 'fr.pepouz.app.TestCenterActivity' app/build/reports/security/debug-manifest.txt
           if grep -E 'DohRecipeActivity|VpnRecipeActivity|TestCenterActivity' app/build/reports/security/release-manifest.txt; then
             echo "::error::Debug-only qualification activity found in release"
             exit 1
@@ -332,7 +332,7 @@ jobs:
                   return b"\x00".join(z.read(n) for n in z.namelist() if re.fullmatch(r"classes\d*\.dex", n))
           debug, release = map(dex, sys.argv[1:])
           assert debug and release
-          assert b"PEPOUZE TEST REPORT v2" not in release, "legacy development marker in release"
+          assert b"PEPOUZ TEST REPORT v2" not in release, "legacy development marker in release"
           for marker in (b"PEPOUZ TEST REPORT v2", b"bp-memory-foreground", b"bp-memory-background", b"endurance-report.txt", b"PEPOUZ_OFFICIAL_ADS_FRESH_PASS", b"PEPOUZ_OFFICIAL_ADS_RENEWAL_PASS"):
               assert marker in debug, ("missing development marker", marker)
               assert marker not in release, ("development code in release", marker)
@@ -342,16 +342,16 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$release"
           test "$(stat -c %s "$apk")" -lt 5242880
           test "$(stat -c %s "$release")" -lt 5242880
-          cp "$apk" Pepouze-test.apk
-          sha256sum Pepouze-test.apk > Pepouze-test.apk.sha256
+          cp "$apk" Pepouz-test.apk
+          sha256sum Pepouz-test.apk > Pepouz-test.apk.sha256
           probe=app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           test -s "$probe"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$probe"
-          sha256sum "$probe" > Pepouze-probe.apk.sha256
-          git rev-parse HEAD > Pepouze-recipe-commit.txt
+          sha256sum "$probe" > Pepouz-probe.apk.sha256
+          git rev-parse HEAD > Pepouz-recipe-commit.txt
           git rev-parse HEAD > app/build/reports/security/apk-commit.txt
-          stat -c %s Pepouze-test.apk > app/build/reports/security/apk-size-bytes.txt
-          cp Pepouze-test.apk.sha256 app/build/reports/security/apk-sha256.txt
+          stat -c %s Pepouz-test.apk > app/build/reports/security/apk-size-bytes.txt
+          cp Pepouz-test.apk.sha256 app/build/reports/security/apk-sha256.txt
       - name: Assemble separate autonomous phone preview
         if: github.ref == 'refs/heads/codex/jalon-2-recette'
         run: |
@@ -364,9 +364,9 @@ jobs:
           python3 scripts/check-tcp-apk.py "$apk"
           unzip -Z1 "$apk" | grep -Fx assets/recipe-ads-phone-preview.txt
           if unzip -Z1 "$apk" | grep -Fx assets/recipe-ads-next-body.txt; then exit 1; fi
-          cp "$apk" Pepouze-phone-preview.apk
-          sha256sum Pepouze-phone-preview.apk > Pepouze-phone-preview.apk.sha256
-          printf '%s\n' 'EXPERIMENTAL: four demonstration Ads rules; 14-day seed; no official renewal or publication. Fresh test installation only.' > Pepouze-phone-preview.txt
+          cp "$apk" Pepouz-phone-preview.apk
+          sha256sum Pepouz-phone-preview.apk > Pepouz-phone-preview.apk.sha256
+          printf '%s\n' 'EXPERIMENTAL: four demonstration Ads rules; 14-day seed; no official renewal or publication. Fresh test installation only.' > Pepouz-phone-preview.txt
       - name: Qualify representative signed corpus packaging (synthetic only)
         if: github.ref == 'refs/heads/codex/jalon-2-recette'
         run: |
@@ -396,8 +396,8 @@ jobs:
           PY
           # Preserve the measured synthetic APK separately for the disposable emulator.
           # The public demonstration preview remains the original four-rule artifact.
-          cp "$apk" Pepouze-scale-recipe.apk
-          sha256sum Pepouze-scale-recipe.apk > Pepouze-scale-recipe.apk.sha256
+          cp "$apk" Pepouz-scale-recipe.apk
+          sha256sum Pepouz-scale-recipe.apk > Pepouz-scale-recipe.apk.sha256
           rm -f "$apk"
       - name: Exercise integrated local preview build on isolated runner
         if: github.ref == 'refs/heads/codex/jalon-2-recette'
@@ -442,14 +442,14 @@ jobs:
           PY
           # Sign a second, distinct synthetic APK with the same fixture key.
           # Cert continuity is not an Android installation/upgrade test.
-          cp Pepouze-phone-preview.apk "$work/second.apk"
+          cp Pepouz-phone-preview.apk "$work/second.apk"
           signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           "$signer" sign --ks "$work/qualification.p12" --ks-key-alias pepouz-qualification \
             --ks-pass env:PEPOUZ_QUALIFICATION_STORE_PASSWORD --key-pass env:PEPOUZ_QUALIFICATION_KEY_PASSWORD "$work/second.apk"
           "$signer" verify --verbose --print-certs "$work/second.apk" > "$work/second-cert.txt"
           grep -Fx "Signer #1 certificate SHA-256 digest: $cert_pin" "$work/second-cert.txt"
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$work/second.apk"
-          test "$(sha256sum "$work/second.apk" | cut -d ' ' -f1)" != "$(sha256sum "$work/preview/Pepouze-local-preview.apk" | cut -d ' ' -f1)"
+          test "$(sha256sum "$work/second.apk" | cut -d ' ' -f1)" != "$(sha256sum "$work/preview/Pepouz-local-preview.apk" | cut -d ' ' -f1)"
           unset PEPOUZ_QUALIFICATION_STORE_PASSWORD PEPOUZ_QUALIFICATION_KEY_PASSWORD
           echo PEPOUZ_QUALIFICATION_SIGNER_CONTINUITY_PASS
       - name: Compile and qualify real signed corpus locally
@@ -457,7 +457,7 @@ jobs:
         run: |
           set -euo pipefail
           work="$(mktemp -d)"
-          apk="$work/preview/Pepouze-local-preview.apk"
+          apk="$work/preview/Pepouz-local-preview.apk"
           trap 'rm -rf "$work" app/build/intermediates' EXIT
           # Resolve the actual Java executable, as in the qualified Android recipe.
           psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
@@ -499,9 +499,9 @@ jobs:
           PY
           # Run the real corpus on the same disposable runner, without artifact transfer.
           mkdir -p recipe/app/build/outputs/apk/androidTest/debug phone-preview
-          cp Pepouze-test.apk Pepouze-test.apk.sha256 Pepouze-probe.apk.sha256 Pepouze-recipe-commit.txt recipe/
+          cp Pepouz-test.apk Pepouz-test.apk.sha256 Pepouz-probe.apk.sha256 Pepouz-recipe-commit.txt recipe/
           cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk recipe/app/build/outputs/apk/androidTest/debug/
-          cp Pepouze-phone-preview.apk Pepouze-phone-preview.apk.sha256 Pepouze-recipe-commit.txt phone-preview/
+          cp Pepouz-phone-preview.apk Pepouz-phone-preview.apk.sha256 Pepouz-recipe-commit.txt phone-preview/
           PEPOUZ_LOCAL_REAL_APK="$apk" bash scripts/run-android-doh-recipe.sh
           grep -Fx PEPOUZ_REAL_CORPUS_LOCAL_ANDROID_PASS evidence/real-corpus-android.txt
           # Retain only the APK identity and test verdict, never the real APK or corpus.
@@ -610,13 +610,13 @@ jobs:
           keytool -genkeypair -keystore "$work/throwaway.p12" -storetype PKCS12 -storepass throwaway -alias t -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Disposable runtime check' 2>/dev/null
           "$tools/apksigner" sign --ks "$work/throwaway.p12" --ks-pass pass:throwaway --out "$work/runtime.apk" "$apk"
           # A second VPN application: the demonstration build, which has its own identity.
-          other="$(find "$PWD" -maxdepth 2 -name Pepouze-phone-preview.apk | head -1)"; ls -l "$other" || true
-          if PEPOUZ_CAPTURE_PACKAGE=fr.bloquepub.app PEPOUZ_OTHER_APK="$other" timeout 2820s bash scripts/capture-ui.sh "$work/runtime.apk" "$work/runtime-captures"; then echo PEPOUZ_PRODUCTION_RUNTIME_TOUR_PASS; else echo PEPOUZ_PRODUCTION_RUNTIME_TOUR_INCOMPLETE; fi
+          other="$(find "$PWD" -maxdepth 2 -name Pepouz-phone-preview.apk | head -1)"; ls -l "$other" || true
+          if PEPOUZ_CAPTURE_PACKAGE=fr.pepouz.app PEPOUZ_OTHER_APK="$other" timeout 2820s bash scripts/capture-ui.sh "$work/runtime.apk" "$work/runtime-captures"; then echo PEPOUZ_PRODUCTION_RUNTIME_TOUR_PASS; else echo PEPOUZ_PRODUCTION_RUNTIME_TOUR_INCOMPLETE; fi
       - name: Transfer scoped private 0.9.11 encrypted only
         if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Deliver qualified Pepouz 0.9.11 scoped private candidate encrypted once'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: Pepouze-private-0911-scoped-encrypted
+          name: Pepouz-private-0911-scoped-encrypted
           path: private-production-0911.cms
           if-no-files-found: error
           retention-days: 1
@@ -658,7 +658,7 @@ jobs:
         if: github.ref == 'refs/heads/codex/jalon-2-recette'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: Pepouze-real-corpus-qualification
+          name: Pepouz-real-corpus-qualification
           path: real-corpus-qualification.txt
           if-no-files-found: error
       - name: Check selected buildscript security pins
@@ -667,26 +667,26 @@ jobs:
         run: python3 scripts/audit-maven.py app/build/reports/security/maven-inventory.json app/build/reports/security/maven-audit.json
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: Pepouze-test-experimental-dns
+          name: Pepouz-test-experimental-dns
           path: |
-            Pepouze-test.apk
-            Pepouze-test.apk.sha256
-            Pepouze-probe.apk.sha256
-            Pepouze-recipe-commit.txt
+            Pepouz-test.apk
+            Pepouz-test.apk.sha256
+            Pepouz-probe.apk.sha256
+            Pepouz-recipe-commit.txt
             recipe-ads-next-manifest.txt
             app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: github.ref == 'refs/heads/codex/jalon-2-recette'
         with:
-          name: Pepouze-phone-preview
+          name: Pepouz-phone-preview
           path: |
-            Pepouze-phone-preview.apk
-            Pepouze-phone-preview.apk.sha256
-            Pepouze-scale-recipe.apk
-            Pepouze-scale-recipe.apk.sha256
-            Pepouze-phone-preview.txt
-            Pepouze-recipe-commit.txt
+            Pepouz-phone-preview.apk
+            Pepouz-phone-preview.apk.sha256
+            Pepouz-scale-recipe.apk
+            Pepouz-scale-recipe.apk.sha256
+            Pepouz-phone-preview.txt
+            Pepouz-recipe-commit.txt
           if-no-files-found: error
       - name: Show Android Lint findings in the job log
         if: always()
@@ -696,7 +696,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: Pepouze-Lint
+          name: Pepouz-Lint
           path: |
             app/build/reports/lint-results*
             app/build/reports/security/
@@ -713,11 +713,11 @@ jobs:
       - uses: android-actions/setup-android@138b5fb1cf087fdb4c5f3c621466fe304d0cf2e3
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
-          name: Pepouze-test-experimental-dns
+          name: Pepouz-test-experimental-dns
           path: recipe
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
-          name: Pepouze-phone-preview
+          name: Pepouz-phone-preview
           path: phone-preview
       # Official G2 fresh acquisition passed CI569 (50025227652).
       # Keep the time-limited campaign opt-in, not a permanent build dependency.
@@ -755,20 +755,15 @@ jobs:
       - uses: android-actions/setup-android@138b5fb1cf087fdb4c5f3c621466fe304d0cf2e3
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
-          name: Pepouze-phone-preview
+          name: Pepouz-phone-preview
           path: phone-preview
       # Demonstration build of 0.9.10, for a weight and speed comparison only. Read-only access to this repository's runs.
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
-        with:
-          name: Pepouze-phone-preview
-          path: previous
-          run-id: 51465538077
-          github-token: ${{ github.token }}
+      # No comparison this time: 0.9.0 is the first build under its own name, and the earlier ones answer to another.
       - name: Capture the main screens on a disposable emulator
         run: |
-          (cd phone-preview && sha256sum --strict -c Pepouze-phone-preview.apk.sha256)
-          if test -s previous/Pepouze-phone-preview.apk; then export PEPOUZ_PREVIOUS_APK="$PWD/previous/Pepouze-phone-preview.apk"; fi
-          bash scripts/capture-ui.sh phone-preview/Pepouze-phone-preview.apk ui-captures
+          (cd phone-preview && sha256sum --strict -c Pepouz-phone-preview.apk.sha256)
+          if test -s previous/Pepouz-phone-preview.apk; then export PEPOUZ_PREVIOUS_APK="$PWD/previous/Pepouz-phone-preview.apk"; fi
+          bash scripts/capture-ui.sh phone-preview/Pepouz-phone-preview.apk ui-captures
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: Pepouz-ecrans
@@ -811,8 +806,8 @@ jobs:
             abi="${pair#*:}"
             dst="app/src/main/jniLibs/$abi"
             mkdir -p "$dst"
-            cp "native-out/native-$target/libbloquepub_tcp_spike.so" "$dst/"
-            test -s "$dst/libbloquepub_tcp_spike.so"
+            cp "native-out/native-$target/libpepouz_tcp.so" "$dst/"
+            test -s "$dst/libpepouz_tcp.so"
           done
           mkdir -p maven-evidence
           gradle --no-daemon --no-configuration-cache --console=plain --write-verification-metadata sha256 :exportSecurityInventory :app:lintDebug :app:lintRelease :app:assembleDebug :app:assembleRelease
@@ -895,8 +890,8 @@ jobs:
             abi="${pair#*:}"
             dst="app/src/main/jniLibs/$abi"
             mkdir -p "$dst"
-            cp "native-out/native-$target/libbloquepub_tcp_spike.so" "$dst/"
-            test -s "$dst/libbloquepub_tcp_spike.so"
+            cp "native-out/native-$target/libpepouz_tcp.so" "$dst/"
+            test -s "$dst/libpepouz_tcp.so"
           done
           python3 scripts/bundle-rust-notices.py rust-notice-evidence experimental/smoltcp/Cargo.lock app/src/main/assets/RUST-NOTICES.txt
           python3 scripts/generate-j2-recipe-ads.py

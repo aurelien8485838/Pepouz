@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 
 /** Candidate, pure classification of OS exit metadata. Never reads a trace or description.
  * A complete, independently consented observation window is required. The caller must

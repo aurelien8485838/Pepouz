@@ -50,7 +50,7 @@ def candidate(path):
 
 def digest_url(url):
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
-    request = urllib.request.Request(url, headers={'Accept-Encoding':'identity','User-Agent':'Pepouze-Maven-review/1'})
+    request = urllib.request.Request(url, headers={'Accept-Encoding':'identity','User-Agent':'Pepouz-Maven-review/1'})
     with opener.open(request, timeout=15) as response:
         if response.status != 200 or response.geturl() != url or response.headers.get('Content-Encoding','identity').lower() != 'identity':
             raise ValueError('Unexpected HTTP response')

@@ -1,4 +1,4 @@
-# Pépouz' — 19i et 19j : reprise Activité et première refonte Réglages
+# Pépouz’ — 19i et 19j : reprise Activité et première refonte Réglages
 
 ## Base et périmètre
 Base 19h, 432 fichiers, SHA-256 `4a2d41601ade71406fbe5ba80a28c31bf6cf1004db631ee21d4eb0c4673087a2`. Comparaison de chaque fichier de l'archive au HEAD local : identique. Reprise de l'arbre de travail 19i et des journaux existants, sans perte de ses six modifications. Dernier HEAD distant observé lors de 19i : `7422fa9f102dc679fe7c301f8f486ec054b69abd` ; distant et CI non revérifiés dans cette passe. Aucun push.

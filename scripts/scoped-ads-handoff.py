@@ -1,4 +1,4 @@
-"""Offline verifier for an independently pinned Filter Lab initial V2 handoff."""
+"""Offline verifier for an independently pinned Pépouz’ Filter Lab initial V2 handoff."""
 import hashlib
 import importlib.util
 import json

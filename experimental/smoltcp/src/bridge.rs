@@ -44,18 +44,18 @@ mod host_prototype {
     // Thread-local ownership avoids sharing native pointers across JNI calls.
     thread_local!{static ENGINE:RefCell<Option<Engine>>=const{RefCell::new(None)};}
     fn with_engine<T>(f:impl FnOnce(&mut Engine)->Result<T,()>)->Result<T,()>{ENGINE.with(|slot|f(slot.borrow_mut().as_mut().ok_or(())?))}
-    #[no_mangle] pub extern "system" fn Java_fr_bloquepub_experimental_NativeTcp_start(_env:JNIEnv,_class:JClass,family:jint,seed:jlong)->jint{run(||ENGINE.with(|slot|{let mut s=slot.borrow_mut();if s.is_some(){return Err(());}*s=Some(Engine::new(family,seed as u64)?);Ok(0)})).unwrap_or(-1)}
-    #[no_mangle] pub extern "system" fn Java_fr_bloquepub_experimental_NativeTcp_stop(_env:JNIEnv,_class:JClass)->jint{run(||ENGINE.with(|slot|{slot.borrow_mut().take();Ok(0)})).unwrap_or(-1)}
-    #[no_mangle] pub extern "system" fn Java_fr_bloquepub_experimental_NativeTcp_offer(env:JNIEnv,_class:JClass,data:JByteArray)->jint{run(||{let d=input(&env,&data,MTU)?;with_engine(|e|Ok(if e.offer(d){1}else{0}))}).unwrap_or(-1)}
-    #[no_mangle] pub extern "system" fn Java_fr_bloquepub_experimental_NativeTcp_poll(_env:JNIEnv,_class:JClass,now:jlong)->jint{run(||with_engine(|e|{e.poll(now)?;Ok(0)})).unwrap_or(-1)}
-    #[no_mangle] pub extern "system" fn Java_fr_bloquepub_experimental_NativeTcp_take(env:JNIEnv,_class:JClass)->jbyteArray{output(&env,run(||with_engine(|e|Ok(e.wire.tx.pop_front().unwrap_or_default()))))}
-    #[no_mangle] pub extern "system" fn Java_fr_bloquepub_experimental_NativeTcp_read(env:JNIEnv,_class:JClass)->jbyteArray{output(&env,run(||with_engine(Engine::read)))}
-    #[no_mangle] pub extern "system" fn Java_fr_bloquepub_experimental_NativeTcp_write(env:JNIEnv,_class:JClass,data:JByteArray)->jint{run(||{let d=input(&env,&data,4096)?;with_engine(|e|Ok(e.write(&d)? as jint))}).unwrap_or(-1)}
-    #[no_mangle] pub extern "system" fn Java_fr_bloquepub_experimental_NativeTcp_selfTest(_env:JNIEnv,_class:JClass,family:jint)->jint{run(||{let ip=match family{4=>IpAddress::v4(10,231,0,2),6=>IpAddress::v6(0xfd42,0x4250,0,0,0,0,0,2),_=>return Err(())};crate::exercise(ip).map_err(|_|())?;Ok(0)}).unwrap_or(-1)}
+    #[no_mangle] pub extern "system" fn Java_fr_pepouz_experimental_NativeTcp_start(_env:JNIEnv,_class:JClass,family:jint,seed:jlong)->jint{run(||ENGINE.with(|slot|{let mut s=slot.borrow_mut();if s.is_some(){return Err(());}*s=Some(Engine::new(family,seed as u64)?);Ok(0)})).unwrap_or(-1)}
+    #[no_mangle] pub extern "system" fn Java_fr_pepouz_experimental_NativeTcp_stop(_env:JNIEnv,_class:JClass)->jint{run(||ENGINE.with(|slot|{slot.borrow_mut().take();Ok(0)})).unwrap_or(-1)}
+    #[no_mangle] pub extern "system" fn Java_fr_pepouz_experimental_NativeTcp_offer(env:JNIEnv,_class:JClass,data:JByteArray)->jint{run(||{let d=input(&env,&data,MTU)?;with_engine(|e|Ok(if e.offer(d){1}else{0}))}).unwrap_or(-1)}
+    #[no_mangle] pub extern "system" fn Java_fr_pepouz_experimental_NativeTcp_poll(_env:JNIEnv,_class:JClass,now:jlong)->jint{run(||with_engine(|e|{e.poll(now)?;Ok(0)})).unwrap_or(-1)}
+    #[no_mangle] pub extern "system" fn Java_fr_pepouz_experimental_NativeTcp_take(env:JNIEnv,_class:JClass)->jbyteArray{output(&env,run(||with_engine(|e|Ok(e.wire.tx.pop_front().unwrap_or_default()))))}
+    #[no_mangle] pub extern "system" fn Java_fr_pepouz_experimental_NativeTcp_read(env:JNIEnv,_class:JClass)->jbyteArray{output(&env,run(||with_engine(Engine::read)))}
+    #[no_mangle] pub extern "system" fn Java_fr_pepouz_experimental_NativeTcp_write(env:JNIEnv,_class:JClass,data:JByteArray)->jint{run(||{let d=input(&env,&data,4096)?;with_engine(|e|Ok(e.write(&d)? as jint))}).unwrap_or(-1)}
+    #[no_mangle] pub extern "system" fn Java_fr_pepouz_experimental_NativeTcp_selfTest(_env:JNIEnv,_class:JClass,family:jint)->jint{run(||{let ip=match family{4=>IpAddress::v4(10,231,0,2),6=>IpAddress::v6(0xfd42,0x4250,0,0,0,0,0,2),_=>return Err(())};crate::exercise(ip).map_err(|_|())?;Ok(0)}).unwrap_or(-1)}
     #[cfg(test)] mod tests {use super::*;#[test]fn queue_and_time(){let mut e=Engine::new(4,123).unwrap();for _ in 0..QUEUE{assert!(e.offer(vec![0;20]));}assert!(!e.offer(vec![0;20]));assert!(!e.offer(vec![0;1501]));e.poll(10).unwrap();assert!(e.poll(9).is_err());assert!(Engine::new(5,1).is_err());}}
 
-    #[no_mangle] pub extern "system" fn Java_fr_bloquepub_experimental_NativeTcp_state(_env:JNIEnv,_class:JClass)->jint{run(||with_engine(|e|Ok(e.state()))).unwrap_or(-1)}
-    #[no_mangle] pub extern "system" fn Java_fr_bloquepub_experimental_NativeTcp_abort(_env:JNIEnv,_class:JClass)->jint{run(||with_engine(|e|{e.abort();Ok(0)})).unwrap_or(-1)}
+    #[no_mangle] pub extern "system" fn Java_fr_pepouz_experimental_NativeTcp_state(_env:JNIEnv,_class:JClass)->jint{run(||with_engine(|e|Ok(e.state()))).unwrap_or(-1)}
+    #[no_mangle] pub extern "system" fn Java_fr_pepouz_experimental_NativeTcp_abort(_env:JNIEnv,_class:JClass)->jint{run(||with_engine(|e|{e.abort();Ok(0)})).unwrap_or(-1)}
 
     #[cfg(test)] mod lifecycle_tests {
         use super::*;
@@ -109,17 +109,17 @@ impl MultiEngine {
 }
 thread_local!{static MULTI:RefCell<Option<MultiEngine>>=const{RefCell::new(None)};}
 fn with_multi<T>(f:impl FnOnce(&mut MultiEngine)->Result<T,()>)->Result<T,()>{MULTI.with(|slot|f(slot.borrow_mut().as_mut().ok_or(())?))}
-#[no_mangle] pub extern "system" fn Java_fr_bloquepub_app_MultiTcp_start(_env:JNIEnv,_class:JClass,family:jint,seed:jlong)->jint{run(||MULTI.with(|slot|{let mut s=slot.borrow_mut();if s.is_some(){return Err(());}*s=Some(MultiEngine::new(family,seed as u64)?);Ok(0)})).unwrap_or(-1)}
-#[no_mangle] pub extern "system" fn Java_fr_bloquepub_app_MultiTcp_stop(_env:JNIEnv,_class:JClass)->jint{run(||MULTI.with(|slot|{slot.borrow_mut().take();Ok(0)})).unwrap_or(-1)}
-#[no_mangle] pub extern "system" fn Java_fr_bloquepub_app_MultiTcp_offer(env:JNIEnv,_class:JClass,data:JByteArray)->jint{run(||{let d=input(&env,&data,MTU)?;with_multi(|e|Ok(if e.offer(d){1}else{0}))}).unwrap_or(-1)}
-#[no_mangle] pub extern "system" fn Java_fr_bloquepub_app_MultiTcp_poll(_env:JNIEnv,_class:JClass,now:jlong)->jint{run(||with_multi(|e|{e.poll(now)?;Ok(0)})).unwrap_or(-1)}
-#[no_mangle] pub extern "system" fn Java_fr_bloquepub_app_MultiTcp_take(env:JNIEnv,_class:JClass)->jbyteArray{output(&env,run(||with_multi(|e|Ok(e.wire.tx.pop_front().unwrap_or_default()))))}
-#[no_mangle] pub extern "system" fn Java_fr_bloquepub_app_MultiTcp_state(_env:JNIEnv,_class:JClass,slot:jint)->jint{run(||with_multi(|e|e.state(slot))).unwrap_or(-1)}
-#[no_mangle] pub extern "system" fn Java_fr_bloquepub_app_MultiTcp_read(env:JNIEnv,_class:JClass,slot:jint)->jbyteArray{output(&env,run(||with_multi(|e|e.read(slot))))}
-#[no_mangle] pub extern "system" fn Java_fr_bloquepub_app_MultiTcp_write(env:JNIEnv,_class:JClass,slot:jint,data:JByteArray)->jint{run(||{let d=input(&env,&data,4096)?;with_multi(|e|Ok(e.write(slot,&d)? as jint))}).unwrap_or(-1)}
-#[no_mangle] pub extern "system" fn Java_fr_bloquepub_app_MultiTcp_abort(_env:JNIEnv,_class:JClass,slot:jint)->jint{run(||with_multi(|e|{e.socket(slot)?.abort();Ok(0)})).unwrap_or(-1)}
-#[no_mangle] pub extern "system" fn Java_fr_bloquepub_app_MultiTcp_relisten(_env:JNIEnv,_class:JClass,slot:jint)->jint{run(||with_multi(|e|{e.relisten(slot)?;Ok(0)})).unwrap_or(-1)}
-#[no_mangle] pub extern "system" fn Java_fr_bloquepub_app_MultiTcp_finish(_env:JNIEnv,_class:JClass,slot:jint)->jint{run(||with_multi(|e|{let s=e.socket(slot)?;if s.state()!=tcp::State::CloseWait{return Err(());}s.close();Ok(0)})).unwrap_or(-1)}
+#[no_mangle] pub extern "system" fn Java_fr_pepouz_app_MultiTcp_start(_env:JNIEnv,_class:JClass,family:jint,seed:jlong)->jint{run(||MULTI.with(|slot|{let mut s=slot.borrow_mut();if s.is_some(){return Err(());}*s=Some(MultiEngine::new(family,seed as u64)?);Ok(0)})).unwrap_or(-1)}
+#[no_mangle] pub extern "system" fn Java_fr_pepouz_app_MultiTcp_stop(_env:JNIEnv,_class:JClass)->jint{run(||MULTI.with(|slot|{slot.borrow_mut().take();Ok(0)})).unwrap_or(-1)}
+#[no_mangle] pub extern "system" fn Java_fr_pepouz_app_MultiTcp_offer(env:JNIEnv,_class:JClass,data:JByteArray)->jint{run(||{let d=input(&env,&data,MTU)?;with_multi(|e|Ok(if e.offer(d){1}else{0}))}).unwrap_or(-1)}
+#[no_mangle] pub extern "system" fn Java_fr_pepouz_app_MultiTcp_poll(_env:JNIEnv,_class:JClass,now:jlong)->jint{run(||with_multi(|e|{e.poll(now)?;Ok(0)})).unwrap_or(-1)}
+#[no_mangle] pub extern "system" fn Java_fr_pepouz_app_MultiTcp_take(env:JNIEnv,_class:JClass)->jbyteArray{output(&env,run(||with_multi(|e|Ok(e.wire.tx.pop_front().unwrap_or_default()))))}
+#[no_mangle] pub extern "system" fn Java_fr_pepouz_app_MultiTcp_state(_env:JNIEnv,_class:JClass,slot:jint)->jint{run(||with_multi(|e|e.state(slot))).unwrap_or(-1)}
+#[no_mangle] pub extern "system" fn Java_fr_pepouz_app_MultiTcp_read(env:JNIEnv,_class:JClass,slot:jint)->jbyteArray{output(&env,run(||with_multi(|e|e.read(slot))))}
+#[no_mangle] pub extern "system" fn Java_fr_pepouz_app_MultiTcp_write(env:JNIEnv,_class:JClass,slot:jint,data:JByteArray)->jint{run(||{let d=input(&env,&data,4096)?;with_multi(|e|Ok(e.write(slot,&d)? as jint))}).unwrap_or(-1)}
+#[no_mangle] pub extern "system" fn Java_fr_pepouz_app_MultiTcp_abort(_env:JNIEnv,_class:JClass,slot:jint)->jint{run(||with_multi(|e|{e.socket(slot)?.abort();Ok(0)})).unwrap_or(-1)}
+#[no_mangle] pub extern "system" fn Java_fr_pepouz_app_MultiTcp_relisten(_env:JNIEnv,_class:JClass,slot:jint)->jint{run(||with_multi(|e|{e.relisten(slot)?;Ok(0)})).unwrap_or(-1)}
+#[no_mangle] pub extern "system" fn Java_fr_pepouz_app_MultiTcp_finish(_env:JNIEnv,_class:JClass,slot:jint)->jint{run(||with_multi(|e|{let s=e.socket(slot)?;if s.state()!=tcp::State::CloseWait{return Err(());}s.close();Ok(0)})).unwrap_or(-1)}
 
 #[cfg(test)] mod multi_tests {
     use super::*;

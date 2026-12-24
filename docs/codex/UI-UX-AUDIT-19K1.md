@@ -1,4 +1,4 @@
-# Pépouz' — 19k1 / 8k : retours d’état du centre de tests
+# Pépouz’ — 19k1 / 8k : retours d’état du centre de tests
 
 Base : archive 19j2, SHA-256 67ae3d6d1b4e4f81645cc7155f3c57ca4810cc123ba4148338e0fa4bcb686929 ; les trois fichiers du manifeste vérifiés. Git local synthétique 8a48d109611baff96000b13af8e5aae61b19c3b8, initialisé depuis le ZIP ; distant non revérifié, aucun push. Version 1.9.6/35.
 

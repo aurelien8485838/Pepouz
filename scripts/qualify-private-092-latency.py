@@ -7,10 +7,10 @@ def load(name):
     m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
 m=load('qualify-private-candidate')
 APK='c8536c0ce0acf0077157d7940bc7d87d26fd1a691a6f341df7518b231876b81c'
-PROBE='fr.bloquepub.app.experimental.test'
+PROBE='fr.pepouz.app.experimental.test'
 # CI730 artifact 17382537042, ZIP digest verified independently.
 PROBE_SHA='3d336078a1047a6b68ab44da30ec96d19179065be37565b1b60b6a5bec338657'
-ACTIVITY=PROBE+'/fr.bloquepub.app.DnsLatencyProbeActivity'
+ACTIVITY=PROBE+'/fr.pepouz.app.DnsLatencyProbeActivity'
 CASES=[(round,server,transport,name,qtype) for round in range(2)
        for server in ('10.231.0.2','fd42:4250::2') for transport in ('UDP','TCP')
        for name in ('example.com','example.net') for qtype in (1,28)]

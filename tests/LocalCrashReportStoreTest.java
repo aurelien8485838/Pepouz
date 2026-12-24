@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 
 import android.content.Context;
 import android.content.SharedPreferences;
