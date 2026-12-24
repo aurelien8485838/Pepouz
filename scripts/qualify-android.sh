@@ -108,7 +108,7 @@ adb shell am force-stop "$pkg"; sleep 1
 inside() { adb shell "cd /data/data/$pkg && $1"; }  # adbd is root on these images, so the production build can be damaged too
 files="$(inside "find files shared_prefs -type f" 2>/dev/null | tr -d '\r')"; echo "$files"
 for f in $files; do case "$f" in shared_prefs/bp.xml) ;; *) inside "echo abime > '$f'";; esac; done
-echo "FICHIERS_ABIMES $(wc -w <<< "$files")"; fact fichiers-vraiment-abimes "$(if [ "$(inside "cat files/* 2>/dev/null" | grep -c abime)" -gt 0 ]; then echo yes; else echo no; fi)"
+echo "FICHIERS_ABIMES $(wc -w <<< "$files")"; fact fichiers-vraiment-abimes "$(if [ "$(inside "cat files/*/* 2>/dev/null" | grep -c abime)" -gt 0 ]; then echo yes; else echo no; fi)"
 open; fact ouverture-avec-fichiers-abimes "$(if [ -n "$(pid)" ]; then echo yes; else echo no; fi)"; tap 'Activer ma protection' > /dev/null || tap 'Activer' > /dev/null || true; fact protection-avec-fichiers-abimes "$(tunnel 20)"; sleep 10
 fact bloque-avec-fichiers-abimes "$(no "$(resolves ad.doubleclick.net)")"; shot 05-fichiers-abimes
 adb shell am force-stop "$pkg"; inside "echo abime > shared_prefs/bp.xml"; open; fact ouverture-avec-choix-abimes "$(if [ -n "$(pid)" ]; then echo yes; else echo no; fi)"; shot 06-choix-abimes
