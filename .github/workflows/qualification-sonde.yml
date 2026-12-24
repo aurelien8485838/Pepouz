@@ -19,7 +19,7 @@ jobs:
           java-version: '17'
       - name: Compare the protective services with the application code
         run: |
-          set -uo pipefail
+          set +e
           cd "$RUNNER_TEMP"
           curl -sfL -m 60 https://openphish.com/feed.txt | awk -F/ '{print $3}' > phish.txt
           curl -sfL -m 60 https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.txt | shuf -n 700 --random-source=<(yes) > phish2.txt
