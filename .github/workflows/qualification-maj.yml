@@ -16,11 +16,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 0.9.1 carries the 0.9.0 application code: the Android versions were qualified in 51605991523 and 51610582551.
-        # Add {essai: android, api: '26'|'29'|'33'|'35'|'36'|'37.0', soak: minutes} back as soon as that code changes.
+        # 0.9.1 carries the 0.9.0 code and one line about the Menu key: other Android versions were qualified in 51605991523 and 51610582551.
+        # Add {essai: android, api: '26'|'35'|'36'|'37.0', soak: minutes} back as soon as more changes.
         include:
           - {essai: maj}
           - {essai: parcours}
+          - {essai: android, api: '29', soak: '0'}
+          - {essai: android, api: '33', soak: '0'}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with: {persist-credentials: false, fetch-depth: 0}

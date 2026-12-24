@@ -129,6 +129,9 @@ fact site-normal-apres-charge "$(retry www.python.org 10)"; fact bloque-apres-ch
 echo "== paquets quelconques envoyes au tunnel"
 timeout 300 adb shell 'for i in $(seq 1 400); do head -c $((RANDOM%1400+1)) /dev/urandom | timeout 4 nc -u -w1 10.231.0.2 53 > /dev/null 2>&1 & if [ $((i%40)) = 0 ]; then wait; fi; done; wait; for i in $(seq 1 60); do head -c $((RANDOM%4000+1)) /dev/urandom | timeout 4 nc -w1 10.231.0.2 53 > /dev/null 2>&1 & if [ $((i%12)) = 0 ]; then wait; fi; done; wait'
 fact site-normal-apres-paquets-quelconques "$(retry www.mozilla.org 10)"; fact tunnel-apres-paquets-quelconques "$(tunnel 2)"
+echo "== touche Menu"
+open; adb shell input keyevent 82; sleep 2; front="$(adb shell dumpsys window | tr -d '\r' | grep -m1 mCurrentFocus)"; echo "MENU $front"
+fact touche-menu-sans-fenetre-invisible "$(if grep -q AtchDlg <<< "$front"; then echo no; else echo yes; fi)"
 echo "== six mille gestes au hasard"
 adb shell pm disable-user com.android.chrome > /dev/null 2>&1
 # Six series: a system window in front of the application refuses gestures on Android 10, and must not end the whole test.
