@@ -108,6 +108,19 @@ class SuccessionTest(fixture.WorkerTest):
         self.assertNotEqual((w["hosting_status"],w["succession_pending"]),("VERIFIED",False))
         with self.assertRaises(ValueError):self.run_cycle()
 
+    def test_whole_domain_rules_published_then_renewed(self):
+        """The committed supplement mixes e: and s: rules; the whole chain must carry them."""
+        extra=(ROOT/"filter-lab/supplement/pepouz.txt").read_text(encoding="utf-8").splitlines()
+        body=("pepouz:ads:scope:v1\n"+"".join(l+"\n" for l in sorted(l for l in extra if l and l[0]!="#"))).encode()
+        self.install(self.create(body))
+        self.assertEqual(self.run_cycle()["status"],"MANDATE_SUCCEEDED")
+        self.now+=23*DAY
+        self.assertEqual(self.run_cycle()["status"],"PUBLIC_READBACK_VERIFIED")
+        self.assertEqual(self.live[layout.BODY],body)
+        self.assertEqual(self.watch()["hosting_status"],"VERIFIED")
+        assets,_=m.android_handoff(self.chain()[-1],(ROOT/"docs/codex/anchors/ads-public.pem").read_bytes())
+        self.assertIn(body,assets.values())
+
     def test_recovery_after_outages_and_expiry(self):
         self.now+=14*DAY;self.fail_posts=9
         with self.assertRaises(RuntimeError):self.run_cycle()   # renewal attempt is now pending
