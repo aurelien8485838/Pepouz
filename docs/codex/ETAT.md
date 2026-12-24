@@ -1,3 +1,12 @@
+## 24 décembre 2026 — vers la 0.9.11 : mise à jour prouvée, liste publicitaire enrichie, MASVS
+
+- Mise à jour de bout en bout : 17 constats sur 17, deux exécutions (51483237084, puis 51484704515 avec les corrections). Voir `MASVS-20261224.md`.
+- Corrigé pour la 0.9.11, invisible : `taskAffinity` vide ; téléchargement d’une mise à jour jusqu’à 180 s.
+- Liste publicitaire : complément maison de 236 règles (`filter-lab/supplement/pepouz.txt`, branche `codex/filter-lab-final`), candidat 5 328 règles, SHA-256 `c709581f5add5f0912c6c1b92619c873c6ee9d8230f223fa158f1056b7f94ead` (exécution 51482597138). Aucun nom bloqué auparavant n’est perdu. Mesure sur les données publiques Tracker Radar France : publicité 80 % puis 91 % ; test d3ward 40 % puis 78 %. Non signé, non diffusé.
+- Cérémonie propriétaire prête : `Pepouz-cle-filtres.zip` (nouvelle clé déléguée et mandat n° 2 en une fois). Le ZIP public est à embarquer dans la 0.9.11, installée AVANT la mise en ligne, dans les 21 jours suivant la signature.
+- DNS de secours : Control D bloque 99 % d’un échantillon d’hameçonnage contre 7 % pour CleanBrowsing, mais ses conditions ne disent rien de l’intégration dans une application. Non activé sans accord écrit.
+- Ouvert : endurance 3 h, 24 h sur téléphone réel, TalkBack, batterie, cérémonie, G5, protection de `main`. Publication : NO GO.
+
 ## 24 décembre 2026 — 0.9.10, qualification finale : NO GO publication, GO installation privée
 
 - Corrigés : coupure d’Internet avec un DNS privé nommé (`DnsVpn.waitForAutomaticDns`) ; filtres perdus au moindre recul d’horloge (`SecurityRulePublication.current`) puis bloqués après une date avancée (`Rules.recoverFilters`) ; fichier de filtres abîmé définitif (`SecurityFeedStore.setAsideDamaged`) ; service non relancé par Android 16 (`RefreshJob`, tâche GUARD, 15 min) ; texte des filtres périmés ; cadre de sélection au clavier. Sur `main` : tâche hebdomadaire de maintien des planifications (PR 4, accord du propriétaire).
