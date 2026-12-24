@@ -44,6 +44,17 @@ public final class Dns {
     public static byte[] error(byte[] b,Question q,int code){
         byte[] r=Arrays.copyOf(b,q.end);r[2]=(byte)(0x80|(b[2]&1));r[3]=(byte)(0x80|code);for(int i=6;i<12;i++)r[i]=0;return r;
     }
+    /** How long Android may remember a local refusal. Short: a site the user has just allowed must open at once. */
+    static final int DENIED_SECONDS=10;
+    /** "This name does not exist", with the record that lets the phone remember it (RFC 2308). Without it, Android
+     * keeps nothing and an application that insists wakes the filter up at each attempt. */
+    static byte[] denied(byte[] b,Question q){
+        byte[] head=error(b,q,3);int p=head.length;byte[] r=Arrays.copyOf(head,p+34);put(r,8,1);
+        r[p]=(byte)0xc0;r[p+1]=12;put(r,p+2,6);put(r,p+4,1);put(r,p+8,DENIED_SECONDS);put(r,p+10,22);
+        // Root as server and contact, then serial, refresh, retry, expire and minimum.
+        put(r,p+16,1);put(r,p+20,DENIED_SECONDS);put(r,p+24,DENIED_SECONDS);put(r,p+28,DENIED_SECONDS);put(r,p+32,DENIED_SECONDS);
+        return r;
+    }
     public static boolean validResponse(byte[] q,byte[] r){
         return validResponse(q,r,question(q));
     }

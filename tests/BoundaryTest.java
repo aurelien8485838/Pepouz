@@ -23,6 +23,16 @@ public final class BoundaryTest {
         // The same limits for a name found inside an answer.
         for(int l:new int[]{63,64}){byte[] w=new byte[l+14];w[12]=(byte)l;Arrays.fill(w,13,l+13,(byte)'a');ok((Dns.skipWireName(w,12)==l+14)==(l==63));}
 
+        // A local refusal: "no such name", valid everywhere, remembered ten seconds by the phone and never by this application.
+        for(byte[] ask:new byte[][]{NetworkTest.query(),ask(63,63,63,61),home()}){
+            Dns.Question name=Dns.question(ask);byte[] no=Dns.denied(ask,name);int e=name.end;
+            ok(Dns.validResponse(ask,no)&&(no[3]&15)==3&&no.length==e+34);ok(Dns.u16(no,6)==0&&Dns.u16(no,8)==1&&Dns.u16(no,10)==0);
+            ok(Dns.u16(no,e)==0xc00c&&Dns.u16(no,e+2)==6&&Dns.u16(no,e+4)==1&&DnsCache.u32(no,e+6)==10&&Dns.u16(no,e+10)==22);
+            ok(no[e+12]==0&&no[e+13]==0&&DnsCache.u32(no,e+30)==10);ok(Dns.reachableAliases(no,name).isEmpty());
+            ok(Dns.fitUdp(ask,name,no,1232)==no);
+            DnsCache kept=new DnsCache(8,65536,()->0);kept.put(ask,no);ok(kept.size()==0&&kept.get(ask)==null);
+        }
+
         // An update must raise the internal number, not only the name.
         Set<String> s=Collections.singleton("s");String pkg=UpdatePolicy.OFFICIAL_PACKAGE,d="sha256:"+"a".repeat(64);
         UpdatePolicy.Release r=UpdatePolicy.release("v1.0.1",false,false,UpdatePolicy.NAME,"uploaded",UpdatePolicy.BASE+"v1.0.1/"+UpdatePolicy.NAME,d,10);

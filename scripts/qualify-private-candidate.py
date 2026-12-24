@@ -3,7 +3,7 @@
 import argparse, datetime, hashlib, importlib.util, json, pathlib, re, secrets, statistics, subprocess, tempfile, time, zipfile
 ROOT=pathlib.Path(__file__).resolve().parent
 PKG='fr.pepouz.app'; VERSION='0.8.98'; CODE=39
-CANDIDATES={'0.8.98':39,'0.8.99':40,'0.9.4':41,'0.9.5':42,'0.9.6':43,'0.9.7':44,'0.9.8':45,'0.9.9':46,'0.9.10':47,'0.9.11':48,'0.9.0':49,'0.9.1':50,'0.9.2':51}
+CANDIDATES={'0.8.98':39,'0.8.99':40,'0.9.4':41,'0.9.5':42,'0.9.6':43,'0.9.7':44,'0.9.8':45,'0.9.9':46,'0.9.10':47,'0.9.11':48,'0.9.0':49,'0.9.1':50,'0.9.2':51,'0.9.3':52}
 CERT='86e64eee08e3ba5995f2f0fe715cf6c5fd93129e7f12916c12af080dd581e0ed'
 PROBE='fr.pepouz.recette'; PROBE_SHA='3515c846851cc28b2ab2cdfdc9faa3680175f9df7b8c070db5dfb0fb8a7b573e'
 EXPECTED={(s,t,n) for s in ('10.231.0.2','fd42:4250::2') for t in ('TCP','UDP') for n in ('example.com','malware.testcategory.com','googleads.g.doubleclick.net')}
