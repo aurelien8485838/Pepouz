@@ -120,14 +120,14 @@ if [ "$(adb shell id | grep -c 'uid=0')" -gt 0 ]; then
   adb shell date -u @"$((now+60))" > /dev/null; adb shell settings put global auto_time 1; sleep 75; fact bloque-apres-date-retablie "$(no "$(resolves ad.doubleclick.net)")"
 fi
 echo "== mille requetes simultanees"
-adb shell 'for b in $(seq 1 50); do for i in $(seq 1 20); do ping -c1 -W1 c$b-$i.example.com > /dev/null 2>&1 & done; wait; done'
+timeout 400 adb shell 'for b in $(seq 1 50); do for i in $(seq 1 20); do ping -c1 -W1 c$b-$i.example.com > /dev/null 2>&1 & done; wait; done'
 fact site-normal-apres-charge "$(retry www.python.org 10)"; fact bloque-apres-charge "$(no "$(resolves ad.doubleclick.net)")"; state apres-charge
 echo "== paquets quelconques envoyes au tunnel"
-adb shell 'for i in $(seq 1 400); do head -c $((RANDOM%1400+1)) /dev/urandom | nc -u -w1 -q0 10.231.0.2 53 > /dev/null 2>&1 & if [ $((i%40)) = 0 ]; then wait; fi; done; wait; for i in $(seq 1 60); do head -c $((RANDOM%4000+1)) /dev/urandom | nc -w1 10.231.0.2 53 > /dev/null 2>&1 & if [ $((i%12)) = 0 ]; then wait; fi; done; wait'
+timeout 300 adb shell 'for i in $(seq 1 400); do head -c $((RANDOM%1400+1)) /dev/urandom | timeout 4 nc -u -w1 10.231.0.2 53 > /dev/null 2>&1 & if [ $((i%40)) = 0 ]; then wait; fi; done; wait; for i in $(seq 1 60); do head -c $((RANDOM%4000+1)) /dev/urandom | timeout 4 nc -w1 10.231.0.2 53 > /dev/null 2>&1 & if [ $((i%12)) = 0 ]; then wait; fi; done; wait'
 fact site-normal-apres-paquets-quelconques "$(retry www.mozilla.org 10)"; fact tunnel-apres-paquets-quelconques "$(tunnel 2)"
 echo "== six mille gestes au hasard"
 adb shell pm disable-user com.android.chrome > /dev/null 2>&1
-adb shell monkey -p "$pkg" --throttle 25 -s 20261223 --pct-syskeys 0 --pct-anyevent 0 --ignore-timeouts 6000 > "$RUNNER_TEMP/monkey.txt" 2>&1; tail -3 "$RUNNER_TEMP/monkey.txt"
+timeout 900 adb shell monkey -p "$pkg" --throttle 25 -s 20261223 --pct-syskeys 0 --pct-anyevent 0 --ignore-timeouts 6000 > "$RUNNER_TEMP/monkey.txt" 2>&1; tail -3 "$RUNNER_TEMP/monkey.txt"
 fact gestes-au-hasard-sans-plantage "$(if grep -q 'Events injected: 6000' "$RUNNER_TEMP/monkey.txt" && ! grep -qE 'CRASH|ANR|NOT RESPONDING' "$RUNNER_TEMP/monkey.txt"; then echo yes; else echo no; fi)"; grep -m5 -A12 'CRASH' "$RUNNER_TEMP/monkey.txt"
 adb shell input keyevent 3; open; state fin; shot 09-fin
 adb shell input keyevent 3; sleep 20; adb shell kill -10 "$(pid)"; sleep 5; state fin-en-arriere-plan; adb shell dumpsys meminfo "$pkg" | tr -d '\r' | grep -E "Java Heap:|Native Heap:|Graphics:|Activities:|Views:" | sed 's/^/MEMOIRE /'; open
@@ -143,7 +143,7 @@ if [ "$soak" -gt 0 ]; then
   state repos-debut; sleep 900; state repos-fin-15min
   bad=0; leak=0; total=0; end=$((SECONDS+soak*60)); round=0
   while [ $SECONDS -lt $end ]; do round=$((round+1))
-    adb shell "for i in \$(seq 1 60); do ping -c1 -W1 e$round-\$i.example.com > /dev/null 2>&1 & ping -c1 -W1 pagead2.googlesyndication.com > /dev/null 2>&1 & [ \$((i%10)) = 0 ] && wait; done; wait"
+    timeout 200 adb shell "for i in \$(seq 1 60); do ping -c1 -W1 e$round-\$i.example.com > /dev/null 2>&1 & ping -c1 -W1 pagead2.googlesyndication.com > /dev/null 2>&1 & [ \$((i%10)) = 0 ] && wait; done; wait"
     total=$((total+120)); [ "$(retry example.org 3)" = yes ] || bad=$((bad+1)); [ "$(resolves ad.doubleclick.net)" = no ] || leak=$((leak+1))
     if [ $((round%12)) = 0 ]; then adb shell svc wifi disable; adb shell svc data disable; sleep 6; adb shell svc wifi enable; adb shell svc data enable; [ "$(retry example.com 30)" = yes ] || bad=$((bad+1)); fi
     if [ $((round%10)) = 1 ]; then state "tour-$round"; fi; sleep 12
