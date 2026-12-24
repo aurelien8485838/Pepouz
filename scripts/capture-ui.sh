@@ -130,7 +130,7 @@ tap 'Reprendre'; sleep 12
 # The demonstration build has no approved security route: switch that layer off to reach the pause sheet.
 tap 'Réglages'; tap 'Menaces'; sleep 4; shot 20b-reglage-coupe; tap 'Accueil'; tap 'Mettre en pause'; shot 20c-choix-pause
 adb shell "screenrecord --time-limit 30 --size 540x1170 /sdcard/motion.mp4" & film=$!
-sleep 2; tap 'Jusqu’à demain, 8 h'; sleep 7; shot 20d-pause-demain; tap 'Reprendre'; sleep 10; tap 'Activité'; sleep 3; tap 'Accueil'
+sleep 2; night="$(if [ "$(adb shell date +%H | tr -dc 0-9 | sed 's/^0//')" -lt 8 ]; then sed -n 's/.*name="pause_this_morning">\([^<]*\)<.*/\1/p' app/src/main/res/values/strings.xml; else echo 'Jusqu’à demain, 8 h'; fi)"; tap "$night"; sleep 7; shot 20d-pause-demain; tap 'Reprendre'; sleep 10; tap 'Activité'; sleep 3; tap 'Accueil'
 wait "$film" || true; adb pull /sdcard/motion.mp4 "$RUNNER_TEMP/motion.mp4" > /dev/null || true
 # The opening from the icon, then the travelling face, each way.
 adb shell input keyevent 3; sleep 2
