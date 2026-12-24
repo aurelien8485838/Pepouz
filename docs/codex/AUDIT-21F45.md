@@ -1,6 +1,6 @@
 # Audit 21f45 — pause temporaire et arrêt durable
 
-Date : 6 décembre 2026. Lot expérimental isolé, 1.9.6-experimental / 35, package `fr.bloquepub.app.experimental`. Aucun push, merge, signature ou publication. Base : archive 21f44 vérifiée (7 empreintes), commit Git local synthétique de reconstruction uniquement, pas de filiation distante affirmée. Distant stable `codex/preparation-1.9.6` vérifié par comparaison GitHub : `9e0ab33e49e714443559ada06283daa04d117543`, identical, 0 ahead/behind. CI stable historique 47650000391 distincte ; logs/artéfacts distants non réaudités et aucune CI du delta expérimental.
+Date : 6 décembre 2026. Lot expérimental isolé, 1.9.6-experimental / 35, package `fr.pepouz.app.experimental`. Aucun push, merge, signature ou publication. Base : archive 21f44 vérifiée (7 empreintes), commit Git local synthétique de reconstruction uniquement, pas de filiation distante affirmée. Distant stable `codex/preparation-1.9.6` vérifié par comparaison GitHub : `9e0ab33e49e714443559ada06283daa04d117543`, identical, 0 ahead/behind. CI stable historique 47650000391 distincte ; logs/artéfacts distants non réaudités et aucune CI du delta expérimental.
 
 ## Écarts et correction
 

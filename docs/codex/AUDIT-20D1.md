@@ -1,4 +1,4 @@
-# Pépouz' — Lot 20d1 : résistance des messages DNS aux options EDNS malformées
+# Pépouz’ — Lot 20d1 : résistance des messages DNS aux options EDNS malformées
 
 ## Base et constat
 Base locale 20c3 : 453 fichiers, trois empreintes SHA-256 conformes. Distant confirmé 475eb98d5fbdeff6102dc765028e241594ee89ff, arbre 12824b1d3810867afb10f92a4fb0206cb23ec67a ; dernière CI connue 47577283343 sur 19o2 seulement. Aucun push.

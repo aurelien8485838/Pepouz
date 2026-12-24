@@ -1,11 +1,11 @@
-# Pépouz' — référentiel graphique officiel V2.8
+# Pépouz’ — référentiel graphique officiel V2.8
 
 Autorité : mandat explicite du Product Owner du 5 décembre 2026 et archive `Pepouz-preintegration-V2.8.zip`. Cette identité remplace V2 pour les aspects graphiques et commerciaux uniquement. Le code, les décisions structurelles et les contraintes de sécurité restent en vigueur. Les documents et ressources V2 historiques sont conservés sans les présenter comme actifs.
 
-- Nom commercial exact : Pépouz' (accent aigu, apostrophe ASCII finale ; apostrophe échappée dans strings.xml).
+- Nom commercial exact : Pépouz’ (accent aigu, apostrophe ASCII finale ; apostrophe échappée dans strings.xml).
 - Slogan : « Naviguez l’esprit tranquille. »
 - Logotypes : `drawable/pepouz_brand_logo.xml` et `drawable-night/pepouz_brand_logo.xml` ; accent aigu et apostrophe #14B8A6 dans les deux. Tracés inchangés.
-- Palettes : `tokens.json` dérivé des deux XML officiels actifs `values*/pepouze_colors.xml`. Les noms historiques des tokens sont conservés pour ne pas casser les composants. Turquoise de marque #14B8A6 ; bleu nuit #0B2545. Les couleurs de texte et d'action ne sont pas nécessairement les couleurs de l'emblème.
+- Palettes : `tokens.json` dérivé des deux XML officiels actifs `values*/pepouz_colors.xml`. Les noms historiques des tokens sont conservés pour ne pas casser les composants. Turquoise de marque #14B8A6 ; bleu nuit #0B2545. Les couleurs de texte et d'action ne sont pas nécessairement les couleurs de l'emblème.
 - Lanceur : vecteurs officiel foreground et monochrome, arrière-plan officiel bleu nuit, variantes XML API26+ et API33+, PNG des cinq densités, IDs mipmap historiques inchangés.
 - Les six pictogrammes sont des ressources exactes du pack, pas un redessin. Voir `preview/planche.png`, `preview/reference-validee.png`, `preview/svg/` et `ressources-verrouillees.json`.
 
@@ -34,7 +34,7 @@ Référence détaillée : [audit BR1](../../codex/BRANDING-AUDIT-19-BR1.md), [co
 Le PO demande un style simple, bref, clair et adapté aux néophytes. Les titres des états gardent leur sens réel et les détails utiles restent accessibles. Notifications, titres de diagnostics et rapports spécialisés utilisent le nom officiel ; aucun changement d'artwork. Les anciens noms de fichiers, User-Agent, package et identifiants de protocole sont conservés pour la compatibilité. Voir [audit BR2](../../codex/BRANDING-AUDIT-19-BR2.md).
 
 ## Mise en œuvre 19-BR2b / début BR3
-Messages dynamiques de mise à jour, sécurité et audit clarifiés, libellés techniques historiques des rapports conservés. `ic_pepouze_home` utilise le token de thème, trait 1,8 dp ; `ic_pepouze_notification` utilise le contour monochrome officiel seul, sans expression et sans couleur d’état. Les 29 assets verrouillés ne changent pas. Recette des glyphes et démarrage à réaliser. Voir [audit BR2b](../../codex/BRANDING-AUDIT-19-BR2B.md).
+Messages dynamiques de mise à jour, sécurité et audit clarifiés, libellés techniques historiques des rapports conservés. `ic_pepouz_home` utilise le token de thème, trait 1,8 dp ; `ic_pepouz_notification` utilise le contour monochrome officiel seul, sans expression et sans couleur d’état. Les 29 assets verrouillés ne changent pas. Recette des glyphes et démarrage à réaliser. Voir [audit BR2b](../../codex/BRANDING-AUDIT-19-BR2B.md).
 
 ## Mise en œuvre 19-BR3a — démarrage et glyphes
 Le thème de démarrage du lanceur réutilise le logotype verrouillé sur API 26–30 (240 × 64 dp), et l’icône adaptative officielle avec l’écran système sur API 31+. Aucun délai artificiel ni activité supplémentaire ; thème normal restauré avant création de l’interface. Les sept glyphes fonctionnels de 24 dp suivent le trait arrondi de 1,8 dp ; Protection est neutre (sans coche) et Sites à autoriser réutilise Filtrage. Aucun changement aux 29 fichiers officiels. Recette du démarrage, masques, thèmes et glyphes ouverte. [Audit BR3a](../../codex/BRANDING-AUDIT-19-BR3A.md).
@@ -48,4 +48,4 @@ Les onze fichiers graphiques V2 non référencés (trois anciens vecteurs de lan
 
 
 ## Qualification 21a2 — ressources historiques inutilisées
-Les deux fichiers originaux de couleurs de statut V2 sont conservés sans changement dans `legacy-android-res/values*/pepouze_status_colors.xml`, avec empreintes SHA-256 ; seules les quatre couleurs devenues inutilisées sont retirées des ressources actives, l'encre d'initialisation conservant ses valeurs. Les tests historiques de contraste portent toujours sur les jeux complets archivés. Les 29 fichiers V2.8 verrouillés restent inchangés, dont la palette complète et le pictogramme Indéterminé. Les avertissements de taille vectorielle, masques et monochrome sont documentés dans [l'audit 21a2](../../codex/AUDIT-21A2.md), à qualifier physiquement, sans suppression de règle Lint.
+Les deux fichiers originaux de couleurs de statut V2 sont conservés sans changement dans `legacy-android-res/values*/pepouz_status_colors.xml`, avec empreintes SHA-256 ; seules les quatre couleurs devenues inutilisées sont retirées des ressources actives, l'encre d'initialisation conservant ses valeurs. Les tests historiques de contraste portent toujours sur les jeux complets archivés. Les 29 fichiers V2.8 verrouillés restent inchangés, dont la palette complète et le pictogramme Indéterminé. Les avertissements de taille vectorielle, masques et monochrome sont documentés dans [l'audit 21a2](../../codex/AUDIT-21A2.md), à qualifier physiquement, sans suppression de règle Lint.

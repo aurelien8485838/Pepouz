@@ -4,7 +4,7 @@ from pathlib import Path
 spec=importlib.util.spec_from_file_location('final',Path(__file__).with_name('verify-final-apk.py'))
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 CERT='a'*64
-BADGING="package: name='fr.bloquepub.app' versionCode='36' versionName='2.0.0' platformBuildVersionName='15'"
+BADGING="package: name='fr.pepouz.app' versionCode='36' versionName='2.0.0' platformBuildVersionName='15'"
 BADGING += "\nsdkVersion:'26'\ntargetSdkVersion:'35'\n" + "\n".join(
     "uses-permission: name='android.permission."+p+"'" for p in (
         'INTERNET','ACCESS_NETWORK_STATE','FOREGROUND_SERVICE','FOREGROUND_SERVICE_SPECIAL_USE',
@@ -14,7 +14,7 @@ TREE="""  E: manifest (line=1)
       A: android:allowBackup(0x01010280)=(type 0x12)0x0
       A: android:usesCleartextTraffic(0x010104ec)=(type 0x12)0x0
       E: activity (line=13)
-        A: android:name(0x01010003)="fr.bloquepub.app.MainActivity" (Raw: "fr.bloquepub.app.MainActivity")
+        A: android:name(0x01010003)="fr.pepouz.app.MainActivity" (Raw: "fr.pepouz.app.MainActivity")
         A: android:exported(0x01010010)=(type 0x12)0xffffffff
         E: intent-filter (line=14)
           E: action (line=14)
@@ -26,13 +26,20 @@ TREE="""  E: manifest (line=1)
       E: receiver (line=19)
         A: android:name(0x01010003)="BootReceiver" (Raw: "BootReceiver")
         A: android:exported(0x01010010)=(type 0x12)0x0
+      E: receiver (line=20)
+        A: android:name(0x01010003)=".QuickReceiver" (Raw: ".QuickReceiver")
+        A: android:exported(0x01010010)=(type 0x12)0x0
+      E: service (line=21)
+        A: android:name(0x01010003)=".QuickTile" (Raw: ".QuickTile")
+        A: android:permission(0x01010006)="android.permission.BIND_QUICK_SETTINGS_TILE" (Raw: "android.permission.BIND_QUICK_SETTINGS_TILE")
+        A: android:exported(0x01010010)=(type 0x12)0xffffffff
       E: service (line=22)
         A: android:name(0x01010003)=".RefreshJob" (Raw: ".RefreshJob")
         A: android:permission(0x01010006)="android.permission.BIND_JOB_SERVICE" (Raw: "android.permission.BIND_JOB_SERVICE")
         A: android:exported(0x01010010)=(type 0x12)0xffffffff
       E: provider (line=23)
         A: android:name(0x01010003)=".ApkProvider" (Raw: ".ApkProvider")
-        A: android:authorities(0x01010018)="fr.bloquepub.app.apk" (Raw: "fr.bloquepub.app.apk")
+        A: android:authorities(0x01010018)="fr.pepouz.app.apk" (Raw: "fr.pepouz.app.apk")
         A: android:exported(0x01010010)=(type 0x12)0x0
         A: android:grantUriPermissions(0x0101001b)=(type 0x12)0x0
         E: grant-uri-permission (line=24)
@@ -42,7 +49,7 @@ SIG='Verified using v2 scheme (APK Signature Scheme v2): true\nSigner #1 certifi
 class FinalBinary(unittest.TestCase):
     def test_identity(self):m.identity(BADGING,TREE,SIG,'2.0.0',36,CERT)
     def test_identity_rejects(self):
-        for b,t,s in ((BADGING.replace("fr.bloquepub.app'","fr.bloquepub.app.experimental'"),TREE,SIG),(BADGING+'\napplication-debuggable',TREE,SIG),(BADGING,TREE+'    E: TestCenterActivity\n',SIG),(BADGING,TREE.replace('0x0\n','0xffffffff\n',1),SIG),(BADGING,TREE.splitlines()[0],SIG),(BADGING,TREE+'    A: android:testOnly(0x01010272)=(type 0x12)0xffffffff\n',SIG),(BADGING,TREE,SIG.replace(CERT,'b'*64)),(BADGING,TREE,SIG.replace('true','false'))):
+        for b,t,s in ((BADGING.replace("fr.pepouz.app'","fr.pepouz.app.experimental'"),TREE,SIG),(BADGING+'\napplication-debuggable',TREE,SIG),(BADGING,TREE+'    E: TestCenterActivity\n',SIG),(BADGING,TREE.replace('0x0\n','0xffffffff\n',1),SIG),(BADGING,TREE.splitlines()[0],SIG),(BADGING,TREE+'    A: android:testOnly(0x01010272)=(type 0x12)0xffffffff\n',SIG),(BADGING,TREE,SIG.replace(CERT,'b'*64)),(BADGING,TREE,SIG.replace('true','false'))):
             with self.subTest(b=b,t=t,s=s), self.assertRaises(ValueError):m.identity(b,t,s,'2.0.0',36,CERT)
     def test_permission_and_sdk_surface(self):
         for badging in (
@@ -55,14 +62,14 @@ class FinalBinary(unittest.TestCase):
             with self.subTest(badging=badging), self.assertRaises(ValueError):
                 m.identity(badging,TREE,SIG,'2.0.0',36,CERT)
     def test_lean_surface(self):
-        tree=TREE.replace('fr.bloquepub.app.apk','fr.bloquepub.app.experimental.lean.apk')
-        m.manifest_surface(BADGING,tree,application_id='fr.bloquepub.app.experimental.lean')
+        tree=TREE.replace('fr.pepouz.app.apk','fr.pepouz.app.experimental.lean.apk')
+        m.manifest_surface(BADGING,tree,application_id='fr.pepouz.app.experimental.lean')
         with self.assertRaises(ValueError):m.manifest_surface(BADGING,tree)
     def test_component_surface(self):
         for tree in (
             TREE.replace('android.permission.BIND_VPN_SERVICE','android.permission.INTERNET'),
             TREE.replace('android.permission.BIND_JOB_SERVICE','android.permission.INTERNET'),
-            TREE.replace('fr.bloquepub.app.apk','fr.bloquepub.app.experimental.apk'),
+            TREE.replace('fr.pepouz.app.apk','fr.pepouz.app.experimental.apk'),
             TREE.replace('android:grantUriPermissions(0x0101001b)=(type 0x12)0x0','android:grantUriPermissions(0x0101001b)=(type 0x12)0xffffffff'),
             TREE.replace('android:exported(0x01010010)=(type 0x12)0x0','android:exported(0x01010010)=(type 0x12)0xffffffff'),
             TREE.replace('android:exported(0x01010010)=(type 0x12)0xffffffff','android:exported(0x01010010)=(type 0x12)0x0'),
@@ -88,7 +95,7 @@ class FinalBinary(unittest.TestCase):
             with self.assertRaises(ValueError):check(change=name)
         for extra in ('assets/experimental-public.der','assets/recipe-ads-pin.txt','assets/key.pem','assets/signed-advertising-unknown.txt','assets/signed-security-public.der'):
             with self.assertRaises(ValueError):check((extra,b'fixture'))
-        for marker in (b'PEPOUZE TEST REPORT v2',b'PEPOUZ TEST REPORT v2'):
+        for marker in (b'PEPOUZ TEST REPORT v2',b'PEPOUZ TEST REPORT v2'):
             self.assertIn(marker,m.MARKERS)
             with self.assertRaises(ValueError):check(('classes2.dex',marker))
 if __name__=='__main__':unittest.main(verbosity=2)

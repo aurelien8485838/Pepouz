@@ -260,8 +260,8 @@ class StateRoutingTest(unittest.TestCase):
     def setUp(self):
         spec=importlib.util.spec_from_file_location("route",Path(__file__).with_name("route-filter-lab-state.py"))
         self.route=importlib.util.module_from_spec(spec);spec.loader.exec_module(self.route)
-        self.env={"GITHUB_ACTIONS":"true","GITHUB_REPOSITORY":"aurelien8485838/Pepouze",
-                  "GITHUB_REF":"refs/heads/main","GITHUB_WORKFLOW_REF":"aurelien8485838/Pepouze/.github/workflows/filter-lab-scheduled.yml@refs/heads/main"}
+        self.env={"GITHUB_ACTIONS":"true","GITHUB_REPOSITORY":"aurelien8485838/Pepouz",
+                  "GITHUB_REF":"refs/heads/main","GITHUB_WORKFLOW_REF":"aurelien8485838/Pepouz/.github/workflows/filter-lab-scheduled.yml@refs/heads/main"}
     def run_route(self,**kwargs):return self.route.route(dict(self.env,**kwargs))
     def test_schedule_preserves_public_without_activation(self):
         for enabled,expected in (("","public"),("false","public"),("true","auto")):

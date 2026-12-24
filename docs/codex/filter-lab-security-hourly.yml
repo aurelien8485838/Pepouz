@@ -1,6 +1,6 @@
 # INACTIVE template: do not copy into .github/workflows without approval.
 # Public aggregate review only. No signing key, deployment token or private state.
-name: Filter Lab Security source availability
+name: Pépouz’ Filter Lab Security source availability
 on:
   schedule:
     - cron: '17 * * * *'

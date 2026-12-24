@@ -8,7 +8,7 @@ Pépouz’ est développée par Le Dépanneur Numérique (https://www.ledepanneu
 
 > **Avenant PO V1.1 prioritaire (7 décembre 2026)** : lire `docs/codex/REFERENTIEL-V1.1/` (cahier des charges, mandat, feuille de route et matrices). Les portes antérieures sont historiques ; les exigences finales restent inchangées hors arbitrage simplicité antérieur.
 
-# Pépouz' — consignes permanentes pour Codex
+# Pépouz’ — consignes permanentes pour Codex
 
 ## Cahier des charges maître V1.0 — validé par le PO le 6 décembre 2026
 Lire en priorité `docs/codex/CAHIER-DES-CHARGES-V1.0.md` et `docs/codex/CONFORMITE-V1.0.tsv` (94 décisions + 18 arbitrages, ces derniers prévalent). Quatre jalons opérationnels de `docs/codex/FEUILLE-DE-ROUTE.md`, pas de micro-lots artificiels. Les décisions antérieures incompatibles sont historiques. Complexité dans le moteur, jamais dans l'expérience utilisateur : installer, autoriser, oublier ; deux protections par défaut, service automatique, listes signées et renouvelées automatiquement, interface épurée avec compteur local et commande contextuelle, texte standard Android et agrandissement système respecté, cibles tactiles ≥48 dp, pause 5 min et arrêt durable confirmé en avancé. Aucun nouvel élément non validé, aucune publication sans autorisation explicite. Protection réseau préventive uniquement, pas d'antivirus APK ni promesse absolue.
@@ -23,9 +23,9 @@ Lire `docs/codex/ARBITRAGE-PO-2026-12-07-SIMPLICITE.md`. Aucun rapport de panne 
 Lire le cahier des charges maître V1.0, `docs/codex/ETAT.md`, `docs/codex/FEUILLE-DE-ROUTE.md` et, selon le sujet, `docs/codex/HISTORIQUE.md`, les AUDIT-*.md et VALIDATION.md. Vérifier git status, branche, HEAD et état réel du distant avant modification. Le code et les preuves CI priment sur les résumés historiques. Signaler toute divergence. Répondre en français.
 
 ## Contraintes non négociables
-- APK Android unique, universel (arm64-v8a, armeabi-v7a, x86, x86_64), package fr.bloquepub.app, dépôt aurelien8485838/Pepouze. Gratuit, sans root, compte, télémétrie générale, Google Play obligatoire ou dépendance à Codex à l'exécution.
+- APK Android unique, universel (arm64-v8a, armeabi-v7a, x86, x86_64), package fr.pepouz.app, dépôt aurelien8485838/Pepouz. Gratuit, sans root, compte, télémétrie générale, Google Play obligatoire ou dépendance à Codex à l'exécution.
 - Java Android natif et Rust/smoltcp/JNI ; minSdk 26. Conserver IPv4/IPv6, UDP/TCP, filtrage exact par suffixe et exceptions indépendantes par couche, priorité sécurité en cas de chevauchement, repli UDP visible. Ne pas introduire de contournement non filtré. Pas de MITM HTTPS ni promesse de blocage total ou anonymat.
-- Préserver identité officielle Pépouz' Branding V2.8, ressources vectorielles verrouillées, accent aigu et apostrophe #14B8A6, slogan Naviguez l’esprit tranquille., palettes officielles clair/sombre et accessibilité ; voir docs/branding/V2.8/INTEGRATION.md. Les identifiants techniques historiques sont conservés.
+- Préserver identité officielle Pépouz’ Branding V2.8, ressources vectorielles verrouillées, accent aigu et apostrophe #14B8A6, slogan Naviguez l’esprit tranquille., palettes officielles clair/sombre et accessibilité ; voir docs/branding/V2.8/INTEGRATION.md. Les identifiants techniques historiques sont conservés.
 - Textes visibles : simples, brefs, clairs, adaptés à un néophyte (mandat PO). Vouvoiement, verbes explicites, une idée par phrase, termes techniques expliqués ou réservés aux détails. Ne jamais raccourcir au détriment des limites, du consentement ou des conséquences d’une action.
 - Diagnostics et endurance locaux, consentement aux tests réseau, aucun journal de domaines/adresses, aucune transmission automatique de rapports de panne ni de télémétrie (arbitrage PO du 7 décembre 2026). Pas de nouvelles permissions/dépendances sans justification et accord. Ne jamais afficher secrets ou clés.
 - Publication officielle verrouillée (`if: ${{ false }}`) jusqu'à autorisation explicite. Ne pas fusionner, pousser, publier, modifier secrets ou paramètres distants sans accord. Pas de force-push, reset destructif ou écrasement du travail utilisateur.

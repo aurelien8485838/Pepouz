@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 
 import java.io.IOException;
 import java.io.InterruptedIOException;
@@ -116,7 +116,9 @@ public final class RuleRuntimeTest {
         ok(r.current().manifest==null&&!r.current().blocked("malware.example"));
         ok(r.current().advertisingActive()&&r.current().blocked("thirdads.example"));
         r.refreshSecurity(envelope(sk,sf,3,650,sec));ok(r.current().manifest.sequence()==3&&r.current().advertisingManifest.sequence()==3);
-        now.set(499);SecurityRulePublication.State rollback=r.current();
+        // A small correction of the clock keeps the filters; an impossible date removes them.
+        now.set(499);ok(r.current().advertisingActive()&&r.current().blocked("thirdads.example")&&r.current().blocked("malware.example"));
+        now.set(-1);SecurityRulePublication.State rollback=r.current();
         ok(rollback.protection==SecurityRulePublication.Protection.CLOCK_INVALID&&rollback.advertisingProtection==SecurityRulePublication.AdvertisingProtection.CLOCK_INVALID);
         ok(rollback.manifest==null&&rollback.advertisingManifest==null&&!rollback.blocked("thirdads.example")&&!rollback.blocked("malware.example"));
         reject(r::recoverAdvertising);ok(r.current()==rollback);now.set(500);ok(r.current()==rollback);

@@ -1,4 +1,4 @@
-name: "Filter Lab — qualification et découverte heuristique"
+name: "Pépouz’ Filter Lab — qualification et découverte heuristique"
 on:
   workflow_dispatch:
   push:
@@ -130,7 +130,7 @@ jobs:
           python3 - <<'PYCODE'
           import json, os
           from pathlib import Path
-          lines = ["## Filter Lab — review only"]
+          lines = ["## Pépouz’ Filter Lab — review only"]
           p = Path("review/cycle.json")
           if p.exists():
               r = json.loads(p.read_text())

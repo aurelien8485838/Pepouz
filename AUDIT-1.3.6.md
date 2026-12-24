@@ -1,7 +1,7 @@
-# Audit de développement BloquePub 1.3.6
+# Audit de développement Pépouz’ 1.3.6
 
 ## Provenance
-Dernier commit distant consulté : https://github.com/aurelien8485838/BloquePub/commit/d946684e5683133a845357ae89f47d1c60d4900b . Base locale extraite du ZIP 1.3.5 déjà importé. 22 empreintes Git blob obtenues via le connecteur GitHub et comparées à la base locale : concordance exacte, notamment tous les fichiers préexistants touchés par le correctif. Le reste de l'archive n'a pas été vérifié individuellement par téléchargement distant. Aucun push ni modification distante. Le correctif Lint séparé n'était pas présent sur ce commit; il est inclus dans la 1.3.6.
+Dernier commit distant consulté : https://github.com/aurelien8485838/Pepouz/commit/d946684e5683133a845357ae89f47d1c60d4900b . Base locale extraite du ZIP 1.3.5 déjà importé. 22 empreintes Git blob obtenues via le connecteur GitHub et comparées à la base locale : concordance exacte, notamment tous les fichiers préexistants touchés par le correctif. Le reste de l'archive n'a pas été vérifié individuellement par téléchargement distant. Aucun push ni modification distante. Le correctif Lint séparé n'était pas présent sur ce commit; il est inclus dans la 1.3.6.
 
 Résultats antérieurs 1.3.5 : Android CI 46975376606 et TCP experimental 46975376543 terminés avec succès, 289 assertions Java, 8 tests Python, 7 tests Rust, 16 échanges JNI et les 4 ABI, signature Debug et alignement vérifiés; APK disponibles pour ce commit uniquement. L'utilisateur a fourni deux captures sur Redmi Note 14 Pro 5G montrant la protection active et 46/28 requêtes bloquées, puis confirmé Internet fonctionnel; il n'a pas testé les publicités. Transport TCP Android non démontré.
 

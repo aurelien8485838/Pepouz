@@ -8,9 +8,9 @@ for variant in old new; do
   root=.; if [ "$variant" = old ]; then root="$old"; fi
   mkdir "$work/$variant"
   javac --release 17 -encoding UTF-8 -d "$work/$variant" -sourcepath "$root/$src" \
-    "$root/$src/fr/bloquepub/app/TcpVpnWorker.java" "$root/tests/MultiTcpTest.java" tests/IdleBackoffBenchmark.java
+    "$root/$src/fr/pepouz/app/TcpVpnWorker.java" "$root/tests/MultiTcpTest.java" tests/IdleBackoffBenchmark.java
 done
 for variant in old new new old; do
   echo "variant=$variant"
-  java -cp "$work/$variant" fr.bloquepub.app.IdleBackoffBenchmark
+  java -cp "$work/$variant" fr.pepouz.app.IdleBackoffBenchmark
 done

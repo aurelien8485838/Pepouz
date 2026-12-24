@@ -1,15 +1,15 @@
-# Pépouze — lot 19c2 / 19d1 : couleurs sémantiques et logo expressif statique
+# Pépouz’ — lot 19c2 / 19d1 : couleurs sémantiques et logo expressif statique
 5 décembre 2026 — candidate 1.9.6 / 35, publication verrouillée.
 
 ## Base
-- Archive locale `Pepouze-1.9.6-lot19c1-projet.zip` et quatre documents associés : cinq SHA-256 conformes au manifeste de la livraison précédente. ZIP extrait dans un dépôt de travail synthétique propre, HEAD initial `68f228d15f19bb7d052d7b1d8b4d3c536f401e22` (aucune filiation GitHub revendiquée).
+- Archive locale `Pepouz-1.9.6-lot19c1-projet.zip` et quatre documents associés : cinq SHA-256 conformes au manifeste de la livraison précédente. ZIP extrait dans un dépôt de travail synthétique propre, HEAD initial `68f228d15f19bb7d052d7b1d8b4d3c536f401e22` (aucune filiation GitHub revendiquée).
 - Branche distante `codex/preparation-1.9.6`, HEAD `7422fa9f102dc679fe7c301f8f486ec054b69abd` confirmé de nouveau via GitHub avant modification. CI66 historique 47536745290, huit jobs actifs réussis, deux ignorés ; journaux et artefacts non réinspectés, aucune nouvelle CI. Comparaison exhaustive de l'arbre distant/local ouverte. Les développements 18c–18e sont conservés dans le ZIP de référence.
 - AGENTS.md, suivi, contrat UI/UX 19b, registre, audit 19c1, sources MainActivity et HomeUiState, palette et tracés officiels V2 examinés.
 
 ## Défaut constaté et correction
-Le rendu de l'accueil associait le repli TCP/UDP dégradé et les incidents/pannes DNS à la même ressource `pepouze_error.png`, dont les couleurs sont vertes. Les états de transition utilisaient le même visuel que la pause volontaire. Les libellés faisaient la distinction, mais la présentation n'était pas conforme aux choix du PO.
+Le rendu de l'accueil associait le repli TCP/UDP dégradé et les incidents/pannes DNS à la même ressource `pepouz_error.png`, dont les couleurs sont vertes. Les états de transition utilisaient le même visuel que la pause volontaire. Les libellés faisaient la distinction, mais la présentation n'était pas conforme aux choix du PO.
 
-19c2 : deux fichiers de ressources `pepouze_status_colors.xml` (values et values-night), indépendants de la palette de marque V2. Valeurs proposées par le développeur pour satisfaire la distinction chromatique approuvée et le seuil 4,5:1 ; les codes hex exacts n'avaient pas été imposés par le PO. Réutilisation du rouge `pepouze_error` existant, non duplication. Palette originale, fonds de cartes et boutons inchangés.
+19c2 : deux fichiers de ressources `pepouz_status_colors.xml` (values et values-night), indépendants de la palette de marque V2. Valeurs proposées par le développeur pour satisfaire la distinction chromatique approuvée et le seuil 4,5:1 ; les codes hex exacts n'avaient pas été imposés par le PO. Réutilisation du rouge `pepouz_error` existant, non duplication. Palette originale, fonds de cartes et boutons inchangés.
 
 | Rôle | Clair : trait / fond | Sombre : trait / fond |
 |---|---|---|

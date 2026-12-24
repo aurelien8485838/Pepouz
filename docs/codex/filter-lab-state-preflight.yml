@@ -1,6 +1,6 @@
 # Inactive template. Install on main only after owner authorizes it.
 # Replace QUALIFIED_COMMIT_SHA with the qualified full commit.
-name: "Filter Lab — contrôle privé initial en lecture seule"
+name: "Pépouz’ Filter Lab — contrôle privé initial en lecture seule"
 on:
   workflow_dispatch:
 permissions:
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   preflight:
-    if: ${{ github.repository == 'aurelien8485838/Pepouze' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.repository_owner == 'aurelien8485838' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
     environment: filter-lab-state
     runs-on: ubuntu-latest
     timeout-minutes: 5

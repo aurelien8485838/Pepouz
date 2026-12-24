@@ -1,6 +1,6 @@
 # Audit 21f48 — publication indépendante et cycle de vie publicitaire signé
 
-Base : archive 21f47 (544 fichiers, sept empreintes conformes) ; commit synthétique local, pas de filiation GitHub revendiquée. Le travail antérieur non finalisé (FilterIndex, SecurityFeedCoordinator, SecurityRulePublication, FilterTest) a été conservé puis raccordé et vérifié. Distant stable confirmé identique à 9e0ab33e49e714443559ada06283daa04d117543 ; aucun push. CI distante du delta non exécutée, logs du stable non revus. Version 1.9.6-experimental / 35, package fr.bloquepub.app.experimental et verrou publication inchangés.
+Base : archive 21f47 (544 fichiers, sept empreintes conformes) ; commit synthétique local, pas de filiation GitHub revendiquée. Le travail antérieur non finalisé (FilterIndex, SecurityFeedCoordinator, SecurityRulePublication, FilterTest) a été conservé puis raccordé et vérifié. Distant stable confirmé identique à 9e0ab33e49e714443559ada06283daa04d117543 ; aucun push. CI distante du delta non exécutée, logs du stable non revus. Version 1.9.6-experimental / 35, package fr.pepouz.app.experimental et verrou publication inchangés.
 
 ## Implémentation
 

@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
 import android.os.Build;
@@ -29,7 +29,7 @@ public final class AndroidCrashHistoryTest {
         check(a[0].time==120 && m.packageName.equals(c.pkg) && m.pid==0 && m.limit==64);
         m.records=null;refused(h);m.records=Collections.nCopies(65,e(100,4));refused(h);
         m.records=Arrays.asList((ApplicationExitInfo)null);refused(h);m.fail=true;refused(h);m.fail=false;
-        c.manager=null;refused(h);c.manager=m;c.pkg="";refused(h);c.pkg="fr.bloquepub.app.experimental";
+        c.manager=null;refused(h);c.manager=m;c.pkg="";refused(h);c.pkg="fr.pepouz.app.experimental";
         Store s=new Store(); List<byte[]> sent=new ArrayList<>();
         var owner=CrashRecoveryOwner.cancellable(s,h,(p,cancel)->sent.add(p),35);
         int before=m.calls; check(owner.maintain(150)==CrashRecovery.Result.DISABLED && m.calls==before);

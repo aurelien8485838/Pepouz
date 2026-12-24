@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.io.*;import java.nio.charset.StandardCharsets;import java.util.*;
 public final class FilterTest {
  static int checks;static void ok(boolean b){checks++;if(!b)throw new AssertionError("filter "+checks);}

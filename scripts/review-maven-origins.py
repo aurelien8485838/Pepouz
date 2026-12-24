@@ -11,12 +11,14 @@ import urllib.error
 import urllib.request
 import http.client
 import datetime
+import time
+import threading
 import xml.etree.ElementTree as ET
 
 spec = importlib.util.spec_from_file_location('checks', pathlib.Path(__file__).with_name('check-maven-checksums.py'))
 checks = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(checks)
-REPOSITORIES = ('https://dl.google.com/dl/android/maven2/', 'https://repo.maven.apache.org/maven2/', 'https://plugins.gradle.org/m2/')
+REPOSITORIES = ('https://dl.google.com/dl/android/maven2/', 'https://repo1.maven.org/maven2/', 'https://plugins.gradle.org/m2/')
 MAX_BYTES = 128 * 1024 * 1024
 MAX_ARTIFACTS = 2000
 PART = re.compile(r'[A-Za-z0-9_+-][A-Za-z0-9_.+-]{0,199}')
@@ -48,7 +50,7 @@ def candidate(path):
 
 def digest_url(url):
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
-    request = urllib.request.Request(url, headers={'Accept-Encoding':'identity','User-Agent':'Pepouze-Maven-review/1'})
+    request = urllib.request.Request(url, headers={'Accept-Encoding':'identity','User-Agent':'Pepouz-Maven-review/1'})
     with opener.open(request, timeout=15) as response:
         if response.status != 200 or response.geturl() != url or response.headers.get('Content-Encoding','identity').lower() != 'identity':
             raise ValueError('Unexpected HTTP response')
@@ -68,6 +70,30 @@ def digest_url(url):
         if not size or (expected is not None and expected != size):
             raise ValueError('Incomplete artifact')
         return h.hexdigest(), size
+
+class PoliteFetcher:
+    """One bounded request at a time; stop contacting an origin on HTTP 429."""
+    def __init__(self, fetch=digest_url, sleep=time.sleep):
+        self.fetch = fetch
+        self.sleep = sleep
+        self.lock = threading.Lock()
+        self.blocked = set()
+
+    def __call__(self, url):
+        origin = next((base for base in REPOSITORIES if url.startswith(base)), None)
+        if origin is None:
+            raise ValueError('Unapproved origin')
+        with self.lock:
+            if origin in self.blocked:
+                raise OSError('Rate limited origin; no further requests')
+            try:
+                return self.fetch(url)
+            except urllib.error.HTTPError as exc:
+                if exc.code == 429:
+                    self.blocked.add(origin)
+                raise
+            finally:
+                self.sleep(0.35)
 
 def review(row, fetch=digest_url):
     path, expected = row
@@ -105,5 +131,5 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('metadata');parser.add_argument('report');parser.add_argument('--workers',type=int,choices=range(1,9),default=4)
     args=parser.parse_args()
-    try: raise SystemExit(run(args.metadata,args.report,args.workers))
+    try: raise SystemExit(run(args.metadata,args.report,args.workers,PoliteFetcher()))
     except (ValueError,OSError,ET.ParseError) as exc: parser.exit(2,f'Review incomplete: {type(exc).__name__}\n')

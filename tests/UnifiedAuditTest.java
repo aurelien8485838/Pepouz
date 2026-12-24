@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 public final class UnifiedAuditTest {
     private static void require(boolean ok){if(!ok)throw new AssertionError();}
     public static void main(String[] args)throws Exception{

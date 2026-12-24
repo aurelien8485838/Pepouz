@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.util.*;
 public final class CompactIndexTest {
  static int checks;static void ok(boolean b){checks++;if(!b)throw new AssertionError("compact "+checks);}

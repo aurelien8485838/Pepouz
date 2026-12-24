@@ -22,7 +22,7 @@ jobs:
       - uses: android-actions/setup-android@138b5fb1cf087fdb4c5f3c621466fe304d0cf2e3
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
-          name: Pepouze-test-experimental-dns
+          name: Pepouz-test-experimental-dns
           path: recipe
           run-id: 48184133935
           github-token: ${{ github.token }}

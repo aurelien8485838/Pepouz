@@ -1,4 +1,4 @@
-# Pépouz' — 19k2 / 8k2 : interfaces secondaires
+# Pépouz’ — 19k2 / 8k2 : interfaces secondaires
 
 Base 19k1 vérifiée SHA-256 `397446b0526c26491c9a08e5a30d4f1c513be12b286c1fbc5bbed446f7e5705d` ; les trois empreintes du manifeste correspondent. Git local synthétique c697605de445f3383413d552f9e20a0f681329e3, distant non revérifié, aucun push. Version 1.9.6/35.
 

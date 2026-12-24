@@ -1,12 +1,12 @@
-# Pépouz' — V2.6 : porte de pré-intégration
+# Pépouz’ — V2.6 : porte de pré-intégration
 
 Base : archive V2.5. Tous ses fichiers sont conservés sans changement. Les six expressions approuvées, l'accent et l'apostrophe turquoise #14B8A6 restent la référence. Aucun changement de version APK.
 
 ## Procédure PowerShell (dossier extrait)
 1. Sur le dépôt local, lire AGENTS.md, docs/codex/ETAT.md et FEUILLE-DE-ROUTE.md. Vérifier la branche et le HEAD (`git status`, `git rev-parse HEAD`, `git fetch origin` puis comparer au distant). Ne pas écraser les travaux locaux. Rapprocher les décisions UI/UX complètes.
 2. Dans le dossier du pack : `py -3 -m unittest discover -v` (Pillow nécessaire), puis `py -3 -O -m unittest discover -v`.
-3. `py -3 .\preparer.py "$HOME\Pepouze-reprise" "$HOME\Pepouz-candidate-V2.6"`
-4. `py -3 .\verifier.py "$HOME\Pepouze-reprise" "$HOME\Pepouz-candidate-V2.6"`
+3. `py -3 .\preparer.py "$HOME\Pepouz-reprise" "$HOME\Pepouz-candidate-V2.6"`
+4. `py -3 .\verifier.py "$HOME\Pepouz-reprise" "$HOME\Pepouz-candidate-V2.6"`
 5. Examiner l'inventaire et les différences de chaque fichier. Le vérificateur est en lecture seule et ne constitue pas une autorisation d'appliquer. Si divergence Java, réauditer plutôt que contourner les empreintes. Créer une base de validation isolée uniquement après revue. Aucun push ni patch global à ce stade.
 
 ## Portes de recette bloquantes

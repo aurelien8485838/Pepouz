@@ -51,4 +51,4 @@
 35. Objectif 0 €, plafond 10 €/mois après autorisation
 36. CLI et rapports exportables au départ
 37. Bibliothèque standard, SQLite et outils cryptographiques existants ; toute nouvelle dépendance justifiée
-38. 100 exigences Filter Lab complémentaires aux 112 Android, correspondances et matrice distincte
+38. 100 exigences Pépouz’ Filter Lab complémentaires aux 112 Android, correspondances et matrice distincte

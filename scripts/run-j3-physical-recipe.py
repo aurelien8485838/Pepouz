@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 ROOT=Path(__file__).resolve().parent
-PKG="fr.bloquepub.app.experimental"
+PKG="fr.pepouz.app.experimental"
 
 def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -57,7 +57,7 @@ def recipe(a,confirm=input):
         run("install-j3-device-recipe.py","--apk",a.apk,"--apk-sha256",a.apk_sha256,
             "--psl",a.psl,"--psl-sha256",a.psl_sha256,"--output",setup,"--consent-install-and-network",*local_args)
         print("On the test phone, accept Android VPN consent manually. Do not use a critical device.")
-        print("Start the experimental VPN with: adb shell am start -n "+PKG+"/fr.bloquepub.app.VpnRecipeActivity")
+        print("Start the experimental VPN with: adb shell am start -n "+PKG+"/fr.pepouz.app.VpnRecipeActivity")
         if confirm("Type READY only after checking the VPN is active: ").strip()!="READY":
             return index
         run("run-j3-physical-probes.py","--setup",setup,"--apk-sha256",a.apk_sha256,
@@ -103,7 +103,7 @@ def recipe(a,confirm=input):
         index["reports_sha256"]={f.name:sha(f) for f in (setup,probes,resources,*phase_reports) if f.is_file()}
         with (output/"recipe-index.json").open("x",encoding="utf-8") as out:
             json.dump(index,out,sort_keys=True,indent=2)
-        print("Stop the experimental VPN when finished: adb shell am start -a stop -n "+PKG+"/fr.bloquepub.app.VpnRecipeActivity")
+        print("Stop the experimental VPN when finished: adb shell am start -a stop -n "+PKG+"/fr.pepouz.app.VpnRecipeActivity")
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

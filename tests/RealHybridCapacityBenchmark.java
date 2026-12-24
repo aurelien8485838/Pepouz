@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.nio.file.*;
 import java.util.*;
 /** Host-only test: raw corpus inputs, simultaneous indexes, replacement while old index retained. */

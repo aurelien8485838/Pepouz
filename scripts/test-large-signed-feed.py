@@ -36,7 +36,7 @@ def exercise(work, classes, psl, digest, body, expected, heap):
     if result['security']['domains']!=expected or result['advertising']['domains']!=100000:
         raise AssertionError('unexpected signed body count')
     print(f"Joint signature verification: cyber={expected} ads=100000; no operational approval",flush=True)
-    run('/usr/bin/time','-f','max_rss_kib=%M exit=%x','java','-Xms16m',f'-Xmx{heap}m','-XX:+UseSerialGC','-cp',str(classes),'fr.bloquepub.app.LargeSignedFeedTest',str(work),str(expected),'100000')
+    run('/usr/bin/time','-f','max_rss_kib=%M exit=%x','java','-Xms16m',f'-Xmx{heap}m','-XX:+UseSerialGC','-cp',str(classes),'fr.pepouz.app.LargeSignedFeedTest',str(work),str(expected),'100000')
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
@@ -46,7 +46,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         work=Path(tmp); classes=work/'classes'; classes.mkdir()
         psl=work/'psl'; psl.write_text('// ===BEGIN ICANN DOMAINS===\ntest\n*.ck\n// ===END ICANN DOMAINS===\n// ===BEGIN PRIVATE DOMAINS===\nexample.net\n// ===END PRIVATE DOMAINS===\n')
-        src=ROOT/'app/src/main/java/fr/bloquepub/app'
+        src=ROOT/'app/src/main/java/fr/pepouz/app'
         names=('RuleParser','FilterIndex','SecurityDomainFeed','SecurityFeedManifest','SecurityManifestWire','SecurityFeedStore','ScopedAdvertisingFeed')
         run('javac','--release','17','-d',str(classes),*(str(src/(n+'.java')) for n in names),str(ROOT/'tests/LargeSignedFeedTest.java'))
         exercise(work/'synthetic',classes,psl,sha(psl),synthetic('cyber',150000),150000,a.heap)

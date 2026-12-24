@@ -106,24 +106,24 @@ if [ "$ready" != 1 ]; then
   echo "::error::Guest DNS bootstrap unavailable; application qualification not executed"
   exit 1
 fi
-app=$(find recipe -name Pepouze-test.apk -type f)
+app=$(find recipe -name Pepouz-test.apk -type f)
 testapk=$(find recipe -name app-debug-androidTest.apk -type f)
 test -n "$app" && test -n "$testapk"
-(cd "$(dirname "$app")" && sha256sum -c Pepouze-test.apk.sha256)
+(cd "$(dirname "$app")" && sha256sum -c Pepouz-test.apk.sha256)
 # Bind both binaries to the exact checkout before installing either.
 recipe_root="$(dirname "$app")"
 test "$testapk" = "$recipe_root/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
-(cd "$recipe_root" && sha256sum --strict -c Pepouze-probe.apk.sha256)
-test "$(cat "$recipe_root/Pepouze-recipe-commit.txt")" = "$artifact_commit"
+(cd "$recipe_root" && sha256sum --strict -c Pepouz-probe.apk.sha256)
+test "$(cat "$recipe_root/Pepouz-recipe-commit.txt")" = "$artifact_commit"
 printf '%s\n' 'PEPOUZ_RECIPE_ARTIFACT_INTEGRITY_PASS' > evidence/artifact-integrity.txt
-pkg=fr.bloquepub.app.experimental
+pkg=fr.pepouz.app.experimental
   vpn_id() {
     adb shell dumpsys connectivity | awk '/NetworkAgentInfo\{network\{[0-9]+\}.*VPN CONNECTED.*10\.231\.0\.2/ {split($0,a,"network{"); split(a[2],b,"}"); print b[1]}'
   }
 # Qualify preview first, on the pristine emulator, before injecting any recipe data.
   # Fresh installation of the exact user artifact; no injected corpus or trust.
-  (cd phone-preview && sha256sum --strict -c Pepouze-phone-preview.apk.sha256)
-  test "$(cat phone-preview/Pepouze-recipe-commit.txt)" = "$artifact_commit"
+  (cd phone-preview && sha256sum --strict -c Pepouz-phone-preview.apk.sha256)
+  test "$(cat phone-preview/Pepouz-recipe-commit.txt)" = "$artifact_commit"
   # Exercise the representative synthetic corpus in the disposable emulator.
   # The separate four-rule preview is retained unchanged for phone handoff.
   if [ -n "${PEPOUZ_LOCAL_REAL_APK:-}" ]; then
@@ -139,12 +139,12 @@ with zipfile.ZipFile(sys.argv[1]) as z:
 PY
     echo "Qualifying local real 6540-rule APK" | tee evidence/preview-variant.txt
   elif [ "${PEPOUZ_REPLAY_CI294:-0}" = 1 ]; then
-    preview_apk=phone-preview/Pepouze-phone-preview.apk
+    preview_apk=phone-preview/Pepouz-phone-preview.apk
     echo "Qualifying historical four-rule APK" | tee evidence/preview-variant.txt
   else
     # Current qualification must never silently downgrade to four rules.
-    (cd phone-preview && sha256sum --strict -c Pepouze-scale-recipe.apk.sha256)
-    preview_apk=phone-preview/Pepouze-scale-recipe.apk
+    (cd phone-preview && sha256sum --strict -c Pepouz-scale-recipe.apk.sha256)
+    preview_apk=phone-preview/Pepouz-scale-recipe.apk
     python3 - "$preview_apk" <<'PY'
 import sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as z:
@@ -162,7 +162,7 @@ PY
   adb shell input keyevent KEYCODE_WAKEUP
   adb shell input keyevent 82
   adb logcat -c
-  adb shell am start -W -n "$pkg/fr.bloquepub.app.VpnRecipeActivity"
+  adb shell am start -W -n "$pkg/fr.pepouz.app.VpnRecipeActivity"
   consent_clicked=0
   anr_recovered=0
   consent_retry=0
@@ -173,7 +173,7 @@ PY
     if [ "$attempt" = 12 ] && [ "$consent_clicked" = 0 ]; then
       adb shell input keyevent KEYCODE_WAKEUP
       adb shell input keyevent 82
-      timeout 15s adb shell am start -W -n "$pkg/fr.bloquepub.app.VpnRecipeActivity" >> evidence/preview-consent-dump.log 2>&1 || true
+      timeout 15s adb shell am start -W -n "$pkg/fr.pepouz.app.VpnRecipeActivity" >> evidence/preview-consent-dump.log 2>&1 || true
     fi
     # A tap is not evidence that the activity received the consent result.
     # Retry normal preparation once if the original callback never arrives.
@@ -183,7 +183,7 @@ PY
       if ! grep -Eq 'RECIPE_CONSENT_RESULT|RECIPE_START_REQUESTED|RECIPE_START_FAILED' evidence/preview-consent-retry.txt; then
         consent_retry=1
         echo "Retrying ordinary VPN preparation after missing consent callback"
-        timeout 15s adb shell am start -W -n "$pkg/fr.bloquepub.app.VpnRecipeActivity" >> evidence/preview-consent-dump.log 2>&1 || true
+        timeout 15s adb shell am start -W -n "$pkg/fr.pepouz.app.VpnRecipeActivity" >> evidence/preview-consent-dump.log 2>&1 || true
       fi
     fi
     if [ "$consent_clicked" -lt 3 ]; then
@@ -205,7 +205,7 @@ except (ValueError,E.ParseError): pass' evidence/preview-consent.xml)
             adb shell input tap $anr_coords
             sleep 5
             adb shell am force-stop "$pkg"
-            timeout 15s adb shell am start -W -n "$pkg/fr.bloquepub.app.VpnRecipeActivity" >> evidence/preview-consent-dump.log 2>&1 || true
+            timeout 15s adb shell am start -W -n "$pkg/fr.pepouz.app.VpnRecipeActivity" >> evidence/preview-consent-dump.log 2>&1 || true
             continue
           fi
         fi
@@ -237,7 +237,7 @@ except (ValueError,E.ParseError): pass' evidence/preview-consent.xml)
     python3 -c 'import sys,xml.etree.ElementTree as E
 try:
  for n in E.parse(sys.argv[1]).iter("node"):
-  if n.get("package") in ("com.android.vpndialogs","com.android.systemui","fr.bloquepub.app.experimental","android"):
+  if n.get("package") in ("com.android.vpndialogs","com.android.systemui","fr.pepouz.app.experimental","android"):
    print({k:n.get(k) for k in ("package","resource-id","class","enabled","clickable","bounds")})
 except (OSError,E.ParseError): print("No parseable VPN consent hierarchy")' evidence/preview-consent.xml
     # Record only foreground component and lifecycle markers, not full UI text.
@@ -248,7 +248,7 @@ except (OSError,E.ParseError): print("No parseable VPN consent hierarchy")' evid
   fi
   adb shell am force-stop "$pkg.test"
   adb logcat -c
-  adb shell am start -W -a live-ads -n "$pkg.test/fr.bloquepub.app.VpnProbeActivity"
+  adb shell am start -W -a live-ads -n "$pkg.test/fr.pepouz.app.VpnProbeActivity"
   for attempt in $(seq 1 90); do
     adb logcat -d -s PepouzVpnProbe:I > evidence/phone-preview-packets.txt
     if grep -Eq 'PEPOUZ_VPN_PACKETS_(PASS|FAIL)' evidence/phone-preview-packets.txt; then break; fi
@@ -260,7 +260,7 @@ except (OSError,E.ParseError): print("No parseable VPN consent hierarchy")' evid
   for domain in googleads.g.doubleclick.net securepubads.g.doubleclick.net pagead2.googlesyndication.com ad.doubleclick.net; do
     test "$(grep -F " $domain" evidence/phone-preview-packets.txt | grep -c "PepouzVpnProbe: PASS ")" -eq 4
   done
-  adb shell am start -W -a stop -n "$pkg/fr.bloquepub.app.VpnRecipeActivity"
+  adb shell am start -W -a stop -n "$pkg/fr.pepouz.app.VpnRecipeActivity"
   for attempt in $(seq 1 30); do
     if [ -z "$(vpn_id)" ]; then break; fi
     sleep 2
@@ -284,7 +284,7 @@ adb install -t "$testapk"
 # Real lifecycle check on the disposable technical APK, before any VPN consent.
 # Historical replay uses an older instrumented binary without the UI-only mode.
 if [ "${PEPOUZ_REPLAY_CI294:-0}" != 1 ]; then
-  timeout 45s adb shell am instrument -w -e ui-only true "$pkg.test/fr.bloquepub.app.DohDeviceRecipe" | tee evidence/lazy-ui.txt
+  timeout 45s adb shell am instrument -w -e ui-only true "$pkg.test/fr.pepouz.app.DohDeviceRecipe" | tee evidence/lazy-ui.txt
   grep -F 'PEPOUZ_LAZY_UI_ANDROID_PASS' evidence/lazy-ui.txt
   if grep -Fq 'PEPOUZ_LAZY_UI_ANDROID_FAIL' evidence/lazy-ui.txt; then exit 1; fi
   adb shell am force-stop "$pkg"
@@ -311,7 +311,7 @@ fi
 # Allow network callbacks to propagate to the installed application.
 sleep 5
 # Run in a normal foreground application UID, not instrumentation.
-pkg=fr.bloquepub.app.experimental
+pkg=fr.pepouz.app.experimental
 # Historical public G1 or G2 manifest, current identical body from reviewed HTTPS successor.
 # Never transfer the corpus as a GitHub artifact or change installed Rules.
 if [[ "${PEPOUZ_OFFICIAL_ADS_RENEWAL:-0}" = 1 || "${PEPOUZ_OFFICIAL_ADS_RENEWAL:-0}" = 2 ]]; then
@@ -367,7 +367,7 @@ if [ "${PEPOUZ_OFFICIAL_ADS_FRESH:-0}" = 1 ]; then
   adb shell run-as "$pkg" rm -f files/official-ads-fresh.txt files/official-ads-fresh.tmp
   adb shell -T "run-as $pkg sh -c 'cat > files/official-fresh-public.der'" < "$official_der"
   rm -f "$official_der"
-  adb shell am start -W -n "$pkg/fr.bloquepub.app.DohRecipeActivity" --ez official_ads_fresh true
+  adb shell am start -W -n "$pkg/fr.pepouz.app.DohRecipeActivity" --ez official_ads_fresh true
   for attempt in $(seq 1 60); do
     if adb shell run-as "$pkg" test -s files/official-ads-fresh.txt; then
       adb exec-out run-as "$pkg" cat files/official-ads-fresh.txt > evidence/official-ads-fresh.txt
@@ -413,7 +413,7 @@ for file in signed-advertising-public.der signed-advertising-manifest.txt signed
 done
 rm -rf "$live_dir"
 adb logcat -c
-adb shell am start -W -a qualify-live-ads -n "$pkg/fr.bloquepub.app.VpnRecipeActivity"
+adb shell am start -W -a qualify-live-ads -n "$pkg/fr.pepouz.app.VpnRecipeActivity"
 for attempt in $(seq 1 30); do
   adb logcat -d -s PepouzVpnLifecycle:I > evidence/live-ads-signed-android.txt
   if grep -Eq 'LIVE_ADS_SIGNED_ANDROID_(PASS|FAIL)' evidence/live-ads-signed-android.txt; then break; fi
@@ -425,7 +425,7 @@ grep -F "LIVE_ADS_SIGNED_ANDROID_PASS rules=$expected_rules" evidence/live-ads-s
 if grep -Fq LIVE_ADS_SIGNED_ANDROID_FAIL evidence/live-ads-signed-android.txt; then exit 1; fi
 adb shell am force-stop "$pkg"
 adb shell run-as "$pkg" rm -f files/doh-recipe.txt files/doh-recipe.tmp
-adb shell am start -W -n "$pkg/fr.bloquepub.app.DohRecipeActivity"
+adb shell am start -W -n "$pkg/fr.pepouz.app.DohRecipeActivity"
 for attempt in $(seq 1 90); do
   if adb shell run-as "$pkg" test -s files/doh-recipe.txt; then
     adb exec-out run-as "$pkg" cat files/doh-recipe.txt > evidence/doh.txt
@@ -442,7 +442,7 @@ grep -Fx 'PEPOUZ_DOH_RECIPE_PASS' evidence/doh.txt
 
 # Full VPN lifecycle: ordinary Android consent, no privileged grant.
 if grep -Fxq 'PEPOUZ_VPN_FACTORY_PASS' evidence/doh.txt; then
-  adb shell am start -W -n "$pkg/fr.bloquepub.app.VpnRecipeActivity"
+  adb shell am start -W -n "$pkg/fr.pepouz.app.VpnRecipeActivity"
   for attempt in $(seq 1 30); do
     adb shell uiautomator dump /sdcard/pepouz-consent.xml >/dev/null 2>&1 || true
     adb exec-out cat /sdcard/pepouz-consent.xml > evidence/vpn-consent.xml || true
@@ -472,7 +472,7 @@ except (ValueError,E.ParseError): pass' evidence/vpn-consent.xml)
   grep -F '10.231.0.1' evidence/vpn-interfaces.txt
   # Independent test APK UID, not instrumentation or shell: real DNS sockets.
   adb logcat -c
-  adb shell am start -W -n "$pkg.test/fr.bloquepub.app.VpnProbeActivity"
+  adb shell am start -W -n "$pkg.test/fr.pepouz.app.VpnProbeActivity"
   for attempt in $(seq 1 90); do
     adb logcat -d -s PepouzVpnProbe:I > evidence/vpn-packets.txt
     if grep -Eq 'PEPOUZ_VPN_PACKETS_(PASS|FAIL)' evidence/vpn-packets.txt; then break; fi
@@ -489,7 +489,7 @@ except (ValueError,E.ParseError): pass' evidence/vpn-consent.xml)
   test -n "$original_vpn"
   for mode in standard protected; do
     adb logcat -c
-    adb shell am start -W -a "$mode" -n "$pkg/fr.bloquepub.app.VpnRecipeActivity"
+    adb shell am start -W -a "$mode" -n "$pkg/fr.pepouz.app.VpnRecipeActivity"
     expected=false
     if [ "$mode" = protected ]; then expected=true; fi
     for attempt in $(seq 1 20); do
@@ -503,7 +503,7 @@ except (ValueError,E.ParseError): pass' evidence/vpn-consent.xml)
     test "$(vpn_id)" = "$original_vpn"
     adb shell am force-stop "$pkg.test"
     adb logcat -c
-    adb shell am start -W -a "$mode" -n "$pkg.test/fr.bloquepub.app.VpnProbeActivity"
+    adb shell am start -W -a "$mode" -n "$pkg.test/fr.pepouz.app.VpnProbeActivity"
     for attempt in $(seq 1 90); do
       adb logcat -d -s PepouzVpnProbe:I > "evidence/mode-$mode-packets.txt"
       if grep -Eq 'PEPOUZ_VPN_PACKETS_(PASS|FAIL)' "evidence/mode-$mode-packets.txt"; then break; fi
@@ -517,7 +517,7 @@ except (ValueError,E.ParseError): pass' evidence/vpn-consent.xml)
     # depending on synthetic advertising fixtures. Reuse this mode transition.
     nonce=$(openssl rand -hex 16)
     adb shell am force-stop "$pkg.test"
-    adb shell am start -W -a "h4-$mode" --es h4_nonce "$nonce" -n "$pkg.test/fr.bloquepub.app.VpnProbeActivity"
+    adb shell am start -W -a "h4-$mode" --es h4_nonce "$nonce" -n "$pkg.test/fr.pepouz.app.VpnProbeActivity"
     for attempt in $(seq 1 90); do
       adb logcat -d -v brief -s PepouzVpnProbe:I > "evidence/h4-$mode.txt"
       if grep -Eq "H4 $nonce h4-$mode (COMPLETE|FAIL)" "evidence/h4-$mode.txt"; then break; fi
@@ -540,7 +540,7 @@ PY
       action=renew-ads; marker=ADS_RENEW_PASS
       if [ "$phase" = rejected ]; then action=reject-ads; marker=ADS_REJECT_PASS; fi
       adb logcat -c
-      adb shell am start -W -a "$action" -n "$pkg/fr.bloquepub.app.VpnRecipeActivity"
+      adb shell am start -W -a "$action" -n "$pkg/fr.pepouz.app.VpnRecipeActivity"
       for attempt in $(seq 1 30); do
         adb logcat -d -s PepouzVpnLifecycle:I > "evidence/ads-$phase-action.txt"
         if grep -Eq 'ADS_(RENEW_PASS|REJECT_PASS|RECIPE_FAIL)' "evidence/ads-$phase-action.txt"; then break; fi
@@ -560,7 +560,7 @@ PY
     mode="$phase"; if [ "$phase" = rejected ]; then mode=renewed; fi
     adb shell am force-stop "$pkg.test"
     adb logcat -c
-    adb shell am start -W -a "$mode" -n "$pkg.test/fr.bloquepub.app.VpnProbeActivity"
+    adb shell am start -W -a "$mode" -n "$pkg.test/fr.pepouz.app.VpnProbeActivity"
     for attempt in $(seq 1 90); do
       adb logcat -d -s PepouzVpnProbe:I > "evidence/ads-$phase-packets.txt"
       if grep -Eq 'PEPOUZ_VPN_PACKETS_(PASS|FAIL)' "evidence/ads-$phase-packets.txt"; then break; fi
@@ -572,7 +572,7 @@ PY
     test "$(vpn_id)" = "$original_vpn"
   done
   echo PEPOUZ_ADS_RENEWAL_PASS | tee evidence/ads-renewal.txt
-  adb shell am start -W -a stop -n "$pkg/fr.bloquepub.app.VpnRecipeActivity"
+  adb shell am start -W -a stop -n "$pkg/fr.pepouz.app.VpnRecipeActivity"
   adb logcat -d -s PepouzVpnLifecycle:I > evidence/vpn-stop-request.txt
   cat evidence/vpn-stop-request.txt
   grep -F 'STOP_REQUEST delivered=true' evidence/vpn-stop-request.txt
@@ -585,7 +585,7 @@ PY
     adb shell dumpsys activity services "$pkg" > evidence/vpn-stop-services.txt
     adb shell dumpsys connectivity > evidence/vpn-stop-connectivity.txt
     cat evidence/vpn-stop-services.txt
-    grep -E 'VPN CONNECTED|10.231.0.2|VPN:fr.bloquepub' evidence/vpn-stop-connectivity.txt || true
+    grep -E 'VPN CONNECTED|10.231.0.2|VPN:fr.pepouz' evidence/vpn-stop-connectivity.txt || true
     cat evidence/vpn-stopped-interfaces.txt
     echo "::error::VPN interface remains after stop"; exit 1
   fi
@@ -594,13 +594,13 @@ PY
   adb shell am force-stop "$pkg"
   adb shell am force-stop "$pkg.test"
   adb logcat -c
-  adb shell am start -W -n "$pkg/fr.bloquepub.app.VpnRecipeActivity"
+  adb shell am start -W -n "$pkg/fr.pepouz.app.VpnRecipeActivity"
   for attempt in $(seq 1 30); do
     if [ -n "$(vpn_id)" ]; then break; fi
     sleep 2
   done
   test -n "$(vpn_id)"
-  adb shell am start -W -a renewed -n "$pkg.test/fr.bloquepub.app.VpnProbeActivity"
+  adb shell am start -W -a renewed -n "$pkg.test/fr.pepouz.app.VpnProbeActivity"
   for attempt in $(seq 1 90); do
     adb logcat -d -s PepouzVpnProbe:I > evidence/ads-restart-packets.txt
     if grep -Eq 'PEPOUZ_VPN_PACKETS_(PASS|FAIL)' evidence/ads-restart-packets.txt; then break; fi
@@ -609,7 +609,7 @@ PY
   cat evidence/ads-restart-packets.txt
   grep -F PEPOUZ_VPN_PACKETS_PASS evidence/ads-restart-packets.txt
   test "$(grep -c 'PASS .* example.net' evidence/ads-restart-packets.txt)" -eq 4
-  adb shell am start -W -a stop -n "$pkg/fr.bloquepub.app.VpnRecipeActivity"
+  adb shell am start -W -a stop -n "$pkg/fr.pepouz.app.VpnRecipeActivity"
   for attempt in $(seq 1 30); do
     adb shell ip addr > evidence/ads-restart-stopped.txt
     if ! grep -Fq '10.231.0.1' evidence/ads-restart-stopped.txt; then break; fi
@@ -622,13 +622,13 @@ PY
   adb shell am force-stop "$pkg.test"
   adb shell run-as "$pkg" touch files/live-ads-input/vpn-recipe-enabled
   adb logcat -c
-  adb shell am start -W -n "$pkg/fr.bloquepub.app.VpnRecipeActivity"
+  adb shell am start -W -n "$pkg/fr.pepouz.app.VpnRecipeActivity"
   for attempt in $(seq 1 30); do
     if [ -n "$(vpn_id)" ]; then break; fi
     sleep 2
   done
   test -n "$(vpn_id)"
-  adb shell am start -W -a live-ads -n "$pkg.test/fr.bloquepub.app.VpnProbeActivity"
+  adb shell am start -W -a live-ads -n "$pkg.test/fr.pepouz.app.VpnProbeActivity"
   for attempt in $(seq 1 90); do
     adb logcat -d -s PepouzVpnProbe:I > evidence/live-ads-vpn-packets.txt
     if grep -Eq 'PEPOUZ_VPN_PACKETS_(PASS|FAIL)' evidence/live-ads-vpn-packets.txt; then break; fi
@@ -639,7 +639,7 @@ PY
   for domain in googleads.g.doubleclick.net securepubads.g.doubleclick.net pagead2.googlesyndication.com ad.doubleclick.net; do
     test "$(grep -F " $domain" evidence/live-ads-vpn-packets.txt | grep -c "PepouzVpnProbe: PASS ")" -eq 4
   done
-  adb shell am start -W -a stop -n "$pkg/fr.bloquepub.app.VpnRecipeActivity"
+  adb shell am start -W -a stop -n "$pkg/fr.pepouz.app.VpnRecipeActivity"
   for attempt in $(seq 1 30); do
     if [ -z "$(vpn_id)" ]; then break; fi
     sleep 2

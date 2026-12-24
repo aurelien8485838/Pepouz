@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = ROOT / 'app/src/main'
 A = '{http://schemas.android.com/apk/res/android}'
-JAVA = MAIN / 'java/fr/bloquepub/app'
+JAVA = MAIN / 'java/fr/pepouz/app'
 PERMISSIONS = {'INTERNET', 'ACCESS_NETWORK_STATE', 'FOREGROUND_SERVICE',
                'FOREGROUND_SERVICE_SPECIAL_USE', 'POST_NOTIFICATIONS',
                'RECEIVE_BOOT_COMPLETED', 'REQUEST_INSTALL_PACKAGES'}
@@ -36,6 +36,9 @@ def check_manifest(manifest, allow_boot=False, center_in_main=True):
         expected['.TestCenterActivity'] = ('activity','false',None)
     if allow_boot:
         expected['.BootReceiver'] = ('receiver','false',None)
+        # Notification buttons (private) and the optional quick-settings tile (system-only binding).
+        expected['.QuickReceiver'] = ('receiver','false',None)
+        expected['.QuickTile'] = ('service','true','android.permission.BIND_QUICK_SETTINGS_TILE')
     actual = {c.get(A+'name'):(c.tag,c.get(A+'exported'),c.get(A+'permission'))
               for c in app if c.tag in {'activity','activity-alias','service','receiver','provider'}}
     assert actual == expected
@@ -44,8 +47,7 @@ def check_manifest(manifest, allow_boot=False, center_in_main=True):
         boot = app.find('receiver')
         assert boot.attrib == {A+'name':'.BootReceiver', A+'exported':'false'}
         assert len(boot)==1 and boot[0].tag=='intent-filter' and not boot[0].attrib
-        assert len(boot[0])==1 and boot[0][0].tag=='action'
-        assert boot[0][0].attrib == {A+'name':'android.intent.action.BOOT_COMPLETED'} and not list(boot[0][0])
+        assert [(a.tag,a.attrib,list(a)) for a in boot[0]] == [('action',{A+'name':'android.intent.action.'+n},[]) for n in ('BOOT_COMPLETED','MY_PACKAGE_REPLACED')]
     assert app.get(A+'networkSecurityConfig') is None
     assert app.get(A+'debuggable') in (None, 'false')
     p = app.find('provider')
@@ -202,11 +204,11 @@ class PrivacyPolicy(unittest.TestCase):
         self.assertIn('PrivacyUi.copySensitive(this',main)
     def test_visible_permissions_scope(self):
         main=(JAVA/'SecurityDiagnosticActivity.java').read_text()
-        code=main.split('private void visiblePermissions()',1)[1].split('protected final void deviceSecurity()',1)[0]
+        code=main.split('protected final void visiblePermissions()',1)[1].split('protected final List<Check> deviceSecurity()',1)[0]
         for marker in ('Intent.CATEGORY_LAUNCHER', 'queryIntentActivities(launcher,0)',
                        'PackageManager.GET_PERMISSIONS', 'REQUESTED_PERMISSION_GRANTED',
                        'rows.size()>=500', 'request!=permissionsRequest', 'isDestroyed()',
-                       'entries[0]=message', 'ACTION_APPLICATION_DETAILS_SETTINGS'):
+                       'onAppPermissions(ordered,incomplete)'):
             self.assertIn(marker,code)
         for forbidden in ('getInstalledApplications', 'getInstalledPackages', 'getSharedPreferences',
                           'Log.', 'openConnection', 'FileOutputStream'):
@@ -214,36 +216,13 @@ class PrivacyPolicy(unittest.TestCase):
         self.assertIn('invalidateSecurityDelivery();',main.split('void onPause()',1)[1].split('}',1)[0])
         self.assertIn('permissionsRequest++;',main.split('void invalidateSecurityDelivery()',1)[1].split('}',1)[0])
 
-    def test_permission_report_explicit_aggregate_export(self):
-        main=(JAVA/'SecurityDiagnosticActivity.java').read_text()
-        inventory=main.split('private void visiblePermissions()',1)[1].split('private void exportSecurityReport(',1)[0]
-        chooser=main.split('private void exportSecurityReport(',1)[1].split('private void receiveSecurityExport(',1)[0]
-        receiver=main.split('private void receiveSecurityExport(',1)[1].split('protected final void deviceSecurity()',1)[0]
-        self.assertIn('final String aggregate=summary.report(partial);',inventory)
-        self.assertIn('setMessage(aggregate)',inventory)
-        self.assertIn('exportSecurityReport(aggregate,"pépouz-permissions.txt")',inventory)
-        self.assertEqual(main.count('exportSecurityReport('),4)
-        self.assertIn('exportSecurityReport(delivered,"pépouz-autotests-cyber.txt")',main)
-        self.assertIn('Le service de fichiers choisi peut conserver ou synchroniser ce rapport.',chooser)
-        self.assertIn('aucun identifiant d’application ni d’administrateur',chooser)
-        self.assertLess(chooser.index('setPositiveButton("Choisir la destination"'),chooser.index('Intent.ACTION_CREATE_DOCUMENT'))
-        self.assertIn('setType("text/plain")',chooser)
-        self.assertIn('String report=pendingSecurityReport;pendingSecurityReport=null;',receiver)
-        self.assertLess(receiver.index('if(code!=RESULT_OK)return;'),receiver.index('SECURITY_REPORT_IO.export('))
-        self.assertLess(receiver.index('!"content".equals(destination.getScheme())'),receiver.index('SECURITY_REPORT_IO.export('))
-        self.assertIn('()->app.getContentResolver().openOutputStream(destination,"wt")',receiver)
-        for forbidden in ('packages[','rows.','getSharedPreferences','takePersistableUriPermission','Log.', 'FileOutputStream'):
-            self.assertNotIn(forbidden,chooser+receiver)
-        self.assertNotIn('onSaveInstanceState(',main)
-        for host in ('MainActivity','TestCenterActivity'):
-            self.assertNotIn('pendingSecurityReport',(JAVA/(host+'.java')).read_text())
 
     def test_device_security_observations_only(self):
         main=(JAVA/'SecurityDiagnosticActivity.java').read_text()
-        code=main.split('protected final void deviceSecurity()',1)[1].split('@Override protected void onResume()',1)[0]
+        code=main.split('protected final List<Check> deviceSecurity()',1)[1].split('@Override protected void onResume()',1)[0]
         for marker in ('getStorageEncryptionStatus()', 'getActiveAdmins()',
                        'return active!=null&&!active.isEmpty();', 'DeviceSecurityCheck.observe(',
-                       'DeviceSecurityCheck.report(', 'setMessage(report)', 'exportSecurityReport(report,"pépouz-securite-android.txt")'):
+                       'DeviceSecurityCheck.administrators(admins)'):
             self.assertIn(marker,code)
         for forbidden in ('getPackageName()', 'flattenToString(', 'getSharedPreferences',
                           'Log.', 'openConnection', 'removeActiveAdmin(', 'setStorageEncryption('):
@@ -264,15 +243,14 @@ class PrivacyPolicy(unittest.TestCase):
                        'UpdatePolicy.checkPending(pendingValid ? pending : null, r);',
                        'if (pendingValid && r.same(pending))', 'Net.copy(in, out, r.size)'):
             self.assertIn(marker,s)
-        self.assertNotIn('BloquePub.apk.sha256',s)
+        self.assertNotIn('Pepouz.apk.sha256',s)
 
     def test_canonical_update_repository(self):
         updates=(JAVA/'Updates.java').read_text()
         policy=(JAVA/'UpdatePolicy.java').read_text()
-        self.assertIn('static final String API = "https://api.github.com/repos/aurelien8485838/Pepouze/releases/latest";', updates)
-        self.assertIn('static final String BASE = "https://github.com/aurelien8485838/Pepouze/releases/download/";', policy)
-        self.assertNotIn('aurelien8485838/BloquePub', updates+policy)
-        self.assertIn('static final String NAME = "BloquePub.apk";', policy)
+        self.assertIn('static final String API = "https://api.github.com/repos/aurelien8485838/Pepouz/releases/latest";', updates)
+        self.assertIn('static final String BASE = "https://github.com/aurelien8485838/Pepouz/releases/download/";', policy)
+        self.assertIn('static final String NAME = "Pepouz.apk";', policy)
         self.assertIn('Net.get(API, false, metadataBudget)', updates)
         self.assertIn('Net.get(r.url(), true, downloadBudget)', updates)
 
@@ -322,7 +300,7 @@ class PrivacyPolicy(unittest.TestCase):
         self.assertIn('if(retry){recoverTunnel(reason);return recovering?START_STICKY:START_NOT_STICKY;}',s)
         self.assertIn('if(recovering||tun!=null)return START_STICKY;',s)
         self.assertIn('if(!stopping&&recovering&&tun==null){if(AutoStart.canResume(this)&&AutoStart.remaining(this)==0)startTunnel(true);else applyChoice();}',s)
-        self.assertIn('recovery.nextDelay(stopping||VpnService.prepare(this)!=null)',s)
+        self.assertIn('recovery.nextDelay(stopping)',s)
     def test_recovery_notification_not_stale(self):
         s=(JAVA/'DnsVpn.java').read_text().split('void tunnelFailed(',1)[1].split('private volatile boolean stopping',1)[0]
         self.assertIn('recovering=true;updateTunnelNotification(R.string.protection_reconnecting);MAIN.postDelayed(recover',s)

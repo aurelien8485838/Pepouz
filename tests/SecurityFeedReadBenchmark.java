@@ -1,3 +1,3 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.io.*;import java.nio.charset.StandardCharsets;import java.util.*;
 public class SecurityFeedReadBenchmark {public static void main(String[] args)throws Exception{StringBuilder b=new StringBuilder();for(int i=0;i<100000;i++)b.append("domain").append(i).append(".example\n");byte[] data=b.toString().getBytes(StandardCharsets.US_ASCII);for(int i=0;i<12;i++){long start=System.nanoTime();Set<String> s=SecurityDomainFeed.read(new ByteArrayInputStream(data));if(s.size()!=100000)throw new AssertionError();System.out.printf(Locale.ROOT,"%d %.3f%n",i,(System.nanoTime()-start)/1e6);}}}

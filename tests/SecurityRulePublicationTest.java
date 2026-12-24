@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -106,13 +106,14 @@ public final class SecurityRulePublicationTest {
             ok(expired.manifest==null); ok(expired.protection==SecurityRulePublication.Protection.EXPIRED); ok(!expired.index.blocked("updated.example"));
             ok(expired.index.blocked("freshads.example"));
             ok(gate.current(100)==expired);
-            reject(()->newer.publishCurrent(gate,expiryInputs));
+            now.set(300);reject(()->newer.publishCurrent(gate,expiryInputs));
             now.set(100);
             SecurityRulePublication clockGate=new SecurityRulePublication("synthetic","https://feed.example/list",k.getPublic());
             SecurityRulePublication.Inputs ci=clockGate.prepareBase(clockGate.beginBaseChange(),Set.of("base.example"),Set.of());
             newer.installProtectedBase(clockGate,ci);
             ok(clockGate.current(150).index.blocked("updated.example"));
-            ok(clockGate.current(149).manifest==null); ok(clockGate.current(149).protection==SecurityRulePublication.Protection.CLOCK_INVALID);
+            ok(clockGate.current(149).index.blocked("updated.example"));
+            ok(clockGate.current(-1).manifest==null); ok(clockGate.current(-1).protection==SecurityRulePublication.Protection.CLOCK_INVALID);
             ok(clockGate.current(150).index.blocked("base.example"));
             ok(!clockGate.current(150).index.blocked("updated.example"));
             SecurityRulePublication.Inputs stale=clockGate.prepareBase(clockGate.beginBaseChange(),Set.of(),Set.of());

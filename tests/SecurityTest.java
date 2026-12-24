@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.net.URL;
 import java.util.Arrays;
 import java.util.Random;

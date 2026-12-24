@@ -4,7 +4,7 @@ No DNS, settings, app starts, installation or reboot commands.
 """
 import argparse, datetime, importlib.util, json, pathlib, re, subprocess, time
 ROOT=pathlib.Path(__file__).resolve().parent
-PKG='fr.bloquepub.app'
+PKG='fr.pepouz.app'
 APK='a72622c85f3c072e310d284a79d8ac08b7f33bab59d6343e71a1212bea3782e1'
 def load_device():
     s=importlib.util.spec_from_file_location('dev',ROOT/'collect-j3-device.py')

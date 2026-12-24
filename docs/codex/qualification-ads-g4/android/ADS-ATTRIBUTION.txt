@@ -1,0 +1,31 @@
+# AdAway default blocklist
+# Blocking mobile ad providers and some analytics providers
+#
+# Project home page:
+# https://github.com/AdAway/adaway.github.io/
+#
+# Fetch the latest version of this file:
+# https://raw.githubusercontent.com/AdAway/adaway.github.io/master/hosts.txt
+#
+# License:
+# CC Attribution 3.0 (http://creativecommons.org/licenses/by/3.0/)
+#
+# Contributions by:
+# Kicelo, Dominik Schuermann.
+# Further changes and contributors maintained in the commit history at
+# https://github.com/AdAway/adaway.github.io/commits/master
+#
+# Contribute:
+# Create an issue at https://github.com/AdAway/adaway.github.io/issues
+#
+
+
+Pépouz’ — Advertising filter, generation 4
+Derived from the AdAway default blocklist by Kicelo, Dominik Schuermann and upstream contributors.
+Source: https://adaway.org/hosts.txt
+Contributor history: https://github.com/AdAway/adaway.github.io/commits/master
+License: CC BY 3.0 Unported, https://creativecommons.org/licenses/by/3.0/
+Changes by Pépouz’: hostname extraction, normalization, deduplication, exclusion of local entries and conversion into exact-domain rules without suffix expansion.
+Adapted list under CC BY 3.0; no additional restrictions on licensed reuse. Signature authenticates distribution, not endorsement.
+Original attribution retained in ATTRIBUTION.txt.
+Adapted list SHA-256: 89884d23414c56418ebc2701b2503fa3875d808ccd68aa72831a456c57c7fb3c

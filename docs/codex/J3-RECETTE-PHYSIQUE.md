@@ -1,30 +1,30 @@
 # Recette physique locale (expérimentale)
 
-Base CI247, commit 6258d824. Artefact : https://github.com/aurelien8485838/Pepouze/actions/runs/48801902248/artifacts/16529589552
+Base CI247, commit 6258d824. Artefact : https://github.com/aurelien8485838/Pepouz/actions/runs/48801902248/artifacts/16529589552
 
 Prérequis : Python 3, OpenSSL, ADB et aapt (Android SDK Build Tools) dans PATH, référence PSL dont SHA256 a été vérifié séparément, smartphone de test autorisé en USB. Ne pas utiliser un appareil dont la connectivité est critique. Extraire l'APK et comparer son SHA256 au fichier CI. Ne pas remplacer une installation existante : désinstaller manuellement uniquement le paquet expérimental si nécessaire (ses données seront perdues).
 
 ```powershell
-py -3 scripts/install-j3-device-recipe.py --apk "C:\Test\Pepouze-test.apk" --apk-sha256 <SHA256_CI> --psl "C:\Test\public_suffix_list.dat" --psl-sha256 <SHA256_PSL> --output "C:\Test\installation.json" --consent-install-and-network
+py -3 scripts/install-j3-device-recipe.py --apk "C:\Test\Pepouz-test.apk" --apk-sha256 <SHA256_CI> --psl "C:\Test\public_suffix_list.dat" --psl-sha256 <SHA256_PSL> --output "C:\Test\installation.json" --consent-install-and-network
 ```
 
 Le corpus est acquis directement depuis AdAway ; clé temporaire détruite, signature valable sept jours, transfert exact dans les fichiers privés du paquet expérimental. Aucune publication, aucune clé officielle, aucun consentement VPN automatisé. Le rapport INSTALLED_NOT_QUALIFIED ne prouve pas l'efficacité. En cas d'échec après installation, le paquet expérimental peut rester installé ; ne pas effacer d'autres applications.
 
-Démarrage explicite : `adb shell am start -n fr.bloquepub.app.experimental/fr.bloquepub.app.VpnRecipeActivity`. Accepter manuellement la boîte de consentement Android. Arrêt : `adb shell am start -a stop -n fr.bloquepub.app.experimental/fr.bloquepub.app.VpnRecipeActivity`. Collecte : script collect-j3-device.py avec le même SHA256. La recette complète nécessite encore des sondes indépendantes et mesures physiques. Aucune admission opérationnelle.
+Démarrage explicite : `adb shell am start -n fr.pepouz.app.experimental/fr.pepouz.app.VpnRecipeActivity`. Accepter manuellement la boîte de consentement Android. Arrêt : `adb shell am start -a stop -n fr.pepouz.app.experimental/fr.pepouz.app.VpnRecipeActivity`. Collecte : script collect-j3-device.py avec le même SHA256. La recette complète nécessite encore des sondes indépendantes et mesures physiques. Aucune admission opérationnelle.
 
 ## Parcours unifié Windows/Linux
 
-Utiliser les deux APK issus de la même CI, à partir de CI253 (https://github.com/aurelien8485838/Pepouze/actions/runs/48844697410). Vérifier l'archive et le SHA256 de l'APK principal auprès des preuves CI ; calculer le SHA256 de l'APK de sondes extrait de l'archive authentifiée. Ne pas confondre empreinte mesurée et approbation indépendante.
+Utiliser les deux APK issus de la même CI, à partir de CI253 (https://github.com/aurelien8485838/Pepouz/actions/runs/48844697410). Vérifier l'archive et le SHA256 de l'APK principal auprès des preuves CI ; calculer le SHA256 de l'APK de sondes extrait de l'archive authentifiée. Ne pas confondre empreinte mesurée et approbation indépendante.
 
 ```powershell
-py -3 scripts/run-j3-physical-recipe.py --apk C:\Test\Pepouze-test.apk --apk-sha256 SHA256_APK --probe-apk C:\Test\app-debug-androidTest.apk --probe-sha256 SHA256_PROBE --psl C:\Test\public_suffix_list.dat --psl-sha256 SHA256_PSL --output C:\Test\recette-01 --consent-physical-recipe
+py -3 scripts/run-j3-physical-recipe.py --apk C:\Test\Pepouz-test.apk --apk-sha256 SHA256_APK --probe-apk C:\Test\app-debug-androidTest.apk --probe-sha256 SHA256_PROBE --psl C:\Test\public_suffix_list.dat --psl-sha256 SHA256_PSL --output C:\Test\recette-01 --consent-physical-recipe
 ```
 
 L'opérateur démarre explicitement le VPN, accepte la boîte Android et confirme READY. Le script ne désinstalle rien et n'efface pas logcat. Trois rapports et un index SHA256 sont produits, y compris un index INCOMPLETE si une étape échoue. Arrêter manuellement le VPN après l'essai. Les sondes fixes et observations ne valent pas qualification représentative ni admission de production.
 
 ## Intégrité des deux APK de recette
 
-L'archive CI `Pepouze-test-experimental-dns` contient les deux APK, leurs empreintes SHA256 séparées et le commit de construction. Le fichier `Pepouze-probe.apk.sha256` référence `app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk`. Comparer les deux empreintes après extraction (`Get-FileHash -Algorithm SHA256` sous PowerShell), et vérifier le commit dans `Pepouze-recipe-commit.txt` contre la CI sélectionnée. Ne sélectionner qu'une CI intégralement réussie. Ces APK expérimentaux ne sont ni une distribution officielle ni une preuve de qualification physique.
+L'archive CI `Pepouz-test-experimental-dns` contient les deux APK, leurs empreintes SHA256 séparées et le commit de construction. Le fichier `Pepouz-probe.apk.sha256` référence `app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk`. Comparer les deux empreintes après extraction (`Get-FileHash -Algorithm SHA256` sous PowerShell), et vérifier le commit dans `Pepouz-recipe-commit.txt` contre la CI sélectionnée. Ne sélectionner qu'une CI intégralement réussie. Ces APK expérimentaux ne sont ni une distribution officielle ni une preuve de qualification physique.
 
 
 ## Corpus local revu : recette reproductible sans nouvelle acquisition
@@ -32,7 +32,7 @@ L'archive CI `Pepouze-test-experimental-dns` contient les deux APK, leurs emprei
 Le parcours unifié accepte désormais un dossier d'acquisition local, avec les deux empreintes indépendamment revues et la revue effective des droits. Il reconstruit le corpus à partir du snapshot source et refuse toute divergence avant installation. Utiliser les deux APK d'une même CI intégralement réussie ; ce mode ne nécessite pas de recompiler l'APK ni de télécharger de nouveau le corpus.
 
 ```powershell
-py -3 scripts/run-j3-physical-recipe.py --apk C:\Test\Pepouze-test.apk --apk-sha256 $ApkPin --probe-apk C:\Test\app-debug-androidTest.apk --probe-sha256 $ProbePin --psl C:\Test\public_suffix_list.dat --psl-sha256 $PslPin --candidate C:\Test\candidate --body-sha256 $ReviewedBody --attribution-sha256 $ReviewedAttribution --rights-reviewed --output C:\Test\recette-02 --consent-physical-recipe
+py -3 scripts/run-j3-physical-recipe.py --apk C:\Test\Pepouz-test.apk --apk-sha256 $ApkPin --probe-apk C:\Test\app-debug-androidTest.apk --probe-sha256 $ProbePin --psl C:\Test\public_suffix_list.dat --psl-sha256 $PslPin --candidate C:\Test\candidate --body-sha256 $ReviewedBody --attribution-sha256 $ReviewedAttribution --rights-reviewed --output C:\Test\recette-02 --consent-physical-recipe
 ```
 
 Les variables doivent être renseignées à partir des preuves CI et de la revue indépendante, jamais calculées pour approuver automatiquement un fichier inconnu. Le dossier candidate contient source.hosts, candidate.txt, ATTRIBUTION.txt et review.json. La signature expérimentale locale reste temporaire ; aucun consentement VPN automatisé, aucune désinstallation automatique, aucune publication. Les rapports lient le corpus exact aux deux APK et aux 24 sondes. Une réussite ne démontre ni l'efficacité représentative ni l'autonomie énergétique à long terme. CI 347 en cours lors de la rédaction ; aucune recette physique constatée.
@@ -45,7 +45,7 @@ Le mode debug sans clé persistante reste disponible pour la recette isolée et 
 
 ## Dernière campagne officielle — 17 décembre 2026
 
-Référence stable : CI572 / 50030689761, commit 07e1060533e28e8d527cc6ef7a1fd47a3f29b1e2. CI569 / 50025227652 : PEPOUZ_OFFICIAL_ADS_FRESH_PASS sur émulateur avec serveur officiel G2, persistance et rejeu identique. Qualification HTTPS indépendante : 50014585405. Filter Lab : 50012080261. Ces preuves ne remplacent pas le renouvellement entre générations ni la qualification physique.
+Référence stable : CI572 / 50030689761, commit 07e1060533e28e8d527cc6ef7a1fd47a3f29b1e2. CI569 / 50025227652 : PEPOUZ_OFFICIAL_ADS_FRESH_PASS sur émulateur avec serveur officiel G2, persistance et rejeu identique. Qualification HTTPS indépendante : 50014585405. Pépouz’ Filter Lab : 50012080261. Ces preuves ne remplacent pas le renouvellement entre générations ni la qualification physique.
 
 Pour le renouvellement G1 vers G2, utiliser uniquement les trois fichiers publics authentiques de la génération 1 : signed-advertising-public.der, signed-advertising-manifest.txt et signed-advertising-domains.txt. Chercher dans le répertoire Delivery-1 et ses sous-dossiers sur le PC opérateur. Ne transmettre ni clé privée ni mot de passe. Le script contrôle les trois empreintes préalablement approuvées et exige un APK de recette récent (CI572 ou ultérieure validée) avec VPN_RECIPE_ROUTE. L'ancien APK CI536 ne possède pas cette recette. Ne pas désinstaller une application existante automatiquement.
 

@@ -2,7 +2,7 @@
 
 Le rapport de signature transmis par le PO (JSON dans la conversation, fichier
 original non reçu) indique 2.0.0/code 36, 2387203 octets, paquet stable
-fr.bloquepub.app, SHA256 signé
+fr.pepouz.app, SHA256 signé
 a72622c85f3c072e310d284a79d8ac08b7f33bab59d6343e71a1212bea3782e1,
 certificat officiel
 86e64eee08e3ba5995f2f0fe715cf6c5fd93129e7f12916c12af080dd581e0ed,

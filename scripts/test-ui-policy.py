@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = ROOT / 'app/src/main'
-JAVA = MAIN / 'java/fr/bloquepub/app'
+JAVA = MAIN / 'java/fr/pepouz/app'
 RES = MAIN / 'res'
 
 def source(name):
@@ -31,58 +31,6 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('content.setText(output.preview)',s)
         self.assertIn('AuditExport.prepare(action,text,structured)',s)
 
-    def test_official_application_identity(self):
-        strings=ET.parse(RES/'values/strings.xml').getroot()
-        about=strings.find("string[@name='about_developer']").text
-        for expected in ('Le Dépanneur Numérique','www.ledepanneurnumerique.fr','pepouz.app@gmail.com','Tous droits réservés','Utilisation commerciale'):
-            self.assertIn(expected,about)
-        self.assertIn('SUPPORT_EMAIL="pepouz.app@gmail.com"',source('MainActivity'))
-        self.assertNotIn('contact@ledepanneurnumerique.fr',about+source('MainActivity'))
-        self.assertIn('R.string.about_rights_scope',source('MainActivity'))
-        self.assertIn('licences respectives',strings.find("string[@name='about_rights_scope']").text)
-
-    def test_permission_scan_admission_and_cancel(self):
-        s=source('SecurityDiagnosticActivity')
-        scan=s.split('private void visiblePermissions()',1)[1].split('private void exportSecurityReport',1)[0]
-        for marker in ('if(!PERMISSIONS_SCAN.acquire())', 'finally{PERMISSIONS_SCAN.release();}', 'permissionsWorker=null;PERMISSIONS_SCAN.release();', 'R.string.ui_security_scan_busy', 'R.string.ui_security_scan_failed', 'request!=permissionsRequest'):
-            self.assertIn(marker,scan)
-        self.assertGreaterEqual(scan.count('if(Thread.currentThread().isInterrupted())return;'),3)
-        self.assertIn('permissionsWorker.interrupt();permissionsWorker=null;',s)
-        self.assertIn('securityResumed=false;invalidateSecurityDelivery();super.onPause();',s)
-
-    def test_security_empty_partial_and_export_feedback(self):
-        s=source('SecurityDiagnosticActivity')
-        for marker in ('rows.isEmpty()?getString(partial?R.string.ui_security_apps_unavailable:R.string.ui_security_apps_empty)', 'R.plurals.ui_security_apps_count', 'R.string.ui_security_apps_partial', 'app.getString(R.string.ui_security_report_failed)', 'R.string.ui_security_report_lost'):
-            self.assertIn(marker,s)
-        root=ET.parse(RES/'values/strings.xml').getroot()
-        self.assertIn('incomplet',root.find("string[@name='ui_security_report_failed']").text)
-        self.assertEqual({x.attrib['quantity'] for x in root.find("plurals[@name='ui_security_apps_count']")},{'one','many','other'})
-    def test_lint_21a2_text_resources_and_retirement(self):
-        root=ET.parse(RES/'values/strings.xml').getroot()
-        plurals={x.get('quantity'):x.text for x in root.find("plurals[@name='ui_security_apps_count']")}
-        self.assertEqual(plurals['one'],'%d application examinée.')
-        self.assertEqual(plurals['many'],plurals['other'])
-        self.assertEqual(plurals['other'],'%d applications examinées.')
-        self.assertEqual(root.find("string[@name='ui_audit_reference_need_test']").text,'Terminez un test complet.')
-        self.assertNotIn('comparisonStatus.setText(R.string.ui_audit_reference_need_test)',source('TestCenterActivity'))
-        retired={x.get('name'):x.text for x in ET.parse(ROOT/'docs/codex/RETIRED-UI-21A2.xml').getroot()}
-        self.assertEqual(set(retired),{'brand_description','ui_settings','ui_exclusions_help'})
-        for name in retired:
-            self.assertIsNone(root.find(f"string[@name='{name}']"))
-        for p in MAIN.rglob('*'):
-            if p.is_file() and p.suffix in ('.java','.xml'):
-                for name in retired:
-                    self.assertNotRegex(p.read_text(),r'(?:@string/|R\.string\.)'+name+r'\b')
-                for name in ('warning_ink','warning_fill','info_fill','error_fill'):
-                    self.assertNotRegex(p.read_text(),r'(?:@color/|R\.color\.)pepouze_status_'+name+r'\b')
-
-    def test_security_worker_failure_guard_and_notification_expansion(self):
-        s=source('SecurityDiagnosticActivity').split('protected final void cyberSelfTest(',1)[1].split('protected final void invalidateSecurityDelivery',1)[0]
-        for marker in ('catch(RuntimeException e)', 'request!=permissionsRequest||!idle.getAsBoolean()', 'R.string.ui_security_test_failed', 'finally{slot.release();}'):
-            self.assertIn(marker,s)
-        self.assertLess(s.index('finally{slot.release();}'),s.index('runOnUiThread('))
-        self.assertIn('new Notification.BigTextStyle().bigText(c.getString(R.string.notification_update_ready))',source('Notifications'))
-
     def test_audit_progress_uses_real_phases_and_start_feedback(self):
         s=source('TestCenterActivity')
         self.assertIn('campaignProgress.setMax(8)',s)
@@ -97,72 +45,6 @@ class UiPolicy(unittest.TestCase):
         state=s.split('private void updateReportButtons()',1)[1].split('}',1)[0]
         for marker in ('!running&&!preparingReport&&pendingExport==null&&completedReport!=null','reportAvailability.setVisibility(enabled?View.GONE:View.VISIBLE)','running?R.string.ui_audit_wait_tests','preparingReport?R.string.ui_audit_wait_preparation:pendingExport!=null?R.string.ui_audit_wait_destination:R.string.ui_audit_no_tests'):
             self.assertIn(marker,state)
-
-    def test_system_theme_is_shared_and_local_override_is_explicit(self):
-        base=source('SecurityDiagnosticActivity')
-        main=source('MainActivity')
-        for name in ('MainActivity','TestCenterActivity'):
-            self.assertIn('extends SecurityDiagnosticActivity',source(name))
-        self.assertIn('AppearancePreferences.read(base)',base)
-        self.assertIn('base.createConfigurationContext(config)',base)
-        self.assertIn('AppearancePreferences.write(this,next);recreate()',main)
-        for forbidden in ('applyOverrideConfiguration(', 'setApplicationNightMode(', 'setNightMode('):
-            self.assertNotIn(forbidden,base+main+source('TestCenterActivity'))
-
-    def test_portrait_preference_without_disabling_configuration_recreation(self):
-        ns='{http://schemas.android.com/apk/res/android}'
-        activities=ET.parse(MAIN/'AndroidManifest.xml').getroot().find('application').findall('activity')
-        for activity in activities:
-            self.assertEqual(activity.get(ns+'screenOrientation'),'portrait')
-            self.assertIsNone(activity.get(ns+'configChanges'))
-        main=source('MainActivity')
-        self.assertIn('out.putString("main_tab",selectedTab.name())',main)
-        self.assertIn('MainTab.restore(b==null?null:b.getString("main_tab"))',main)
-        self.assertIn('if(restore!=null&&selectedTab==MainTab.SETTINGS',main)
-        self.assertIn('restore.matches(saved,Rules.currentExceptionEdit())',main)
-
-    def test_native_dialog_theme_in_all_activity_variants(self):
-        expected = {'android:alertDialogTheme':'@style/PepouzDialogTheme',
-                    'android:colorControlNormal':'@color/pepouze_outline',
-                    'android:colorControlActivated':'@color/pepouze_primary',
-                    'android:colorError':'@color/pepouze_error',
-                    'android:colorBackgroundFloating':'@color/pepouze_surface',
-                    'android:textColorHint':'@color/pepouze_onsurfacevariant'}
-        for folder in ('values','values-v27','values-night','values-night-v27'):
-            base=ET.parse(RES/folder/'styles.xml').getroot().find("style[@name='PepouzeBase']")
-            items={i.get('name'):i.text for i in base.findall('item')}
-            for k,v in expected.items(): self.assertEqual(items[k],v,(folder,k))
-        for folder in ('values-v35','values-night-v35'):
-            self.assertEqual(ET.parse(RES/folder/'styles.xml').getroot().find("style[@name='AppTheme']").get('parent'),'PepouzeBase')
-
-    def test_dialog_actions_keep_native_layout_and_palette(self):
-        for folder,material in (('values','Material.Light'),('values-night','Material')):
-            root=ET.parse(RES/folder/'pepouz_dialogs.xml').getroot()
-            theme=root.find("style[@name='PepouzDialogTheme']")
-            self.assertEqual(theme.get('parent'),'@android:style/Theme.'+material+'.Dialog.Alert')
-            items={i.get('name'):i.text for i in theme.findall('item')}
-            self.assertEqual(items['android:colorBackgroundFloating'],'@color/pepouze_surface')
-            self.assertEqual(items['android:textColorPrimary'],'@color/pepouze_onsurface')
-            self.assertEqual(items['android:textColorSecondary'],'@color/pepouze_onsurfacevariant')
-            for role in ('','Positive','Negative','Neutral'):
-                self.assertEqual(items['android:buttonBar'+role+'ButtonStyle'],'@style/PepouzDialogAction')
-            action=root.find("style[@name='PepouzDialogAction']")
-            self.assertEqual(action.get('parent'),'@android:style/Widget.'+material+'.Button.Borderless')
-            a={i.get('name'):i.text for i in action.findall('item')}
-            self.assertEqual(a,{'android:minHeight':'48dp','android:minWidth':'48dp','android:textAllCaps':'false','android:textColor':'@color/pepouz_dialog_action'})
-            palette={x.get('name'):x.text for x in ET.parse(RES/folder/'pepouze_colors.xml').getroot()}
-            for role in ('primary','error','onsurface','onsurfacevariant'):
-                self.assertGreaterEqual(contrast(palette['pepouze_'+role],palette['pepouze_surface']),4.5,(folder,role))
-            for bg in ('surface','background'):
-                self.assertGreaterEqual(contrast(palette['pepouze_outline'],palette['pepouze_'+bg]),3,(folder,bg))
-        ns='{http://schemas.android.com/apk/res/android}'
-        for filename,role in (('pepouz_dialog_action','primary'),('pepouz_dialog_destructive_action','error')):
-            selector=ET.parse(RES/'color'/(filename+'.xml')).getroot()
-            items=selector.findall('item');self.assertEqual(len(items),2)
-            self.assertEqual(items[0].get(ns+'state_enabled'),'false')
-            self.assertEqual(items[0].get(ns+'alpha'),'0.65')
-            self.assertEqual(items[0].get(ns+'color'),'@color/pepouze_outline')
-            self.assertEqual(items[1].attrib,{ns+'color':'@color/pepouze_'+role})
 
     def test_destructive_dialog_only_styles_positive_action(self):
         root=ET.parse(RES/'values/pepouz_dialog_roles.xml').getroot()
@@ -181,327 +63,6 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('setPositiveButton("Remplacer",(d,w)->startEndurance(minutes))',t)
         self.assertIn('setNegativeButton("Annuler",null).setPositiveButton("Effacer"',t)
 
-    def test_native_form_targets_and_privacy_unchanged(self):
-        t=source('TestCenterActivity'); m=source('MainActivity')
-        self.assertNotIn('new CheckBox(',t)
-        self.assertNotIn('new EditText(',t)
-        self.assertIn('e.setMinHeight(dp(48));e.setMinimumHeight(dp(48))',m)
-        self.assertIn('PrivacyUi.privateInput(e)',m)
-        self.assertIn('dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener',m)
-
-    def test_native_launch_theme(self):
-        ns='{http://schemas.android.com/apk/res/android}'
-        app=ET.parse(MAIN/'AndroidManifest.xml').getroot().find('application')
-        self.assertEqual(app.get(ns+'theme'),'@style/AppTheme')
-        launcher=app.find("activity[@"+ns+"name='.MainActivity']")
-        # Only the main entry point receives a starting-window theme.
-        self.assertEqual(launcher.get(ns+'theme'),'@style/PepouzLaunchTheme')
-        self.assertEqual([a.get(ns+'name') for a in app.findall('activity') if a.get(ns+'theme')=='@style/PepouzLaunchTheme'],['.MainActivity'])
-        self.assertEqual(len([a for a in app.findall('activity') if a.find("intent-filter/category[@"+ns+"name='android.intent.category.LAUNCHER']") is not None]),1)
-        for folder in ('values','values-v31'):
-            launch=ET.parse(RES/folder/'launch_theme.xml').getroot().find("style[@name='PepouzLaunchTheme']")
-            self.assertEqual(launch.get('parent'),'AppTheme')
-            items={i.get('name'):i.text for i in launch.findall('item')}
-            expected=({'android:windowBackground':'@drawable/pepouz_launch_background'} if folder=='values' else
-                      {'android:windowSplashScreenBackground':'@color/pepouze_background','android:windowSplashScreenAnimatedIcon':'@mipmap/ic_launcher'})
-            self.assertEqual(items,expected)
-        main=source('MainActivity')
-        create=main.split('void onCreate(Bundle b)',1)[1].split('private LinearLayout page(',1)[0]
-        self.assertLess(create.index('setTheme(R.style.AppTheme)'),create.index('super.onCreate(b)'))
-        self.assertEqual(main.count('setTheme(R.style.AppTheme)'),1)
-        self.assertNotIn('setKeepOnScreenCondition',main)
-        self.assertNotIn('Thread.sleep(',create)
-        for folder in ('values-v35','values-night-v35'):
-            style=ET.parse(RES/folder/'styles.xml').getroot().find("style[@name='AppTheme']")
-            self.assertEqual(style.find("item[@name='android:windowOptOutEdgeToEdgeEnforcement']").text,'true')
-
-    def test_launch_background_uses_locked_logotype(self):
-        ns='{http://schemas.android.com/apk/res/android}'
-        layer=ET.parse(RES/'drawable/pepouz_launch_background.xml').getroot()
-        self.assertEqual(layer.tag,'layer-list')
-        items=layer.findall('item')
-        self.assertEqual(len(items),2)
-        self.assertEqual(items[0].get(ns+'drawable'),'@color/pepouze_background')
-        self.assertEqual(items[1].get(ns+'drawable'),'@drawable/pepouz_brand_logo')
-        self.assertEqual(items[1].get(ns+'gravity'),'center')
-        for folder in ('drawable','drawable-night'):
-            logo=ET.parse(RES/folder/'pepouz_brand_logo.xml').getroot()
-            self.assertEqual(items[1].get(ns+'width'),logo.get(ns+'width'))
-            self.assertEqual(items[1].get(ns+'height'),logo.get(ns+'height'))
-
-    def test_functional_glyphs_not_status_claims(self):
-        ns='{http://schemas.android.com/apk/res/android}'
-        for name in ('home','shield','activity','apps','bell','filter','settings','tests'):
-            glyph=ET.parse(RES/'drawable'/('ic_pepouze_'+name+'.xml')).getroot()
-            for k,v in (('width','24dp'),('height','24dp'),('viewportWidth','24'),('viewportHeight','24')):
-                self.assertEqual(glyph.get(ns+k),v,name)
-            for path in glyph.iter('path'):
-                for k,v in (('strokeColor','@color/pepouze_onsurface'),('strokeWidth','1.8'),('strokeLineCap','round'),('strokeLineJoin','round'),('fillColor','#00000000')):
-                    self.assertEqual(path.get(ns+k),v,(name,k))
-        shield=ET.parse(RES/'drawable/ic_pepouze_shield.xml').getroot().find('path')
-        self.assertEqual(shield.get(ns+'pathData'),'M12 2 L21 6 V12 Q21 18 12 22 Q3 18 3 12 V6 Z')
-        self.assertIn('getString(R.string.ui_domains),this::exceptions,R.drawable.ic_pepouze_filter,false',source('MainActivity'))
-
-    def test_functional_icons_v28(self):
-        ns='{http://schemas.android.com/apk/res/android}'
-        original=ET.parse(RES/'drawable/pepouz_launcher_monochrome.xml').getroot()
-        notice=ET.parse(RES/'drawable/ic_pepouze_notification.xml').getroot()
-        paths=list(notice.iter('path'))
-        self.assertEqual(len(paths),1)  # neutral, no smiling state in notifications
-        self.assertEqual(paths[0].get(ns+'pathData'),next(original.iter('path')).get(ns+'pathData'))
-        self.assertEqual(paths[0].get(ns+'strokeColor'),'#FFFFFFFF')
-        home=ET.parse(RES/'drawable/ic_pepouze_home.xml').getroot().find('path')
-        self.assertEqual(home.get(ns+'strokeColor'),'@color/pepouze_onsurface')
-        self.assertEqual(home.get(ns+'strokeWidth'),'1.8')
-        self.assertIn('setSmallIcon(R.drawable.ic_pepouze_notification)',source('Notifications'))
-        vpn=source('DnsVpn')
-        self.assertIn('setSmallIcon(notificationIcon(message))',vpn)
-        glyphs=set()
-        for name in ('active','warning','progress','pause','error'):
-            glyph=ET.parse(RES/'drawable'/('ic_pepouze_notify_'+name+'.xml')).getroot()
-            self.assertEqual(glyph.get(ns+'width'),'24dp')
-            self.assertEqual(glyph.get(ns+'height'),'24dp')
-            path=glyph.find('path')
-            self.assertEqual(path.get(ns+'fillColor'),'#FFFFFFFF')
-            glyphs.add(path.get(ns+'pathData'))
-            self.assertIn('R.drawable.ic_pepouze_notify_'+name,vpn)
-        self.assertEqual(len(glyphs),5)
-
-    def test_plain_dynamic_messages_preserve_guards(self):
-        strings={x.get('name'):x.text for x in ET.parse(RES/'values/strings.xml').getroot().findall('string')}
-        for key in ('ui_audit_import_need_test','ui_audit_import_interrupted','ui_audit_import_invalid','ui_audit_export_lost'):
-            self.assertIn('R.string.'+key,source('TestCenterActivity'))
-            self.assertTrue(strings[key])
-        self.assertIn('sans conclusion ni calcul d’écart',strings['ui_audit_import_help'])
-        self.assertIn('if(current==null)',source('TestCenterActivity'))
-        self.assertIn('if(!expected||current==null)',source('TestCenterActivity'))
-        for key in ('refresh_status','filter_status','apk_status'):
-            self.assertIn('putString("'+key+'"',source('RefreshJob'))
-        security=source('SecurityRulePublication')
-        self.assertIn('protection==Protection.ACTIVE&&!tunnelReady',security)
-        self.assertIn('Protection non confirmée',security)
-        self.assertIn('String protectionText(){return protection.description();}',security)
-
-
-    def test_plain_language_keeps_protection_limits(self):
-        strings={x.attrib['name']: x.text or '' for x in ET.parse(RES/'values/strings.xml').getroot().findall('string')}
-        self.assertEqual(strings['protection_active'], 'Filtrage actif')
-        self.assertEqual(strings['protection_inactive'], 'Protection désactivée')
-        self.assertIn('Outils avancés, et Activité et diagnostics',strings['brand_error_detail'])
-        self.assertIn('applications exclues',strings['brand_active_detail'])
-        for key in ('dns_outage_udp_detail','tcp_degraded_detail'):
-            self.assertIn('Une partie du filtrage réseau ne fonctionne plus',strings[key])
-            self.assertIn('réactivez',strings[key])
-        self.assertIn('DNS TCP indisponible',strings['tcp_degraded_detail'])
-        self.assertIn('inaccessibles',strings['dns_outage_udp_detail'])
-        for fragment in ('Cloudflare ou Google','HTTPS','Un seul VPN','blocage hors VPN','ne vous rend pas anonyme'):
-            self.assertIn(fragment,strings['brand_limits'])
-        for fragment in ('example.com','domaines publics de démonstration','Cloudflare, Google et CleanBrowsing','HTTPS'):
-            self.assertIn(fragment,strings['test_network_consent'])
-        self.assertIn('Aucun rapport n’est envoyé automatiquement',strings['ui_tests_intro'])
-        self.assertIn('ne prouvent pas',strings['ui_tests_intro'])
-        self.assertIn('1 024 domaines et 32 768 caractères',strings['ui_domain_help'])
-        self.assertIn('20 secondes',strings['memory_probe_help'])
-        self.assertIn('écran d’accueil du téléphone',strings['memory_probe_help'])
-        self.assertIn('ne seront pas modifiés',strings['ui_clear_report_detail'])
-
-    def test_v29_editorial_strings_and_actions(self):
-        root=ET.parse(RES/'values/strings.xml').getroot()
-        strings={n.get('name'):n.text or '' for n in root.findall('string')}
-        expected={
-            'ui_filters_active':'Pépouz’ vous protège',
-            'ui_filters_partial':'Protection limitée',
-            'error_title':'Protection indisponible',
-            'ui_pause_active':'Pépouz’ est en pause',
-            'tcp_starting':'Activation en cours',
-            'ui_filters_checking':'Vérification nécessaire',
-            'pause_protection':'Mettre en pause',
-            'ui_resume_now':'Réactiver la protection',
-            'ui_stop_durable_title':'Désactiver la protection ?',
-            'ui_stop_durable_action':'Désactiver',
-            'ui_apps_confirm_action':'Confirmer l’exclusion',
-            'ui_run_tests':'Lancer tous les tests',
-            'ui_export_test_report':'Exporter le rapport',
-        }
-        for key,value in expected.items():
-            self.assertEqual(strings[key],value,key)
-        for key in ('welcome_message','ui_settings_about_help'):
-            self.assertIn('100 % gratuit',strings[key])
-            self.assertIn('par Pépouz’',strings[key])
-            self.assertIn('certaines connexions vers des sites malveillants',strings[key])
-            self.assertEqual(root.find(f"string[@name='{key}']").get('formatted'),'false')
-        self.assertIn('fournisseurs DNS tiers',strings['ui_settings_privacy_help'])
-        self.assertIn('ne remplace pas un antivirus',strings['brand_limits'])
-        self.assertIn('modèle du téléphone',strings['support_privacy'])
-        self.assertIn('setPositiveButton(R.string.ui_apps_confirm_action',source('MainActivity'))
-        self.assertIn('setPositiveButton(R.string.ui_stop_durable_action',source('MainActivity'))
-        self.assertIn('C’est parti !',strings['welcome_done'])
-        self.assertIn('Il ne mesure pas les publicités retirées',strings['ui_lifetime_advertising_help'])
-
-    def test_v29_filter_retry_preserves_vpn_and_user_choices(self):
-        main=source('MainActivity');job=source('RefreshJob');vpn=source('DnsVpn');plan=source('RefreshPlan')
-        action=main.split('private void primaryAction()',1)[1].split('private void selectTab(',1)[0]
-        ready=action.split('if(DnsVpn.active&&DnsVpn.tcpHealth.state()==TcpHealth.State.READY&&!DnsVpn.dnsOutage)',1)[1].split('if(DnsVpn.active&&AutoStart.canResume',1)[0]
-        self.assertIn('displayedAction==R.string.retry&&view.securityRequested&&view.advertisingRequested',ready)
-        self.assertIn('RefreshJob.retryFilters(this)',ready)
-        self.assertIn('selectTab(MainTab.PROTECTION);refreshSoon();return;',ready)
-        for forbidden in ('toggleVpn(', 'closeTunnel(', 'startForegroundService(', 'setSecurityRequested(', 'setAdvertisingRequested('):
-            self.assertNotIn(forbidden,ready)
-        retry=job.split('static boolean retryFilters(Context c)',1)[1].split('private static boolean ensure(',1)[0]
-        self.assertIn('ensure(j,new JobInfo.Builder(FILTER_NOW,n).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build())',retry)
-        self.assertIn('return job==APK||job==MANUAL;',plan)
-        self.assertIn('j.getPendingJob(job.getId())!=null||j.schedule(job)==JobScheduler.RESULT_SUCCESS',job)
-        self.assertIn('case TRANSITION: title=R.string.ui_filters_checking;description=R.string.ui_filters_checking_detail;',main)
-        self.assertIn('state==HomeUiState.TRANSITION?R.string.ui_verify_protection:',main)
-        self.assertIn('case TRANSITION: message=R.string.ui_filters_checking;break;',vpn)
-
-    def test_v29_activity_counters_use_one_aggregate_and_skip_unchanged_formatting(self):
-        main=source('MainActivity')
-        section=main.split('if(activityCount!=null&&selectedTab==MainTab.ACTIVITY)',1)[1].split('if(details!=null',1)[0]
-        self.assertEqual(section.count('activityStats.passiveTotals()'),1)
-        self.assertNotIn('blockedForUi()',section)
-        self.assertIn('long blocked=session==null?-1:session.blocked;',section)
-        self.assertIn('if(lifetimeAdvertising!=lastActivityLifetime)',section)
-        self.assertIn('if(total!=lastSessionTotal||blocked!=lastSessionBlocked||failed!=lastSessionFailed)',section)
-        self.assertIn('lastSessionTotal=total;lastSessionBlocked=blocked;lastSessionFailed=failed;',section)
-        self.assertIn('session==null?getString(R.string.ui_session_unavailable)',section)
-
-    def test_v29_integration_actions_and_notification_semantics(self):
-        main=source('MainActivity');vpn=source('DnsVpn');notifications=source('Notifications')
-        strings={n.get('name'):n.text for n in ET.parse(RES/'values/strings.xml').getroot() if n.tag=='string'}
-        self.assertEqual(strings['ui_protection_normal'],'Votre protection fonctionne normalement')
-        self.assertEqual(strings['welcome_activate'],'Activer ma protection !')
-        self.assertIn('case BOTH:title=R.string.ui_filters_active;description=R.string.ui_protection_normal',main)
-        self.assertIn('else if(both&&excludedApps)description=R.string.brand_active_detail',main)
-        self.assertIn('if(displayedAction!=R.string.pause_protection&&(DnsVpn.active||DnsVpn.recovering))',main)
-        self.assertIn('if(displayedAction==R.string.pause_protection&&!DnsVpn.active&&!DnsVpn.recovering)',main)
-        self.assertIn('activityStats.passiveTotals()',main)
-        self.assertIn('session.total,session.blocked,session.failed',main)
-        self.assertLess(main.index('if(!ok){Toast.makeText'),main.index('setTitle(R.string.ui_install_confirm_title)'))
-        self.assertIn('setContentTitle(getString(title)).setContentText(getString(body))',vpn)
-        self.assertIn('R.string.notification_exception_message:R.string.notification_active_message',vpn)
-        self.assertIn('R.drawable.ic_pepouze_notify_unknown',vpn)
-        self.assertIn('R.drawable.ic_pepouze_notify_stopped',notifications)
-        for key in ('active','limited','incident','pause','start','unknown','stopped','exception'):
-            self.assertTrue(strings['notification_'+key+'_message'])
-        ns='{http://schemas.android.com/apk/res/android}'
-        for state in ('active','warning','error','progress','pause','unknown','stopped'):
-            path=ET.parse(RES/'drawable'/('ic_pepouze_notify_'+state+'.xml')).getroot().find('path')
-            self.assertTrue(path.get(ns+'pathData').startswith('M12,2 L21,6'))
-            self.assertEqual(path.get(ns+'fillColor'),'#FFFFFFFF')
-        self.assertIn('versionCode 37', (ROOT/'app/build.gradle').read_text())
-        self.assertIn("VERSION, CODE = '0.9.0', 37", (ROOT/'scripts/prepare-private-production.py').read_text())
-
-    def test_brand_visible_text_and_notification_ids(self):
-        for name in ('MainActivity','TestCenterActivity','SecurityDiagnosticActivity','Notifications','CyberSelfTest','DeviceSecurityCheck','AppPermissionCheck','MemoryProbe','EnduranceLog'):
-            self.assertNotIn('Pépouze',source(name))
-        n=source('Notifications')
-        self.assertIn('new NotificationChannel("vpn",c.getString(R.string.notification_channel_vpn)',n)
-        self.assertIn('new NotificationChannel("updates",c.getString(R.string.notification_channel_updates)',n)
-        self.assertIn('notify(2,new Notification.Builder(c,"updates")',n)
-        self.assertIn('setContentText(c.getString(R.string.notification_update_ready))',n)
-        self.assertIn('PEPOUZ TEST REPORT v2',source('TestCenterActivity'))
-        self.assertIn('"pépouz-rapport-"',source('TestCenterActivity'))
-        self.assertIn('"User-Agent","Pepouz"',source('Net'))
-        for name in ('CyberSelfTest','DeviceSecurityCheck','AppPermissionCheck'):
-            self.assertIn("Pépouz' —",source(name));self.assertIn('(format 2)' if name=='DeviceSecurityCheck' else '(format 1)',source(name))
-
-    def test_obsolete_brand_excluded_from_visible_text_and_filenames(self):
-        import re, unicodedata
-        # The only surviving legacy literals are protocol/schema identifiers,
-        # exact network endpoints and private temp/thread names.
-        # Do not silently add visible labels or exported filenames to this list.
-        allowed = {'AuditCampaignFile.java': ['"pepouze.campaign.v1"', '"pepouze.campaign.v2"'],
-         'AuditExport.java': ['"# pepouze.audit.archive.v1\\n# SHA-256; intégrité, pas authenticité\\n"'],
-         'AuditPortableComparison.java': ['"pepouze.comparison.declarations.v2\\nreference=UNAUTHENTICATED\\nprotocol="'],
-         'CyberSelfTest.java': ['"pepouze-cyber-test-"'],
-         'DelegatedFeedTrust.java': ['"pepouze.feed-delegation.v1"'],
-         'OfficialAdsRecipe.java': ['"https://pepouze-filters.pages.dev/"'],
-         'RuleStaging.java': ['"pepouze-rules-"'],
-         'Rules.java': ['"https://pepouze-filters.pages.dev/signed-advertising-domains.txt"',
-                        '"https://pepouze-filters.pages.dev/signed-advertising-manifest.txt"',
-                        '"https://raw.githubusercontent.com/aurelien8485838/Pepouze/"'],
-         'SecurityFeedManifest.java': ['"pepouze.advertising-feed.v1"', '"pepouze.security-feed.v1"'],
-         'SelfTest.java': ['"pepouze.selftest.csv.v1"',
-                           '"{\\"schema\\":\\"pepouze.selftest.v1\\",\\"summary\\":{\\"pass\\":"'],
-         'TestCenterActivity.java': ['"pepouze-self-test"'],
-         'UpdatePolicy.java': ['"https://github.com/aurelien8485838/Pepouze/releases/download/"'],
-         'Updates.java': ['"https://api.github.com/repos/aurelien8485838/Pepouze/releases/latest"']}
-        matcher = re.compile(r'p[eé]pouze', re.IGNORECASE)
-        lexer = re.compile(r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"')
-        for path in (ROOT/'app/src').rglob('*.java'):
-            for match in lexer.finditer(path.read_text()):
-                literal=match.group()
-                if literal.startswith('"') and matcher.search(unicodedata.normalize('NFC',literal)):
-                    self.assertIn(literal,allowed.get(path.name,[]),(path,literal))
-        for path in (ROOT/'app/src').rglob('*.xml'):
-            tree=ET.parse(path).getroot()
-            # Resource references such as @color/pepouze_primary are not text.
-            visible=list(tree.iter('string'))
-            for plural in tree.iter('plurals'):
-                visible.extend(plural.findall('item'))
-            for node in visible:
-                value=''.join(node.itertext())
-                if matcher.search(unicodedata.normalize('NFC',value)):
-                    self.assertEqual((node.get('name'),value),
-                        ('about_source_code','Dépôt du projet : https://github.com/aurelien8485838/Pepouze'))
-        self.assertIn('"pépouz-rapport-"',source('TestCenterActivity'))
-        self.assertIn('PEPOUZ TEST REPORT v2',source('TestCenterActivity'))
-        for filename in ('pépouz-permissions.txt','pépouz-securite-android.txt','pépouz-autotests-cyber.txt'):
-            self.assertIn('"'+filename+'"',source('SecurityDiagnosticActivity'))
-        self.assertIn('".pepouz.tsv"',source('AuditExport'))
-        self.assertIn('"pépouz.apk"',source('ApkProvider'))
-
-    def test_security_status_distinct_from_tunnel(self):
-        s=source('MainActivity')
-        self.assertIn('securityStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE)',s)
-        self.assertIn('Rules.ChoiceView choiceView=Rules.choiceView(this);',s)
-        self.assertIn('SecurityRulePublication.State actualSecurity=choiceView.actual;',s)
-        self.assertIn('setIfChanged(securityStatus,securityMessage)',s)
-        self.assertIn('full&&settled?R.string.ui_cyber_on:R.string.ui_cyber_unconfirmed',s)
-        self.assertIn('setIfChanged(protectionSecurity,actualSecurity.homeProtectionText(full&&choiceView.stable&&!securityPending&&!securityWriteFailed&&!securityBusy))',s)
-        self.assertIn('R.string.ui_security_status',s)
-        self.assertIn('protection==Protection.ACTIVE&&!tunnelReady',source('SecurityRulePublication'))
-    def test_remote_security_summary_requires_admission(self):
-        main=source('MainActivity')
-        vpn=source('DnsVpn')
-        state=source('HomeUiState')
-        self.assertIn('return local||(approvedRoute&&observedProtectiveRoute);',state)
-        self.assertIn('HomeUiState.securityCoverage(localSecurity,H4Admission.APPROVED_ROUTE,remoteSecurity)',main)
-        self.assertIn('H4Admission.APPROVED_ROUTE,protectiveRouteConfigured()',vpn)
-        self.assertIn('service.dnsRouteChoice==1&&service.requestedDnsRoute()==1',vpn)
-        self.assertIn('active&&!recovering&&!dnsOutage',vpn)
-        self.assertIn('H4Admission.APPROVED_ROUTE?R.string.ui_cyber_remote_configured:R.string.ui_cyber_remote_recipe',main)
-        self.assertIn('if(remoteSecurity&&!localSecurity&&full&&settled)setIfChanged(protectionSecurity,securityMessage);',main)
-
-    def test_shared_security_diagnostics_entry_points(self):
-        main=source('MainActivity'); center=source('TestCenterActivity'); shared=source('SecurityDiagnosticActivity')
-        for host in (main,center):
-            self.assertIn('extends SecurityDiagnosticActivity',host)
-            self.assertIn('super.onResume()',host)
-            self.assertIn('super.onPause()',host)
-            self.assertIn('super.onActivityResult(',host)
-        self.assertIn('this::deviceSecurity',main)
-        self.assertIn('getString(R.string.ui_device_security)',main)
-        self.assertNotIn('getActiveAdmins()',main)
-        self.assertIn('UnifiedAudit.observe(r,"DEVICE-ADMIN"',center)
-        self.assertIn('CyberSelfTest.run(getCacheDir().toPath())',center)
-        self.assertIn('if(request==SECURITY_EXPORT)receiveSecurityExport(code,data);',shared)
-        self.assertIn('securityResumed=false;invalidateSecurityDelivery();super.onPause();',shared)
-        self.assertIn('!securityResumed||request!=permissionsRequest',shared)
-        self.assertNotIn('SecurityDiagnosticActivity',(MAIN/'AndroidManifest.xml').read_text())
-        self.assertIn('private static final int SECURITY_EXPORT=12;',shared)
-        self.assertIn('private static final int EXPORT=41, IMPORT=42;',center)
-    def test_exception_status_tracks_applied_revision(self):
-        s=source('MainActivity')
-        r=source('Rules')
-        self.assertIn('Rules.exceptionsPending()?View.VISIBLE:View.GONE',s)
-        self.assertIn('Rules.isCurrentExceptionEdit(edit)',s)
-        self.assertIn('applied&&!Rules.exceptionsPending()',s)
-        self.assertEqual(r.count('exceptionRevision.published(merged.revision)'),2)
-        self.assertEqual(r.count('synchronized(exceptionRevision)'),2)
-        self.assertLess(r.index('putString("exceptions",raw)'),r.index('return exceptionRevision.saved()'))
-        self.assertIn('revision=exceptionRevision.current()',r)
     def test_shared_native_style(self):
         for name in ('MainActivity','TestCenterActivity'):
             self.assertIn('BrandUi.content(scroll)',source(name))
@@ -511,51 +72,11 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('if (Build.VERSION.SDK_INT >= 28) v.setAccessibilityHeading(true)',source('BrandUi'))
     def test_touch_target_and_text_wrap(self):
         s=source('BrandUi')
-        for marker in ('b.setMinimumHeight(dp(c, BUTTON_MIN_HEIGHT_DP))','b.setMinHeight(dp(c, BUTTON_MIN_HEIGHT_DP))','BUTTON_MIN_HEIGHT_DP = 52','b.setSingleLine(false)','b.setMaxLines(Integer.MAX_VALUE)','b.setTextSize(16)','new LinearLayout.LayoutParams(-1, -2)'):
+        for marker in ('b.setMinimumHeight(dp(c, BUTTON_MIN_HEIGHT_DP))','b.setMinHeight(dp(c, BUTTON_MIN_HEIGHT_DP))','BUTTON_MIN_HEIGHT_DP = 52','b.setSingleLine(false)','b.setMaxLines(Integer.MAX_VALUE)','b.setTextSize(row ? 20 : 18)','new LinearLayout.LayoutParams(-1, -2)'):
             self.assertIn(marker,s)
         t=source('TestCenterActivity')
         self.assertIn('return BrandUi.button(parent,label,task,0,false)',t)
         self.assertIn('return BrandUi.button(parent,label,task,0,true)',t)
-    def test_approved_shared_geometry(self):
-        s=source('BrandUi'); home=source('MainActivity')
-        self.assertIn('BUTTON_RADIUS_DP = 24',s)
-        self.assertIn('CARD_RADIUS_DP = 24',s)
-        self.assertIn('int radius = BUTTON_RADIUS_DP',s)
-        self.assertIn('surface = shape(c, color, CARD_RADIUS_DP)',s)
-        self.assertIn('hero.setSurfaceColor(bg)',home)
-        self.assertIn('CARD_PADDING_DP = 16',s)
-        self.assertIn('int pad = dp(c, CARD_PADDING_DP)',s)
-        self.assertIn('setPadding(pad, pad, pad, pad)',s)
-        self.assertNotIn('rounded(bg,24)',home)
-        self.assertNotIn('card(l,R.color.pepouze_surface,24)',home)
-    def test_card_shared_and_noninteractive(self):
-        s=source('BrandUi'); home=source('MainActivity')
-        card=s.split('static final class Card extends LinearLayout',1)[1].split('static Button button(',1)[0]
-        for marker in ('surface.setStroke(dp(c, 1), outline)','setBackground(surface)','lp.bottomMargin = dp(c, CARD_GAP_DP)','surface.setColor(getContext().getColor(color))'):
-            self.assertIn(marker,card)
-        self.assertNotIn('setOnClickListener',card)
-        self.assertEqual(home.count('BrandUi.card(l,R.color.pepouze_surface)'),2)
-        self.assertIn('body = card(parent, R.color.pepouze_surface)',s)
-        self.assertIn('if(heroBackground!=bg){hero.setSurfaceColor(bg);if(protectionCard!=null)protectionCard.setSurfaceColor(bg);heroBackground=bg;}',home)
-        self.assertNotIn('hero.setBackground(',home)
-    def test_shared_body_text_and_density(self):
-        s=source('BrandUi')
-        for marker in ('t.setTextSize(sizeSp)','t.setGravity(gravity)','t.setPadding(0, dp(c, TEXT_PADDING_DP), 0, dp(c, TEXT_PADDING_DP))'):
-            self.assertIn(marker,s)
-        self.assertIn('BrandUi.text(this,s,size,Gravity.CENTER)',source('MainActivity'))
-        self.assertIn('BrandUi.text(this,value,size,android.view.Gravity.START | android.view.Gravity.TOP)',source('TestCenterActivity'))
-        for name in ('MainActivity','TestCenterActivity'):
-            self.assertIn('return BrandUi.dp(this,',source(name))
-    def test_destructive_button_role_keeps_confirmation_and_contrast(self):
-        s=source('BrandUi'); audit=source('TestCenterActivity')
-        self.assertIn('enum ButtonStyle { PRIMARY, SECONDARY, DESTRUCTIVE }',s)
-        self.assertIn('int fg = destructive ? R.color.pepouze_error',s)
-        self.assertNotIn('this::confirmClearEndurance',audit)
-        self.assertIn('setPositiveButton("Effacer",(d,w)->{if(endurance().isBusy())',audit)
-        for folder in ('values','values-night'):
-            p={x.get('name').removeprefix('pepouze_'):x.text for x in ET.parse(RES/folder/'pepouze_colors.xml').getroot()}
-            self.assertGreaterEqual(contrast(p['error'],p['surface']),4.5,folder)
-            self.assertGreaterEqual(contrast(p['onsurfacevariant'],p['background']),4.5,folder)
     def test_ui_decision_registry(self):
         with (ROOT/'docs/ui-ux/DECISIONS.tsv').open(encoding='utf-8',newline='') as f:
             rows=list(csv.DictReader(f,delimiter='\t'))
@@ -578,59 +99,7 @@ class UiPolicy(unittest.TestCase):
         s=source('BrandUi')
         for marker in ('-android.R.attr.state_enabled','android.R.attr.state_focused','focused.setStroke(dp(c, 3)','new RippleDrawable'):
             self.assertIn(marker,s)
-    def test_color_pairs_both_themes(self):
-        for folder in ('values','values-night'):
-            p={x.get('name').removeprefix('pepouze_'):x.text for x in ET.parse(RES/folder/'pepouze_colors.xml').getroot()}
-            for fg,bg in (('onprimary','primary'),('onsurface','surface'),('onsurfacevariant','background'),('onprimarycontainer','primarycontainer')):
-                self.assertGreaterEqual(contrast(p[fg],p[bg]),4.5,(folder,fg,bg))
-    def test_development_center_is_not_a_release_entry_point(self):
-        s=source('MainActivity')
-        self.assertIn('if(BuildConfig.DEBUG){\n            LinearLayout testsCard=',s)
-        self.assertIn('private void openTests(){\n        if(!BuildConfig.DEBUG)return;',s)
-        app=source('PepouzeApp')
-        self.assertIn('if(BuildConfig.DEBUG){memoryProbe=new MemoryProbe();enduranceProbe=new EnduranceProbe(this);registerActivityLifecycleCallbacks(this);}',app)
-        self.assertIn('if(BuildConfig.DEBUG&&memoryProbe!=null)memoryProbe.started();',app)
-        self.assertIn('if(BuildConfig.DEBUG&&memoryProbe!=null)memoryProbe.stopped();',app)
 
-    def test_secondary_pages_are_lazy_and_restore_visited_state(self):
-        s=source('MainActivity')
-        create=s.split('public void onCreate(Bundle b)',1)[1].split('private void ensurePage(',1)[0]
-        self.assertNotIn('BrandUi.heading(protection,',create)
-        self.assertNotIn('BrandUi.heading(activity,',create)
-        self.assertNotIn('BrandUi.heading(preferences,',create)
-        for key,tab,field in (('built_protection','PROTECTION','protectionCard'),('built_activity','ACTIVITY','activityCount'),('built_settings','SETTINGS','settings')):
-            self.assertIn(f'if(b.getBoolean("{key}"))ensurePage(MainTab.{tab},b);',create)
-            self.assertIn(f'out.putBoolean("{key}",{field}!=null)',s)
-        select=s.split('private void selectTab(',1)[1].split('void onBackPressed()',1)[0]
-        self.assertLess(select.index('ensurePage(next,null)'),select.index('render()'))
-        self.assertIn('if(protectionCard!=null&&selectedTab==MainTab.PROTECTION){',s)
-        render=s.split('private void render()',1)[1].split('private void diagnostic()',1)[0]
-        visible=render.index('if(protectionCard!=null&&selectedTab==MainTab.PROTECTION){')
-        self.assertGreater(render.index('renderSecurityChoice(choiceView)',visible),visible)
-        self.assertGreater(render.index('AppExclusions.current(this)',visible),visible)
-        self.assertIn('if(activityCount!=null&&selectedTab==MainTab.ACTIVITY)',s)
-        self.assertIn('if(details!=null&&selectedTab==MainTab.SETTINGS)',s)
-        self.assertIn('if(b==null)return;',s.split('private void updateInstallControl(Button b)',1)[1])
-        self.assertIn('if(protectionException!=null&&protectionException.getVisibility()!=exceptionVisibility)',s)
-
-    def test_home_sections_ordered(self):
-        s=source('MainActivity')
-        positions=[s.index(marker) for marker in ('hero=BrandUi.card(l,','BrandUi.heading(protection,R.string.ui_tab_protection)','BrandUi.heading(protection,R.string.ui_filter_settings)','BrandUi.heading(activity,R.string.ui_tab_activity)','BrandUi.heading(activity,R.string.ui_activity_tools)','BrandUi.heading(preferences,R.string.ui_tab_settings)','BrandUi.Section updatesSection=','settings=new BrandUi.Section(preferences,R.string.ui_settings_about_title')]
-        self.assertEqual(positions,sorted(positions))
-    def test_status_announcement_only_when_changed(self):
-        s=source('MainActivity')
-        self.assertEqual(s.count('ACCESSIBILITY_LIVE_REGION_POLITE'),11)
-        self.assertIn('appExclusionStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE)',s)
-        self.assertIn('if(exceptionStatus.getVisibility()!=exceptionVisibility)',s)
-        for view in ('protectionTitle','protectionSecurity','securityCommandStatus','advertisingStatus','homeAdvertisingStatus'):
-            self.assertIn(view+'.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE)',s)
-            self.assertIn('setIfChanged('+view+',',s)
-        self.assertIn('securityStatus.setAccessibilityLiveRegion',s)
-        self.assertIn('setIfChanged(securityStatus,',s)
-        self.assertIn('status.setAccessibilityLiveRegion',s)
-        self.assertIn('if(!android.text.TextUtils.equals(v.getText(),value))v.setText(value)',s)
-        self.assertIn('setIfChanged(status,',s)
-        self.assertIn('mascot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO)',s)
     def test_manual_labels_and_state(self):
         s=source('TestCenterActivity')
         self.assertIn('result.setSaveEnabled(false)',s)
@@ -638,139 +107,11 @@ class UiPolicy(unittest.TestCase):
         for marker in ('new Spinner(','new EditText(','putIntArray("manual"','PrivacyUi.privateInput(notes)'):
             self.assertNotIn(marker,s)
 
-    def test_install_handoff_guard(self):
-        s=source('MainActivity').split('private void installUpdate()',1)[1]
-        for marker in ('if(checkingInstall)return','Updates.verifiedUri(app)','if(isFinishing()||isDestroyed())return','if(!resumed)return','Intent.FLAG_GRANT_READ_URI_PERMISSION'):
-            self.assertIn(marker,s)
-        self.assertLess(s.index('if(!resumed)return'),s.index('startActivity('))
-    def test_release_and_resources(self):
-        workflow=(ROOT/'.github/workflows/android.yml').read_text()
-        self.assertIn('branches: [codex/experimental-dns-21f23, codex/jalon-1-21f119, codex/jalon-2-recette]',workflow)
-        self.assertIn('python3 scripts/test-ui-policy.py',workflow)
-        self.assertIn('if: ${{ false }}',workflow)
-        strings={x.get('name'):x.text for x in ET.parse(RES/'values/strings.xml').getroot()}
-        self.assertEqual(strings['brand_slogan'],'Naviguez l’esprit tranquille.')
-        self.assertEqual(strings['protection_active'],'Filtrage actif')
-        self.assertEqual(strings['app_name'],"Pépouz\\'")
-
-    def test_outline_error_and_primary_contrast(self):
-        for folder in ('values','values-night'):
-            p={x.get('name').removeprefix('pepouze_'):x.text for x in ET.parse(RES/folder/'pepouze_colors.xml').getroot()}
-            for fg,bg,limit in (('outline','background',3),('outline','surface',3),('error','surface',4.5),('primary','primarycontainer',3),('primary','surface',3)):
-                self.assertGreaterEqual(contrast(p[fg],p[bg]),limit,(folder,fg,bg))
-    def test_palette_matches_approved_celadon_charter(self):
-        import json
-        tokens=json.loads((ROOT/'docs/branding/V2.9/tokens.json').read_text())['colors']
-        for folder,mode in (('values','light'),('values-night','dark')):
-            p={x.get('name').removeprefix('pepouze_'):x.text for x in ET.parse(RES/folder/'pepouze_colors.xml').getroot()}
-            for name,color in p.items():
-                original={k.lower():v for k,v in tokens[mode].items()}
-                self.assertEqual(color,original[name],(mode,name))
     def test_disclosure_is_explicit_and_hidden_by_default(self):
         s=source('BrandUi')
         for marker in ('setExpanded(false)','body.setVisibility(value ? View.VISIBLE : View.GONE)','R.string.ui_collapse : R.string.ui_expand','() -> setExpanded(!expanded)'):
             self.assertIn(marker,s)
-    def test_settings_disclosure_preserves_actions(self):
-        s=source('MainActivity')
-        self.assertIn('LinearLayout options=settings.body',s)
-        for target,action in (('preferences','this::exceptions'),('exclusionsCard','this::appExceptions'),('deviceCard','this::deviceSecurity'),('diagnosticCard','this::diagnostic'),('testsCard','this::openTests'),('updatesCard','RefreshJob.manual(this)'),('preferences','this::openNotificationSettings')):
-            self.assertTrue(any('button('+target+',' in line and action in line for line in s.splitlines()),(target,action))
-        for marker in ('RefreshJob.manual(this)','this::exceptions','this::appExceptions','Settings.ACTION_VPN_SETTINGS','Settings.ACTION_APP_NOTIFICATION_SETTINGS','this::diagnostic','TestCenterActivity.class','R.string.brand_limits'):
-            self.assertIn(marker,s)
-        self.assertLess(s.index('install=button(l,'),s.index('settings=new BrandUi.Section'))
-        self.assertIn('out.putBoolean("settings_open",settings.isExpanded())',s)
-        self.assertIn('settings.setExpanded(b.getBoolean("settings_open"))',s)
-    def test_settings_cards_and_notification_failure(self):
-        s=source('MainActivity')
-        page=s.split('BrandUi.heading(preferences,R.string.ui_tab_settings)',1)[1].split('if(b!=null){',1)[0]
-        for marker in ('updatesCard','this::openNotificationSettings','settings.body','R.string.ui_settings_privacy_help','BuildConfig.VERSION_NAME','R.string.brand_slogan','R.string.brand_limits'):
-            self.assertIn(marker,page)
-        self.assertIn('settingsInstall=button(updatesCard',page)
-        method=s.split('private void openNotificationSettings(){',1)[1].split('private void openVpnSettings',1)[0]
-        for marker in ('Settings.ACTION_APP_NOTIFICATION_SETTINGS','Settings.EXTRA_APP_PACKAGE,getPackageName()','ActivityNotFoundException|SecurityException','R.string.ui_settings_notifications_failed'):
-            self.assertIn(marker,method)
 
-    def test_settings_are_minimal_and_advertising_exception_scope_preserved(self):
-        s=source('MainActivity')
-        page=s.split('BrandUi.heading(preferences,R.string.ui_tab_settings)',1)[1].split('if(b!=null){',1)[0]
-        for marker in ('button(preferences,getString(R.string.ui_domains),this::exceptions', 'settings=new BrandUi.Section(preferences,R.string.ui_settings_about_title', 'advancedSettings=new BrandUi.Section(preferences,R.string.ui_advanced_settings'):
-            self.assertIn(marker,page)
-        self.assertEqual(s.count('this::exceptions'),1)
-        self.assertLess(page.index('this::exceptions'),page.index('settings=new BrandUi.Section'))
-        self.assertLess(page.index('advancedSettings=new BrandUi.Section'),page.index('settings=new BrandUi.Section'))
-        self.assertIn('protectionHelp(options,R.string.ui_settings_privacy_help)',page)
-        self.assertIn('protectionHelp(options,R.string.brand_limits)',page)
-        editor=s.split('private void openExceptions(',1)[1].split('private void appExceptions()',1)[0]
-        self.assertIn('selectedTab!=MainTab.SETTINGS',editor)
-        self.assertEqual(editor.count('getString(R.string.ui_protection_domains_help)'),2)
-        strings={x.get('name'):x.text for x in ET.parse(RES/'values/strings.xml').getroot()}
-        self.assertEqual(strings['ui_advanced_settings'],'Outils avancés')
-        self.assertEqual(strings['ui_domains'],'Sites autorisés')
-
-    def test_protection_grouping_and_warning_priority(self):
-        s=source('MainActivity')
-        page=s.split('BrandUi.heading(protection,R.string.ui_tab_protection)',1)[1].split('BrandUi.heading(activity',1)[0]
-        for marker in ('BrandUi.card(protection,R.color.pepouze_surface)','ui_protection_cyber_help','ui_protection_device_help','ui_protection_apps_help','vpnDetails.body,R.string.brand_limits','this::openVpnSettings'):
-            self.assertIn(marker,page)
-        self.assertLess(page.index('protection.addView(protectionException)'),page.index('BrandUi.heading(protection,R.string.ui_security_status)'))
-    def test_protection_confirmation_and_native_consent(self):
-        main=source('MainActivity')
-        s=main.split('private void toggleVpn()',1)[1].split('private boolean deliverChoice()',1)[0]
-        self.assertLess(s.index('ui_protection_pause_detail'),s.index('AutoStart.pause(this)'))
-        self.assertIn('if(!protectionActionAvailable()||!(DnsVpn.active||DnsVpn.recovering))return;',s)
-        self.assertIn('if(permission==null){startVpn();return;}',s)
-        self.assertLess(s.index('ui_protection_permission_detail'),s.index('startActivityForResult(current,10)'))
-        self.assertIn('if(!protectionActionAvailable()||DnsVpn.active||DnsVpn.recovering)return;',s)
-        self.assertEqual(s.count('setNegativeButton(android.R.string.cancel,null)'),2)
-        stop=main.split('private void stopDurably()',1)[1].split('private void startVpn()',1)[0]
-        self.assertIn('selectedTab!=MainTab.SETTINGS||!advancedSettings.isExpanded()',stop)
-        self.assertLess(stop.index('setPositiveButton'),stop.index('AutoStart.remember(this,false)'))
-        self.assertIn('button(advanced,getString(R.string.ui_stop_durable),this::stopDurably',main)
-        self.assertIn('temporaryPause?R.string.ui_resume_now',main)
-        self.assertIn('DnsVpn.lockdownNow()',s)
-        self.assertIn('DnsVpn.lockdownNow()',stop)
-
-    def test_three_primary_destinations_and_nested_state_restoration(self):
-        s=source('MainActivity')
-        for marker in ('root.addView(host,new LinearLayout.LayoutParams(-1,0,1f))','buildBottomNavigation(root);','addPageNavigation(protection,R.string.ui_back,0,MainTab.SETTINGS,Gravity.START)','pages[selectedTab.ordinal()].setVisibility(View.GONE)','pages[next.ordinal()].setVisibility(View.VISIBLE)','MainTab.restore(b==null?null:b.getString("main_tab"))','out.putString("main_tab",selectedTab.name())','if(next==selectedTab)return','else super.onBackPressed()'):
-            self.assertIn(marker,s)
-        for forbidden in ('root.addView(nav,','BrandUi.navigationButton(','addNavigation(root)'):
-            self.assertNotIn(forbidden,s)
-        nav=s.split('private void buildBottomNavigation(',1)[1].split('private void selectTab(',1)[0]
-        for marker in ('MainTab[] tabs={MainTab.HOME,MainTab.ACTIVITY,MainTab.SETTINGS}','button(bar,getString(labels[i]),()->selectTab(target),0,false)','new LinearLayout.LayoutParams(0,-2,1f)','b.setSelected(i==selected)'):
-            self.assertIn(marker,nav)
-        self.assertIn('BUTTON_MIN_HEIGHT_DP = 52',source('BrandUi'))
-        ids={x.get('name') for x in ET.parse(RES/'values/ids.xml').getroot()}
-        strings={x.get('name'):x.text for x in ET.parse(RES/'values/strings.xml').getroot()}
-        for tab,resource,label in (('HOME','ui_scroll','Accueil'),('PROTECTION','ui_scroll_protection','Protection'),('ACTIVITY','ui_scroll_activity','Activité'),('SETTINGS','ui_scroll_settings','Réglages')):
-            self.assertIn(resource,ids);self.assertIn('MainTab.'+tab+',R.id.'+resource,s)
-            self.assertEqual(strings['ui_tab_'+tab.lower()],label)
-        self.assertIn('scroll.setId(id)',s)
-        self.assertIn('host.addView(scroll,new FrameLayout.LayoutParams(-1,-1))',s)
-
-    def test_tab_departure_invalidates_async_deliveries(self):
-        s=source('MainActivity');select=s.split('private void selectTab(',1)[1].split('void onBackPressed()',1)[0]
-        for marker in ('if(selectedTab==MainTab.PROTECTION){appsRequest++;invalidateSecurityDelivery();}','if(selectedTab==MainTab.ACTIVITY)diagnosticRequest++;','if(selectedTab==MainTab.HOME||selectedTab==MainTab.SETTINGS)installRequest++;'):
-            self.assertIn(marker,select)
-        self.assertIn('protected final void invalidateSecurityDelivery(){permissionsRequest++;if(permissionsWorker!=null){permissionsWorker.interrupt();permissionsWorker=null;}}',source('SecurityDiagnosticActivity'))
-        self.assertIn('if(request!=installRequest)return;',s)
-        self.assertIn('if(!resumed||selectedTab!=MainTab.PROTECTION)return;',s)
-        self.assertIn('if(selectedTab!=MainTab.ACTIVITY)return;',s)
-
-    def test_shared_actions_and_real_values_in_multiple_tabs(self):
-        s=source('MainActivity')
-        self.assertEqual(s.count('this::primaryAction'),2)
-        self.assertEqual(s.count('this::installUpdate'),2)
-        for marker in ('setIfChanged(protectionTitle,title)','setIfChanged(protectionDetail,description)','setIfChanged(protectionSecurity,actualSecurity.homeProtectionText(full&&choiceView.stable&&!securityPending&&!securityWriteFailed&&!securityBusy))','protectionException.setVisibility(exceptionVisibility)','setIfChanged(protectionToggle,displayedAction)','setIfChanged(activityCount,blocked<0?getString(R.string.ui_count_missing):getString(R.string.ui_count_value,blocked))','setIfChanged(activityScope,blocked<0?R.string.ui_no_tunnel:active?R.string.ui_current_tunnel:R.string.ui_last_tunnel)','settingsInstall.setVisibility(visibility)','updateInstallControl(install);updateInstallControl(settingsInstall)','if(checkingInstall)return;'):
-            self.assertIn(marker,s)
-        self.assertEqual(s.count('activityStats.passiveTotals()'),1)
-        self.assertNotIn('activityStats.blockedForUi()',s)
-        self.assertEqual(s.count('Updates.verifiedUri(app)'),1)
-
-    def test_ready_only_mint_and_noncolor_state(self):
-        s=source('MainActivity')
-        for marker in ('HomeUiState.resolve(active,recovering,tcp,!error.isEmpty(),DnsVpn.dnsOutage)','boolean full=state.full()','both?R.color.pepouze_primarycontainer:R.color.pepouze_surface','switch(state.displayTone(coverage))','case DNS_OUTAGE: title=R.string.dns_outage','case DNS_OUTAGE_UDP_ONLY: title=R.string.dns_outage_udp_only','case DEGRADED: title=R.string.tcp_degraded','case INCIDENT: title=R.string.error_title','case TRANSITION: title=R.string.ui_filters_checking','setIfChanged(status,title)'):
-            self.assertIn(marker,s)
     def test_master_v1_registry(self):
         with (ROOT/'docs/codex/CONFORMITE-V1.0.tsv').open(encoding='utf-8',newline='') as f:
             entries=list(csv.DictReader(f,delimiter='\t'))
@@ -782,41 +123,11 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('CAHIER-DES-CHARGES-V1.0.md',(ROOT/'AGENTS.md').read_text())
         self.assertIn('CAHIER-DES-CHARGES-V1.0.md',(ROOT/'docs/codex/FEUILLE-DE-ROUTE.md').read_text())
 
-    def test_master_v1_full_state_and_public_exception_scope(self):
-        strings={x.get('name'):x.text for x in ET.parse(RES/'values/strings.xml').getroot() if x.tag=='string'}
-        self.assertEqual(strings['ui_filters_active'],'Pépouz’ vous protège')
-        self.assertIn('Cette exception ne modifie pas les règles de sécurité',strings['ui_protection_domains_help'])
-        s=source('MainActivity')
-        self.assertEqual(s.count('R.string.ui_filters_active'),1)
-        self.assertIn('case BOTH:title=R.string.ui_filters_active;description=R.string.ui_protection_normal;break;',s)
-        self.assertIn('int layerVisibility=View.GONE;',s)
-        self.assertIn('else if(both&&excludedApps)description=R.string.brand_active_detail;',s)
-        self.assertIn('boolean excludedApps=DnsVpn.excludedAppsApplied;',s)
-        vpn=source('DnsVpn')
-        self.assertLess(vpn.index('b.addDisallowedApplication(pkg);userExclusion=true;'),vpn.index('tun=b.establish()'))
-        self.assertLess(vpn.index('tun=b.establish()'),vpn.index('excludedAppsApplied=userExclusion;'))
-        self.assertLess(vpn.index('excludedAppsApplied=userExclusion;'),vpn.index('recovering=false;active=true;'))
-        self.assertIn('active=false;dnsOutage=false;resolver=null;excludedAppsApplied=false;',vpn)
-        for view in ('securityStatus','homeAdvertisingStatus'):
-            self.assertIn(f'{view}.setVisibility(layerVisibility)',s)
-
-    def test_semantic_status_contrasts(self):
-        expected={'warning_ink','warning_fill','info_ink','info_fill','error_fill'}
-        for folder in ('values','values-night'):
-            brand={x.get('name'):x.text for x in ET.parse(RES/folder/'pepouze_colors.xml').getroot()}
-            status={x.get('name').removeprefix('pepouze_status_'):x.text for x in ET.parse(ROOT/'docs/branding/V2.8/legacy-android-res'/folder/'pepouze_status_colors.xml').getroot()}
-            self.assertEqual(set(status),expected)
-            active={x.get('name').removeprefix('pepouze_status_'):x.text for x in ET.parse(RES/folder/'pepouze_status_colors.xml').getroot()}
-            self.assertEqual(active,{'info_ink':status['info_ink']})
-            for name in ('warning','info','error'):
-                ink=brand['pepouze_error'] if name=='error' else status[name+'_ink']
-                for bg in (status[name+'_fill'],brand['pepouze_surface']):
-                    self.assertGreaterEqual(contrast(ink,bg),4.5,(folder,name,ink,bg))
     def test_status_vectors_preserve_official_expression(self):
         ns='{http://schemas.android.com/apk/res/android}'
         svg_ns='{http://www.w3.org/2000/svg}'
-        for role,original,ink in (('warning','pause','pepouze_status_warning_ink'),('info','pause','pepouze_status_info_ink'),('error','error','pepouze_error')):
-            vector=ET.parse(ROOT/'docs/branding/V2.8/legacy-android-res/drawable'/('pepouze_status_'+role+'.xml')).getroot()
+        for role,original,ink in (('warning','pause','pepouz_status_warning_ink'),('info','pause','pepouz_status_info_ink'),('error','error','pepouz_error')):
+            vector=ET.parse(ROOT/'docs/branding/V2.8/legacy-android-res/drawable'/('pepouz_status_'+role+'.xml')).getroot()
             self.assertEqual(vector.tag,'vector')
             self.assertEqual(vector.get(ns+'viewportWidth'),'128')
             self.assertEqual(vector.get(ns+'viewportHeight'),'128')
@@ -825,7 +136,7 @@ class UiPolicy(unittest.TestCase):
             paths=vector.findall('path')
             official=ET.parse(ROOT/'docs/branding/06-illustrations'/('mascotte-'+original+'.svg')).getroot().findall(svg_ns+'path')
             self.assertEqual(len(paths),len(official)+1)
-            self.assertEqual(paths[0].get(ns+'fillColor'),'@color/pepouze_status_'+role+'_fill')
+            self.assertEqual(paths[0].get(ns+'fillColor'),'@color/pepouz_status_'+role+'_fill')
             for actual,ref in zip(paths[1:],official):
                 for v,s in (('pathData','d'),('strokeWidth','stroke-width'),('strokeLineCap','stroke-linecap'),('strokeLineJoin','stroke-linejoin')):
                     self.assertEqual(actual.get(ns+v),ref.get(s))
@@ -851,124 +162,8 @@ class UiPolicy(unittest.TestCase):
         spec=(ROOT/'docs/ui-ux/SPECIFICATION.md').read_text()
         self.assertIn('Branding V2.8',spec)
         self.assertIn('pepouz_active.xml',spec)
-        self.assertNotIn('Réutiliser `pepouze_happy.png`',spec)
+        self.assertNotIn('Réutiliser `pepouz_happy.png`',spec)
         self.assertNotIn('Gris neutre à l’arrêt volontaire : recommandation distincte à confirmer',spec)
-    def test_status_tone_rendering(self):
-        s=source('MainActivity')
-        for role,ink,drawable in (('ACTIVE','pepouze_onprimarycontainer','pepouz_active'),('WARNING','pepouz_status_warning_text','pepouz_warning'),('ERROR','pepouze_error','pepouz_error'),('INFO','pepouze_status_info_ink','pepouz_initializing'),('PAUSED','pepouze_onsurface','pepouz_disabled')):
-            self.assertIn(f'case {role}: fg=R.color.{ink};mascotId=R.drawable.{drawable};break;',s)
-        self.assertIn('if(!Integer.valueOf(mascotId).equals(mascot.getTag()))',s)
-        self.assertIn('mascot.setImageDrawable(null);mascot.setTag(null)',s)
-        self.assertIn('setIfChanged(statusDetail,description)',s)
-    def test_v28_status_and_dual_card_lifecycle(self):
-        s=source('MainActivity')
-        for marker in ('logo.setImageResource(R.drawable.pepouz_brand_logo)',
-                       'protectionMascot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO)',
-                       'protectionMascot.setImageResource(mascotId)',
-                       'protectionMascot.setImageDrawable(null)',
-                       'protectionCard.setSurfaceColor(bg)',
-                       'protectionTitle.setTextColor(getColor(fg))',
-                       'protectionDetail.setTextColor(detailColor)'):
-            self.assertIn(marker,s)
-        self.assertNotIn('R.drawable.pepouz_unknown',s) # reserved, no invented engine state
-        self.assertNotIn('R.drawable.pepouze_logo',s)
-        for folder in ('values','values-night'):
-            colors={n.get('name'):n.text for p in (RES/folder).glob('*colors.xml') for n in ET.parse(p).getroot() if n.tag=='color'}
-            for fg,bg in (('pepouz_status_warning_text','pepouze_surface'),('pepouze_status_info_ink','pepouze_surface'),('pepouze_error','pepouze_surface'),('pepouze_onsurface','pepouze_surface'),('pepouze_onprimarycontainer','pepouze_primarycontainer')):
-                self.assertGreaterEqual(contrast(colors[fg],colors[bg]),4.5,(folder,fg,bg))
-    def test_v28_assets_byte_exact_and_mapping(self):
-        import hashlib, json
-        locked=json.loads((ROOT/'docs/branding/V2.8/ressources-verrouillees.json').read_text())
-        files={k.removeprefix('overlay/'):v for k,v in locked.items() if k.startswith('overlay/')}
-        self.assertEqual(len(files),29)
-        palette_pins=json.loads((ROOT/'docs/branding/V2.9/palette-sha256.json').read_text())
-        self.assertEqual(set(palette_pins),{'app/src/main/res/values/pepouze_colors.xml','app/src/main/res/values-night/pepouze_colors.xml'})
-        for name,digest in files.items():
-            digest=palette_pins.get(name,digest)
-            data=(ROOT/name).read_bytes()
-            if name=='app/src/main/res/drawable/pepouz_initializing.xml':
-                # Explicit PO decision, the smile is the sole permitted change.
-                old=b'M51 72 H77'
-                new=b'M51 69 Q64 83 77 69'
-                self.assertEqual(data.count(new),1)
-                self.assertNotIn(old,data)
-                data=data.replace(new,old)
-            self.assertEqual(hashlib.sha256(data).hexdigest(),digest,name)
-        states=json.loads((ROOT/'docs/branding/V2.8/correspondances.json').read_text())['states']
-        self.assertEqual(states,{'ACTIVE':'active','PAUSED':'disabled','STARTING':'initializing','RECONNECTING':'initializing','TRANSITION':'initializing','DEGRADED':'warning','DNS_OUTAGE':'warning','DNS_OUTAGE_UDP_ONLY':'warning','INCIDENT':'error'})
-    def test_home_essential_order_and_advanced_actions(self):
-        s=source('MainActivity')
-        home=s.split('setContentView(root);',1)[1].split('BrandUi.heading(protection,R.string.ui_tab_protection)',1)[0]
-        markers=('hero=BrandUi.card(l,','hero.addView(status)','hero.addView(securityStatus)','hero.addView(homeAdvertisingStatus)','toggle=button(hero,','counterCard.addView(homeAdvertisingCount)','l.addView(exceptionStatus)','install=button(l,')
-        positions=[home.index(m) for m in markers]
-        self.assertEqual(positions,sorted(positions))
-        for forbidden in ('BrandUi.shortcuts(', 'ui_home_shortcuts','ui_blocked_label','ui_home_no_history','brand_version','brand_slogan'):
-            self.assertNotIn(forbidden,home)
-        self.assertIn('advancedSettings=new BrandUi.Section(preferences,R.string.ui_advanced_settings',s)
-        self.assertIn('button(preferences,getString(R.string.ui_advanced_protection),()->selectTab(MainTab.PROTECTION)',s)
-        self.assertIn('MainTab[] tabs={MainTab.HOME,MainTab.ACTIVITY,MainTab.SETTINGS}',s)
-        for action in ('this::deviceSecurity','this::exceptions','this::diagnostic','this::openTests'):
-            self.assertIn(action,s)
-        opener=s.split('private void openTests(',1)[1].split('private LinearLayout page(',1)[0]
-        self.assertIn('selectedTab!=MainTab.ACTIVITY',opener)
-        self.assertIn('startActivity(new Intent(this,TestCenterActivity.class))',opener)
-        self.assertEqual(s.count('startActivity(new Intent(this,TestCenterActivity.class))'),1)
-        self.assertIn('R.drawable.ic_pepouze_tests',s)
-    def test_home_shortcut_grid_adaptive_native(self):
-        s=source('BrandUi').split('static void shortcuts(',1)[1].split('static Button navigationButton(',1)[0]
-        for marker in ('labels.length!=4','icons.length!=4','actions.length!=4','config.screenWidthDp>=360&&config.fontScale<1.3f?2:1','i+=columns','button(row,c.getString(labels[index]),actions[index],0,false)','b.setMinHeight(dp(c,80))','b.setMinimumHeight(dp(c,80))','b.setCompoundDrawablesRelativeWithIntrinsicBounds(0,icons[index],0,0)','new LinearLayout.LayoutParams(0,-2,1f)','rowParams.bottomMargin=dp(c,CARD_GAP_DP)'):
-            self.assertIn(marker,s)
-        self.assertNotIn('setMaxLines(',s)
-        self.assertNotIn('setSingleLine(true)',s)
-    def test_activity_history_notice_without_collection(self):
-        strings={n.get('name'):n.text for n in ET.parse(RES/'values/strings.xml').getroot() if n.tag=='string'}
-        self.assertEqual(strings['ui_home_no_history'],'Aucun historique de navigation conservé. Les compteurs de session sont distincts du total publicitaire cumulé.')
-        s=source('MainActivity')
-        self.assertIn('protectionHelp(activityStats,R.string.ui_home_no_history)',s)
-        self.assertEqual(s.count('activityStats.passiveTotals()'),1)
-        self.assertNotIn('activityStats.blockedForUi()',s)
-    def test_activity_counter_and_accessible_limits(self):
-        s=source('MainActivity')
-        for marker in ('R.string.ui_blocked_label','long blocked=session==null?-1:session.blocked','R.string.ui_count_value','R.string.ui_current_tunnel:R.string.ui_last_tunnel','R.string.ui_no_tunnel','R.string.ui_count_missing','protectionHelp(vpnDetails.body,R.string.brand_limits)','if(blocked!=lastBlocked)'):
-            self.assertIn(marker,s)
-        self.assertNotIn('new Random(',s)
-    def test_lifetime_advertising_counter_on_home(self):
-        s=source('MainActivity')
-        strings={n.get('name'):n.text for n in ET.parse(RES/'values/strings.xml').getroot() if n.tag=='string'}
-        for marker in ('homeAdvertisingCount=text("",32)', 'counterCard.addView(homeAdvertisingCount)', 'AdvertisingCounter counter=((PepouzeApp)getApplication()).advertisingCounter()', 'long lifetimeAdvertising=counter.total()',
-                       'if(lifetimeAdvertising!=lastAdvertisingCount)',
-                       'setIfChanged(homeAdvertisingCount,lifetimeAdvertising<0?getString(R.string.ui_count_missing):getString(R.string.ui_count_value,lifetimeAdvertising))',
-                       'R.string.ui_lifetime_title',
-                       'protectionHelp(activityStats,R.string.ui_lifetime_advertising_help)',
-                       'activityStats.addView(lifetimeAdvertisingWarning)',
-                       'counter.storageHealthy()?View.GONE:View.VISIBLE',
-                       'R.string.ui_lifetime_advertising_unavailable:R.string.ui_lifetime_advertising_save_failed'):
-            self.assertIn(marker,s)
-        self.assertIn('requêtes publicitaires et de suivi bloquées',strings['ui_lifetime_advertising_count'])
-        self.assertIn('Il ne mesure pas les publicités retirées',strings['ui_lifetime_advertising_help'])
-        self.assertIn('hors menaces de sécurité',strings['ui_lifetime_advertising_help'])
-        self.assertNotIn('homeAdvertisingCount.setAccessibilityLiveRegion',s)
-    def test_activity_counter_scope_tracks_established_tunnel(self):
-        s=source('MainActivity');vpn=source('DnsVpn');stats=source('NetworkDiagnostics')
-        self.assertIn('static volatile NetworkDiagnostics diagnostics=new NetworkDiagnostics()',vpn)
-        self.assertLess(vpn.index('tun=b.establish()'),vpn.index('NetworkDiagnostics.forTunnel(((PepouzeApp)getApplication()).advertisingCounter())'))
-        self.assertIn('NetworkDiagnostics activityStats=DnsVpn.diagnostics;',s)
-        self.assertIn('blocked<0?getString(R.string.ui_count_missing)',s)
-        self.assertIn('blocked<0?R.string.ui_no_tunnel:active?',s)
-        self.assertIn('long blockedForUi(){return tunnel?blocked():-1;}',stats)
-        self.assertIn('setIfChanged(activityScope,blocked<0?R.string.ui_no_tunnel:active?R.string.ui_current_tunnel:R.string.ui_last_tunnel)',s)
-
-    def test_activity_diagnostic_has_summary_and_explicit_copy(self):
-        s=source('MainActivity')
-        method=s.split('private void diagnostic()',1)[1].split('private void openSecurityExceptions()',1)[0]
-        for marker in ('NetworkDiagnostics stats=DnsVpn.diagnostics','hasTunnel?stats.snapshot():null',
-                       'snap==null?R.string.ui_no_tunnel', 'snap.completed(),snap.blocked(),snap.failed()',
-                       'if(snap!=null)', 'R.string.ui_diagnostic_privacy',
-                       'new BrandUi.Section(body,R.string.ui_diagnostic_details,0)',
-                       'setNeutralButton(R.string.ui_diagnostic_copy', 'PrivacyUi.copySensitive'):
-            self.assertIn(marker,method)
-        self.assertNotIn('new Thread',method.split('private void showDiagnostic(',1)[1])
-        self.assertIn('this::openTests',s)
 
     def test_notification_prompt_not_on_launch(self):
         s=source('MainActivity');create=s.split('void onCreate(Bundle b)',1)[1].split('void onSaveInstanceState',1)[0]
@@ -991,21 +186,16 @@ class UiPolicy(unittest.TestCase):
 
     def test_system_font_and_button_outline(self):
         s=source('BrandUi')
-        for marker in ('Typeface.create("sans-serif-medium", Typeface.NORMAL)','b.setLetterSpacing(0f)','normal.setStroke(dp(c, 1), c.getColor(destructive ? R.color.pepouze_error : R.color.pepouze_outline))','b.setCompoundDrawableTintList(b.getTextColors())'):
+        for marker in ('c.getResources().getFont(R.font.gabarito)','b.setLetterSpacing(0f)','if (destructive) normal.setStroke(dp(c, 1), c.getColor(R.color.pepouz_error))','b.setCompoundDrawableTintList(b.getTextColors())'):
             self.assertIn(marker,s)
-        self.assertFalse(any(RES.rglob('*.ttf')))
+        # Only the approved open-licence family, byte for byte, with its licence.
+        import hashlib
+        pins={'gabarito_400.ttf': '1a6e4b5d7c1931d6f8c830176609580cc272c30ae6b575bc3014c12779cd2d4d', 'gabarito_600.ttf': 'c21ba6c8e0c21d54dbdbd7c99f8910df2df32024e4180361410dd49e1b04cc9d', 'gabarito_700.ttf': 'b243d42d60ac7279160cff0ed7fe5771946d2851fc8e95a9af1c15aaa9d8e2cb'}
+        self.assertEqual({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in RES.rglob('*.ttf')},pins)
+        self.assertIn('SIL OPEN FONT LICENSE Version 1.1',(RES/'raw/gabarito_ofl.txt').read_text())
+        self.assertIn('R.raw.gabarito_ofl',source('MainActivity'))
         self.assertFalse(any(RES.rglob('*.otf')))
-    def test_exception_field_label_and_privacy(self):
-        s=source('MainActivity').split('private void exceptions()',1)[1].split('private void appExceptions()',1)[0]
-        for marker in ('label.setLabelFor(e.getId())','R.string.ui_domain_help','TYPE_TEXT_FLAG_NO_SUGGESTIONS','PrivacyUi.privateInput(e)','R.string.ui_domain_hint'):
-            self.assertIn(marker,s)
 
-    def test_domain_validation_keeps_dialog_open(self):
-        s=source('MainActivity').split('private void exceptions()',1)[1].split('private void appExceptions()',1)[0]
-        self.assertIn('ExceptionInput.validate(raw)',s)
-        self.assertLess(s.index('e.setError('),s.index('Rules.saveExceptions(app,raw)'))
-        self.assertIn('setPositiveButton("Enregistrer",null)',s)
-        self.assertIn('R.string.ui_exceptions_pending',s)
     def test_destructive_report_actions_confirmed(self):
         s=source('TestCenterActivity')
         self.assertNotIn('this::confirmClearEndurance',s)
@@ -1021,75 +211,6 @@ class UiPolicy(unittest.TestCase):
         self.assertNotIn('new Spinner(',create)
         self.assertNotIn('choiceAdapter()',create)
         self.assertIn('Non vérifié automatiquement',s)
-
-    def test_individual_exception_editor_preserves_draft_and_privacy(self):
-        s=source('MainActivity').split('private void exceptions()',1)[1].split('private void legacyExceptions(',1)[0]
-        for marker in ('ExceptionInput.Draft.listEligible(saved)','legacyExceptions(restore)','PrivacyUi.privateInput(input)','label.setLabelFor(input.getId())','list.setSaveEnabled(false)','draft.add(input.getText().toString())','draft.remove(draftIndex)','R.string.ui_domain_remove_title','R.string.ui_domain_finish_input','R.string.ui_domain_apply','ExceptionInput.validate(raw)','applyExceptions(dialog,raw)'):
-            self.assertIn(marker,s)
-        self.assertNotIn('Rules.saveExceptions',s)
-        self.assertLess(s.index('ExceptionInput.validate(raw)'),s.index('applyExceptions(dialog,raw)'))
-
-    def test_exception_discard_guard(self):
-        s=source('MainActivity')
-        self.assertIn('guardExceptionDismiss(dialog,()->!draft.raw().equals(saved)||input.getText().length()!=0)',s)
-        self.assertIn('guardExceptionDismiss(dialog,()->!saved.equals(e.getText().toString()))',s)
-        guard=s.split('private void guardExceptionDismiss(',1)[1].split('private void applyExceptions(',1)[0]
-        for marker in ('setCanceledOnTouchOutside(false)','setCancelable(false)','BUTTON_NEGATIVE','KEYCODE_BACK','if(!dirty.getAsBoolean())','ui_domain_keep_editing','ui_domain_discard'):
-            self.assertIn(marker,guard)
-        self.assertNotIn('Rules.saveExceptions',guard)
-        self.assertNotIn('Bundle(',guard)
-
-    def test_domain_edit_bound(self):
-        s=source('MainActivity').split('private void exceptions()',1)[1].split('private void appExceptions()',1)[0]
-        self.assertIn('ExceptionInput.acceptsEdit',s)
-        self.assertIn('return dest.subSequence(dstart,dend)',s)
-        self.assertLess(s.index('ExceptionInput.validate(raw)'),s.index('Rules.saveExceptions(app,raw)'))
-    def test_app_inventory_background(self):
-        s=source('MainActivity').split('private void appExceptions()',1)[1].split('private void showAppExceptions',1)[0]
-        self.assertLess(s.index('new Thread('),s.index('queryIntentActivities'))
-        self.assertLess(s.index('runOnUiThread'),s.index('showAppExceptions('))
-        for marker in ('if(!appsButton.isEnabled())return','if(!resumed)return','if(isFinishing()||isDestroyed())return','byPackage.containsKey(pkg)','request!=appsRequest||selectedTab!=MainTab.PROTECTION'):
-            self.assertIn(marker,s)
-    def test_saved_exclusions_remain_visible(self):
-        s=source('MainActivity')
-        self.assertIn('AppExclusionList.build(byPackage,chosen',s)
-        self.assertIn('java.util.Set<String> chosen=choices.selected',s)
-        self.assertIn('R.string.ui_apps_reload_failed',s)
-    def test_whole_app_exclusion_requires_confirmation_for_additions(self):
-        s=source('MainActivity').split('private void showAppExceptions(',1)[1].split('private void updateInstallControls()',1)[0]
-        self.assertIn('if(!previous.containsAll(snapshot))',s)
-        self.assertIn('new java.util.HashSet<>(chosen)',s)
-        self.assertIn('setMessage(R.string.ui_protection_apps_help).setNegativeButton(android.R.string.cancel,null)',s)
-        self.assertIn('(dialog,which)->saveAppExceptions(previous,snapshot)',s)
-        self.assertIn('}else saveAppExceptions(previous,snapshot);',s)
-        self.assertEqual(s.count('AppExclusions.save(app,expected,chosen)'),1)
-
-    def test_app_exclusion_write_checked_before_reload(self):
-        s=source('MainActivity').split('private void saveAppExceptions(',1)[1].split('private void updateInstallControls()',1)[0]
-        self.assertIn('APP_EXCLUSION_BUSY.compareAndSet(false,true)',s)
-        adapter=source("AppExclusions")
-        self.assertIn('storage.write(value)',adapter)
-        self.assertLess(adapter.index('remove("excluded_apps").commit()'),adapter.index('return storage.write(value)'))
-        self.assertIn('getNoBackupFilesDir()',adapter)
-        storage=source("AppExclusionFile")
-        self.assertIn("StandardCopyOption.ATOMIC_MOVE",storage)
-        self.assertLess(storage.index("file.getFD().sync()"),storage.index("publisher.publish(temp,path)"))
-        self.assertIn("if(writer.write(next)){confirmed=next;return true;}",source("AppExclusionStore"))
-        self.assertIn('AppExclusions.current(this)',source("DnsVpn"))
-        self.assertIn('AppExclusions.current(this).size()',source("TestCenterActivity"))
-        vpn=source("DnsVpn")
-        self.assertLess(vpn.index('tun=b.establish()'),vpn.index('appliedAppExclusions=java.util.Collections.unmodifiableSet(applied)'))
-        self.assertIn('!AppExclusions.current(this).equals(DnsVpn.appliedAppExclusions)',source("MainActivity"))
-        self.assertIn('if(persisted&&(DnsVpn.active||DnsVpn.recovering))',s)
-        self.assertLess(s.index('AppExclusions.save('),s.index('startForegroundService'))
-        self.assertIn('if(!persisted)Toast.makeText(this,R.string.ui_apps_write_failed',s)
-
-    def test_install_permission_explicit(self):
-        s=source('MainActivity').split('private void installUpdate()',1)[1]
-        self.assertIn('R.string.ui_install_permission_title',s)
-        self.assertIn('if(request!=installRequest)return',s)
-        self.assertIn('ActivityNotFoundException|SecurityException',s)
-        self.assertIn('setPositiveButton(R.string.ui_install_open_settings',s)
 
     def test_report_preparation_off_main_thread(self):
         s=source('TestCenterActivity')
@@ -1122,15 +243,6 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('commitExport(action,output)',s)
         self.assertIn('openInputStream(destination)',s)
         self.assertNotIn('this::chooseExport',s)
-
-    def test_diagnostic_result_invalidated_on_pause(self):
-        s=source('MainActivity')
-        pause=s.split('void onPause()',1)[1].split('}',1)[0]
-        diagnostic=s.split('private void diagnostic()',1)[1].split('private void showDiagnostic(',1)[0]
-        self.assertIn('diagnosticRequest++',pause)
-        self.assertIn('if(!resumed||!diagnosticButton.isEnabled())return',diagnostic)
-        self.assertIn('final long request=++diagnosticRequest',diagnostic)
-        self.assertIn('if(resumed&&request==diagnosticRequest&&selectedTab==MainTab.ACTIVITY)showDiagnostic',diagnostic)
 
     def test_pending_export_button_state(self):
         s=source('TestCenterActivity')
@@ -1217,21 +329,9 @@ class UiPolicy(unittest.TestCase):
         self.assertNotIn('REPORT_PREPARATION.set(false)',pause+destroy)
         self.assertIn('fichier éventuellement incomplet',s)
 
-    def test_plain_language_keeps_safety_context(self):
-        strings = {e.attrib['name']: e.text for e in ET.parse(RES / 'values/strings.xml').getroot().findall('string')}
-        self.assertEqual(strings['endurance_clear'], 'Effacer le rapport')
-        self.assertIn('déjà exportés', strings['ui_clear_report_detail'])
-        self.assertIn('non facturée', strings['auto_updates'])
-        self.assertIn('compatible', strings['ui_audit_import_invalid'])
-        self.assertIn('%3$,d', strings['ui_diagnostic_summary'])
-        self.assertIn('ne prouvent pas', strings['ui_audit_confirm_conditions'])
-        self.assertIn('Confirmez', strings['ui_audit_confirm_conditions'])
-        self.assertIn('R.string.ui_audit_confirm_conditions', source('TestCenterActivity'))
-        self.assertEqual(source('TestCenterActivity').count('getString(R.string.ui_audit_interrupted)'), 2)
-
     def test_motion_is_finite_and_respects_system(self):
         s=source('UiMotion')
-        for marker in ('STATUS_MS=240L, PAGE_MS=220L','ValueAnimator.areAnimatorsEnabled()', '!power.isPowerSaveMode()', 'view.isShown()', 'view.isAttachedToWindow()', 'view.animate().cancel()', 'view.setAlpha(1f);view.setTranslationY(0f)', 'setDuration(STATUS_MS)', 'setDuration(PAGE_MS)'):
+        for marker in ('STATUS_MS=240L, PAGE_MS=220L, FELT_MS=460L, GROUND_MS=320L','ValueAnimator.areAnimatorsEnabled()', '!power.isPowerSaveMode()', 'view.isShown()', 'view.isAttachedToWindow()', 'view.animate().cancel()', 'view.setAlpha(1f);view.setTranslationY(0f)', 'setDuration(PAGE_MS)'):
             self.assertIn(marker,s)
         for marker in ('Handler','postDelayed','setRepeatCount','withEndAction','setListener'):
             self.assertNotIn(marker,s)
@@ -1247,102 +347,6 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('append(memory.getMemoryStat("summary.total-pss")).append("\\n").append(memoryDetails(memory))',center)
         self.assertIn('private static String memoryDetails(Debug.MemoryInfo m)',center)
 
-    def test_motion_only_on_changed_visible_state_and_cancels(self):
-        s=source('MainActivity')
-        render=s.split('private void render()',1)[1]
-        self.assertIn('if(!Integer.valueOf(mascotId).equals(mascot.getTag()))',render)
-        self.assertIn('if(resumed&&changed)',render)
-        self.assertIn('boolean homeArt=artworkStarted&&selectedTab==MainTab.HOME;',render)
-        self.assertIn('boolean protectionArt=artworkStarted&&selectedTab==MainTab.PROTECTION;',render)
-        self.assertLess(render.index('if(homeArt){'),render.index('mascot.setImageResource(mascotId)'))
-        self.assertLess(render.index('mascot.setImageResource(mascotId)'),render.index('UiMotion.statusChanged(mascot)'))
-        self.assertLess(render.index('if(protectionArt&&protectionMascot!=null){'),render.index('protectionMascot.setImageResource(mascotId)'))
-        self.assertLess(render.index('protectionMascot.setImageResource(mascotId)'),render.index('UiMotion.statusChanged(protectionMascot)'))
-        self.assertIn('mascot.setImageDrawable(null);mascot.setTag(null)',render)
-        self.assertIn('protectionMascot.setImageDrawable(null);protectionMascot.setTag(null)',render)
-        self.assertIn('if(logo.getDrawable()!=null)logo.setImageDrawable(null)',render)
-        self.assertIn('selectedTab=next;\n        refreshBottomNavigation();\n        if(artworkStarted)render();\n        pages[next.ordinal()].setVisibility(View.VISIBLE);',s)
-        self.assertIn('super.onStart();artworkStarted=true;render();',s)
-        self.assertIn('if(protectionMascot!=null){protectionMascot.setImageDrawable(null);protectionMascot.setTag(null);}artworkStarted=false;super.onStop();',s)
-        select=s.split('private void selectTab(',1)[1].split('void onBackPressed()',1)[0]
-        self.assertLess(select.index('UiMotion.reset(pages[selectedTab.ordinal()])'),select.index('setVisibility(View.GONE)'))
-        self.assertIn('if(resumed)UiMotion.enterPage(pages[next.ordinal()])',select)
-        pause=s.split('protected void onPause()',1)[1].split('protected void onStop()',1)[0]
-        self.assertIn('for(ScrollView page:pages)UiMotion.reset(page)',pause)
-        self.assertIn('UiMotion.reset(mascot);UiMotion.reset(protectionMascot)',pause)
-
-    def test_accessible_navigation_layout_and_panes(self):
-        s=source('MainActivity')
-        self.assertIn('buildBottomNavigation(root);',s)
-        self.assertIn('b.setSelected(i==selected)',s)
-        self.assertIn('scroll.setAccessibilityPaneTitle(getText(titles[tab.ordinal()]))',s)
-        self.assertIn('if(Build.VERSION.SDK_INT>=28)',s)
-        self.assertIn('v.setAccessibilityHeading(true)',s)
-        for heading in ('status','protectionTitle'):
-            self.assertIn('stateHeading('+heading+')',s)
-        for count in ('activityCount',):
-            self.assertNotIn('stateHeading('+count+')',s)
-        for view in ('exceptionStatus','protectionException'):
-            self.assertIn(view+'.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE)',s)
-
-    def test_brand_text_and_control_contrast(self):
-        def lum(color):
-            v=[int(color[i:i+2],16)/255 for i in (1,3,5)]
-            return sum(w*(x/12.92 if x<=0.04045 else ((x+0.055)/1.055)**2.4) for w,x in zip((.2126,.7152,.0722),v))
-        for folder in ('values','values-night'):
-            colors={e.get('name').removeprefix('pepouze_'):e.text for e in ET.parse(RES/folder/'pepouze_colors.xml').getroot()}
-            for fg,bg,limit in [('onsurface','surface',4.5),('onsurfacevariant','surface',4.5),('onsurfacevariant','background',4.5),('onprimary','primary',4.5),('onprimarycontainer','primarycontainer',4.5),('error','background',4.5),('outline','surface',3)]:
-                a,b=sorted((lum(colors[fg]),lum(colors[bg])))
-                self.assertGreaterEqual((b+.05)/(a+.05),limit,(folder,fg,bg))
-
-    def test_integration_restores_all_optional_sections(self):
-        s=source('MainActivity')
-        self.assertIn('BrandUi.Section settings,vpnDetails,advancedSettings;',s)
-        self.assertIn('vpnDetails=new BrandUi.Section(protection,',s)
-        self.assertIn('vpnDetails.setExpanded(b.getBoolean("vpn_details_open"))',s)
-        self.assertIn('out.putBoolean("vpn_details_open",vpnDetails.isExpanded())',s)
-        self.assertIn('settings.setExpanded(b.getBoolean("settings_open"))',s)
-        self.assertIn('out.putBoolean("settings_open",settings.isExpanded())',s)
-        self.assertIn('advancedSettings.setExpanded(b.getBoolean("advanced_open"))',s)
-        self.assertIn('out.putBoolean("advanced_open",advancedSettings.isExpanded())',s)
-
-    def test_integration_diagnostic_loading_is_bounded_by_worker(self):
-        s=source('MainActivity').split('private void diagnostic()',1)[1].split('private void showDiagnostic(',1)[0]
-        self.assertLess(s.index('diagnosticButton.setEnabled(false)'),s.index('setIfChanged(diagnosticButton,R.string.ui_diagnostic_loading)'))
-        self.assertLess(s.index('setIfChanged(diagnosticButton,R.string.ui_diagnostic_loading)'),s.index('new Thread('))
-        self.assertLess(s.index('if(isFinishing()||isDestroyed())return;'),s.index('diagnosticButton.setEnabled(true)'))
-        self.assertLess(s.index('setIfChanged(diagnosticButton,R.string.ui_diagnostic)'),s.index('if(resumed&&request==diagnosticRequest&&selectedTab==MainTab.ACTIVITY)showDiagnostic'))
-
-    def test_integration_update_failure_remains_fail_closed(self):
-        s=source('MainActivity').split('private void installUpdate()',1)[1]
-        for marker in ('Uri verified=null;boolean failed=false;','try{verified=Updates.verifiedUri(app);}catch(RuntimeException e){failed=true;}','final Uri candidate=verified;final boolean ok=candidate!=null,checkFailed=failed;', 'checkingInstall=false;', 'if(checkFailed){Toast.makeText(this,R.string.ui_update_check_failed,Toast.LENGTH_LONG).show();return;}', 'if(!ok){', 'if(!resumed||isFinishing()||isDestroyed()||request!=installRequest||(selectedTab!=MainTab.HOME&&selectedTab!=MainTab.SETTINGS))return;'):
-            self.assertIn(marker,s)
-        self.assertLess(s.index('checkingInstall=false;'),s.index('updateInstallControls();',s.index('checkingInstall=false;')))
-        self.assertLess(s.index('if(request!=installRequest)return;'),s.index('if(checkFailed)'))
-        self.assertLess(s.index('if(checkFailed)'),s.index('if(!ok)'))
-        self.assertLess(s.index('if(!ok)'),s.index('Intent.ACTION_VIEW'))
-        self.assertIn('setDataAndType(candidate,',s)
-        self.assertIn('ApkProvider.uri(r).equals(u)',source('Updates'))
-        self.assertIn('if (r == null || !valid(c, apk(c), r)) throw new FileNotFoundException',source('Updates'))
-
-    def test_worker_launch_failure_restores_controls_and_never_acknowledges_exception(self):
-        s=source('MainActivity')
-        for name, restore, error in (
-            ('bp-diagnostic', ('diagnosticButton.setEnabled(true)', 'setIfChanged(diagnosticButton,R.string.ui_diagnostic)'), 'ui_diagnostic_failed'),
-            ('bp-app-exceptions', ('appsButton.setEnabled(true)', 'appsButton.setText(R.string.ui_apps)'), 'ui_apps_failed'),
-            ('bp-install-check', ('checkingInstall=false', 'updateInstallControls()'), 'ui_update_check_failed'),
-            ('bp-exceptions', (), 'ui_exceptions_pending'),
-        ):
-            marker='},"'+name+'").start();}catch(RuntimeException e){'
-            self.assertIn(marker,s)
-            failure=s.split(marker,1)[1].split('}',1)[0]
-            for token in restore:
-                self.assertIn(token,failure)
-            self.assertIn('R.string.'+error,failure)
-            self.assertNotIn('ui_exceptions_saved',failure)
-            self.assertNotIn('startActivity(',failure)
-            self.assertNotIn('Rules.load(',failure)
-
     def test_report_preparation_cancellation_and_campaign_delivery_order(self):
         s=source('TestCenterActivity')
         prepare=s.split('private void prepareReport(int action)',1)[1].split('private void deliverReport',1)[0]
@@ -1356,67 +360,278 @@ class UiPolicy(unittest.TestCase):
         self.assertLess(campaign.index('finally{CAMPAIGN.release();}'),campaign.index('finishCampaign(output,status,completed);'))
         self.assertIn('dialog.setOnDismissListener(d->{if(previewDialog==dialog)previewDialog=null;})',s)
 
-    def test_domain_search_is_private_and_removal_uses_draft_index(self):
-        s=source('MainActivity').split('private void exceptions()',1)[1].split('private void legacyExceptions(',1)[0]
-        for marker in ('PrivacyUi.privateInput(search)', 'searchLabel.setLabelFor(search.getId())', 'draft.matchingIndices(search.getText().toString())', 'int draftIndex=visibleIndices.get(position)', 'draft.remove(draftIndex)', 'R.string.ui_domain_search_empty', 'String raw=draft.raw()'):
+    # ---- Approved version 2 of the Visage interface (owner decision, 22 December 2026)
+    def strings(self):
+        # Non-breaking spaces only decide where a line may end; the approved words stay identical.
+        return {x.get('name'):(x.text or '').replace('\u00a0',' ') for x in ET.parse(RES/'values/strings.xml').getroot().findall('string')}
+    def body(self,name,signature,source_name='MainActivity'):
+        """One Java method, matched by braces."""
+        s=source(source_name);start=s.index(signature);i=s.index('{',start);depth=0
+        for j in range(i,len(s)):
+            depth+=(s[j]=='{')-(s[j]=='}')
+            if depth==0:return s[start:j+1]
+    def main(self,signature):return self.body('',signature)
+
+    def test_official_identity_and_contact(self):
+        t=self.strings();m=source('MainActivity')
+        self.assertEqual(t['about_developer'],'© 2026 Le Dépanneur Numérique. Tous droits réservés. Utilisation commerciale interdite.')
+        self.assertIn('SUPPORT_EMAIL="pepouz.app@gmail.com"',m);self.assertNotIn('contact@',m)
+        self.assertIn('licences respectives',t['about_rights_scope']);self.assertIn('R.string.about_rights_scope',m)
+        self.assertEqual(t['app_name'],"Pépouz’");self.assertEqual(t['brand_slogan'],'Naviguez l’esprit tranquille.')
+
+    def test_validated_wording(self):
+        t=self.strings()
+        for key,value in {'ui_filters_active':'Pépouz’ vous protège','ui_protection_normal':'Tout fonctionne.','ui_filters_partial':'Protection limitée',
+                'ui_partial_threats':'Les menaces ne sont plus bloquées.','ui_partial_ads':'Les publicités ne sont plus bloquées.','error_title':'Protection indisponible',
+                'ui_pause_active':'Pépouz’ est en pause','ui_resume_now':'Reprendre','enable_protection':'Activer','pause_protection':'Mettre en pause',
+                'welcome_title':'Bonjour, moi c’est Pépouz’','tip_free':'Pépouz’ est gratuit et le restera.','support_title':'Aide et contact'}.items():
+            self.assertEqual(t[key],value,key)
+
+    def test_limits_are_stated_plainly(self):
+        t=self.strings()
+        self.assertIn('ne vous rend pas anonyme',t['ui_protection_permission_detail']);self.assertIn('ne bloque pas toutes les publicités',t['ui_protection_permission_detail'])
+        self.assertIn('Un seul VPN',t['ui_protection_permission_detail'])
+        page=self.main('private void buildLimits(')
+        for key in ('limit_ads','limit_antivirus','limit_anonymous','limit_bypass','limit_vpn'):self.assertIn('R.string.'+key,page);self.assertTrue(t[key])
+        self.assertIn('ne remplace pas un antivirus',t['ui_protection_device_help'])
+        for provider in ('Cloudflare','CleanBrowsing','Google','voit le nom du site'):self.assertIn(provider,t['data_services'])
+        self.assertIn('R.string.data_services',self.main('private void buildData('));self.assertIn('chiffrée',t['how_4_text'])
+
+    def test_positive_state_needs_both_observed_layers(self):
+        r=self.main('private void render()')
+        self.assertEqual(source('MainActivity').count('R.string.ui_filters_active'),1)
+        self.assertIn('case BOTH:title=getText(R.string.ui_filters_active)',r)
+        self.assertIn('HomeUiState.securityCoverage(localSecurity,H4Admission.APPROVED_ROUTE,remoteSecurity)',r)
+        self.assertIn('state.coverage(settled,actualSecurity.loaded,actualSecurity.advertisingActive(),securityCovered)',r)
+        self.assertIn('choiceView.stable&&!choiceView.securityMismatch()&&!choiceView.advertisingMismatch()',r)
+        self.assertIn('DnsVpn.excludedAppsApplied?R.string.brand_active_detail',r)
+        self.assertIn('return local||(approvedRoute&&observedProtectiveRoute);',source('HomeUiState'))
+        self.assertIn('H4Admission.APPROVED_ROUTE,protectiveRouteConfigured()',source('DnsVpn'))
+        self.assertIn('!requested?R.string.layer_off:!running?R.string.layer_paused:!loaded||!settled?R.string.layer_wait:covered?R.string.layer_on:R.string.layer_unavailable',source('MainActivity'))
+
+    def test_limited_state_names_the_missing_layer(self):
+        self.assertIn('actualSecurity.advertisingActive()?R.string.ui_partial_threats:R.string.ui_partial_ads',self.main('private void render()'))
+        self.assertIn('view.actual.advertisingActive()?R.string.ui_partial_threats:R.string.ui_partial_ads',source('DnsVpn'))
+
+    def test_pause_is_one_gesture_and_bounded(self):
+        choose=self.main('private void choosePause()');pause=self.main('private void pauseFor(int minutes)')
+        self.assertIn('minutes={5,15,30,60}',choose);self.assertIn('?R.string.pause_this_morning:R.string.pause_morning',choose);self.assertIn('R.string.cancel',choose)
+        self.assertNotIn('AutoStart.',choose)
+        self.assertLess(pause.index('DnsVpn.lockdownNow()'),pause.index('AutoStart.pause(this,minutes)'))
+        self.assertLess(pause.index('protectionActionAvailable()'),pause.index('AutoStart.pause(this,minutes)'))
+        self.assertIn('AutoStart.finishPause(this)',pause);self.assertNotIn('ask(',pause)
+        self.assertIn('ms>=MORNING_MIN&&ms<=MORNING_MAX',source('AutoStart'));self.assertIn('MORNING_MAX=28*3_600_000L',source('AutoStart'))
+
+    def test_vpn_consent_and_durable_stop_are_confirmed(self):
+        toggle=self.main('private void toggleVpn()')
+        self.assertLess(toggle.index('ui_protection_permission_detail'),toggle.index('startActivityForResult(current,10)'))
+        self.assertIn('if(permission==null){startVpn();return;}',toggle)
+        stop=self.main('private void stopDurably()')
+        self.assertLess(stop.index('ask(R.string.ui_stop_durable_title'),stop.index('AutoStart.remember(this,false)'))
+        self.assertLess(stop.index('DnsVpn.lockdownNow()'),stop.index('AutoStart.remember(this,false)'))
+
+    def test_stale_main_action_never_pauses(self):
+        s=self.main('private void primaryAction()')
+        self.assertIn('if(displayedAction!=R.string.pause_protection&&(DnsVpn.active||DnsVpn.recovering))',s)
+        self.assertIn('if(displayedAction==R.string.pause_protection&&!DnsVpn.active&&!DnsVpn.recovering)',s)
+        ready=s.split('TcpHealth.State.READY&&!DnsVpn.dnsOutage){',1)[1].split('}',1)[0]
+        self.assertIn('RefreshJob.retryFilters(this)',ready)
+        for forbidden in ('toggleVpn(','startForegroundService(','setSecurityRequested(','setAdvertisingRequested('):self.assertNotIn(forbidden,ready)
+
+    def test_sheet_runs_an_action_only_from_its_button(self):
+        s=source('Sheet')
+        self.assertEqual(s.count('accept.run()'),1);self.assertEqual(s.count('refuse.run()'),1)
+        for forbidden in ('setOnDismissListener','setOnCancelListener'):self.assertNotIn(forbidden,s)
+        self.assertIn('new ScrollView(a)',s) # enlarged text stays reachable
+
+    def test_pages_are_lazy_and_drafts_never_survive(self):
+        s=source('MainActivity');create=self.main('public void onCreate(Bundle b)')
+        self.assertIn('buildHome(page(MainTab.HOME))',create)
+        for builder in ('buildActivity(','buildSettings(','buildSites(','buildApps(','requestPermissions(','maybeAskNotifications('):self.assertNotIn(builder,create)
+        self.assertIn('if(previous!=null&&previous!=next&&fresh(previous))drop(previous);',s)
+        self.assertEqual(self.main('protected void onSaveInstanceState(Bundle out)').count('putString('),1)
+        leave=self.main('private void openTab(MainTab next)')
+        for marker in ('appsRequest++','installRequest++','diagnosticRequest++','invalidateSecurityDelivery()'):self.assertIn(marker,leave)
+
+    def test_allowed_sites_editor(self):
+        s=source('MainActivity');save=self.main('private void saveSites()')
+        self.assertIn('if(selectedTab!=null&&dirty()){',s);self.assertIn('R.string.ui_domain_discard,()->openTab(next),R.string.ui_domain_keep_editing,null',s)
+        self.assertLess(save.index('ExceptionInput.validate(raw)'),save.index('storeSites(raw)'))
+        self.assertLess(save.index('Rules.isCurrentExceptionEdit(siteRevision)'),save.index('storeSites(raw)'));save=self.main('private Object storeSites(String raw)')
+        self.assertIn('applied&&!Rules.exceptionsPending()?R.string.ui_exceptions_saved:R.string.ui_exceptions_pending',save)
+        failure=save.split('catch(RuntimeException e){',1)[1];self.assertIn('ui_exceptions_pending',failure);self.assertNotIn('ui_exceptions_saved',failure)
+        self.assertEqual(s.count('Rules.saveExceptions('),1)
+        # One gesture: adding or removing is saved at once, after the same validation.
+        self.assertIn('fillSites();saveSites();',self.main('private void addSite()'));self.assertIn('siteDraft.remove(draftIndex);fillSites();saveSites();',s)
+        self.assertIn('PrivacyUi.privateInput(e)',self.main('private EditText field('))
+        # The keyboard opens only when the field is touched, never by itself after a sheet.
+        self.assertIn('android:windowSoftInputMode="stateAlwaysHidden"',(MAIN/'AndroidManifest.xml').read_text())
+        self.assertIn('domain.equals(siteDraft.entries.get(draftIndex))',self.main('private void fillSites()'))
+        # Removing from the overview obeys the same guards: the displayed list must still be the saved one.
+        listed=self.main('private void listAllowed()')
+        self.assertLess(listed.index('!Rules.isCurrentExceptionEdit(revision)'),listed.index('storeSites(draft.raw())'));self.assertIn('!domain.equals(draft.entries.get(at))',listed)
+        self.assertIn('ExceptionInput.acceptsEdit',self.main('private void buildLongList('))
+        self.assertIn('même ici',self.strings()['ui_domains_threats'])
+
+    def test_new_exclusion_is_confirmed_and_write_is_checked(self):
+        confirm=self.main('private void confirmApps()');save=self.main('private void saveApps(')
+        self.assertIn('if(added.isEmpty()){saveApps(previous,wanted);return;}',confirm)
+        self.assertIn('R.string.ui_apps_confirm_action,()->saveApps(previous,wanted)',confirm)
+        self.assertLess(save.index('AppExclusions.save(app,expected,chosen)'),save.index('startForegroundService'))
+        self.assertIn('if(persisted&&(DnsVpn.active||DnsVpn.recovering))',save);self.assertIn('!persisted?R.string.ui_apps_write_failed',save)
+        load=self.main('private void loadApps()')
+        self.assertLess(load.index('new Thread('),load.index('queryIntentActivities'));self.assertIn('request!=appsRequest||selectedTab!=MainTab.APPS&&selectedTab!=MainTab.EXCEPTIONS',load)
+        fill=self.main('private void fillApps(');self.assertLess(fill.index('if(choices.selected.contains(choices.packages[i]))order.add(i)'),fill.index('if(!choices.selected.contains(choices.packages[i]))order.add(i)'))
+
+    def test_phone_check_observes_only(self):
+        s=source('SecurityDiagnosticActivity')
+        for marker in ('if(!PERMISSIONS_SCAN.compareAndSet(false,true))','finally{PERMISSIONS_SCAN.set(false);}','permissionsWorker=null;PERMISSIONS_SCAN.set(false);','request!=permissionsRequest','permissionsWorker.interrupt();permissionsWorker=null;','securityResumed=false;invalidateSecurityDelivery();super.onPause();'):
             self.assertIn(marker,s)
-        self.assertNotIn('draft.remove(position)',s)
-        self.assertNotIn('adapter.getFilter()',s)
+        for forbidden in ('getSharedPreferences','openConnection','FileOutputStream','Log.','removeActiveAdmin(','ACTION_CREATE_DOCUMENT'):self.assertNotIn(forbidden,s)
+        self.assertNotIn('SecurityDiagnosticActivity',(MAIN/'AndroidManifest.xml').read_text())
 
-    def test_exception_rotation_is_memory_only(self):
+    def test_report_is_read_before_sending_and_holds_no_site(self):
+        diagnostic=self.main('private void diagnostic()');report=self.main('private String report(');mail=self.main('private void supportMail(')
+        self.assertIn('usable()&&request==diagnosticRequest&&selectedTab==MainTab.HELP',diagnostic)
+        self.assertIn('Intent.ACTION_SENDTO',mail);self.assertIn('Uri.encode(body)',mail);self.assertIn('PrivacyUi.copySensitive',mail)
+        for forbidden in ('exceptions','AppExclusions','siteDraft','getInstalled','Settings.Secure','Net.','EXTRA_STREAM'):self.assertNotIn(forbidden,diagnostic+report+mail)
+        t=self.strings();self.assertIn('jamais les sites que vous visitez',t['report_detail']);self.assertIn('Vous relirez le message',t['report_detail'])
+
+    def test_tip_only_opens_the_owner_site(self):
         s=source('MainActivity')
-        for marker in ('onRetainNonConfigurationInstance()', 'isChangingConfigurations()', 'getLastNonConfigurationInstance()', 'restore.matches(saved,Rules.currentExceptionEdit())', 'retainedException=null', 'exceptionSnapshot=null', 'restore.input', 'restore.search', 'restore.raw', 'trackExceptionEditor(dialog,', 'new ExceptionInput.EditorTransfer(exceptionSnapshot.get())', '((ExceptionInput.EditorTransfer)retained).take()', 'exceptionConfirmation.dismiss()', 'Rules.isCurrentExceptionEdit(revision)'):
+        self.assertIn('private static final String SITE="https://www.ledepanneurnumerique.fr/pepouz/";',s)
+        self.assertNotIn('stripe',s.lower());self.assertNotIn('stripe',(ROOT/'app/build.gradle').read_text().lower())
+        self.assertIn('Intent.ACTION_VIEW,Uri.parse(SITE)',self.main('private void openSite()'))
+        self.assertIn('ne débloque rien de plus',self.strings()['tip_note'])
+
+    def test_quick_actions_are_private_and_never_prompt(self):
+        q=source('QuickAction');r=source('QuickReceiver');t=source('QuickTile');n=source('Notifications')
+        for forbidden in ('startActivity(','requestPermissions(','stopService'):self.assertNotIn(forbidden,q+r)
+        self.assertLess(q.index('DnsVpn.lockdownNow()'),q.index('AutoStart.pause(c,PAUSE_MINUTES)'))
+        self.assertLess(q.index('if(!permitted(c))'),q.index('AutoStart.remember(c,true)'))
+        self.assertIn('setAuthenticationRequired(true)',n);self.assertIn('PendingIntent.FLAG_IMMUTABLE',n)
+        self.assertIn('if(QuickAction.running()&&isLocked()){unlockAndRun(this::toggle);return;}',t)
+        self.assertIn('onStopListening(){main.removeCallbacks(refresh);}',t)
+
+    def test_notifications_show_expression_colour_and_action(self):
+        v=source('DnsVpn')
+        self.assertIn('setSmallIcon(notificationIcon(message))',v);self.assertIn('setColor(getColor(notificationColor(message)))',v)
+        self.assertIn('PauseText.clock(AutoStart.remaining(this)',v)
+        self.assertIn('Notifications.action(this,QuickAction.RESUME,R.string.ui_resume_now)',v)
+        self.assertIn('else if(active||recovering)builder.addAction(Notifications.action(this,QuickAction.PAUSE,R.string.pause_protection))',v)
+        for state in ('active','warning','error','progress','pause','unknown'):self.assertIn('R.drawable.ic_pepouz_notify_'+state,v)
+
+    def test_security_exceptions_are_retired_safely(self):
+        v=source('DnsVpn');route=v.split('private int requestedDnsRoute(){',1)[1].split('\n    }',1)[0]
+        self.assertNotIn('return 2',route);self.assertNotIn(':2',route);self.assertTrue(route.rstrip().endswith('return 1;'))
+        self.assertLess(v.index('Rules.retireSecurityExceptions(this)'),v.index('Rules.load(this)'))
+        self.assertNotIn('setSecurityExceptions',source('MainActivity'))
+
+    def test_activity_uses_one_snapshot(self):
+        s=self.main('private void renderActivity(');d=source('DayCounts');t=self.strings()
+        self.assertEqual(s.count('counter.week()'),1);self.assertIn('counter.storageHealthy()',s);self.assertIn('days[i]<0?getString(R.string.day_unknown)',s)
+        self.assertEqual(t['activity_note'],'Publicités et traqueurs bloqués sur votre téléphone.')
+        # Seven numbers a week: never a name, an hour or a longer history.
+        self.assertIn('DAYS=7',d)
+        for forbidden in ('String domain','query','Date','Instant'):self.assertNotIn(forbidden,d)
+
+    def test_owner_wording_is_exact(self):
+        t=self.strings();about=self.main('private void buildAbout(');data=self.main('private void buildData(');how=self.main('private void buildHow(')
+        for n in range(1,9):self.assertIn(f'R.string.about_{n}',about)
+        for n in range(1,7):self.assertIn(f'R.string.data_{n}',data)
+        for n in range(1,5):self.assertIn(f'R.string.how_{n}_text',how)
+        self.assertIn('Aucune application ne peut le garantir à 100 %.',t['how_limit']);self.assertIn('R.string.how_limit',how)
+        self.assertEqual(t['about_1'],'Plus de liberté. Moins de tracas. L’esprit Pépouz’.');self.assertIn('R.string.brand_slogan',about)
+        # Beta is a word on screen only: the update rules compare plain version numbers.
+        self.assertEqual(t['brand_version'],'Version %1$s bêta');self.assertIn('filters.advertisingManifest.sequence()',about);self.assertNotIn('bêta',(ROOT/'app/build.gradle').read_text())
+        self.assertEqual(t['data_1'],'Votre vie privée vous appartient.')
+        self.assertNotIn('garde aucune trace',' '.join(t.values()))
+
+    def test_news_once_and_never_on_a_first_installation(self):
+        s=source('MainActivity');n=self.main('private void showNews()')
+        self.assertIn('newsDue=welcomeSeen()&&',s);self.assertLess(n.index('putInt("news",NEWS)'),n.index('ask('));self.assertIn('putBoolean("welcome_v3_seen",true).putInt("news",NEWS)',s)
+        self.assertIn('if(newsDue&&selectedTab==MainTab.HOME&&travel==null)showNews();',s)
+
+    def test_update_stays_fail_closed(self):
+        s=self.main('private void installUpdate()')
+        order=[s.index(x) for x in ('Updates.verifiedUri(app)','if(request!=installRequest||!installAllowed())return;','if(checkFailed)','if(!ok)','ask(R.string.ui_install_confirm_title','Intent.ACTION_VIEW')]
+        self.assertEqual(order,sorted(order));self.assertEqual(source('MainActivity').count('Updates.verifiedUri(app)'),1)
+        self.assertIn('ApkProvider.uri(r).equals(u)',source('Updates'));self.assertIn('cm.isActiveNetworkMetered()',source('RefreshJob'))
+        for key in ('filter_schedule_status','security_schedule_status','initial_filter_schedule_status','apk_schedule_status'):self.assertIn('"'+key+'"',self.main('private void renderUpdates('))
+        self.assertIn('if(!UpdateText.FAILED.equals(outcome))edit.putLong("apk_checked"',source('RefreshJob'))
+
+    def test_motion_is_light_and_stops_with_the_page(self):
+        f=source('FaceView');s=source('MainActivity')
+        for forbidden in ('setRepeatCount','Handler','postDelayed'):self.assertNotIn(forbidden,f)
+        self.assertIn('!UiMotion.allowed(this))return;',f);self.assertIn('REST_MIN_MS=3000L,REST_SPREAD_MS=5000L,LIVELY_MS=60_000L',s)
+        self.assertIn('if(selectedTab==MainTab.HOME&&now>=nextMove)',s);self.assertIn('if(now-lastTouch<LIVELY_MS)face.live(',s)
+        # Playful only while all is well; asleep only during a pause that ends by itself.
+        self.assertIn('look==VisageLook.PAUSED&&share>0f',f);self.assertIn('if(look!=VisageLook.ACTIVE)return;',f)
+        self.assertIn('if(state!=HomeUiState.PAUSED)startRequestedUntil=0;',s);self.assertIn('elapsedRealtime()+4000',s)
+        bar=source('WeekView')
+        # The words of a new state are never written on the ground of the old one.
+        self.assertIn('presence((a.getAnimatedFraction()-0.4f)/0.6f)',s);self.assertIn('onAnimationEnd(android.animation.Animator done){presence(1f);}',s)
+        self.assertIn('if(!UiMotion.allowed(this))return;',bar);self.assertNotIn('setRepeatCount',bar)
+        self.assertIn('if(week!=null)week.stop();',s);self.assertIn('if(resumed&&next==MainTab.ACTIVITY)week.enter();',s)
+        self.assertIn('stopMotion();super.onPause()',s);self.assertEqual(s.count('h.postDelayed('),1)
+
+    def test_switches_request_and_status_observes(self):
+        s=source('MainActivity')
+        self.assertIn('control.setOnClickListener(v->request.accept(control.isChecked()))',s)
+        self.assertIn('settingsAds.setEnabled(idle);settingsThreats.setEnabled(idle);',s)
+        self.assertIn('idle&&view.advertisingMismatch()?R.string.experimental_security_failed',s);self.assertIn('idle&&view.securityMismatch()?R.string.experimental_security_failed',s)
+
+    def test_accessible_structure(self):
+        s=source('MainActivity')
+        for marker in ('scroll.setAccessibilityPaneTitle(getText(titleOf(tab)))','b.setSelected(i==selected)','status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE)','remove.setContentDescription(getString(R.string.ui_domain_remove_named,name))','new LinearLayout.LayoutParams(dp(48),dp(48))'):
             self.assertIn(marker,s)
-        state=source('ExceptionInput').split('static final class EditorState',1)[1].split('static final int MAX_CHARS',1)[0]
-        for forbidden in ('Bundle','Context','Activity','View','Serializable','Parcelable'):
-            self.assertNotIn(forbidden,state)
-        save=s.split('void onSaveInstanceState(Bundle out)',1)[1].split('private void protectionHelp',1)[0]
-        self.assertNotIn('retainedException',save)
-        self.assertNotIn('exceptionSnapshot',save)
+        self.assertIn('BUTTON_MIN_HEIGHT_DP = 52',source('BrandUi'))
 
-    def test_security_exception_confirmation_and_advanced_scope(self):
+    def test_first_opening(self):
+        w=self.main('private void showWelcome(boolean first)')
+        self.assertIn('if(first&&welcomeSeen())return;',w);self.assertIn('getBoolean("welcome_v3_seen",false)',self.main('private boolean welcomeSeen()'))
+        for forbidden in ('VpnService.prepare','deliverChoice','startVpn('):self.assertNotIn(forbidden,w)
+        self.assertIn('!DnsVpn.active&&!DnsVpn.recovering){selectTab(MainTab.HOME);toggleVpn();}',w)
+
+    def test_offline_attribution(self):
+        n=self.main('private void buildSources(LinearLayout page)');self.assertIn('bytes.size()+n>limit',source('MainActivity'))
+        for marker in ('getAssets().open("ADS-ATTRIBUTION.txt"),65536)','about_no_adaway_notice','about_notice_unavailable'):self.assertIn(marker,n)
+        self.assertIn('CC BY 3.0',self.strings()['about_adaway_source']);self.assertIn('ne remplace pas les notices complètes',self.strings()['about_components'])
+
+    def test_development_center_is_not_a_release_entry_point(self):
         s=source('MainActivity')
-        method=s.split('private void openSecurityExceptions()',1)[1].split('private void exceptions()',1)[0]
-        for marker in ('selectedTab!=MainTab.PROTECTION','PrivacyUi.privateInput(input)', 'ExceptionInput.validate(raw)', 'ExceptionInput.acceptsEdit(dest.length(),dend-dstart,end-start)', 'setMessage(R.string.ui_security_exceptions_warning)', 'setPositiveButton(R.string.ui_security_exceptions_confirm,(d,w)->submitSecurityExceptions(original,raw))','SECURITY_EXCEPTION_BUSY.compareAndSet(false,true)','Rules.setSecurityExceptions(app,original,raw)','finally{SECURITY_EXCEPTION_BUSY.set(false);}'):
-            self.assertIn(marker,method)
-        self.assertIn('securityExceptionButton=button(exclusionsCard,',s)
-        self.assertIn('&&!securityPending&&!securityWriteFailed&&!securityBusy',s)
-        self.assertIn('actualSecurity.index.hasSecurityExceptions()',s)
-        self.assertIn('if(both&&securityExceptionsApplied)description=excludedApps?',s)
-        self.assertIn('if(securityExceptionDialog!=null)securityExceptionDialog.dismiss()',s.split('void onPause()',1)[1])
-        self.assertNotIn('putString(',method)
+        self.assertIn('if(BuildConfig.DEBUG)row(page,R.string.ui_test_center,this::openTests);',s)
+        self.assertIn('private void openTests(){\n        if(!BuildConfig.DEBUG)return;',s)
 
-    def test_v3_welcome_support_and_offline_attribution(self):
-        main=source('MainActivity')
-        strings={x.get('name'):x.text or '' for x in ET.parse(RES/'values/strings.xml').getroot().findall('string')}
-        welcome=main.split('private void showWelcome(boolean first)',1)[1].split('private void supportMail',1)[0]
-        self.assertIn('if(first&&getSharedPreferences("bp",0).getBoolean("welcome_v3_seen",false))return;',welcome)
-        self.assertIn('if(first){getSharedPreferences("bp",0).edit().putBoolean("welcome_v3_seen",true).apply();',welcome)
-        self.assertIn('setPositiveButton(first?R.string.welcome_activate:R.string.welcome_done',welcome)
-        self.assertNotIn('VpnService.prepare',welcome)
-        self.assertNotIn('deliverChoice',welcome)
-        self.assertIn('!DnsVpn.active&&!DnsVpn.recovering){selectTab(MainTab.HOME);toggleVpn();}',welcome)
-        self.assertIn('if(welcomeDialog!=null)welcomeDialog.dismiss();',main)
-        self.assertIn('()->showWelcome(false)',main)
-        self.assertIn('Android vous demandera votre autorisation',strings['welcome_message'])
-        self.assertIn('ne remplace pas un antivirus',strings['brand_limits'])
-        self.assertIn('ne vous rend pas anonyme',strings['ui_protection_permission_detail'])
-        mail=main.split('private void supportMail(boolean bug)',1)[1].split('private void openTests()',1)[0]
-        self.assertIn('SUPPORT_EMAIL="pepouz.app@gmail.com"',main)
-        self.assertIn('Intent.ACTION_SENDTO',mail)
-        self.assertIn('Uri.encode(subject)',mail)
-        self.assertIn('Uri.encode(body)',mail)
-        self.assertIn('catch(ActivityNotFoundException|SecurityException failure)',mail)
-        self.assertIn('setPositiveButton(R.string.support_copy',mail)
-        for marker in ('EXTRA_STREAM','Settings.Secure','getSharedPreferences','Net.','diagnostics','getInstalledPackages'):
-            self.assertNotIn(marker,mail)
-        self.assertIn('Aucun message ni rapport ne sera envoyé automatiquement',strings['support_privacy'])
-        notices=main.split('private void showSources()',1)[1].split('private AlertDialog welcomeDialog',1)[0]
-        for marker in ('getAssets().open("ADS-ATTRIBUTION.txt")','bytes.size()+n>65536','about_no_adaway_notice','about_notice_unavailable','StandardCharsets.UTF_8'):
-            self.assertIn(marker,notices)
-        self.assertNotIn('Net.',notices)
-        self.assertIn('CC BY 3.0',strings['about_adaway_source'])
-        self.assertIn('sans extension aux sous-domaines',strings['about_adaway_source'])
-        self.assertIn('ne remplace pas les notices complètes',strings['about_components'])
+    def test_travelling_face_is_finite_and_always_settles(self):
+        t=source('FaceTravel');s=source('MainActivity');m=source('UiMotion')
+        for forbidden in ('setRepeatCount','Handler','postDelayed','setOnTouchListener','static FaceTravel'):self.assertNotIn(forbidden,t)
+        self.assertIn('TRAVEL_MS=360L, OPEN_MS=480L, HANDOVER_MS=250L',m) # never longer than half a second
+        done=self.body('','void finish()','FaceTravel')
+        for marker in ('if(last==null)return;','last.cancel();begin();','parent.removeView(this)','once.run()'):self.assertIn(marker,done)
+        self.assertIn('endTravel();',self.main('private void stopMotion()'));self.assertIn('endTravel();',self.main('private void openTab(MainTab next)'))
+        self.assertIn('if(covered!=null)covered.setVisibility(View.GONE);',self.main('private void beginTravel(FaceTravel moving,boolean home,MainTab left)'))
+        # Android's launch screen is released on every path, including a refusal.
+        opening=self.main('private void openFromIcon()');self.assertRegex(opening,r'else opening\.release\(\);\n\s+splash\.remove\(\);')
+        # Never waits for a hand-over that does not come.
+        self.assertIn('opening.hold();beginOpening(opening,()->opening.postDelayed(opening::release,UiMotion.HANDOVER_MS));',opening)
+        self.assertIn('welcomeSeen()&&UiMotion.possible(this)',self.main('public void onCreate(Bundle b)'))
+
+    def test_motion_can_be_switched_off(self):
+        m=source('UiMotion');s=source('MainActivity')
+        self.assertIn('possible(Context context){return wanted(context)&&systemAllows(context);}',m)
+        for name in ('FaceView','FaceTravel','WeekView'):self.assertIn('UiMotion.allowed(this)',source(name),name)
+        self.assertIn('if(!on)stopMotion();',s);self.assertIn('!motion?R.string.motion_off:UiMotion.systemAllows(this)?R.string.motion_on:R.string.motion_system',s)
+        self.assertIn('if(allowed(view))view.performHapticFeedback(',m);self.assertNotIn('VIBRATE',(MAIN/'AndroidManifest.xml').read_text())
+        # Removed at the owner's request: the eyes never follow a touch.
+        for gone in ('glance','gaze','dispatchTouchEvent'):self.assertNotIn(gone,(s+source('FaceView')).lower() if gone.islower() else s)
+        # The time left in a pause is information: it does not depend on motion.
+        self.assertIn('face.show(look,false,pauseShare)',s)
+
+    def test_no_retired_function_left(self):
+        s=''.join(p.read_text() for p in JAVA.glob('*.java'))
+        for gone in ('AppearancePreferences','cyberSelfTest(','openSecurityExceptions','UI_MODE_NIGHT','LinkCheck','securityOpinion','ACTION_SEND.equals'):self.assertNotIn(gone,s)
+        workflow=(ROOT/'.github/workflows/android.yml').read_text()
+        self.assertIn('python3 scripts/test-ui-policy.py',workflow);self.assertIn('if: ${{ false }}',workflow)
 
 if __name__ == '__main__': unittest.main(verbosity=2)

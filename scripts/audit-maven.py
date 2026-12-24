@@ -38,11 +38,11 @@ def strict_json(raw):
     return json.loads(raw, object_pairs_hook=unique, parse_constant=invalid_constant)
 
 
-def inventory(data):
+def inventory(data, *, private_production=False):
     if not isinstance(data, dict) or set(data) != {'schema', 'scopes'} or type(data.get('schema')) is not int or data['schema'] != 1:
         raise ValueError('Unknown inventory schema')
     scopes = data.get('scopes')
-    if not isinstance(scopes, dict) or set(scopes) != SCOPES:
+    if not isinstance(scopes, dict) or set(scopes) != (SCOPES - {'debugRuntime'} if private_production else SCOPES):
         raise ValueError('Missing or unexpected inventory scope')
     modules = {}
     for scope, rows in scopes.items():
@@ -85,7 +85,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def query_batch(queries):
-    req = urllib.request.Request(ENDPOINT, data=json.dumps({'queries': queries}).encode('utf-8'), headers={'Content-Type': 'application/json', 'Accept': 'application/json', 'User-Agent': 'Pepouze-CI-Maven-Audit/1'}, method='POST')
+    req = urllib.request.Request(ENDPOINT, data=json.dumps({'queries': queries}).encode('utf-8'), headers={'Content-Type': 'application/json', 'Accept': 'application/json', 'User-Agent': 'Pepouz-CI-Maven-Audit/1'}, method='POST')
     opener = urllib.request.build_opener(NoRedirect())
     with opener.open(req, timeout=30) as response:
         if response.status != 200 or response.headers.get_content_type() != 'application/json':

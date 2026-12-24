@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   compare:
-    if: github.repository == 'aurelien8485838/Pepouze' && github.event.head_commit.message == 'J3 compare canonical GitHub and operator generation one network reports'
+    if: github.repository_owner == 'aurelien8485838' && github.event.head_commit.message == 'J3 compare canonical GitHub and operator generation one network reports'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

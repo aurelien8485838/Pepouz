@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 old=$(cd "${1:?Usage: benchmark-loading.sh /path/to/1.5.1}" && pwd)
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
-src=app/src/main/java/fr/bloquepub/app
+src=app/src/main/java/fr/pepouz/app
 python3 - "$work/list.txt" <<'PY'
 import sys
 with open(sys.argv[1], 'w', encoding='ascii') as f:
@@ -13,7 +13,7 @@ with open(sys.argv[1], 'w', encoding='ascii') as f:
 PY
 mkdir "$work/old" "$work/new"
 cat > "$work/LoadingPath.java" <<'JAVA'
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.io.*;import java.util.*;
 final class LoadingPath {
     static FilterIndex build(File input)throws IOException {
@@ -28,7 +28,7 @@ final class LoadingPath {
 JAVA
 javac --release 17 -encoding UTF-8 -d "$work/old" "$old/$src/"{RuleParser,FilterIndex,Net,Dns}.java "$work/LoadingPath.java" tests/LoadingMemoryBenchmark.java
 cat > "$work/LoadingPath.java" <<'JAVA'
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.io.*;
 final class LoadingPath {
     static FilterIndex build(File input)throws IOException {
@@ -45,7 +45,7 @@ wc -c "$work/list.txt"
 for i in 1 2 3; do
     for variant in old new; do
         echo "run=$i variant=$variant"
-        /usr/bin/time -f 'max_rss_kib=%M elapsed_s=%e' java -Xms16m -Xmx128m -XX:+UseSerialGC -cp "$work/$variant" fr.bloquepub.app.LoadingMemoryBenchmark "$work/list.txt"
+        /usr/bin/time -f 'max_rss_kib=%M elapsed_s=%e' java -Xms16m -Xmx128m -XX:+UseSerialGC -cp "$work/$variant" fr.pepouz.app.LoadingMemoryBenchmark "$work/list.txt"
         cmp "$work/list.txt" "$work/published.txt"
     done
 done

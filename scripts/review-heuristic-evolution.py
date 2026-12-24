@@ -11,7 +11,7 @@ import re
 import subprocess
 import zipfile
 
-REPO = "aurelien8485838/Pepouze"
+REPO = "aurelien8485838/Pepouz"
 WORKFLOWS = {"filter-lab-review.yml":"codex/filter-lab-final",
              "filter-lab-scheduled.yml":"main"}
 MAX_JSON = 128*1024

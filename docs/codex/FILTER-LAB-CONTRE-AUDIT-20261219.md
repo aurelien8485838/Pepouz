@@ -1,4 +1,4 @@
-# Filter Lab — contre-audit avant admission, 19 décembre 2026
+# Pépouz’ Filter Lab — contre-audit avant admission, 19 décembre 2026
 
 Base distante exacte : codex/filter-lab-final, CI23
 047c706c18fdf671b7f103fb73466b04aa8a7d02, run 50429471478 réussi.

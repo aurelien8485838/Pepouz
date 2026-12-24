@@ -11,7 +11,7 @@ class Policy(unittest.TestCase):
         self.sha='a'*40
         self.pins={'actions/checkout':{'sha':self.sha,'runtime':'node24'}}
         self.line='      - uses: actions/checkout@'+self.sha+' # v5'
-        self.lock={'package':[{'name':'bloquepub-tcp-spike'},{'name':'dep','source':m.REGISTRY,'checksum':'b'*64}]}
+        self.lock={'package':[{'name':'pepouz-tcp'},{'name':'dep','source':m.REGISTRY,'checksum':'b'*64}]}
     def test_pinned(self): self.assertEqual(m.check_workflow(self.line,self.pins),1)
     def test_tag(self):
         with self.assertRaises(ValueError): m.check_workflow(self.line.replace(self.sha,'v5'),self.pins)

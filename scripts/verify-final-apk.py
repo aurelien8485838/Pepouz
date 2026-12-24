@@ -14,14 +14,14 @@ import time
 import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
-PACKAGE="fr.bloquepub.app"
+PACKAGE="fr.pepouz.app"
 G3={"signed-advertising-manifest.txt":"ce6afbb1023cf1bffd0b8430b025c22154b945f1105e26547a804ea5a558ab98",
     "signed-advertising-domains.txt":"89884d23414c56418ebc2701b2503fa3875d808ccd68aa72831a456c57c7fb3c",
     "signed-advertising-public.der":"416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10",
     "ADS-ATTRIBUTION.txt":"0842cc9c10f66fcb57aa62254c6081609ff64146b580fe1ddb7f76a61423ddbf"}
 KEY="e4fe85b88fa2e4d75b579e9e3d87801cf03af79aec1ca9491f36b3c0e305dd36"
 PSL="16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3"
-MARKERS=(b"PEPOUZE TEST REPORT v2",b"PEPOUZ TEST REPORT v2",b"bp-memory-foreground",b"bp-memory-background",b"endurance-report.txt",b"PEPOUZ_OFFICIAL_ADS_FRESH_PASS",b"PEPOUZ_OFFICIAL_ADS_RENEWAL_PASS")
+MARKERS=(b"PEPOUZ TEST REPORT v2",b"PEPOUZ TEST REPORT v2",b"bp-memory-foreground",b"bp-memory-background",b"endurance-report.txt",b"PEPOUZ_OFFICIAL_ADS_FRESH_PASS",b"PEPOUZ_OFFICIAL_ADS_RENEWAL_PASS")
 
 def load(name):
     s=importlib.util.spec_from_file_location(name,ROOT/'scripts'/f'{name}.py')
@@ -38,6 +38,8 @@ COMPONENTS = {
     ('service','DnsVpn'):(True,'android.permission.BIND_VPN_SERVICE'),
     ('service','RefreshJob'):(True,'android.permission.BIND_JOB_SERVICE'),
     ('receiver','BootReceiver'):(False,None),
+    ('receiver','QuickReceiver'):(False,None),
+    ('service','QuickTile'):(True,'android.permission.BIND_QUICK_SETTINGS_TILE'),
     ('provider','ApkProvider'):(False,None),
 }
 
@@ -131,17 +133,42 @@ def contents(z, pins=G3):
             base=n.removeprefix('assets/')
             if base.startswith(('recipe-ads-','experimental-','signed-security-')) or base.lower().endswith(('.pem','.key','.p12','.jks')):
                 raise ValueError("Unapproved or development asset: "+base)
-            if base.startswith('signed-advertising-') and base not in pins: raise ValueError("Unreviewed advertising asset")
+            if base.startswith('signed-') and base not in pins: raise ValueError("Unreviewed advertising asset")
+    limits=load('scoped-ads-handoff').LIMITS
+    if any(not 0<z.getinfo('assets/'+name).file_size<=limits[name] for name in pins):
+        raise ValueError("Reviewed asset size")
     data={name:z.read('assets/'+name) for name in pins}
     if any(digest(data[name])!=pin for name,pin in pins.items()): raise ValueError("Reviewed asset mismatch")
     if not z.getinfo('assets/RUST-NOTICES.txt').file_size: raise ValueError("Missing notices")
     dex=[z.read(n) for n in names if re.fullmatch(r'classes\d*\.dex',n)]
     if not dex or any(marker in d for d in dex for marker in MARKERS): raise ValueError("Development code in final binary")
+    if 'signed-root-public.der' in pins:
+        v2=load('scoped-ads-handoff')
+        # Presence is an extra sanity check, not proof of control flow.
+        if any(not any(pins[name].encode("ascii") in d for d in dex) for name in v2.PINS.values()):
+            raise ValueError("Missing compiled scoped profile pins")
     return data
 
-def inspect_unsigned(apk,sdk,psl,version,code,expected_hash):
+def scoped_report(version,code,scoped):
+    v2=(("0.9.4",41),("0.9.5",42),("0.9.6",43),("0.9.7",44),("0.9.8",45),("0.9.9",46),("0.9.10",47),("0.9.11",48),("0.9.0",49))
+    if (version in ("0.9.4","0.9.5","0.9.6","0.9.7","0.9.8","0.9.9","0.9.10","0.9.11","0.9.0") or code in (41,42,43,44,45,46,47,48,49) or scoped is not None):
+        if (version,code) not in v2 or scoped is None:
+            raise ValueError("V2 candidate requires independent scoped handoff")
+        return load('scoped-ads-handoff').load_report(*scoped)
+    return None
+
+def ads_review(root,files,psl,report):
+    if report is not None:
+        return load('scoped-ads-handoff').review(files,report,psl,PSL,time.time_ns()//1000000)
+    for name,raw in files.items(): (root/name).write_bytes(raw)
+    review=load('verify-filter-bundle').verify_ads_only((root/'signed-advertising-manifest.txt',root/'signed-advertising-domains.txt',ROOT/'docs/codex/anchors/ads-public.pem','adaway',2,KEY,G3['signed-advertising-domains.txt']),Path(psl),PSL,time.time_ns()//1000000)['advertising']
+    if review['sequence']!=3 or review['der_sha256']!=G3['signed-advertising-public.der']: raise ValueError('Unexpected signed generation or key')
+    return review
+
+def inspect_unsigned(apk,sdk,psl,version,code,expected_hash,*,scoped=None):
     """Same package/assets/architecture checks before local signing; no signer claim."""
     import os
+    report=scoped_report(version,code,scoped)
     if not re.fullmatch(r'[0-9a-f]{64}',expected_hash): raise ValueError('Expected independent APK SHA-256 required')
     with tempfile.TemporaryDirectory(prefix='pepouz-private-unsigned-') as tmp:
         root=Path(tmp);snapshot=root/'candidate.apk'
@@ -155,20 +182,21 @@ def inspect_unsigned(apk,sdk,psl,version,code,expected_hash):
         manifest_identity(tool('aapt','dump','badging',str(snapshot)),tool('aapt','dump','xmltree',str(snapshot),'AndroidManifest.xml'),version,code)
         tool('zipalign','-c','-P','16','4',str(snapshot))
         with zipfile.ZipFile(snapshot) as z:
-            files=contents(z)
+            files=contents(z,G3 if report is None else report["assets_sha256"])
             if any(re.fullmatch(r'META-INF/(?:[^/]+\.(?:RSA|DSA|EC|SF)|SIG-[^/]+|MANIFEST\.MF)',n,re.I) for n in z.namelist()):
                 raise ValueError('Unexpected APK signature entry')
             if b'APK Sig Block 42' in data: raise ValueError('Unexpected APK signing block')
-        for name,raw in files.items(): (root/name).write_bytes(raw)
-        review=load('verify-filter-bundle').verify_ads_only((root/'signed-advertising-manifest.txt',root/'signed-advertising-domains.txt',ROOT/'docs/codex/anchors/ads-public.pem','adaway',2,KEY,G3['signed-advertising-domains.txt']),Path(psl),PSL,time.time_ns()//1000000)['advertising']
-        if review['sequence']!=3 or review['der_sha256']!=G3['signed-advertising-public.der']: raise ValueError('Unexpected signed generation or key')
-        return {'schema':'pepouz-private-production-unsigned-v1','apk_sha256':expected_hash,'apk_bytes':len(data),
+        review=ads_review(root,files,psl,report)
+        result={'schema':'pepouz-private-production-unsigned-v1','apk_sha256':expected_hash,'apk_bytes':len(data),
                 'package':PACKAGE,'version':version,'version_code':code,'signed_ads':review,
                 'unsigned_binary_checks':'passed','apk_signature_verified':False,
                 'runtime_qualification':False,'publication_authorized':False,'operational_approval':False}
+        if report is not None:result['scoped_handoff_sha256']=scoped[1]
+        return result
 
 
-def verify(apk,sdk,psl,version,code,cert,expected_hash):
+def verify(apk,sdk,psl,version,code,cert,expected_hash,*,scoped=None):
+    report=scoped_report(version,code,scoped)
     if not re.fullmatch(r'[0-9a-f]{64}',expected_hash): raise ValueError('Expected independent APK SHA-256 required')
     with tempfile.TemporaryDirectory(prefix='pepouz-final-verify-') as tmp:
         root=Path(tmp); snapshot=root/'candidate.apk'
@@ -183,20 +211,24 @@ def verify(apk,sdk,psl,version,code,cert,expected_hash):
         sig=tool('apksigner','verify','--verbose','--print-certs',str(snapshot))
         identity(tool('aapt','dump','badging',str(snapshot)),tool('aapt','dump','xmltree',str(snapshot),'AndroidManifest.xml'),sig,version,code,cert)
         tool('zipalign','-c','-P','16','4',str(snapshot))
-        with zipfile.ZipFile(snapshot) as z: files=contents(z)
-        for name,raw in files.items(): (root/name).write_bytes(raw)
-        review=load('verify-filter-bundle').verify_ads_only((root/'signed-advertising-manifest.txt',root/'signed-advertising-domains.txt',ROOT/'docs/codex/anchors/ads-public.pem','adaway',2,KEY,G3['signed-advertising-domains.txt']),Path(psl),PSL,time.time_ns()//1000000)['advertising']
-        if review['sequence']!=3 or review['der_sha256']!=G3['signed-advertising-public.der']: raise ValueError('Unexpected signed generation or key')
-        return {'schema':'pepouz-final-apk-binary-review-v1','apk_sha256':expected_hash,'apk_bytes':len(data),'package':PACKAGE,'version':version,'version_code':code,'signer_sha256':cert,'signed_ads':review,'binary_checks':'passed','runtime_qualification':False,'publication_authorized':False}
+        with zipfile.ZipFile(snapshot) as z: files=contents(z,G3 if report is None else report["assets_sha256"])
+        review=ads_review(root,files,psl,report)
+        result={'schema':'pepouz-final-apk-binary-review-v1','apk_sha256':expected_hash,'apk_bytes':len(data),'package':PACKAGE,'version':version,'version_code':code,'signer_sha256':cert,'signed_ads':review,'binary_checks':'passed','runtime_qualification':False,'publication_authorized':False}
+        if report is not None:result['scoped_handoff_sha256']=scoped[1]
+        return result
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('apk','sdk','psl','report'):p.add_argument('--'+name,type=Path,required=True)
     for name in ('version','cert-sha256','apk-sha256'):p.add_argument('--'+name,required=True)
-    p.add_argument('--version-code',type=int,required=True);a=p.parse_args()
+    p.add_argument('--version-code',type=int,required=True)
+    p.add_argument('--scoped-handoff',type=Path);p.add_argument('--scoped-handoff-sha256')
+    a=p.parse_args()
+    if (a.scoped_handoff is None)!=(a.scoped_handoff_sha256 is None):p.error('both scoped handoff arguments required')
+    scoped=None if a.scoped_handoff is None else (a.scoped_handoff,a.scoped_handoff_sha256)
     if a.report.exists():p.error('new report required')
     try:
-        result=verify(a.apk,a.sdk,a.psl,a.version,a.version_code,a.cert_sha256,a.apk_sha256)
+        result=verify(a.apk,a.sdk,a.psl,a.version,a.version_code,a.cert_sha256,a.apk_sha256,scoped=scoped)
         with a.report.open('x',encoding='utf-8') as f:json.dump(result,f,indent=2,sort_keys=True);f.write('\n')
     except (ValueError,KeyError,OSError,zipfile.BadZipFile,subprocess.SubprocessError) as e:p.exit(1,'Final binary verification refused: '+str(e)+'\n')
     print('PEPOUZ_FINAL_BINARY_CHECKS_PASS (not operational approval)')

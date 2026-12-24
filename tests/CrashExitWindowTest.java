@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 
 public final class CrashExitWindowTest {
     private static int checks;

@@ -1,6 +1,6 @@
 # Production template. The installed copy lives on main only, with a qualified
 # commit in place of QUALIFIED_COMMIT_SHA. See ADS-OPERATEUR-FINAL.md.
-name: Filter Lab — renouvellement Ads
+name: Pépouz’ Filter Lab — renouvellement Ads
 on:
   schedule:
     - cron: '41 */6 * * *'
@@ -21,7 +21,7 @@ jobs:
     # Scheduled and manual renewals stay off until the variable is set to true.
     # The access check signs, stores and publishes nothing, so it may run before.
     if: >-
-      github.repository == 'aurelien8485838/Pepouze' && github.ref == 'refs/heads/main' &&
+      github.repository_owner == 'aurelien8485838' && github.ref == 'refs/heads/main' &&
       (vars.PEPOUZ_ADS_RENEWAL_ENABLED == 'true' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'check'))
     runs-on: ubuntu-24.04
     timeout-minutes: 15

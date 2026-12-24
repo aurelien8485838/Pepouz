@@ -1,4 +1,4 @@
-# Filter Lab — surveillance opérationnelle G3 (18 décembre 2026)
+# Pépouz’ Filter Lab — surveillance opérationnelle G3 (18 décembre 2026)
 
 Base distante 9386408b7399d278278776759d4ba951c8db8d8f (CI681 : 9/9).
 CI680 : APK privé non signé construit, recette émulateur interrompue (ADB offline) ; CI681 reprend avec succès la recette sur le même code Android. Le candidat non signé CI680 reste la référence. Aucun changement Android dans ce lot.
@@ -13,4 +13,4 @@ CI680 : APK privé non signé construit, recette émulateur interrompue (ADB off
 - AdGuard demeure une source de revue uniquement ; les licences, exceptions, vrais faux positifs et limites du format doivent être résolus avant admission. Aucune redistribution d'un corpus combiné.
 
 ## Preuves locales
-364 tests Filter Lab, 6 nouveaux tests de surveillance, 6 acquisition, 5 cycle, 7 AdGuard, 32 CI, 9 supply-chain ; politique actions et branding réussis. Octets signés G3 réels vérifiés hors ligne à une date de validité explicite ; altération refusée. Ce n'est pas une nouvelle preuve HTTPS réelle. CI privée demandée et autorisée par le PO ; résultat à constater.
+364 tests Pépouz’ Filter Lab, 6 nouveaux tests de surveillance, 6 acquisition, 5 cycle, 7 AdGuard, 32 CI, 9 supply-chain ; politique actions et branding réussis. Octets signés G3 réels vérifiés hors ligne à une date de validité explicite ; altération refusée. Ce n'est pas une nouvelle preuve HTTPS réelle. CI privée demandée et autorisée par le PO ; résultat à constater.

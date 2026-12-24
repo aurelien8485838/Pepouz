@@ -1,4 +1,4 @@
-# Pépouz' — 19j2 : préférence d’apparence
+# Pépouz’ — 19j2 : préférence d’apparence
 
 Base : archive 19j (433 fichiers), empreintes du ZIP, audit et journal vérifiées. Dépôt local isolé, HEAD de travail créé à partir de cette archive. Distant non revérifié ; aucune écriture distante. Version 1.9.6/35, publication verrouillée.
 

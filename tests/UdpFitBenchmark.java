@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.lang.management.ManagementFactory;
 import java.util.Arrays;
 import java.util.Locale;

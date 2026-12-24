@@ -3,8 +3,8 @@ import importlib.util,pathlib,unittest,tempfile,json
 s=importlib.util.spec_from_file_location('m',pathlib.Path(__file__).with_name('qualify-private-vpn-owner.py'))
 m=importlib.util.module_from_spec(s);s.loader.exec_module(m)
 FIX='''VPNs:
-  0: fr.bloquepub.app
-    Active package name: fr.bloquepub.app
+  0: fr.pepouz.app
+    Active package name: fr.pepouz.app
     Active vpn type: 1
     NetworkCapabilities: [Transports: VPN Capabilities: INTERNET]
     mVpnManagerEvent (most recent first):
@@ -20,10 +20,10 @@ class Tests(unittest.TestCase):
         self.assertIs(m.parse_manager(FIX,'0')['verified'],True)
         self.assertIs(m.parse_manager(FIX,'10')['verified'],False)
         self.assertIsNone(m.parse_manager(FIX,'11')['verified'])
-        self.assertIs(m.parse_manager(FIX.replace('fr.bloquepub.app','other.package'),'0')['verified'],False)
+        self.assertIs(m.parse_manager(FIX.replace('fr.pepouz.app','other.package'),'0')['verified'],False)
         self.assertIs(m.parse_manager(FIX.replace('type: 1','type: -1'),'0')['verified'],False)
         self.assertIsNone(m.parse_manager(FIX.replace('    Active vpn type: 1\n',''),'0')['verified'])
-        self.assertIsNone(m.parse_manager(FIX.replace('    Active package name: fr.bloquepub.app','    Active package name: other'),'0')['verified'])
+        self.assertIsNone(m.parse_manager(FIX.replace('    Active package name: fr.pepouz.app','    Active package name: other'),'0')['verified'])
     def test_network(self):
         self.assertEqual(m.current_network_count(NET),1)
         self.assertEqual(m.current_network_count(NET+'\n'+NET),2)

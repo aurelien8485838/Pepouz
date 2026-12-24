@@ -224,7 +224,7 @@ def main():
             p.error("manual checkpoint hash forbidden for auto anchor or bootstrap")
         if os.environ.get("GITHUB_ACTIONS") and not args.state_auto_anchor and os.environ.get("GITHUB_EVENT_NAME")!="workflow_dispatch":
             p.error("manual state modes require workflow dispatch")
-        if os.environ.get("GITHUB_ACTIONS") and (os.environ.get("GITHUB_REPOSITORY")!="aurelien8485838/Pepouze" or os.environ.get("GITHUB_REF")!="refs/heads/main" or os.environ.get("GITHUB_EVENT_NAME") not in ("schedule","workflow_dispatch")):
+        if os.environ.get("GITHUB_ACTIONS") and (os.environ.get("GITHUB_REPOSITORY")!="aurelien8485838/Pepouz" or os.environ.get("GITHUB_REF")!="refs/heads/main" or os.environ.get("GITHUB_EVENT_NAME") not in ("schedule","workflow_dispatch")):
             p.error("remote state restricted to trusted main schedule/dispatch")
         try:
             load()
@@ -251,7 +251,7 @@ def main():
         p.error("state options require --remote-state")
     report = public_cycle(args.psl, args.report, adguard=args.adguard_review, popular=args.popular_screen, heuristic=args.heuristic_review, public_services=args.public_services_screen, local_review=args.local_review, local_history=args.local_history, remote_history=remote_history)
     if report.get("status") == "REFUSED":
-        print("Filter Lab acquisition or reconstruction refused; sanitized report retained.")
+        print("Pépouz’ Filter Lab acquisition or reconstruction refused; sanitized report retained.")
         return 1
     if args.popular_screen and report["adguard"]["popular_screen"]["status"] != "SCREENED":
         print("Popularity screen unavailable or projection refused; report retained, no admission.")

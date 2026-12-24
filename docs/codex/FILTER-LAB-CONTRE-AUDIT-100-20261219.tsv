@@ -1,7 +1,7 @@
 ID	Exigence historique	Statut de preuve actuel	Élément constaté	Reste avant admission
-FL001	Nom officiel : Pépouz’ Filter Lab.	T	README.md ; identité Filter Lab	Maintenir l'identité.
+FL001	Nom officiel : Pépouz’ Filter Lab.	T	README.md ; identité Pépouz’ Filter Lab	Maintenir l'identité.
 FL002	Sous-projet indépendant au sein du dépôt Pépouz’.	T	filter-lab/ isolé ; CI23	Conserver séparation Android.
-FL003	Aucun traitement lourd supplémentaire dans Android.	P	Diff Filter Lab sans Android	Mesurer coût physique du filtre final.
+FL003	Aucun traitement lourd supplémentaire dans Android.	P	Diff Pépouz’ Filter Lab sans Android	Mesurer coût physique du filtre final.
 FL004	Python et bibliothèque standard privilégiés.	T	Modules Python standard ; OpenSSL et gh externes	Versions opérationnelles à vérifier.
 FL005	Compatibilité Windows et Linux.	P	Tests Linux ; scripts Windows existants	Rejouer intégralement sur Windows.
 FL006	Fonctionnement local et en environnement CI.	T	CI23 review ; CLI locale	CI de la correction et recette PC.
@@ -82,11 +82,11 @@ FL080	Arrêt sécurisé de la chaîne de production en cas d’incident critique
 FL081	Découverte progressive de domaines publicitaires.	P	AdGuard et revue heuristique : candidats nouveaux par rapport à base	Découverte indépendante hors listes amont non prouvée.
 FL082	Analyse contrôlée de sites internet en laboratoire.	N	Pas de campagne de sites de test instrumentée qualifiée	Découverte avancée non bloquante V1.2 ; protocole autorisé si poursuivi.
 FL083	Analyse de SDK publicitaires dans un cadre autorisé.	N	Pas de campagne d'analyse SDK qualifiée	Découverte avancée non bloquante V1.2.
-FL084	Analyse réseau d’applications de test.	N	Pas de campagne réseau dédiée d'applications de test Filter Lab	Découverte avancée ; recette Android distincte.
+FL084	Analyse réseau d’applications de test.	N	Pas de campagne réseau dédiée d'applications de test Pépouz’ Filter Lab	Découverte avancée ; recette Android distincte.
 FL085	Exploitation contrôlée des relations DNS et CNAME.	P	Indices de groupes et tests moteur DNS alias historiques	Corpus CNAME indépendant de laboratoire non démontré.
 FL086	Découverte progressive d’indicateurs cyber.	P	CERT et URLhaus dérivé ; priorité C0/C1	Découverte indépendante et validation réelle.
 FL087	Isolation des environnements de recherche.	P	Pas de requêtes vers candidats ; base privée et CI isolée en conception	Vérifier environnement privé réel et permissions.
-FL088	Signalements volontaires et minimisés.	P	Contact bug volontaire ; pas de pipeline d'admission de signalements Filter Lab	Protocole volontaire minimisé à définir si nécessaire.
+FL088	Signalements volontaires et minimisés.	P	Contact bug volontaire ; pas de pipeline d'admission de signalements Pépouz’ Filter Lab	Protocole volontaire minimisé à définir si nécessaire.
 FL089	Interdiction de collecter l’historique de navigation des utilisateurs.	T	Aucun domaine de navigation utilisateur ; tests confidentialité	Maintenir séparation.
 FL090	Séparation stricte entre laboratoire expérimental et production officielle.	T	Rapports review-only ; production refus par défaut	Ne jamais contourner portes.
 FL091	Batterie complète de tests automatiques.	T	505 tests locaux qualification (copie de travail) ; CI23 verte	CI exacte des corrections.

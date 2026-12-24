@@ -1,11 +1,11 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.util.*;
 public final class AuditAppExclusionTest {
     static int n;
     static void ok(boolean b){n++;if(!b)throw new AssertionError("case "+n);}
     public static void main(String[] args){
-        String own="fr.bloquepub.app";
-        Map<String,String> visible=new HashMap<>();visible.put("com.test.a","Same");visible.put("com.test.b","same");visible.put(own,"Pépouze");
+        String own="fr.pepouz.app";
+        Map<String,String> visible=new HashMap<>();visible.put("com.test.a","Same");visible.put("com.test.b","same");visible.put(own,"Pépouz’");
         Set<String> previous=new HashSet<>(Arrays.asList("com.test.a","com.hidden",own));
         AppExclusionList choices=AppExclusionList.build(visible,previous,own,"non visible");
         ok(choices.packages.length==3);ok(choices.labels.length==3);

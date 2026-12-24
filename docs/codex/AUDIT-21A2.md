@@ -2,7 +2,7 @@
 
 ## Base et preuve CI
 
-- Branche distante `codex/preparation-1.9.6`, commit `78d456ce87657d5dd3bb04a0718a95427e5e7321`, arbre `5ef367f3e30a0c28497263eb0aef913df96d2c63` vérifiés. [CI 47584087134](https://github.com/aurelien8485838/Pepouze/actions/runs/47584087134), huit jobs actifs réussis, release et maven-checksum-candidate ignorés. Cette preuve concerne **20f2**, pas le delta 21a2.
+- Branche distante `codex/preparation-1.9.6`, commit `78d456ce87657d5dd3bb04a0718a95427e5e7321`, arbre `5ef367f3e30a0c28497263eb0aef913df96d2c63` vérifiés. [CI 47584087134](https://github.com/aurelien8485838/Pepouz/actions/runs/47584087134), huit jobs actifs réussis, release et maven-checksum-candidate ignorés. Cette preuve concerne **20f2**, pas le delta 21a2.
 - Artefact Lint GitHub 15959708045 : SHA-256 `cc9b761a7f7de324bf799c593e2b51270f887a69c3fbe89c2f4e132c72450774` vérifié sur l'archive, contrôle ZIP réussi. Les deux XML debug/release ont exactement les mêmes 40 entrées, toutes Warning, aucune Error. Chaque entrée est conservée et classée dans [LINT-21A2.tsv](LINT-21A2.tsv).
 - Base locale 20f2 vérifiée SHA-256, 462 fichiers. Quatre modes exécutables du ZIP (`benchmark-1.9.6.sh`, `benchmark-cache-mixed.sh`, `benchmark-idle-backoff.sh`, `benchmark-rebuild-peak.sh`) normalisés à 100644 comme sur GitHub, sans changement de contenu ni de mode dans le patch. Le PDF historique `docs/branding/CHARTE-V2.pdf` diffère localement ; son blob GitHub `46e1d6673ec26f6237ceed04cb6fdaaf6531ac43` est pris en compte uniquement pour le calcul de l'arbre distant. Le PDF local reste tel quel dans le ZIP et le PDF distant n'est pas touché par le patch. Après ces deux normalisations de comparaison, l'arbre reconstitué correspond exactement à celui du distant.
 
@@ -12,7 +12,7 @@
 |---|---:|---|
 | MissingQuantity | 1 | Ajout de `many` à `ui_security_apps_count`, format numérique et libellé pluriel identiques. |
 | SetTextI18n | 1 | `ui_audit_reference_need_test` : le message « Terminez un test complet. » est inchangé, centralisé en ressource Android. |
-| UnusedResources : couleurs historiques | 4 | Jeux originaux clair/sombre archivés octet pour octet ; seule `pepouze_status_info_ink`, encore utilisée, reste active aux mêmes valeurs. |
+| UnusedResources : couleurs historiques | 4 | Jeux originaux clair/sombre archivés octet pour octet ; seule `pepouz_status_info_ink`, encore utilisée, reste active aux mêmes valeurs. |
 | UnusedResources : textes historiques | 3 | Trois textes sans référence active archivés dans `RETIRED-UI-21A2.xml`, pas de perte de contenu historique. |
 | UnusedResources : ressources officielles | 11 | Dix couleurs du pack et expression Indéterminé réservée, toutes verrouillées, conservées. |
 | IconLauncherShape | 10 | PNG verrouillés ; lanceurs adaptatifs API26+, masques à vérifier physiquement. |

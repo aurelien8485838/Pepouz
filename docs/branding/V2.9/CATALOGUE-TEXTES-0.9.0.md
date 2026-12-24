@@ -2062,6 +2062,6 @@ Versions et licences liées à la compilation réelle ; pas de réécriture auto
 
 ### 314. about_source_code — Conserver
 
-**Actuel :** Dépôt du projet : https://github.com/aurelien8485838/Pepouze
+**Actuel :** Dépôt du projet : https://github.com/aurelien8485838/Pepouz
 
 Conserver précision technique, identité, notice ou distinction de variante.

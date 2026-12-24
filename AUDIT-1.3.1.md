@@ -1,4 +1,4 @@
-# BloquePub 1.3.1 — Audit réseau et décision TCP
+# Pépouz’ 1.3.1 — Audit réseau et décision TCP
 
 ## Corrections
 - Resolver: après trois échecs de résolution (exceptions ou réponse non valide), suspension des nouvelles tentatives pendant cinq secondes; une seule requête de sondage à la réouverture. Les réponses DNS SERVFAIL/REFUSED valides sont distinctes des erreurs de transport; Net tente le fournisseur de secours puis restitue la réponse d'erreur si disponible. Les changements de réseau réinitialisent la santé du résolveur et le cache. Une réponse d'une ancienne génération ne peut pas repeupler le cache.

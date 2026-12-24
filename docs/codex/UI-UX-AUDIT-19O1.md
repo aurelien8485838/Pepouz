@@ -1,8 +1,8 @@
-# Pépouz' — 19o1 / 8o : intégration et finitions ciblées
+# Pépouz’ — 19o1 / 8o : intégration et finitions ciblées
 
 ## Base et autorité
 
-Archive 19n : 443 fichiers, SHA-256 `0f07c9eda3aa316509dd4ea0746d5b3fb6099c453ec7cd4446a2fe0b8e37da73`. Les trois empreintes du manifeste 19n ont été vérifiées. Base Git locale synthétique, import propre HEAD `92c3e26be5eb763000f18643501b15558a837e57`, sans distant configuré. Branche distante `codex/preparation-1.9.6` vérifiée en lecture seule : `7422fa9f102dc679fe7c301f8f486ec054b69abd` ; la CI de ce commit historique n'est pas une preuve de compilation du delta local. Aucun push, aucune release. Version 1.9.6/35 et package `fr.bloquepub.app` conservés. Références : AGENTS.md, ETAT, feuille de route, SPECIFICATION et INTEGRATION V2.8 ; aucune modification d'artwork ni arbitrage des 40 choix non confirmés de l'atelier 7.
+Archive 19n : 443 fichiers, SHA-256 `0f07c9eda3aa316509dd4ea0746d5b3fb6099c453ec7cd4446a2fe0b8e37da73`. Les trois empreintes du manifeste 19n ont été vérifiées. Base Git locale synthétique, import propre HEAD `92c3e26be5eb763000f18643501b15558a837e57`, sans distant configuré. Branche distante `codex/preparation-1.9.6` vérifiée en lecture seule : `7422fa9f102dc679fe7c301f8f486ec054b69abd` ; la CI de ce commit historique n'est pas une preuve de compilation du delta local. Aucun push, aucune release. Version 1.9.6/35 et package `fr.pepouz.app` conservés. Références : AGENTS.md, ETAT, feuille de route, SPECIFICATION et INTEGRATION V2.8 ; aucune modification d'artwork ni arbitrage des 40 choix non confirmés de l'atelier 7.
 
 ## Contre-audit ciblé et corrections
 

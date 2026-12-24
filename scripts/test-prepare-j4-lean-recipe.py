@@ -11,7 +11,7 @@ class Recipe(unittest.TestCase):
             report.write_text(json.dumps(r));out=root/'pack.zip';self.assertEqual(m.create(apk,report,out),pin)
             with zipfile.ZipFile(out) as z:
                 self.assertIsNone(z.testzip());src=z.read('Pepouz-Performances/mesurer.py').decode();compile(src,'fixture','exec');self.assertIn(pin,src);self.assertIn(m.PACKAGE,src);self.assertIn('"--package",PACKAGE',src);self.assertFalse(any(n.endswith('.apk') for n in z.namelist()))
-            for k,bad in [('package','fr.bloquepub.app'),('lean_qualification',False),('publication_authorized',True),('apk_sha256','0'*64),('apk_signature_verified',False)]:
+            for k,bad in [('package','fr.pepouz.app'),('lean_qualification',False),('publication_authorized',True),('apk_sha256','0'*64),('apk_signature_verified',False)]:
                 report.write_text(json.dumps(dict(r,**{k:bad})))
                 with self.assertRaises(ValueError):m.verify(apk,report)
             report.write_text(json.dumps(r));apk.write_bytes(b'changed')

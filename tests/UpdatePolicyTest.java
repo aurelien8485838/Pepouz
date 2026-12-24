@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -8,7 +8,7 @@ import java.util.*;
 
 public final class UpdatePolicyTest {
     private static int checks;
-    private static final String V = "1.7.1", TAG = "v" + V, PKG = "fr.bloquepub.app";
+    private static final String V = "1.7.1", TAG = "v" + V, PKG = "fr.pepouz.app";
     private static final String URL = UpdatePolicy.BASE + TAG + "/" + UpdatePolicy.NAME;
     private static final String DIGEST = "sha256:" + "a".repeat(64);
     private static final Set<String> SIGN = Set.of("cert-A");
@@ -25,10 +25,10 @@ public final class UpdatePolicyTest {
     }
     public static void main(String[] args) throws Exception {
         UpdatePolicy.Release r = release(DIGEST, 123);
-        ok(r.url().equals("https://github.com/aurelien8485838/Pepouze/releases/download/v1.7.1/BloquePub.apk")); ok(r.url().equals(URL)); ok(r.same(UpdatePolicy.receipt(r.receipt().getBytes(StandardCharsets.US_ASCII))));
-        ok(r.matchesInstallPath("/update/v1.7.1/"+"a".repeat(64)+"/123/BloquePub.apk"));
+        ok(r.url().equals("https://github.com/aurelien8485838/Pepouz/releases/download/v1.7.1/Pepouz.apk")); ok(r.url().equals(URL)); ok(r.same(UpdatePolicy.receipt(r.receipt().getBytes(StandardCharsets.US_ASCII))));
+        ok(r.matchesInstallPath("/update/v1.7.1/"+"a".repeat(64)+"/123/Pepouz.apk"));
         ok(r.matchesInstallPath(UpdatePolicy.receipt(r.receipt().getBytes(StandardCharsets.US_ASCII)).installPath()));
-        for(String path:new String[]{null,"/BloquePub.apk","/v1.7.1/"+"a".repeat(64)+"/123/BloquePub.apk",r.installPath().replace("/update/","/other/"),r.installPath()+"?x=1",r.installPath()+"/",r.installPath().replace("v1.7.1","v1.7.2"),r.installPath().replace("/123/","/124/"),r.installPath().replace("/v1","/%761"),r.installPath().replace("a".repeat(64),"b".repeat(64))})ok(!r.matchesInstallPath(path));
+        for(String path:new String[]{null,"/Pepouz.apk","/v1.7.1/"+"a".repeat(64)+"/123/Pepouz.apk",r.installPath().replace("/update/","/other/"),r.installPath()+"?x=1",r.installPath()+"/",r.installPath().replace("v1.7.1","v1.7.2"),r.installPath().replace("/123/","/124/"),r.installPath().replace("/v1","/%761"),r.installPath().replace("a".repeat(64),"b".repeat(64))})ok(!r.matchesInstallPath(path));
         ok(!release("sha256:"+"b".repeat(64),123).matchesInstallPath(r.installPath()));
         ok(!release(DIGEST,124).matchesInstallPath(r.installPath()));
         ok(!r.same(release("sha256:" + "b".repeat(64), 123))); ok(!r.same(release(DIGEST, 124)));
@@ -46,7 +46,7 @@ public final class UpdatePolicyTest {
         for (String d : new String[]{null,"","sha1:"+"a".repeat(64),"sha256:"+"z".repeat(64),DIGEST+"\n",DIGEST+"a"}) rejected(()->release(d,123));
         for (long size : new long[]{-1,0,UpdatePolicy.MAX_APK+1L,Long.MAX_VALUE}) rejected(()->release(DIGEST,size));
         ok(release(DIGEST,UpdatePolicy.MAX_APK).size==UpdatePolicy.MAX_APK);
-        for (String url : new String[]{URL+"?x=1", URL+"#a", URL.replace("https:","http:"), URL.replace("Pepouze/releases", "Elsewhere/releases"), URL.replace("Pepouze/releases", "BloquePub/releases"), URL.replace("Pepouze/releases", "pepouze/releases"), URL.replace("github.com/", "github.com.evil.example/"), URL.replace("aurelien8485838/", "other/"), URL.replace("Pepouze/releases", "Pepouze%2Freleases"), "https://evil.example/"+UpdatePolicy.NAME})
+        for (String url : new String[]{URL+"?x=1", URL+"#a", URL.replace("https:","http:"), URL.replace("Pepouz/releases", "Elsewhere/releases"), URL.replace("Pepouz/releases", "Pepouz2/releases"), URL.replace("Pepouz/releases", "pepouz/releases"), URL.replace("github.com/", "github.com.evil.example/"), URL.replace("aurelien8485838/", "other/"), URL.replace("Pepouz/releases", "Pepouz%2Freleases"), "https://evil.example/"+UpdatePolicy.NAME})
             rejected(()->UpdatePolicy.release(TAG,false,false,UpdatePolicy.NAME,"uploaded",url,DIGEST,123));
         rejected(()->UpdatePolicy.release(TAG,true,false,UpdatePolicy.NAME,"uploaded",URL,DIGEST,123));
         rejected(()->UpdatePolicy.release(TAG,false,true,UpdatePolicy.NAME,"uploaded",URL,DIGEST,123));
@@ -75,7 +75,7 @@ public final class UpdatePolicyTest {
         rejected(()->UpdatePolicy.checkPending(r,release("sha256:"+"b".repeat(64),123)));
         rejected(()->UpdatePolicy.checkPending(r,release(DIGEST,124)));
         rejected(()->UpdatePolicy.checkPending(r,null));
-        File file=Files.createTempFile("pepouze-update-test", ".apk").toFile();
+        File file=Files.createTempFile("pepouz-update-test", ".apk").toFile();
         try {
             byte[] data=new byte[8193];random.nextBytes(data);Files.write(file.toPath(),data);
             StringBuilder digest=new StringBuilder("sha256:");for(byte b:MessageDigest.getInstance("SHA-256").digest(data)) digest.append(String.format(Locale.ROOT,"%02x",b&255));

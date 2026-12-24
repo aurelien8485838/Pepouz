@@ -11,7 +11,7 @@ out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
 for variant in base candidate; do
   tree=$base; [[ $variant == base ]] || tree=$candidate
   mkdir "$out/$variant"
-  src="$tree/app/src/main/java/fr/bloquepub/app"
+  src="$tree/app/src/main/java/fr/pepouz/app"
   javac --release 17 -encoding UTF-8 -d "$out/$variant" "$src"/{Dns,Packet}.java "$root/tests/PacketChecksumBenchmark.java"
   printf '%s source=%s\n' "$variant" "$tree" >&2
 done
@@ -19,7 +19,7 @@ java -version >&2
 for ((i=1;i<=rounds;i++)); do
   order=(base candidate); if ((i%2==0)); then order=(candidate base); fi
   for variant in "${order[@]}"; do
-    java -Xms128m -Xmx128m -cp "$out/$variant" fr.bloquepub.app.PacketChecksumBenchmark > "$out/result-$variant"
+    java -Xms128m -Xmx128m -cp "$out/$variant" fr.pepouz.app.PacketChecksumBenchmark > "$out/result-$variant"
     while IFS= read -r line; do printf 'round=%s variant=%s %s\n' "$i" "$variant" "$line"; done < "$out/result-$variant"
   done
   for variant in base candidate; do

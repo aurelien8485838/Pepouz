@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.util.*;
 /** Standalone approximate retained Java heap benchmark; run in separate JVMs. */
 public final class IndexMemoryBenchmark {

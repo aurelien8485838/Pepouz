@@ -1,4 +1,4 @@
-# Pépouz' — V2.3 : expressions validées et régressions
+# Pépouz’ — V2.3 : expressions validées et régressions
 
 La planche approuvée est la référence artistique. Les SVG et VectorDrawable sont une reconstruction vectorielle, non une extraction pixel à pixel. Le drawable Actif V2.2 est conservé octet pour octet ; les cinq autres visages sont redessinés sur sa silhouette. Vigilance orange #F59E0B (au lieu de #B45309 dans le drawable précédent), incident rouge, pause yeux fermés, initialisation yeux verticaux sans sourcils, indéterminé regard asymétrique et bouche ondulée. Les couleurs de texte contrastées restent séparées.
 

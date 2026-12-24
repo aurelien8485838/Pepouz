@@ -7,8 +7,8 @@ m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 PIN=b'416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10'
 spec_final=importlib.util.spec_from_file_location('final_fixtures',ROOT/'scripts/test-verify-final-apk.py')
 fixtures=importlib.util.module_from_spec(spec_final);spec_final.loader.exec_module(fixtures)
-BADGING=fixtures.BADGING.replace("name='fr.bloquepub.app'","name='fr.bloquepub.app.experimental.lean'")
-TREE=fixtures.TREE.replace('fr.bloquepub.app.apk','fr.bloquepub.app.experimental.lean.apk')
+BADGING=fixtures.BADGING.replace("name='fr.pepouz.app'","name='fr.pepouz.app.experimental.lean'")
+TREE=fixtures.TREE.replace('fr.pepouz.app.apk','fr.pepouz.app.experimental.lean.apk')
 class Lean(unittest.TestCase):
     def test_isolation(self):
         gradle=(ROOT/'app/build.gradle').read_text()
@@ -22,7 +22,7 @@ class Lean(unittest.TestCase):
         host=(ROOT/'scripts/test-experimental-feed.sh').read_text()
         self.assertIn('static final boolean LEAN_QUALIFICATION = false;',host)
         self.assertNotIn('static final boolean LEAN_QUALIFICATION = true;',host)
-        rules=(ROOT/'app/src/main/java/fr/bloquepub/app/Rules.java').read_text()
+        rules=(ROOT/'app/src/main/java/fr/pepouz/app/Rules.java').read_text()
         self.assertIn('BuildConfig.LEAN_QUALIFICATION && !previewMarker',rules)
         self.assertIn('BuildConfig.LEAN_QUALIFICATION)throw new IOException("Invalid lean qualification anchor")',rules)
     def test_binary(self):

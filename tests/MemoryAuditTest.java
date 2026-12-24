@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 
 public final class MemoryAuditTest {
     private static void require(boolean ok){if(!ok)throw new AssertionError();}

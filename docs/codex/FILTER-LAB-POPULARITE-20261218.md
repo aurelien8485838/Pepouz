@@ -1,4 +1,4 @@
-# Filter Lab — contrôle indépendant de popularité (18 décembre 2026)
+# Pépouz’ Filter Lab — contrôle indépendant de popularité (18 décembre 2026)
 
 Base 739da6af3ecd11ee76eef5490bd1f5cf7c5f0f96. CI14 50390635139 réussie, artefact 17267729481 SHA256 f82eeff8dcde7d899a09b2f01c1bdd6c836f2960c27c06977e3cfcd604b10367 : liste G3 authentifiée et attribution inchangée, 616 ajouts / 7154 règles / 163822 octets, 51 exceptions non résolues, 178 conflits de base. Aucune signature, redistribution ou admission.
 
@@ -13,6 +13,6 @@ Base 739da6af3ecd11ee76eef5490bd1f5cf7c5f0f96. CI14 50390635139 réussie, artefa
 364 tests du laboratoire, 6 nouveaux tests de popularité, 9 cycle dont deux nouveaux (classement synthétique complet 100000 lignes et échec conservé), 18 AdGuard, 32 CI, 9 supply-chain, branding et politique source réussis. Aucune acquisition Tranco réelle constatée à ce stade. Qualification réelle à effectuer sous visibilité autorisée.
 
 ## Finalisation sur dépôt public
-Décision PO : maintenir la visibilité publique et finaliser Filter Lab. Branche dédiée codex/filter-lab-final pour ne pas déclencher Android, rapports de refus assainis, contrôles hors ligne puis acquisitions publiques et surveillance G3. Aucun secret ni liste brute dans les rapports ou artefacts. La planification sur main doit pointer vers un commit qualifié immuable, sans fusion Android ni publication. La signature et le déploiement restent des actions opérateur séparées.
+Décision PO : maintenir la visibilité publique et finaliser Pépouz’ Filter Lab. Branche dédiée codex/filter-lab-final pour ne pas déclencher Android, rapports de refus assainis, contrôles hors ligne puis acquisitions publiques et surveillance G3. Aucun secret ni liste brute dans les rapports ou artefacts. La planification sur main doit pointer vers un commit qualifié immuable, sans fusion Android ni publication. La signature et le déploiement restent des actions opérateur séparées.
 
 CI15 (50393318599) : 410 tests hors ligne réussis, G3 VERIFIED / NOT_DUE ; classement indisponible, échec explicite de la qualification populaire, rapport public conservé. Transport Tranco dédié : HTTPS épinglé à l'adresse DNS vérifiée, limite de taille et délai, Content-Length ou chunked non ambigu, redirection à chemin identique et même origine seulement. Diagnostic catégoriel sans détail externe ; 7 tests popularité, 10 cycle. Nouvelle CI nécessaire.

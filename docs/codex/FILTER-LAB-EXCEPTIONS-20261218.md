@@ -1,6 +1,6 @@
-# Filter Lab — qualification des exceptions et des conflits (18 décembre 2026)
+# Pépouz’ Filter Lab — qualification des exceptions et des conflits (18 décembre 2026)
 
-Base 8ec35f2d1edd7ecb736b302069fe9023e8261e5c, Filter Lab CI13 50389653431 réussie, artefact 17267828616 SHA256 29f46ea5766de2bc4adadf417041e3e1f49f6e57c98ec2fda6a6ce095bb0bb2e. Corpus G3 inchangé (6538 noms exacts), 622 ajouts en revue, 7160 noms/164030 octets, aucune admission. HTTPS G3 vérifié.
+Base 8ec35f2d1edd7ecb736b302069fe9023e8261e5c, Pépouz’ Filter Lab CI13 50389653431 réussie, artefact 17267828616 SHA256 29f46ea5766de2bc4adadf417041e3e1f49f6e57c98ec2fda6a6ce095bb0bb2e. Corpus G3 inchangé (6538 noms exacts), 622 ajouts en revue, 7160 noms/164030 octets, aucune admission. HTTPS G3 vérifié.
 
 ## Corrections
 - Reconnaître uniquement des hôtes ASCII canoniques et délimités dans les exceptions à ancre domaine (chemin/port) et URL HTTP(S) absolue. Ces exceptions protègent conservativement le nom ainsi que ses descendants et ancêtres pour la sélection : jamais de transformation en règle de blocage. Les autorités ambiguës, regex, jokers non localisables et directives non résolues restent en revue globale.

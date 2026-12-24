@@ -1,4 +1,4 @@
-# Pépouz' — 21f38c1 : erreurs indépendantes et visibilité des écarts
+# Pépouz’ — 21f38c1 : erreurs indépendantes et visibilité des écarts
 
 Base expérimentale 21f38b : les quatre empreintes SHA-256 sont conformes. ZIP extrait dans un répertoire isolé, 511 fichiers suivis, Git synthétique local sans filiation distante. Tentative de lecture GitHub : résolution DNS impossible. Aucun push ni fusion.
 

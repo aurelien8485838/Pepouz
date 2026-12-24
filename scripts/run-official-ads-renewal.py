@@ -7,7 +7,7 @@ import subprocess
 import time
 import secrets
 
-PACKAGE = "fr.bloquepub.app.experimental"
+PACKAGE = "fr.pepouz.app.experimental"
 FILES = {
     "signed-advertising-public.der": "416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10",
     "signed-advertising-manifest.txt": "1b6f38e196295dc7ba4f0150537165790e18103c4d0f2298cc9c8f0cc13ee234",
@@ -47,7 +47,7 @@ def main():
         for name, data in snapshots.items():
             run("shell", "-T", "run-as "+PACKAGE+" sh -c 'cat > files/official-g1-input/"+name+"'", input=data)
         run("shell", "-T", "run-as "+PACKAGE+" sh -c 'cat > "+directory+"/nonce'", input=nonce.encode("ascii"))
-        run("shell", "am", "start", "-W", "-n", PACKAGE+"/fr.bloquepub.app.DohRecipeActivity",
+        run("shell", "am", "start", "-W", "-n", PACKAGE+"/fr.pepouz.app.DohRecipeActivity",
             "--ez", "official_ads_renewal", "true", "--es", "official_recipe_nonce", nonce)
         deadline = time.monotonic()+120
         while time.monotonic()<deadline:

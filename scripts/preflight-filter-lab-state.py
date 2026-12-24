@@ -8,7 +8,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"filter-lab"))
 import heuristic_state as state
 import heuristic_state_github as remote
 
-REPO="aurelien8485838/Pepouze"
+REPO="aurelien8485838/Pepouz"
 WORKFLOW=REPO+"/.github/workflows/filter-lab-state-preflight.yml@refs/heads/main"
 
 class Refused(ValueError):

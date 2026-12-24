@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 
 /** Exhaustive candidate gate combinations; does not activate a resolver. */
 public final class H4AdmissionTest {

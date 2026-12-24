@@ -1,6 +1,6 @@
-# Filter Lab — mémoire privée, stockage gratuit (18/12/2026)
+# Pépouz’ Filter Lab — mémoire privée, stockage gratuit (18/12/2026)
 
-Le dépôt Android/Pépouze reste public. Le dépôt distinct prévu est
+Le dépôt Android/Pépouz’ reste public. Le dépôt distinct prévu est
 `aurelien8485838/Pepouz-Filter-Lab-State`, privé, non forké, sans Actions ni Pages.
 Créer un brouillon non publié avec le tag `filter-lab-state-v1`. Aucun APK ni
 filtre n'y est déposé. Aucun abonnement ou moyen de paiement supplémentaire.
@@ -28,7 +28,7 @@ filtre n'y est déposé. Aucun abonnement ou moyen de paiement supplémentaire.
 - Dépôt privé réalisé et confirmé par GitHub : ID 1502781293.
 - Brouillon `filter-lab-state-v1` : ID 488713117, vide, strictement non publié.
 - GitHub Actions désactivées dans le dépôt d'état avec accord PO ; Pages inactif.
-- Pépouze principal : environnement `filter-lab-state` ID 31367001601 créé,
+- Pépouz’ principal : environnement `filter-lab-state` ID 31367001601 créé,
   règle exacte de branche `main`, variable d'environnement
   `PEPOUZ_STATE_RELEASE_ID=488713117`; aucun secret ni activation.
 - CI25 (50432589085, commit 3abd81d278c8ce2ec4274404e25030bd3e820251) :
@@ -83,7 +83,7 @@ automatique n'est prévu. Ne jamais lancer d'Actions dans le dépôt d'état.
 Format logique v2 avant premier déploiement : liaison authentifiée avec la sauvegarde précédente. Sel PBKDF2 explicitement fixé pour compatibilité OpenSSL 3.0/3.1 et 3.2+.
 
 Le modèle `filter-lab-scheduled-private-state.yml` n'est pas un workflow actif.
-L'environnement GitHub **filter-lab-state** est créé dans Pépouze
+L'environnement GitHub **filter-lab-state** est créé dans Pépouz’
 (public), restreint à la branche main uniquement, sans
 approbation récurrente. Conserver les deux secrets dans cet environnement
 (et non au niveau global du dépôt), et placer l'identifiant du brouillon dans

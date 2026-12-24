@@ -1,6 +1,6 @@
-# Recette Pépouze unifié 1.4.2
+# Recette Pépouz’ unifié 1.4.2
 
-Préconditions : workflow unique vert, signature et SHA-256 vérifiés; installer le seul APK de test, désactiver les anciens VPN, conserver la possibilité de couper Pépouze. Ne pas activer le blocage hors VPN. Noter version Android, HyperOS, réseau et DNS privé; rétablir les réglages initiaux après test. Termux doit être non exclu du VPN.
+Préconditions : workflow unique vert, signature et SHA-256 vérifiés; installer le seul APK de test, désactiver les anciens VPN, conserver la possibilité de couper Pépouz’. Ne pas activer le blocage hors VPN. Noter version Android, HyperOS, réseau et DNS privé; rétablir les réglages initiaux après test. Termux doit être non exclu du VPN.
 
 | Cas | Commande (Termux avec dnsutils) | Attendu |
 |---|---|---|

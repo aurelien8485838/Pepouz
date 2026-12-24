@@ -1,4 +1,4 @@
-# Pépouz' — 21f6b : annulation coopérative du compactage
+# Pépouz’ — 21f6b : annulation coopérative du compactage
 
 ## Base et périmètre
 Base 21f5c (473 fichiers), quatre SHA-256 vérifiés ; HEAD local synthétique 86c8edd62914de6f3479add0f55ac8abfa0bcbaf ; distant confirmé 883decb88f0c92af0fc4889a09395a4ebb3268ec, arbre 39bdbb90411790d5019f3e0f3e0cde7e0d00733b. Version 1.9.6/35, publication verrouillée. Aucun changement de workflow, dépendances, permissions, branding, capacités ou activation du flux spécialisé. Pas de nouvelle inspection des artefacts CI distants durant cette passe.

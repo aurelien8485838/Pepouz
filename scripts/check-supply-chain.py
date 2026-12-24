@@ -11,7 +11,7 @@ REGISTRY = 'registry+https://github.com/rust-lang/crates.io-index'
 def check_lock(data):
     packages = data['package']
     local = [p for p in packages if 'source' not in p]
-    if len(local) != 1 or local[0]['name'] != 'bloquepub-tcp-spike':
+    if len(local) != 1 or local[0]['name'] != 'pepouz-tcp':
         raise ValueError('Unexpected local package')
     for p in packages:
         if p in local:

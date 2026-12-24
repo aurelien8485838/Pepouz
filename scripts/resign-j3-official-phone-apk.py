@@ -95,7 +95,7 @@ def resign(a):
         if original_signer!=evidence.get("apk_signer_certificate_sha256"):
             raise ValueError("source signer mismatch")
         badging = subprocess.check_output([str(aapt),"dump","badging",str(source)],env=public_env,text=True,timeout=60)
-        if not re.search(r"^package: name='fr\.bloquepub\.app\.experimental' ",badging,re.M):
+        if not re.search(r"^package: name='fr\.pepouz\.app\.experimental' ",badging,re.M):
             raise ValueError("not a qualification package")
         review = work/"review.json"
         review.write_text(json.dumps({"schema":"pepouz-j3-local-preview-v1",

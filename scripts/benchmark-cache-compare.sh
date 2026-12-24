@@ -10,8 +10,8 @@ out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
 for variant in base candidate; do
   root=$base; [[ $variant == base ]] || root=$candidate
   mkdir "$out/$variant"
-  src="$root/app/src/main/java/fr/bloquepub/app"
-  javac --release 17 -encoding UTF-8 -d "$out/$variant" "$src"/{DnsCache,Dns,Net,Resolver,NetworkDiagnostics,AdvertisingCounter,FilterIndex,PacketReason,Packet}.java "$root"/tests/{NetworkTest,CacheMixedTest,CacheMixedBenchmark}.java
+  src="$root/app/src/main/java/fr/pepouz/app"
+  javac --release 17 -encoding UTF-8 -d "$out/$variant" "$src"/{DnsCache,Dns,Net,Resolver,NetworkDiagnostics,AdvertisingCounter,DayCounts,FilterIndex,PacketReason,Packet}.java "$root"/tests/{NetworkTest,CacheMixedTest,CacheMixedBenchmark}.java
   printf '%s source=%s\n' "$variant" "$root"
 done
 java -version 2>&1
@@ -21,7 +21,7 @@ for ((i=1;i<=rounds;i++)); do
     for counters in false true; do
       for variant in "${order[@]}"; do
         printf 'round=%s variant=%s ' "$i" "$variant"
-        java -Xms128m -Xmx128m -cp "$out/$variant" fr.bloquepub.app.CacheMixedBenchmark "$workers" "$counters"
+        java -Xms128m -Xmx128m -cp "$out/$variant" fr.pepouz.app.CacheMixedBenchmark "$workers" "$counters"
       done
     done
   done

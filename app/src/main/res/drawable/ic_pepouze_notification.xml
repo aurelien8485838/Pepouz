@@ -1,4 +1,0 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="128" android:viewportHeight="128">
-    <!-- Functional, state-neutral notification mark. Contour from the official V2.8 monochrome launcher. -->
-    <path android:pathData="M64 13 C49 23 34 27 23 30 Q18 32 19 39 C22 72 38 98 64 113 C90 98 106 72 109 39 Q110 32 105 30 C94 27 79 23 64 13Z" android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="9" android:strokeLineJoin="round" />
-</vector>

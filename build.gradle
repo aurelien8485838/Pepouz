@@ -8,7 +8,7 @@ buildscript {
 }
 
 // Machine-readable selected coordinates, not requested versions or textual tree aliases.
-// This inventories these four configurations only; Gradle/SDK internals and embedded
+// This inventories buildscript and enabled application runtime configurations only; Gradle/SDK internals and embedded
 // libraries are not implied to be covered. No application runtime dependency is added.
 tasks.register('exportSecurityInventory') {
     doLast {
@@ -37,10 +37,16 @@ tasks.register('exportSecurityInventory') {
         def app = project(':app')
         def scopes = [
             rootBuildscript: collectModules(rootProject.buildscript.configurations.getByName('classpath')),
-            appBuildscript: collectModules(app.buildscript.configurations.getByName('classpath')),
-            debugRuntime: collectModules(app.configurations.getByName('debugRuntimeClasspath')),
-            releaseRuntime: collectModules(app.configurations.getByName('releaseRuntimeClasspath'))
+            appBuildscript: collectModules(app.buildscript.configurations.getByName('classpath'))
         ]
+        // Debug is intentionally absent in the private production overlay.
+        // Never silently omit a missing configuration in ordinary builds.
+        if (providers.gradleProperty('pepouzPrivateProduction').orNull != 'true') {
+            scopes.debugRuntime = collectModules(app.configurations.getByName('debugRuntimeClasspath'))
+        } else if (app.configurations.findByName('debugRuntimeClasspath') != null) {
+            throw new GradleException('Unexpected Debug configuration in private production')
+        }
+        scopes.releaseRuntime = collectModules(app.configurations.getByName('releaseRuntimeClasspath'))
         def output = app.layout.buildDirectory.file('reports/security/maven-inventory.json').get().asFile
         output.parentFile.mkdirs()
         output.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([schema: 1, scopes: scopes])) + '\n', 'UTF-8')

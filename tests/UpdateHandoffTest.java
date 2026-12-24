@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 
 import android.content.Context;
 import android.content.pm.*;
@@ -60,7 +60,8 @@ public final class UpdateHandoffTest {
                 try(ParcelFileDescriptor fd=provider.openFile(now,"r")){ok(Arrays.equals(fd.readAllForTest(),b));}
                 ok(pm.lastFlags==PackageManager.GET_SIGNATURES);Build.VERSION.SDK_INT=28;
                 try(ParcelFileDescriptor fd=provider.openFile(now,"r")){ok(Arrays.equals(fd.readAllForTest(),b));}
-                ok(pm.lastFlags==PackageManager.GET_SIGNING_CERTIFICATES);
+                // Android 9 returns no certificate for an archive unless the older flag is present too.
+                ok(pm.lastFlags==(PackageManager.GET_SIGNING_CERTIFICATES|PackageManager.GET_SIGNATURES));
                 pm.archive=info(PKG,"1.7.2",29,"cert-B");ok(Updates.verifiedUri(c)==null);denied(()->provider.openFile(now,"r"));
                 pm.archive=info(PKG,"1.7.2",29,"cert-A");
                 int parsed=pm.archiveReads;Files.write(Updates.apk(c).toPath(),new byte[]{21,22,99});
@@ -71,11 +72,11 @@ public final class UpdateHandoffTest {
             }
             // Both the public package identity and plain stable version are required before networking.
             c.pkg=PKG+".experimental";pm.current=info(c.pkg,"1.7.0",27,"cert-A");
-            ok(Updates.check(c).contains("indisponible"));ok(Net.requests==0);
+            ok(Updates.check(c,()->true).contains("indisponible"));ok(Net.requests==0);
             UpdatePolicy.Release injected=stage(c,"1.7.2",29,b);
             ok(Updates.verifiedUri(c)==null);denied(()->provider.openFile(ApkProvider.uri(injected),"r"));
             c.pkg=PKG;pm.current=info(PKG,"1.7.0-experimental",27,"cert-A");
-            ok(Updates.check(c).contains("indisponible"));ok(Net.requests==0);
+            ok(Updates.check(c,()->true).contains("indisponible"));ok(Net.requests==0);
             // Hold the cleanup monitor so simultaneous requests must coalesce.
             Thread worker;
             int requests=c.applicationContextRequests;

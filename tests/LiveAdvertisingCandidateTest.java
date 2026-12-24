@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 
 import java.nio.file.Files;
 import java.nio.file.Path;

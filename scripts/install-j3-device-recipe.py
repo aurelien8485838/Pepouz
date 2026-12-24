@@ -13,7 +13,7 @@ import tempfile
 import time
 
 ROOT=Path(__file__).resolve().parent
-PKG="fr.bloquepub.app.experimental"
+PKG="fr.pepouz.app.experimental"
 FILES=("signed-advertising-public.der","signed-advertising-manifest.txt","signed-advertising-domains.txt")
 
 def load(name):
@@ -38,7 +38,7 @@ def install(a):
         raise ValueError("APK digest mismatch")
     # Inspect the exact package before any installation. Never accept production APKs.
     info=run("aapt","dump","badging",a.apk).decode("utf-8","replace")
-    if not re.search(r"(?m)^package: name='fr\.bloquepub\.app\.experimental' ",info) or "application-debuggable" not in info:
+    if not re.search(r"(?m)^package: name='fr\.pepouz\.app\.experimental' ",info) or "application-debuggable" not in info:
         raise ValueError("expected experimental debug APK")
     device.require_physical()
     existing=device.adb("shell","pm","list","packages",PKG).splitlines()

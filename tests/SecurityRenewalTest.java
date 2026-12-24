@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.io.*;
 import java.nio.file.*;
 import java.nio.charset.StandardCharsets;
@@ -85,7 +85,9 @@ public final class SecurityRenewalTest {
             ok(bodies.get()==2&&r.current().manifest.sequence()==3&&r.current().blocked("ads.example"));
             clock.set(400);ok(r.current().blocked("ads.example")&&!r.current().blocked("bad.example"));
             reject(()->r.renewSecurity(true,(family,u)->e3));ok(bodies.get()==2);
-            clock.set(350);reject(()->r.renewSecurity(true,(family,u)->e3));ok(bodies.get()==2&&r.current().manifest==null);
+            // A date put right never revives the list by itself; an authenticated check of the stored record does.
+            clock.set(350);ok(r.current().manifest==null);
+            ok(r.renewSecurity(true,(family,u)->e3)==SecurityFeedCoordinator.RenewalResult.RECOVERED&&bodies.get()==2&&r.current().manifest.sequence()==3);
         }finally{try(var paths=Files.walk(dir)){for(Path p:paths.sorted(Comparator.reverseOrder()).toList())Files.delete(p);}}
         System.out.println("SecurityRenewal: "+checks+" assertions OK");
     }

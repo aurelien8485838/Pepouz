@@ -1,4 +1,4 @@
-# Pépouze — porte de validation avant 2.0.0 RC
+# Pépouz’ — porte de validation avant 2.0.0 RC
 
 État courant : candidate 1.9.6/35 non diffusable ; voir [dossier de validation](VALIDATION-1.9.6.md). Les tableaux datés ci-dessous restent historiques ; les critères de promotion restent applicables.
 
@@ -22,7 +22,7 @@ La candidate de prévalidation 1.9.1 (30) ne constitue ni une RC validée ni une
 
 1. Vérifier branche, commit SHA, workflow et sept jobs ; release ignorée. Consulter tous les logs, pas seulement la couleur du statut. Comparer les tests aux suites historiques. Aucune exemption silencieuse. Examiner RustSec, la version de Gradle, AGP, le rapport JSON Maven, les rapports Lint XML, les erreurs, avertissements et quatre architectures.
 2. Le fichier `maven-inventory.json` représente les quatre configurations indiquées dans build.gradle ; `maven-audit.json` doit porter le SHA-256 de ce fichier, le nombre de coordonnées interrogées, les identifiants d'avis et le statut `clear`. Toute anomalie ou indisponibilité est bloquante. Les avis doivent être traités et la CI rejouée. `clear` n'exclut ni les vulnérabilités inconnues, ni les composants hors graphe (SDK, Gradle lui-même, jars imbriqués/shadés, autres configurations/outils), ni un problème d'intégrité des artefacts. Poursuivre la revue de ces éléments ; aucune exemption ajoutée.
-3. Télécharger l'artefact de la bonne exécution, vérifier SHA-256 du ZIP et de l'APK, CRC, tailles, identité du package `fr.bloquepub.app`, versionName/versionCode, API26/35, quatre ELF, alignements ZIP/ELF 16 Kio et signature réelle. Conserver les preuves ; une signature debug n'est pas la clé officielle.
+3. Télécharger l'artefact de la bonne exécution, vérifier SHA-256 du ZIP et de l'APK, CRC, tailles, identité du package `fr.pepouz.app`, versionName/versionCode, API26/35, quatre ELF, alignements ZIP/ELF 16 Kio et signature réelle. Conserver les preuves ; une signature debug n'est pas la clé officielle.
 
 ## 2. Recette sur appareil
 

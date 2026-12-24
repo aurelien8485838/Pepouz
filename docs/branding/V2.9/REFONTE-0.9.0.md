@@ -97,7 +97,7 @@ Les nouvelles propositions ne sont pas encore des décisions du propriétaire. N
 Ne pas convertir une proposition en validation implicite.
 
 ## Orthographe des noms de fichiers — décision du propriétaire
-Les exports proposés par Pépouz’ utilisent le préfixe `pépouz-`, sans e final, et l’extension portable `.pepouz.tsv` (auparavant `.pepouze.tsv`). La présentation de l’APK dans le sélecteur devient `pépouz.apk`. Le titre textuel du rapport utilise PEPOUZ TEST REPORT v2. Les marqueurs binaires de diagnostic ancien et nouveau sont tous deux refusés dans le candidat privé allégé ; les identifiants de protocole et les URL historiques restent inchangés. Le catalogue d’audit antérieur est un instantané avant cette correction.
+Les exports proposés par Pépouz’ utilisent le préfixe `pépouz-`, sans e final, et l’extension portable `.pepouz.tsv` (auparavant `.pepouz.tsv`). La présentation de l’APK dans le sélecteur devient `pépouz.apk`. Le titre textuel du rapport utilise PEPOUZ TEST REPORT v2. Les marqueurs binaires de diagnostic ancien et nouveau sont tous deux refusés dans le candidat privé allégé ; les identifiants de protocole et les URL historiques restent inchangés. Le catalogue d’audit antérieur est un instantané avant cette correction.
 
 ## Seconde revue avant intégration
 Les corrections éditoriales demandées le 18 décembre sont appliquées aux ressources et aux usages concernés. Voir REVUE-TEXTUELLE-AVANT-INTEGRATION.md pour les précisions de portée, les validations et les éléments dépendant du futur parcours UI. Le catalogue initial reste un historique des propositions, non une source à réappliquer automatiquement.

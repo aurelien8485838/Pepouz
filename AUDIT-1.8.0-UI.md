@@ -1,7 +1,7 @@
-# Pépouze 1.8.0 — audit intégral identité, UI et UX
+# Pépouz’ 1.8.0 — audit intégral identité, UI et UX
 
 ## Décision
-**Conserver la marque V2 ; simplifier l'application.** L'identité a une vraie cohérence visuelle : mot-symbole arrondi, sourire simple, vert forêt, fond crème, accent végétal. Une refonte du logo, une police embarquée, une navigation à quatre onglets, des graphiques historiques ou des animations décoratives ne répondraient pas au besoin de simplicité. La version reste 1.8.0 / versionCode 28 : le 3 décembre 2026 la branche distante `codex/preparation-1.8.0` n'existe pas, la dernière base est `cae74ecec57be8ba062383365cd9e9fa0f13f5a1` (1.7.0), CI [47099585399](https://github.com/aurelien8485838/BloquePub/actions/runs/47099585399) réussie. Cette livraison remplace la candidate 1.8.0 précédente, pas le moteur VPN. Aucune écriture distante. Publication verrouillée.
+**Conserver la marque V2 ; simplifier l'application.** L'identité a une vraie cohérence visuelle : mot-symbole arrondi, sourire simple, vert forêt, fond crème, accent végétal. Une refonte du logo, une police embarquée, une navigation à quatre onglets, des graphiques historiques ou des animations décoratives ne répondraient pas au besoin de simplicité. La version reste 1.8.0 / versionCode 28 : le 3 décembre 2026 la branche distante `codex/preparation-1.8.0` n'existe pas, la dernière base est `cae74ecec57be8ba062383365cd9e9fa0f13f5a1` (1.7.0), CI [47099585399](https://github.com/aurelien8485838/Pepouz/actions/runs/47099585399) réussie. Cette livraison remplace la candidate 1.8.0 précédente, pas le moteur VPN. Aucune écriture distante. Publication verrouillée.
 
 ## Méthode et preuves
 - Lecture complète de la charte V2 (six pages, rendues en images), des tokens, du guide d'intégration et de la checklist ; inspection des 18 SVG maquettes/promotion, rendus en planche, des logos clair/sombre, trois mascottes et icônes PNG. Source de vérité : kit commercial V2 fourni dans le dossier de reprise, SHA-256 `ec86124557cb7e994f933a5c69dd76ce2821b62f3377c0f931830bdb71bddd9c`. Les cinq PNG logo/mascottes, dix PNG launcher et neuf vecteurs de la marque présents dans l'application concordent octet par octet avec le kit. Les deux XML adaptatifs v33 correspondent également. Les quinze PNG totalisent 95 038 octets sources, ce n'est pas leur poids empaqueté ni leur mémoire décodée. Tous ces éléments graphiques sont conservés sans changement.
@@ -11,7 +11,7 @@
 ## Revue avant/après
 | Domaine | Constat sur la candidate précédente | Décision/correction |
 |---|---|---|
-| Nom/slogan | Court, reconnaissable, ton francophone | Conserver Pépouze et « Naviguez pépouze. » |
+| Nom/slogan | Court, reconnaissable, ton francophone | Conserver Pépouz’ et « Naviguez pépouz’. » |
 | Logo | Mot-symbole et pictogramme cohérents, double présence du sourire avec mascotte | Conserver les tracés et versions clair/sombre ; hauteur du logo 64 → 44 dp, proportions conservées |
 | Mascottes | Actif/pause/incident reconnaissables, mais beaucoup de hauteur (96 dp) | Conserver les PNG, affichage 64 dp ; décoratives pour TalkBack |
 | Couleurs | Palette très lisible ; boutons blancs sur crème peu distincts, conteneur vert même en pause ou incident | Conserver palette ; réutiliser outline/error de la charte ; fond vert réservé au tunnel READY ; état neutre sinon, texte d'alerte contrasté et explicite |

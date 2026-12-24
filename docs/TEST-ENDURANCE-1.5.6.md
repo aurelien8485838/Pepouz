@@ -1,11 +1,11 @@
-# Recette endurance Pépouze 1.5.6
+# Recette endurance Pépouz’ 1.5.6
 
 1. Installer l'APK de test issu de la CI 1.5.6, activer le VPN et exécuter les tests automatiques du centre. Vérifier la navigation. L'endurance est indépendante des tests internes et n'envoie aucune requête.
 2. Dans « Endurance et ressources », démarrer 30 minutes. Actualiser le statut si nécessaire. Appuyer sur Accueil, utiliser le téléphone normalement puis revenir. Ne pas arrêter le processus. Exporter le rapport complet; vérifier que l'état final et les échantillons sont présents. Tester aussi l'arrêt manuel et l'effacement hors campagne.
 3. Vérifier la persistance : lancer une courte campagne, attendre qu'au moins un échantillon soit enregistré, arrêter le processus depuis Android (cela peut arrêter le VPN), puis rouvrir le centre. Le rapport précédent doit signaler une interruption et ne doit pas prétendre avoir continué à mesurer. Vérifier que l'effacement fonctionne. Une interruption avant le premier point sauvegardé peut laisser l'ancien rapport; vérifier l'heure UTC et la version.
 4. Effectuer une campagne 2 h avec transitions Wi-Fi/mobile, mode avion, veille et retour. Consigner manuellement l'heure et la durée des incidents visibles, sans données personnelles. Le VPN doit être réactivé si nécessaire. L'absence de point d'incident n'est pas une preuve d'absence d'incident.
 5. Comparer deux campagnes 24 h, même version, appareil, liste de filtres et usages comparables, l'une VPN actif, l'autre inactif. Démarrer avec des niveaux de batterie proches, sans charge, garder les mêmes réglages d'écran/réseau; noter tout écart. Faire plusieurs paires si possible. Ne pas désactiver une protection indispensable.
-6. Exporter les rapports TXT séparément (une seule campagne est conservée dans Pépouze; exporter avant de démarrer la suivante). Envoyer les rapports pour analyse si souhaité. Aucune transmission automatique.
+6. Exporter les rapports TXT séparément (une seule campagne est conservée dans Pépouz’; exporter avant de démarrer la suivante). Envoyer les rapports pour analyse si souhaité. Aucune transmission automatique.
 
 ## Lecture
 - 30 min : cadence cible 60 s; 2 h et 24 h : cadence cible 300 s. Les durées réelles sont monotones et Android peut différer l'exécution en veille. Aucun wake lock, alarme exacte ou service supplémentaire. Au maximum 291 points; le rapport est local et borné. Les prélèvements eux-mêmes ajoutent un peu de CPU et d'I/O.

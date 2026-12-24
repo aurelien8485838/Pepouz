@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.io.*;
 import java.nio.file.*;
 import java.util.concurrent.*;
@@ -11,10 +11,10 @@ public final class AuditReportIoTest {
         ReportIo io=new ReportIo();CountDownLatch entered=new CountDownLatch(1), release=new CountDownLatch(1), done=new CountDownLatch(1);
         Thread caller=Thread.currentThread();AtomicReference<Thread> worker=new AtomicReference<>();AtomicBoolean success=new AtomicBoolean();ByteArrayOutputStream data=new ByteArrayOutputStream();
         try {
-            ok(io.export("Pépouze\n",()->{worker.set(Thread.currentThread());entered.countDown();try{if(!release.await(5,TimeUnit.SECONDS))throw new IOException();}catch(InterruptedException e){throw new InterruptedIOException();}return data;},v->{success.set(v);done.countDown();}));
+            ok(io.export("Pépouz’\n",()->{worker.set(Thread.currentThread());entered.countDown();try{if(!release.await(5,TimeUnit.SECONDS))throw new IOException();}catch(InterruptedException e){throw new InterruptedIOException();}return data;},v->{success.set(v);done.countDown();}));
             ok(entered.await(5,TimeUnit.SECONDS));ok(worker.get()!=caller);ok(io.busy());ok(!io.export("autre",()->{throw new AssertionError();},v->{throw new AssertionError();}));
         }finally{release.countDown();}
-        ok(done.await(5,TimeUnit.SECONDS));ok(success.get());ok(!io.busy());ok(data.toString(java.nio.charset.StandardCharsets.UTF_8).equals("Pépouze\n"));
+        ok(done.await(5,TimeUnit.SECONDS));ok(success.get());ok(!io.busy());ok(data.toString(java.nio.charset.StandardCharsets.UTF_8).equals("Pépouz’\n"));
         for(ReportIo.Destination destination:new ReportIo.Destination[]{()->null,()->{throw new IOException();},()->{throw new SecurityException();},()->new ByteArrayOutputStream(){@Override public void close()throws IOException{throw new IOException();}},()->new OutputStream(){public void write(int n)throws IOException{throw new IOException();}}}){
             CountDownLatch failed=new CountDownLatch(1);AtomicBoolean outcome=new AtomicBoolean(true);ok(io.export("x",destination,v->{outcome.set(v);failed.countDown();}));ok(failed.await(5,TimeUnit.SECONDS));ok(!outcome.get());ok(!io.busy());
         }

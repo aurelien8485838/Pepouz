@@ -1,4 +1,4 @@
-# Filter Lab — préparation opérationnelle du stockage privé (19 décembre 2026)
+# Pépouz’ Filter Lab — préparation opérationnelle du stockage privé (19 décembre 2026)
 
 Base distante vérifiée : codex/filter-lab-final, 047c706c18fdf671b7f103fb73466b04aa8a7d02.
 CI23, run 50429471478, job review 155599034954, succès sur toutes les étapes.
@@ -30,7 +30,7 @@ privé dédié non forké, sans Pages, et un README unique. Il crée le dépôt 
 absent, désactive uniquement ses Actions, puis prépare un unique brouillon
 non publié et vide. Il revérifie l'état via l'API. Une seconde exécution après
 succès est sans écriture. Aucun changement de facturation, aucun secret,
-aucune activation, aucun filtre, aucune modification du dépôt Pépouze.
+aucune activation, aucun filtre, aucune modification du dépôt Pépouz’.
 Ne pas effectuer d'autre opération en parallèle dans ce dépôt.
 
 Le résultat attendu est READY_EMPTY et un identifiant numérique release_id.
@@ -38,7 +38,7 @@ Si une opération échoue, effectuer d'abord une vérification en lecture seule,
 sans supposer que la mutation précédente n'a pas eu lieu. Un GitHub 404 ne
 prouve pas une absence de dépôt; une création en conflit est refusée, jamais
 remplacée. Un dépôt préexistant ne sera accepté que s'il correspond strictement
-au format dédié (description exacte : Pepouz Filter Lab - private encrypted state only).
+au format dédié (description exacte : Pepouz Pépouz’ Filter Lab - private encrypted state only).
 Un brouillon contenant déjà des sauvegardes déclenche un refus, non une remise
 à zéro. Si GitHub ne fournit pas le plan Free dans /user, vérifier la situation
 manuellement — ne pas neutraliser le contrôle.

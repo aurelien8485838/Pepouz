@@ -1,4 +1,4 @@
-# Pépouz' — Lot 20b2 : cycle de vie du centre de tests
+# Pépouz’ — Lot 20b2 : cycle de vie du centre de tests
 
 ## Base et périmètre
 Les trois empreintes du manifeste 20b1 ont été vérifiées. Base locale de 447 fichiers. Le dernier distant constaté au lot 20b1 est 475eb98d5fbdeff6102dc765028e241594ee89ff, CI 47577283343 réussie pour le patch global 19o2 seulement ; pas de nouvelle interrogation distante ni d'inspection des artefacts durant cette passe.

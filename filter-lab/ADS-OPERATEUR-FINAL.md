@@ -175,7 +175,7 @@ ligne et une nouvelle ancre/qualification Android avant son expiration.
 ## Exécution distante (qualification, stockage Ads séparé)
 Le programme `scripts/operate-ads-remote.py` reprend le même worker et les mêmes
 vérifications, sans dépendance supplémentaire. Il conserve sur la branche dédiée
-`ads-renewal-state` du dépôt privé déjà prévu pour Filter Lab un seul état
+`ads-renewal-state` du dépôt privé déjà prévu pour Pépouz’ Filter Lab un seul état
 canonique (checkpoint, journal Ads, remise Pages si en attente). Il ne touche
 pas au brouillon de sauvegardes heuristiques. Aucun fichier de clé ni jeton dans
 l'état. Les deux SQLite sont reconstruits en mémoire ; un runner peut disparaître

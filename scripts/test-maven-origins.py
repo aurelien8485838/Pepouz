@@ -42,6 +42,19 @@ class Review(unittest.TestCase):
     def test_network_failure(self):
         def fetch(u):raise OSError('network')
         self.assertEqual(m.review(self.row,fetch)['status'],'incomplete')
+    def test_rate_limit_stops_origin_without_fallback(self):
+        calls=[]
+        def fetch(url):
+            calls.append(url)
+            if url.startswith(m.REPOSITORIES[0]):
+                raise urllib.error.HTTPError(url,429,'rate limited',{},None)
+            return self.digest,10
+        polite=m.PoliteFetcher(fetch,lambda _:None)
+        self.assertEqual(m.review(self.row,polite)['status'],'incomplete')
+        self.assertEqual(m.review(self.row,polite)['status'],'incomplete')
+        self.assertEqual(len(calls),1)
+        self.assertEqual(polite(m.REPOSITORIES[1]+self.row[0]),(self.digest,10))
+        self.assertEqual(len(calls),2)
     def test_report_and_exclusive_output(self):
         p=self.metadata();out=self.p/'report.json';self.assertEqual(m.run(p,out,1,lambda u:(self.digest,10)),0)
         data=json.loads(out.read_text());self.assertEqual(data['approval'],'UNREVIEWED');self.assertEqual(data['metadata_sha256'],hashlib.sha256(p.read_bytes()).hexdigest())

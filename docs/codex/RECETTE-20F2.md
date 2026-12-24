@@ -1,4 +1,4 @@
-# Pépouz' — Dossier de recette 1.9.6/35 (20f2)
+# Pépouz’ — Dossier de recette 1.9.6/35 (20f2)
 
 ## Mode d'emploi
 Ce protocole complète, sans remplacer, `../VALIDATION-RC.md`, `../TEST-BETA-1.9.0.md`, `../TEST-PERF-1.9.6.md`, `../TEST-TCP-ANDROID.md`, `../TEST-ENDURANCE-1.5.6.md` et `../VALIDATION-1.9.6.md`. Il ne contient aucun résultat physique. Remplir une copie de `RECETTE-20F2.tsv` par appareil et campagne, avec PASS, FAIL, NON TESTÉ ou BLOQUÉ ; préciser les preuves, conditions et anomalies. Un test non réalisé ne vaut jamais PASS. Les seuils de performance sont provisoires. Ne pas utiliser de données personnelles, domaines privés, IP personnelles, clés ou identifiants dans les preuves. Export volontaire uniquement. Aucune publication officielle.
@@ -7,24 +7,24 @@ Ce protocole complète, sans remplacer, `../VALIDATION-RC.md`, `../TEST-BETA-1.9
 - Commit candidat exact : … ; branche : … ; exécution CI : … ; SHA-256 APK : … ; certificat SHA-256 : … ; taille octets : … . Ne pas confondre 19o2 (CI 47577283343, commit 475eb98d5fbdeff6102dc765028e241594ee89ff) et le delta 20f2.
 - Appareil, Android/API, ABI, version précédente, mode énergie, réseau Wi-Fi/mobile, DNS privé, date et état des listes, nombre d'exceptions, température approximative, scénario : … . Pas de données identifiantes.
 - Cibles historiques : Redmi API36 arm64, ancien API26–28, autre constructeur récent API33–36 si disponibles. Quatre ABI compilées ne prouvent pas quatre ABI testées sur matériel.
-- Installer l'artefact `Pepouze-test` de la CI du commit exact, après vérification de son empreinte. Les clés debug peuvent différer : ne pas désinstaller, effacer ou contourner la signature sans accord explicite et sauvegarde des réglages. Une migration impossible doit être signalée. Ne pas publier de fausse release officielle.
+- Installer l'artefact `Pepouz-test` de la CI du commit exact, après vérification de son empreinte. Les clés debug peuvent différer : ne pas désinstaller, effacer ou contourner la signature sans accord explicite et sauvegarde des réglages. Une migration impossible doit être signalée. Ne pas publier de fausse release officielle.
 
 ## 2. Contrôles sur ordinateur (avant appareil)
-Consulter les huit jobs actifs, release ignorée ; examiner logs hôte, Rust/JNI, RustSec, licences, build Android, Lint, inventaires Maven. Le workflow actuel produit `Pepouze-test.apk` et son SHA-256 ; `Pepouze-Lint` contient les rapports. Vérifier le manifeste fusionné, package, version, API, ABI, signature debug, alignement ELF/ZIP 16 Kio et taille. Exemples depuis les outils SDK installés :
+Consulter les huit jobs actifs, release ignorée ; examiner logs hôte, Rust/JNI, RustSec, licences, build Android, Lint, inventaires Maven. Le workflow actuel produit `Pepouz-test.apk` et son SHA-256 ; `Pepouz-Lint` contient les rapports. Vérifier le manifeste fusionné, package, version, API, ABI, signature debug, alignement ELF/ZIP 16 Kio et taille. Exemples depuis les outils SDK installés :
 
 ```powershell
-Get-FileHash .\Pepouze-test.apk -Algorithm SHA256
-# Comparer au fichier Pepouze-test.apk.sha256 fourni par la même CI.
-& "$env:ANDROID_HOME\build-tools\35.0.0\apksigner.bat" verify --verbose --print-certs .\Pepouze-test.apk
-& "$env:ANDROID_HOME\build-tools\35.0.0\zipalign.exe" -c -P 16 -v 4 .\Pepouze-test.apk
-& "$env:ANDROID_HOME\build-tools\35.0.0\aapt.exe" dump badging .\Pepouze-test.apk
-python scripts/check-tcp-apk.py Pepouze-test.apk
+Get-FileHash .\Pepouz-test.apk -Algorithm SHA256
+# Comparer au fichier Pepouz-test.apk.sha256 fourni par la même CI.
+& "$env:ANDROID_HOME\build-tools\35.0.0\apksigner.bat" verify --verbose --print-certs .\Pepouz-test.apk
+& "$env:ANDROID_HOME\build-tools\35.0.0\zipalign.exe" -c -P 16 -v 4 .\Pepouz-test.apk
+& "$env:ANDROID_HOME\build-tools\35.0.0\aapt.exe" dump badging .\Pepouz-test.apk
+python scripts/check-tcp-apk.py Pepouz-test.apk
 ```
 
 Adapter le chemin SDK et arrêter sur erreur ; vérifier le code retour de chaque commande. APK debug = recette, non signature officielle. Les preuves A-008 (audit élargi/provenance/empreintes approuvées/build strict/test négatif) et A-014 (licences humaines) restent obligatoires. Ne pas déverrouiller la release.
 
 ## 3. Parcours téléphone
-1. Ouvrir Pépouz', contrôler Accueil, Protection, Activité, Réglages, puis autorisation VPN refusée/acceptée, activation, pause confirmée, reprise et révocation depuis Android. Vérifier états et notifications réels, pas uniquement la couleur.
+1. Ouvrir Pépouz’, contrôler Accueil, Protection, Activité, Réglages, puis autorisation VPN refusée/acceptée, activation, pause confirmée, reprise et révocation depuis Android. Vérifier états et notifications réels, pas uniquement la couleur.
 2. Dans Protection > Sites à autoriser : ajouter un domaine de test, rechercher, refuser doublon et saisie invalide, retirer avec confirmation, annuler, tourner l'écran avant application et reprendre le brouillon. Vérifier qu'un abandon ne change pas la protection. Appliquer explicitement, puis vérifier le filtrage réel. Tester une liste historique uniquement sur un profil de recette isolé. Vérifier que le brouillon ne survit pas à la destruction du processus (choix de confidentialité).
 3. Dans Activité : vérifier les compteurs d'une session réelle, l'absence de faux historique, l'état sans tunnel et le diagnostic réseau. Dans Réglages : thème système/clair/sombre, notifications, mise à jour, informations et confidentialité. Vérifier rotation, fond/retour, paysage, textes 130 % et 200 % si disponibles, TalkBack, navigation et zones tactiles ; tester animations désactivées et économie d'énergie.
 4. Dans Tests et audits : lancer sans consentement réseau, examiner résultats et SKIP attendus, annuler, relancer ; vérifier les sept étapes, absence de succès artificiel et déverrouillage des commandes. Lancer les autotests cyberprotection DNS séparément. Tester le bilan téléphone, les permissions et l'annulation en quittant l'écran. Pour une campagne réseau, recueillir un accord distinct avant de cocher le consentement.

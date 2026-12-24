@@ -117,7 +117,7 @@ def connect(path):
         version = db.execute('PRAGMA user_version').fetchone()[0]
         if version == 0:
             if db.execute("SELECT 1 FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").fetchone():
-                raise ValueError('not an empty Filter Lab database')
+                raise ValueError('not an empty Pépouz’ Filter Lab database')
             db.executescript('BEGIN IMMEDIATE;'+SCHEMA+'PRAGMA user_version=1; COMMIT;')
         elif version != 1:
             raise ValueError('unsupported registry schema')
