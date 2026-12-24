@@ -1,3 +1,14 @@
+## 24 décembre 2026 — 0.9.0 bêta construite, kit de signature remis
+
+- Candidat **non signé** 0.9.0 / code 49, paquet `fr.pepouz.app` : 2 492 843 octets, SHA-256 `ebea1175973ff6776833cb1d49ba69dece7d686f99e5b1f8b6c2f80fa38e6794`, commit `9cf269ac`, exécution 51610582695. Octets identiques à ceux des essais 51605991523 et 51610582551. Parcours de production : 52 constats, 0 plantage. Clé de transport détruite après remise.
+- Passage 0.9.11 → 0.9.0 (désinstallation de l’ancienne), panne DNS, réseau local, puis mise à jour suivante : 38 constats sur 38, deux fois.
+- Android 8, 13, 16 : aucun échec. Android 17 : un échec sur la date avancée de 40 jours (51605991523), non répété (51610582551). Android 10 : série de gestes interrompue par une fenêtre du système (« Injection Failed »), ni plantage ni blocage ; essai refait en six séries (51619726035).
+- Un parcours a affiché « La recherche a échoué » pour les mises à jour ; trois autres ont réussi. Cause de l’échec non enregistrée.
+- Un constat en échec fait maintenant échouer la tâche de qualification.
+- Dépôt renommé `Pepouz` par le propriétaire vers 14 h 36 UTC. Les tâches planifiées de `main` exigent l’ancien nom : **suspendues** jusqu’à la fusion de la PR n° 6 (accord requis).
+- Défaut trouvé avant fusion : le renommage avait changé le titre comparé à celui du dépôt d’état chiffré ; la surveillance aurait été refusée. Corrigé et figé par un test, chaîne requalifiée (`41881fa1`, exécution 51608066045).
+- Reste : signature et installation par le propriétaire, 24 h d’usage, TalkBack, batterie, renouvellement réel dès le 15 janvier 2027. Publication : NO GO.
+
 ## 24 décembre 2026 — vers la 0.9.0 bêta : noms définitifs, deux défauts corrigés, code bientôt privé
 
 - Décisions du propriétaire : identifiant `fr.pepouz.app` (réinstallation unique sur son téléphone), première version publique 0.9.0 bêta (code 49), puis 1.0.0. Le code ne doit plus être public ; application et Pépouz’ Filter Lab à durcir.
