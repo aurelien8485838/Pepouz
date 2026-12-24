@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicLong;
@@ -25,6 +25,16 @@ public final class TcpSessionsTest {
         long j=s.open();byte[] part=Arrays.copyOf(frame,frame.length+1);fails(()->s.feed(j,part));ok(s.size()==0);
         long k=s.open();byte[] copied=s.feed(k,frame);copied[0]++;ok(Arrays.equals(TcpDnsFraming.encode(r),s.reply(k,r)));s.closeAll();
         long slow=s.open();s.feed(slow,new byte[]{0});clock.addAndGet(9000);s.feed(slow,new byte[]{100});clock.addAndGet(6000);s.expire();ok(s.size()==0);
+        for(int split=0;split<=frame.length;split++){
+            long id=s.open();byte[] padded=new byte[frame.length+7];System.arraycopy(frame,0,padded,3,frame.length);
+            byte[] first=s.feed(id,padded,3,split);
+            byte[] actual=split==frame.length?first:s.feed(id,padded,3+split,frame.length-split);
+            ok(Arrays.equals(q,actual));Arrays.fill(padded,(byte)0);actual[0]++;
+            ok(Arrays.equals(TcpDnsFraming.encode(r),s.reply(id,r)));s.close(id);
+        }
+        for(int[] range:new int[][]{{-1,1},{0,-1},{Integer.MAX_VALUE,1},{1,Integer.MAX_VALUE},{frame.length,1}}){
+            long id=s.open();fails(()->s.feed(id,frame,range[0],range[1]));ok(!s.contains(id));
+        }
         System.out.println("TCP sessions: "+checks+" assertions OK");
     }
 }

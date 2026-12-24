@@ -1,0 +1,7 @@
+# Correctif d'intégration 21f119 — CI 74
+
+Base distante : `6bb4f352a0caf4fc479cf320127340459772b4e3`, branche `codex/jalon-1-21f119`. Run 47879600145, job android-build 146841516258. Les 4 ABI natives, host-test, dependency-audit et license-evidence réussissent ; android-build échoue avant Gradle, dans la compilation Java isolée du script expérimental.
+
+Cause : `ScopedAdvertisingFeed.java` existe mais manque à la liste explicite de javac dans `scripts/test-experimental-feed.sh`. Même omission dans `scripts/test-large-signed-feed.py`. Ajout de cette seule dépendance source aux deux listes ; aucun changement de code Android, de permissions, de workflow ou de verrou de publication. Les blobs de départ des deux scripts, de la classe et d'ETAT.md ont été comparés aux blobs distants du commit exact : identiques.
+
+Validation locale sur export Git LF reconstruit : suite expérimentale complète code 0 ; test de capacité signé synthétique code 0 (150000 cyber, 100000 ads, 1000018 contrôles, clés temporaires, aucune admission) ; test-ci-checks 14/14, test-supply-chain 9/9, branding et check-supply-chain code 0. Un premier essai sur arbre CRLF a échoué sur l'enveloppe signée ; les octets LF du dépôt ont ensuite été utilisés sans modifier le vérificateur. Ce résultat souligne la nécessité de préserver les octets des assets signés. Aucun APK, Gradle, Lint ou CI distante réexécutés ici. Qualification réelle et mesures Android non acquises. J2 suspendu jusqu'à CI verte. Aucun push ni publication.

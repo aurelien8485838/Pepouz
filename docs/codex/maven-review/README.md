@@ -1,0 +1,10 @@
+# Maven — candidat historique NON ADMIS
+
+Ces deux fichiers sont des pièces de revue, pas une configuration Gradle active. Ne pas les copier dans `gradle/` avant la revue de provenance, l'audit OSV étendu et la décision d'admission documentée.
+
+- Source : exécution GitHub Actions 47234395941 (commit `8602227fd9471d09f5033e1a243b2e3500283bba`), artefact 15788790942, statut UNREVIEWED ; ZIP SHA-256 `ad1987d4f25d96517dd774217d223eda062da06cee939d8a4b2b89c7ad7cd01b`, manifeste interne vérifié.
+- XML SHA-256 `4320d49bcdd9712120f49b4d0560b1a6208626d2113245169f5c9258c9d3ca34` : 310 composants et 539 artefacts, structure valide.
+- Inventaire SHA-256 `58bf9aee5008f56569230f573f4f40bfd7e8e775aabbbaca697ec3392168f921` : identique octet pour octet à celui de CI730, artefact 17381839646 (ZIP SHA-256 `6ee7b81ea5f96a6b94d58b91bc6e4c8c571b56696170888fab4f8c09c1c064a7`). L'audit CI730 de 129 coordonnées résolues ne signalait aucune vulnérabilité connue ; cet audit ne couvre pas à lui seul les 310 coordonnées du candidat XML.
+- Le rejeu strict historique et son test négatif ne constituent pas une preuve indépendante de provenance actuelle. Le nouveau job télécharge et compare les octets depuis les origines HTTPS autorisées, et interroge OSV sur les 310 coordonnées. Un écart, une absence de preuve ou un audit incomplet ne vaut pas admission. Même en cas de succès, ses rapports restent UNREVIEWED.
+
+CI731 (50682835507) : sept jobs réussis, échec Android sur l'ancienne assertion inadaptée au verrou de publication. Corrigée pour vérifier le verrou réel et l'obligation de métadonnées admises avant toute nouvelle compilation d'identité production. Tests locaux : 7 de politique/checksums, 10 de provenance, 4 d'audit étendu réussis ; validation structurelle de 310/539 et couverture des coordonnées. Aucune nouvelle preuve physique, aucun APK officiel recompilé, aucune signature ou publication effectuée. L'absence de métadonnées admises reste bloquante pour un nouveau candidat officiel ; ne pas en déduire une compromission de l'APK existant.

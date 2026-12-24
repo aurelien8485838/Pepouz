@@ -1,15 +1,70 @@
-plugins { id 'com.android.application' }
+apply plugin: 'com.android.application'
+// This checkout is a test-only candidate. Explicit opt-in; never use release credentials.
+if (providers.gradleProperty('pepouzExperimental').orNull != 'true' || System.getenv('BP_KEYSTORE')) {
+    throw new GradleException('Experimental DNS build requires explicit opt-in and no production keystore')
+}
+// Local reviewed preview assets only; never use this path for release or CI publication.
+def localPreview = providers.gradleProperty('pepouzLocalPreviewAssets').orNull
+def leanQualification = providers.gradleProperty('pepouzLeanQualification').orNull == 'true'
+if (leanQualification && localPreview == null) throw new GradleException('Lean qualification requires reviewed local assets')
+if (localPreview != null) {
+    if (System.getenv('CI') || providers.gradleProperty('pepouzVpnRecipe').orNull != 'true') {
+        throw new GradleException('Local preview requires explicit recipe opt-in outside CI')
+    }
+    def assetDir = file(localPreview).canonicalFile
+    def checkout = rootProject.projectDir.canonicalFile
+    if (assetDir.toPath().startsWith(checkout.toPath()) || !assetDir.isDirectory()) {
+        throw new GradleException('Preview assets must be staged outside checkout')
+    }
+    def expected = ['signed-advertising-public.der','signed-advertising-manifest.txt',
+        'signed-advertising-domains.txt','recipe-ads-pin.txt','recipe-ads-phone-preview.txt','ADS-ATTRIBUTION.txt'] as Set
+    if ((assetDir.listFiles().collect { it.name } as Set) != expected ||
+        assetDir.listFiles().any { !it.isFile() || java.nio.file.Files.isSymbolicLink(it.toPath()) }) {
+        throw new GradleException('Unexpected local preview assets')
+    }
+    def review = new File(assetDir.parentFile, 'preview-review.json')
+    if (!review.isFile() || review.length() > 65536) throw new GradleException('Missing local preview review')
+    def report = new groovy.json.JsonSlurper().parse(review)
+    if (report.schema != 'pepouz-j3-local-preview-v1' || report.operational_approval != false ||
+        report.publication_authorized != false || report.rights_review_operator_declared != true ||
+        report.assets_sha256.keySet() != expected) throw new GradleException('Invalid local preview review')
+    expected.each { name ->
+        def input = new File(assetDir,name)
+        if (input.length() <= 0 || input.length() > 4194304 ||
+            java.security.MessageDigest.getInstance('SHA-256').digest(input.bytes).encodeHex().toString() != report.assets_sha256[name]) {
+            throw new GradleException('Local preview asset digest mismatch: ' + name)
+        }
+    }
+    if (new File(assetDir,'recipe-ads-phone-preview.txt').getText('US-ASCII') != 'j3-phone-preview') {
+        throw new GradleException('Invalid local preview marker')
+    }
+    if (leanQualification && new File(assetDir,'recipe-ads-pin.txt').getText('US-ASCII') != '416af051202d96d7da8be16de5dd25597696297ebfd20a0d0640aa5fedef7c10') {
+        throw new GradleException('Lean qualification requires the official Ads public anchor')
+    }
+    gradle.taskGraph.whenReady { graph ->
+        if (graph.allTasks.any { it.name.toLowerCase(java.util.Locale.ROOT).contains('release') }) {
+            throw new GradleException('Local preview assets are forbidden in release tasks')
+        }
+    }
+}
+// Test fixtures are read from the repository that is building, whatever its name. Never used by the release build.
+def recipeRepository = System.getenv('GITHUB_REPOSITORY') ==~ 'aurelien8485838/Pepouz[A-Za-z-]*' ? System.getenv('GITHUB_REPOSITORY') : 'aurelien8485838/Pepouz'
+
 android {
+    if (localPreview != null) {
+        if (!leanQualification) sourceSets { debug { assets.setSrcDirs([file(localPreview).canonicalFile]) } }
+    }
     buildFeatures { buildConfig true }
-    namespace 'fr.bloquepub.app'
+    namespace 'fr.pepouz.app'
     compileSdk 35
     defaultConfig {
-        applicationId 'fr.bloquepub.app'
+        applicationId 'fr.pepouz.app.experimental'
+        testInstrumentationRunner 'fr.pepouz.app.DohDeviceRecipe'
         minSdk 26
         targetSdk 35
-        versionCode 23
-        versionName '1.6.1'
-        manifestPlaceholders = [appLabel: '@string/app_name']
+        versionCode 38
+        versionName '0.9.1-experimental'
+        manifestPlaceholders = [appLabel: '@string/experimental_app_name']
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     signingConfigs {
@@ -17,29 +72,51 @@ android {
             release {
                 storeFile file(System.getenv('BP_KEYSTORE'))
                 storePassword System.getenv('BP_STORE_PASSWORD')
-                keyAlias 'bloquepub'
+                keyAlias 'pepouz'
                 keyPassword System.getenv('BP_KEY_PASSWORD')
             }
         }
     }
     buildTypes {
+        debug {
+            buildConfigField 'boolean', 'LEAN_QUALIFICATION', 'false'
+            buildConfigField 'boolean', 'VPN_RECIPE_ROUTE', providers.gradleProperty('pepouzVpnRecipe').orNull == 'true' ? 'true' : 'false'
+            buildConfigField 'String', 'RECIPE_REPOSITORY', '"' + recipeRepository + '"'
+        }
         release {
+            buildConfigField 'boolean', 'LEAN_QUALIFICATION', 'false'
+            buildConfigField 'boolean', 'VPN_RECIPE_ROUTE', 'false'
+            buildConfigField 'String', 'RECIPE_REPOSITORY', '""'
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (System.getenv('BP_KEYSTORE')) signingConfig signingConfigs.release
         }
+        if (leanQualification) {
+            lean {
+                initWith release
+                applicationIdSuffix '.lean'
+                versionNameSuffix '-lean'
+                manifestPlaceholders = [appLabel: '@string/experimental_lean_app_name']
+                debuggable false
+                signingConfig signingConfigs.debug
+                buildConfigField 'boolean', 'LEAN_QUALIFICATION', 'true'
+                buildConfigField 'boolean', 'VPN_RECIPE_ROUTE', 'true'
+                buildConfigField 'String', 'RECIPE_REPOSITORY', '"' + recipeRepository + '"'
+            }
+        }
     }
+    if (leanQualification) sourceSets { lean { assets.setSrcDirs([file(localPreview).canonicalFile]) } }
 }
 
     def verifyTcpLibraries = tasks.register('verifyTcpLibraries') {
         doLast {
             ['arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'].each { abi ->
-                def lib = file("src/main/jniLibs/${abi}/libbloquepub_tcp_spike.so")
+                def lib = file("src/main/jniLibs/${abi}/libpepouz_tcp.so")
                 if (!lib.isFile() || lib.length() == 0) {
                     throw new GradleException("Missing required TCP library: ${abi}")
                 }
             }
         }
     }
-    tasks.matching { it.name == 'preDebugBuild' || it.name == 'preReleaseBuild' }.configureEach { dependsOn verifyTcpLibraries }
+    tasks.matching { it.name == 'preDebugBuild' || it.name == 'preReleaseBuild' || it.name == 'preLeanBuild' }.configureEach { dependsOn verifyTcpLibraries }

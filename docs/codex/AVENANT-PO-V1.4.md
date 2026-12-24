@@ -1,0 +1,3 @@
+# Avenant V1.4 — disponibilité Ads, 11 décembre 2026
+
+Mandat de simplification du PO : plafond de validité cryptographique Ads de 30 jours, Security locale inchangée à 7 jours. Préparation Ads hors ligne : 14 jours par défaut. Recherche automatique inchangée, expiration stricte, signature et plancher monotone conservés. Les limites de fraîcheur des preuves C3 et les critères de revue restent distincts et plus restrictifs si nécessaire : ce plafond ne permet pas de signer des preuves expirées. Le risque d'utilisation prolongée d'un corpus ancien est accepté pour réduire les interruptions de protection publicitaire. Aucun changement de fournisseur, d'autorisation de publication ou d'ancre de confiance. Qualification CI requise.

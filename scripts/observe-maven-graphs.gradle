@@ -1,0 +1,31 @@
+// Qualification only; capture actual resolved module coordinates, never artifact paths,
+// local data, credentials, or URLs. Not a complete inventory of embedded or SDK code.
+import org.gradle.api.artifacts.DependencyResolutionListener
+import org.gradle.api.artifacts.ResolvableDependencies
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
+import org.gradle.api.artifacts.result.UnresolvedDependencyResult
+import groovy.json.JsonOutput
+
+def destination = System.getenv('PEPOUZ_MAVEN_GRAPH_FILE')
+if (!destination) throw new GradleException('Missing graph evidence path')
+def output = new File(destination)
+if (!output.isAbsolute() || output.exists() || !output.createNewFile()) throw new GradleException('Graph evidence must be a new absolute file')
+def monitor = new Object()
+gradle.addListener(new DependencyResolutionListener() {
+    void beforeResolve(ResolvableDependencies dependencies) {}
+    void afterResolve(ResolvableDependencies dependencies) {
+        def graph = dependencies.resolutionResult
+        def root = graph.root.id
+        def modules = graph.allComponents.findAll { it.id != root }.collectMany { component ->
+            def id = component.id
+            if (id instanceof ModuleComponentIdentifier) return [[group: id.group, name: id.module, version: id.version]]
+            if (id instanceof ProjectComponentIdentifier) return []
+            throw new GradleException('Unexpected resolved component type')
+        }.sort { a, b -> (a.group + ':' + a.name + ':' + a.version) <=> (b.group + ':' + b.name + ':' + b.version) }
+        def unresolved = graph.allDependencies.count { it instanceof UnresolvedDependencyResult }
+        synchronized (monitor) {
+            output.append(JsonOutput.toJson([path: dependencies.path, unresolved: unresolved, modules: modules]) + '\n', 'UTF-8')
+        }
+    }
+})

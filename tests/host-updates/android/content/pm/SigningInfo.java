@@ -1,0 +1,2 @@
+package android.content.pm;
+public final class SigningInfo { private final Signature[] signatures; public SigningInfo(Signature[] signatures){this.signatures=signatures;} public Signature[] getApkContentsSigners(){return signatures;} }

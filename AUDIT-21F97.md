@@ -1,0 +1,5 @@
+# Audit 21f97 — consolidation H5 (inclut 21f96)
+Base officielle 21f73 inchangée. Base intermédiaire 21f95. J1 ouvert.
+Mode --grouped-holdout : identifiants de provenance déclarés uniques entre et dans les deux corpus, rejet des doublons canoniques et des relations ancêtre/descendant dans et entre les corpus. Aucun changement de moteur actif. Les groupes déclarés ne prouvent pas l'indépendance réelle (opérateurs, domaines frères, sources communes). Aucun corpus réel qualifié. Aucun test réseau ni publication.
+Preuves : 114 assertions évaluateur, 244 tests Pépouz’ Filter Lab (recette synthétique RSA comprise), quatre contrôles Python AGENTS code 0. JVM complète interrompue sans code final capturé. Pas de compilation Android, CI distante, RustSec ni recette physique. Distant non revérifié dans cet incrément. Les deux matrices contractuelles restent inchangées ; aucune exigence promue.
+Suite : qualification opérationnelle H4/H5, corpus réels et distribution, maintenance consentie, canal APK et contre-audit J1. Le mode groupé est conservateur ; aucun seuil heuristique ni blocage ajouté.

@@ -1,0 +1,19 @@
+# Pépouz’ 1.9.2 — consolidation expérimentale, non RC
+
+Base distante vérifiée : `949a1a7d34f750f1da9024531abe1e29a52b30b7` (1.9.1/30). CI 47113141832 : six jobs réussis, Android construit mais audit Maven échoué (128 composants, 12 affectés, 48 avis distincts). Publication ignorée. Les 259 fichiers locaux correspondent à l'inventaire de référence ; divergence connue du seul PDF CHARTE-V2 par rapport au distant, hors patch.
+
+## Correction candidate
+
+Version 1.9.2/31. Reprise intégrale des cinq lots (validation DNS, budget HTTP coopératif et contrôle de longueur, retrait des symboles JNI du prototype sur Android, annulation DNS, exports, effacement, notification de reprise, exclusions et exceptions bornées, parseur par blocs). Conservation UI V2, package, quatre ABI, permissions, règles de filtrage et absence de dépendances applicatives ajoutées.
+
+Le classpath AGP 8.13.2 est déclaré explicitement via buildscript, avec résolution forcée des 18 coordonnées listées dans scripts/maven-build-pins.json avant chargement du plugin. Les 12 modules affectés sont ciblés et les autres modules des familles Netty et Bouncy Castle observés dans la CI précédente sont alignés. Gradle 8.14.8 inchangé. Le garde vérifie leur présence dans le graphe racine et leurs versions exactes dans toutes les configurations représentées. Un composant disparu bloque aussi : réexaminer alors le graphe, ne pas supprimer arbitrairement le garde. OSV reste obligatoire et bloquant, y compris avis nouveaux et audit incomplet. Aucun contournement de sécurité. Ni le garde ni OSV ne garantissent l'intégrité cryptographique des JAR, la couverture des composants embarqués dans les outils ou la compatibilité binaire.
+
+Cibles expérimentales : Netty 4.1.141.Final, Bouncy Castle 1.87, Guava 33.7.2-jre, Commons Compress 1.28.0, jose4j 0.9.6, JDOM 2.0.6.1. Les avis publics confirment les seuils jose4j/JDOM ; les versions de maintenance sont publiées pour les autres familles. La résolution, les régressions AGP et le nouveau scan doivent être vérifiés sur GitHub. Pas de garantie que tous les avis soient corrigés, ou que la compilation soit compatible.
+
+Références : https://netty.io/news/2026/11/16/4-1-141-Final.html ; https://www.bouncycastle.org/resources/new-release-bouncy-castle-java-1-87/ ; https://github.com/google/guava/releases ; https://github.com/google/guava/security/advisories/GHSA-xxph-c9ww-hj94 ; https://commons.apache.org/proper/commons-compress/download_compress.html ; https://github.com/advisories/GHSA-3677-xxcr-wjqv ; https://github.com/advisories/GHSA-2363-cqg2-863c .
+
+## Preuves et limites
+
+351187 assertions Java historiques et des cinq lots rejouées ; 110 tests Python (8 nouveaux), contrôle statique branding et chaîne d'approvisionnement. Le garde teste toutes les coordonnées avec version erronée, absence, version différente dans autre scope, runtime non vide et configuration CI. Tests simulés, pas de résolution réelle. SDK/NDK, Gradle, Cargo et adb indisponibles ici. Aucun APK produit. Pas de push, merge ou publication.
+
+A-001 reste ouvert jusqu'au scan réel ; A-003 attend compilation native ; A-004 délai global strict non garanti ; A-005 reprise VPN, A-006 pics mémoire, A-008 vérification cryptographique, A-009 diagnostics, A-010 authenticité des filtres, A-011 mises à jour signées, A-014 licences, A-019 traitements UI, A-022 edge-to-edge et recette physique restent ouverts. Le registre de licences docs/LICENCES-A-VERIFIER.tsv recense les 44 entrées registry du lockfile (pas une preuve qu'elles sont toutes liées dans l'APK) et les autres sources distribuées ou téléchargées ; aucun droit de redistribution ni licence du projet n'est présumé. L'inventaire du lot 4 reste la référence pour les fichiers restant à examiner, le lot 5 ne constitue pas une lecture exhaustive. La candidate est proposée pour obtenir les preuves CI et non comme RC. Protection future contre les menaces Android reste documentée, pas implémentée.

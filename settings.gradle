@@ -1,4 +1,36 @@
 pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
-rootProject.name = 'BloquePub'
+
+// The root buildscript already pins AGP's selected classpath. Lint and other
+// AGP tools also resolve detached project configurations, which do not inherit
+// that strategy. Apply the same versions to dependency metadata, not to the app
+// runtime by adding libraries. Strict replay must demonstrate compatibility.
+def toolPins = new LinkedHashMap(new groovy.json.JsonSlurper().parse(new File(settingsDir, 'scripts/maven-build-pins.json')))
+toolPins.putAll([
+    'org.apache.httpcomponents:httpclient': '4.5.14',
+    'com.google.protobuf:protobuf-java': '3.25.5',
+    'com.google.protobuf:protobuf-kotlin': '3.25.5'
+])
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories { google(); mavenCentral() }
+    components {
+        all { details ->
+            details.allVariants { variant ->
+                variant.withDependencies { dependencies ->
+                    dependencies.each { dependency ->
+                        def pinned = toolPins[dependency.group + ':' + dependency.name]
+                        if (pinned != null) dependency.version { strictly(pinned) }
+                    }
+                }
+                variant.withDependencyConstraints { constraints ->
+                    constraints.each { constraint ->
+                        def pinned = toolPins[constraint.group + ':' + constraint.name]
+                        if (pinned != null) constraint.version { strictly(pinned) }
+                    }
+                }
+            }
+        }
+    }
+}
+rootProject.name = 'Pepouz'
 include ':app'

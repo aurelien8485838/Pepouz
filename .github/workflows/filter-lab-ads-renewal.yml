@@ -1,5 +1,5 @@
 # Installed from the qualified template filter-lab/ads-renewal-workflow.yml.example.
-name: Filter Lab — renouvellement Ads
+name: Pépouz’ Filter Lab — renouvellement Ads
 on:
   schedule:
     - cron: '41 */6 * * *'
@@ -20,7 +20,7 @@ jobs:
     # Scheduled and manual renewals stay off until the variable is set to true.
     # The access check signs, stores and publishes nothing, so it may run before.
     if: >-
-      github.repository == 'aurelien8485838/Pepouze' && github.ref == 'refs/heads/main' &&
+      github.repository_owner == 'aurelien8485838' && github.ref == 'refs/heads/main' &&
       (vars.PEPOUZ_ADS_RENEWAL_ENABLED == 'true' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'check'))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: 088995f16f70d4fdf823efee25c9411245f00868 # qualified 51535770803 Linux and Windows
+          ref: 41881fa179b5b47e445302c38b12f3175ebaef02 # qualified 51608066045 Linux and Windows
           persist-credentials: false
       - name: Install and check reviewed runner prerequisites
         run: bash filter-lab/ads-runner-prerequisites.sh

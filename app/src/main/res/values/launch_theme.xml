@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only the launcher activity uses this theme until its first real frame. -->
+    <style name="PepouzLaunchTheme" parent="AppTheme">
+        <item name="android:windowBackground">@drawable/pepouz_launch_background</item>
+    </style>
+</resources>

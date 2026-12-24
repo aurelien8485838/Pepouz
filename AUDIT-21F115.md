@@ -1,0 +1,3 @@
+# 21f115 — représentation des portées
+Base ZIP 21f114 : SHA256 conforme au manifeste fourni. Dépôt local temporaire uniquement ; distant et CI non revérifiés. Réserve historique 21f110 maintenue.
+ScopedAdvertisingFeed expose désormais un résultat immuable séparant exact et suffixe ; reconstruction de l'index avec les exceptions courantes. Tests ScopedAdvertisingFeedTest et ExactAdvertisingIndexTest (10013 décisions) réussis. Quatre contrôles Python AGENTS réussis. Pas de raccordement au stockage signé ni activation, pas de compilation APK ni suite JVM intégrale. Aucun push, déploiement, signature ou dépense. J1 ouvert.

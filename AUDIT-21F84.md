@@ -1,0 +1,8 @@
+# Audit 21f84 — J1 chantier 5/5, candidat local
+Base officielle 21f73 ; précédente candidate 21f83. Distant historique 9e0ab33e49e714443559ada06283daa04d117543 vérifié en lecture seule. Dépôt Git temporaire local uniquement.
+
+## Modification et preuves
+Politique JSON canonique de recette authentifiée par signature RSA, racine épinglée et checkpoint exact externe ; deux ancres de famille distinctes de la racine, révocations par module RSA, transition chaînée et planchers monotones, raccordement à la rétention par famille. 148 tests Pépouz’ Filter Lab code 0 (14 nouveaux), sept commandes complémentaires code 0. JVM interrompue par timeout 12 s (124), non validée. Pas de compilation Android, CI distante, RustSec ni recette physique. Aucun code Android, contrat ou dépendance modifié. FL064/067/068/069/070 : preuves partielles seulement. Aucun statut promu.
+
+## Contre-audit et limites
+La racine, son empreinte et le checkpoint sont fournis indépendamment ; ni stockage externe authentifié ni contrôle de disponibilité de la dernière politique réelle ne sont démontrés. transition attend deux documents préalablement vérifiés ; l'opérateur doit effectuer ce contrôle et persister le checkpoint indépendamment. La politique de recette ne remplace pas les ancres Android officielles. Choix de conception provisoire : racine RSA de recette séparée, révocation obligatoire de l'ancien module lors de la rotation, deux clés actives exigées. Révocation sans remplacement, rotation de la racine, gestion de la compromission de la racine et conservation durable des planchers après sinistre non couvertes. Pas de qualification des corpus réels, droits ou distribution HTTPS. Aucun push, déploiement, publication, dépense ou signature officielle. J1 ouvert.

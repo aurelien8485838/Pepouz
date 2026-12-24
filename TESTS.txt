@@ -1,4 +1,6 @@
-Pépouze 1.5.2 — exécutions locales réelles
+ARCHIVE DE TESTS HISTORIQUES — état courant : docs/VALIDATION-1.9.6.md ; ne pas attribuer ces résultats à la dernière candidate.
+
+Pépouz’ 1.5.2 — exécutions locales réelles
 45 assertions OK; 100000 entr?es al?atoires sans exception
 32 assertions r?seau OK; 100000 r?ponses mut?es sans exception
 316 assertions de reprise OK

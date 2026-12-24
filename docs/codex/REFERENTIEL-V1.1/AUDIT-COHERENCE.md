@@ -1,0 +1,14 @@
+# Audit documentaire de cohérence — 7 décembre 2026
+
+Périmètre : 38 décisions et 100 exigences validées dans la conversation, références 21f73 (AGENTS, matrice Android, protocole d’activation, état de transfert) et audit 21f74 préexistant. Aucun code modifié, aucune CI ni nouveau test applicatif.
+
+- Architecture : cohérente, H1 est servi par une chaîne externe ; H2–H5 et Android ne sont pas remplacés.
+- Droits : aucune source approuvée sur accessibilité publique ou succès de conversion. AdAway (conversion et 0 alerte PSL) reste à qualifier pour portée suffixe, couverture historique et droits. CERT Polska (127818 entrées, capacité qualifiée sur JVM) reste à qualifier juridiquement et opérationnellement. HaGeZi mixte (8 alertes PSL), AdGuard composite non admissible en l’état. URLhaus et ThreatFox seulement candidats non revérifiés. Aucun résultat de licence actuel inventé.
+- Cadence/signature : modèle choisi par opérateur hors ligne, préparation automatisée ; la cadence de diffusion effective exige une organisation de continuité. Ne pas confondre préparation et diffusion. Cette dépendance opérationnelle reste ouverte, pas un arbitrage sur le modèle déjà validé.
+- Statistiques : seuils acceptés, mais indépendance, représentativité et taille requises ; précision sensible à la prévalence. Protocole détaillé proposé dans critères, aucune prétention de garantie universelle.
+- Sémantique : transformation exact→suffixe non équivalente par défaut ; préserver exceptions et priorité cyber. Les plafonds 100k/150k et 4 Mio correspondent à 21f70, pas à l’ancien tableau 21f55.
+- Planning : quatre jalons préservés ; recherche avancée différée, obligations de confidentialité et séparation applicables immédiatement. Les rattachements fins de recette et correspondances FL/Android constituent une proposition de mise en œuvre, non des changements contractuels.
+- Budget : 0 € objectif, 10 €/mois après autorisation ; aucun tarif hébergement vérifié ni dépense engagée.
+- État : 21f73 reste base officielle. L’incrément 21f74 existe déjà avant cette demande, porte locale de préqualification sans admission ni signature ni réseau, 10 nouveaux tests et 8 historiques rapportés par son audit, branding 29 ressources ; pas de CI, build Android, Windows ni vérification distante. Ces preuves ne sont pas réexécutées ici. Archiver séparément pour éviter perte de travail et adoption implicite. Matrice FL initialisée à « à qualifier » pour éviter de déclarer conformes des composants non réévalués sous le nouveau contrat.
+
+Conclusion : cohérence documentaire sous réserve des preuves opérationnelles et de la mise au point des protocoles détaillés. Les six E Android liés à Pépouz’ Filter Lab ne sont pas clôturés par ce dossier. Les trois E rapports de panne, H4/H5, autres M/V, infrastructure et recette restent ouverts. Aucun développement nouveau.

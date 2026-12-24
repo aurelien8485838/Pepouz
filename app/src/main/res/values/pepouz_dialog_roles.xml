@@ -1,0 +1,8 @@
+<resources>
+    <style name="PepouzDestructiveDialog" parent="PepouzDialogTheme">
+        <item name="android:buttonBarPositiveButtonStyle">@style/PepouzDestructiveAction</item>
+    </style>
+    <style name="PepouzDestructiveAction" parent="PepouzDialogAction">
+        <item name="android:textColor">@color/pepouz_dialog_destructive_action</item>
+    </style>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <!-- Status-only extension: original V2 brand palette remains unchanged. -->
+    <color name="pepouz_status_warning_ink">#8A4B00</color>
+    <color name="pepouz_status_warning_fill">#FFF0DC</color>
+    <color name="pepouz_status_info_ink">#245BA9</color>
+    <color name="pepouz_status_info_fill">#E6EFFC</color>
+    <color name="pepouz_status_error_fill">#FCE8E8</color>
+</resources>

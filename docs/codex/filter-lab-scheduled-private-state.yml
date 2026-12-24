@@ -1,0 +1,239 @@
+name: "Pépouz’ Filter Lab — surveillance, découverte et qualification toutes les 6 heures"
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      state_mode:
+        description: "Normal, explicit bootstrap, anchored qualification, or recovery"
+        type: choice
+        options: [normal, bootstrap, qualify, recover]
+        default: normal
+      state_slot:
+        description: "Independent positive six-hour state slot (recover only)"
+        type: string
+        default: ""
+      state_sha256:
+        description: "Independent encrypted backup SHA-256 (recover only)"
+        type: string
+        default: ""
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: filter-lab-review
+  cancel-in-progress: false
+jobs:
+  review:
+    # Install only AFTER creating and restricting this environment to main.
+    if: ${{ github.repository_owner == 'aurelien8485838' && github.ref == 'refs/heads/main' }}
+    environment: filter-lab-state
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: QUALIFIED_COMMIT_SHA # replace only after qualification
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Offline regression tests
+        id: offline
+        run: |
+          python3 -m unittest discover -s filter-lab/tests
+          python3 scripts/test-verify-security-distribution.py
+          python3 scripts/test-acquire-j3-adaway.py
+          python3 scripts/test-prepare-filter-lab-cycle.py
+          python3 scripts/test-review-adguard-ads.py
+          python3 scripts/test-review-popular-domains.py
+          python3 scripts/test-review-public-services.py
+          python3 scripts/test-review-heuristic-candidates.py
+          python3 scripts/test-heuristic-lifecycle.py
+          python3 scripts/test-heuristic-state.py
+          python3 scripts/test-provision-filter-lab-state.py
+          python3 scripts/test-review-heuristic-evolution.py
+          python3 scripts/test-evaluate-heuristic-candidates.py
+          python3 scripts/test-monitor-official-ads.py
+          python3 scripts/test-prepare-j3-offline-delivery.py DeliveryTest.test_key_free_renewal_preflight
+      - name: Select review mode without secrets
+        id: mode
+        env:
+          REMOTE_ENABLED: ${{ vars.PEPOUZ_REMOTE_STATE_ENABLED }}
+          STATE_MODE: ${{ inputs.state_mode }}
+          STATE_SLOT: ${{ inputs.state_slot }}
+          STATE_SHA256: ${{ inputs.state_sha256 }}
+        run: python3 scripts/route-filter-lab-state.py
+      - name: Acquire and reconstruct candidate (public review)
+        if: ${{ steps.mode.outputs.mode == 'public' }}
+        run: |
+          set -euo pipefail
+          psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
+          test -f "$psl"
+          mkdir -p review
+          python3 scripts/prepare-filter-lab-cycle.py --psl "$psl" --report review/cycle.json --allow-network --adguard-review --popular-screen --heuristic-review --public-services-screen
+      - name: Acquire and independently reconstruct candidate
+        id: acquire
+        if: ${{ steps.mode.outputs.mode == 'auto' || steps.mode.outputs.mode == 'bootstrap' || steps.mode.outputs.mode == 'recover' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PEPOUZ_FILTER_STATE_KEY: ${{ secrets.PEPOUZ_FILTER_STATE_KEY }}
+          PEPOUZ_STATE_TOKEN: ${{ secrets.PEPOUZ_STATE_TOKEN }}
+          PEPOUZ_STATE_RELEASE_ID: ${{ vars.PEPOUZ_STATE_RELEASE_ID }}
+          STATE_MODE: ${{ steps.mode.outputs.mode }}
+          STATE_SLOT: ${{ inputs.state_slot }}
+          STATE_SHA256: ${{ inputs.state_sha256 }}
+        run: |
+          set -euo pipefail
+          psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
+          test -f "$psl"
+          mkdir -p review
+          state_args=(--remote-state --state-auto-anchor)
+          case "$STATE_MODE" in
+            auto) ;;
+            bootstrap) state_args=(--remote-state --state-minimum-slot 0 --state-bootstrap) ;;
+            recover) state_args=(--remote-state --state-minimum-slot "$STATE_SLOT" --state-checkpoint-sha256 "$STATE_SHA256") ;;
+            *) exit 2 ;;
+          esac
+          python3 scripts/prepare-filter-lab-cycle.py --psl "$psl" --report review/cycle.json --allow-network --adguard-review --popular-screen --heuristic-review --public-services-screen "${state_args[@]}"
+      - name: Upload private state checkpoint
+        if: ${{ !cancelled() && steps.acquire.outcome == 'success' }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Filter-Lab-state-checkpoint-${{ github.run_attempt }}
+          path: review/cycle.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Compare aggregate populations with previous successful cycle
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p review
+          python3 scripts/review-heuristic-evolution.py --current review/cycle.json --report review/evolution.json --workflow filter-lab-scheduled.yml --run-id "$GITHUB_RUN_ID"
+      - name: Monitor qualified Ads host independently of candidate acquisition
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          mkdir -p review
+          python3 scripts/qualify-official-ads-host.py --monitor --report review/official-monitor.json --allow-network --candidate-report review/cycle.json
+      - name: Observe Security sources independently (review only)
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          mkdir -p review
+          psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
+          python3 scripts/monitor-security-sources.py --allow-network --psl "$psl" --report review/security-sources.json
+      - name: Compare Security source continuity
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p review
+          python3 scripts/review-security-evolution.py --current review/security-sources.json --report review/security-evolution.json --workflow filter-lab-scheduled.yml --run-id "$GITHUB_RUN_ID"
+      - name: Summarize qualification without raw data
+        if: ${{ !cancelled() }}
+        run: |
+          python3 - <<'PYCODE'
+          import json, os
+          from pathlib import Path
+          lines = ["## Pépouz’ Filter Lab — review only"]
+          p = Path("review/cycle.json")
+          if p.exists():
+              r = json.loads(p.read_text())
+              if r.get("status") == "REFUSED":
+                  lines.append("- Candidate acquisition refused.")
+              else:
+                  lines.append(f"- Reconstructed Ads rules: {r['candidate_domains']}")
+                  a = r.get("adguard", {})
+                  if a:
+                      lines.append(f"- Proposed exact additions: {a['selective_exact']['proposed_additions']}")
+                      lines.append(f"- Unresolved exceptions: {a['unresolved_exceptions']}")
+                      lines.append(f"- Popularity screen: {a['popular_screen']['status']}")
+                      g=a.get("public_services_screen",{})
+                      lines.append(f"- Independent public-service controls: {g.get('registered_controls',0)}; baseline hits: {g.get('baseline_matches',0)}; status: {g.get('status','UNAVAILABLE')}")
+                      d=a.get("documented_ad_screen",{})
+                      if d:
+                          lines.append(f"- Documented advertising endpoints: {d['baseline_matches']}/{d['controls']} baseline; exact projection: {d['selective_exact_matches']}/{d['controls']}")
+                      if not g.get("baseline_screen_passed"):
+                          print("::warning::Independent public-service baseline screen incomplete or conflicting")
+                      if a["popular_screen"]["status"] == "UNAVAILABLE":
+                          print("::warning::Ranking unavailable:", a["popular_screen"]["failure_category"])
+                  h = r.get("heuristic_discovery", {})
+                  if h.get("status") == "REVIEW_ONLY":
+                      for family, summary in h["families"].items():
+                          lines.append(f"- Heuristic {family}: {summary['selected']} review candidates")
+                      lines.append(f"- Individually assessed research candidates: {sum(x['population'] for x in h['individual_review']['families'].values())}; ready: 0")
+                      lines.append(f"- URL-only observations: {h['url_only_discovery']['selected']}")
+                      lines.append(f"- Malware research source: {h['sources']['active_malware_source']}")
+                      if not h["malware_source_review_complete"]:
+                          print("::warning::Malware corpus review unavailable:", h["sources"]["urlhaus_online"]["failure_category"])
+                  elif h:
+                      lines.append("- Heuristic research refused.")
+                  private = h.get("remote_history", {})
+                  if private:
+                      lines.append(f"- Private history: {private.get('status', 'REFUSED')}")
+                      if private.get("status") in ("REMOTE_RESEARCH_HISTORY_UPDATED", "REMOTE_RESEARCH_HISTORY_ALREADY_UPDATED", "REMOTE_RESEARCH_HISTORY_RECOVERED"):
+                          lines.append(f"- Encrypted generation: slot {private['slot']}; {private['encrypted_bytes']} bytes; independent anchor: {private['independent_rollback_anchor_verified']}")
+          else:
+              lines.append("- Candidate report missing.")
+          p = Path("review/official-monitor.json")
+          if p.exists():
+              r = json.loads(p.read_text())
+              lines.append(f"- Ads hosting: {r['hosting_status']}; generation: {r.get('sequence', 'unknown')}")
+              lines.append(f"- Renewal: {r['renewal_status']}; mandate: {r['mandate_status']}; generations left: {r.get('mandate_generations_left', 'unknown')}")
+              lines.append(f"- Ads corpus: {r.get('corpus_status', 'UNAVAILABLE')}")
+              if r["renewal_status"] != "NOT_DUE":
+                  print("::warning::Ads renewal status:", r["renewal_status"])
+              if r["mandate_status"] != "VALID":
+                  print("::warning::Offline root mandate must be renewed:", r["mandate_status"])
+              if r.get("corpus_status") == "SOURCE_CHANGED_REVIEW_REQUIRED":
+                  print("::warning::AdAway source changed; reviewed corpus remains in production")
+          else:
+              lines.append("- Hosting report missing.")
+          p = Path("review/evolution.json")
+          if p.exists():
+              r = json.loads(p.read_text())
+              lines.append(f"- Evolution: {r['status']}; drift alerts: {len(r['alerts'])}")
+          p = Path("review/security-sources.json")
+          if p.exists():
+              r = json.loads(p.read_text())
+              lines.append(f"- Security source observation: {r['status']}")
+              history = r.get("cert_history", {})
+              if history:
+                  lines.append(f"- CERT structured history: {history['status']}; withdrawn-only: {history.get('withdrawn_only_domains', 'unknown')}; active mismatch: {history.get('active_only_in_history', 'unknown')}/{history.get('active_only_in_text', 'unknown')}")
+                  if history["status"] != "RECONCILED":
+                      print("::warning::CERT structured history not reconciled; no qualification")
+              research = r.get("phishdestroy_research", {})
+              if research:
+                  lines.append(f"- PhishDestroy curated research: {research['status']}; overlap groups: {research.get('cert_overlap_registrable_groups', 'unknown')}; admitted: 0")
+              screen = r.get("qualification_screen", {})
+              for pair in screen.get("pairs", []):
+                  if pair["same_category"]:
+                      lines.append(f"- Same-category Security review queue: {pair['same_category_review_queue']}; independently qualified pairs: {pair['qualified_pairs']}")
+              lines.append(f"- Security C3 qualified: {screen.get('c3_qualified', 0)}; independent validation labels attested: {screen.get('independent_validation_rows_attested', 0)}")
+          p = Path("review/security-evolution.json")
+          if p.exists():
+              r = json.loads(p.read_text())
+              lines.append(f"- Security continuity: {r['status']}; alerts: {len(r['alerts'])}")
+              if r["alerts"]:
+                  print("::warning::Security source continuity requires review")
+          lines.append("- No signing, admission or publication.")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("\n".join(lines) + "\n")
+          PYCODE
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: ${{ !cancelled() }}
+        with:
+          name: Filter-Lab-review
+          path: |
+            review/cycle.json
+            review/official-monitor.json
+            review/evolution.json
+            review/security-sources.json
+            review/security-evolution.json
+          if-no-files-found: error
+          retention-days: 7

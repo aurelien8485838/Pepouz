@@ -1,0 +1,49 @@
+Composant	Version	Périmètre	Preuve de licence	État
+bitflags	1.3.2	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+byteorder	1.5.1	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+bytes	1.12.2	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+cesu8	1.1.0	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+cfg-if	1.0.5	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+combine	4.6.9	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+defmt	0.3.101	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+defmt	1.2.0	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+defmt-macros	1.2.0	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+defmt-parser	1.1.0	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+hash32	0.3.1	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+heapless	0.9.4	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+jni	0.21.1	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+jni-sys	0.3.1	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+jni-sys	0.4.1	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+jni-sys-macros	0.4.1	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+log	0.4.35	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+managed	0.8.0	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+memchr	2.8.3	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+proc-macro2	1.0.107	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+quote	1.0.47	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+same-file	1.0.6	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+smoltcp	0.13.1	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+stable_deref_trait	1.2.1	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+syn	2.0.119	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+syn	3.0.10	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+thiserror	1.0.69	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+thiserror	2.0.21	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+thiserror-impl	1.0.69	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+thiserror-impl	2.0.21	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+unicode-ident	1.0.27	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+walkdir	2.5.1	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+winapi-util	0.1.11	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+windows-link	0.2.1	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+windows-sys	0.45.0	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+windows-sys	0.61.2	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+windows-targets	0.42.2	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+windows_aarch64_gnullvm	0.42.2	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+windows_aarch64_msvc	0.42.2	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+windows_i686_gnu	0.42.2	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+windows_i686_msvc	0.42.2	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+windows_x86_64_gnu	0.42.2	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+windows_x86_64_gnullvm	0.42.2	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+windows_x86_64_msvc	0.42.2	Cargo.lock (inclut potentiellement outils/cibles non livrés)	À extraire des sources exactes et déterminer le lien réel	Non validé
+AdGuardSDNSFilter	source distante variable	Filtres téléchargés	README indique GPL-3.0 ; vérifier source/version et obligations	Non validé
+domains.txt	liste locale	APK	Provenance et droits à confirmer	Non validé
+Identité graphique V2	kit original	APK et documentation	Droits de redistribution et éléments tiers à confirmer	Non validé
+Code Pépouz’	1.9.2	Projet et APK	Licence de distribution à choisir par propriétaire	Non validé

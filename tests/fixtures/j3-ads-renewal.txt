@@ -1,0 +1,4 @@
+pepouz:ads:scope:v1
+e:googleads.g.doubleclick.net
+e:pepouz-recipe-ads.invalid
+e:example.net

@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.io.*;
 import java.util.*;
 import java.util.concurrent.*;
@@ -29,6 +29,23 @@ public final class MultiTcpTest {
     f.state[0]=2;t.poll(21);ok(f.finishes==1);ok(f.state[0]==4);ok(!t.reply(1,requests.get(1L),query(1)));
     f.state[0]=3;t.poll(22);ok(f.state[0]==0);f.state[0]=1;f.inputs.put(0,TcpDnsFraming.encode(query(5)));t.poll(23);ok(queries.containsKey(5L));ok(!t.reply(1,requests.get(1L),query(1)));ok(t.reply(5,requests.get(5L),Dns.error(query(5),Dns.question(query(5)),3)));
     t.close();ok(f.stopped);ok(f.aborts==4);
+    // A FIN after a truncated prefix or body must release the slot immediately,
+    // but FIN after a complete query must preserve the asynchronous reply.
+    for(int family:new int[]{4,6}){
+        Fake eof=new Fake();AtomicLong clock=new AtomicLong();Map<Long,Long> pending=new HashMap<>();
+        MultiTcpTransport tr=new MultiTcpTransport(eof,family,123,(c,r,q)->pending.put(c,r),clock::get);
+        byte[] full=TcpDnsFraming.encode(query(7));
+        eof.state[0]=2;eof.inputs.put(0,Arrays.copyOf(full,1));
+        eof.state[1]=2;eof.inputs.put(1,Arrays.copyOf(full,full.length-1));
+        eof.state[2]=2;eof.inputs.put(2,full);
+        tr.poll(0);ok(eof.aborts==0);ok(eof.finishes==0);ok(pending.size()==1);
+        tr.poll(1);ok(eof.aborts==2);ok(eof.finishes==0);ok(tr.activeSessions()==1);
+        ok(tr.reply(3,pending.get(3L),Dns.error(query(7),Dns.question(query(7)),3)));
+        for(int tick=2;tick<30;tick++)tr.poll(tick);
+        ok(eof.finishes==1);ok(tr.activeSessions()==0);
+        ok(Arrays.equals(eof.outputs.get(2).toByteArray(),TcpDnsFraming.encode(Dns.error(query(7),Dns.question(query(7)),3))));
+        tr.close();
+    }
     for(int family:new int[]{4,6}){byte[] p=packet(family);ok(TcpIpPacket.family(p,p.length)==family);ok(TcpIpPacket.family(p,p.length-1)==0);byte[] bad=p.clone();bad[bad.length-1]++;ok(TcpIpPacket.family(bad,bad.length)==0);bad=p.clone();bad[family==4?19:39]=3;ok(TcpIpPacket.family(bad,bad.length)==0);bad=p.clone();bad[family==4?23:43]=54;ok(TcpIpPacket.family(bad,bad.length)==0);}
     ok(TcpIpPacket.family(null,0)==0);ok(TcpIpPacket.family(new byte[1501],1501)==0);
     Random rand=new Random(13);for(int i=0;i<20000;i++){byte[] b=new byte[rand.nextInt(1600)];rand.nextBytes(b);TcpIpPacket.family(b,b.length);}

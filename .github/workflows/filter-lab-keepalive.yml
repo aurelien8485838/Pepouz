@@ -1,4 +1,4 @@
-name: Filter Lab — maintien des tâches planifiées
+name: Pépouz’ Filter Lab — maintien des tâches planifiées
 # GitHub switches off the schedules of a public repository after 60 days without activity. Filters would then expire
 # for every user, silently. Once a week this job tells GitHub that the schedules are still wanted, itself included.
 # No code is checked out, no secret is read, nothing is signed or published.
@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   keepalive:
-    if: ${{ github.repository == 'aurelien8485838/Pepouze' && github.ref == 'refs/heads/main' }}
+    if: ${{ github.repository_owner == 'aurelien8485838' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

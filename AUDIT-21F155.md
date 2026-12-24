@@ -1,0 +1,7 @@
+# Audit 21f155 — J2 : porte de sécurité avant mise à disposition de l’APK de recette
+
+Base 21f154 : quatre empreintes SHA-256 conformes. Distant revérifié en lecture seule : codex/jalon-1-21f119, 446d920c16ceae4096880e4f516350065fdab3fe ; CI75 historique non réinterrogée à cette étape.
+
+Le job android-build ne dépendait que de android-native ; les contrôles RustSec et de licences pouvaient échouer indépendamment. De plus, l'artefact APK était téléversé avant les deux contrôles Maven bloquants. Désormais android-build dépend aussi de dependency-audit et license-evidence ; le téléversement APK intervient après les contrôles Maven, sous la condition de succès implicite. Les rapports Lint/sécurité restent exportés en cas d'échec du job de compilation exécuté. Aucun changement de verrou release, permissions, dépendances ou code Android. Choix technique : en cas d'échec d'un prérequis, la compilation entière est ignorée ; les preuves des jobs prérequis restent distinctes.
+
+Régression reproduite : 28 tests dont un échec attendu avant correction, puis 28/28 après. Supply-chain 9/9, politique source conforme (27 références, 6 actions épinglées, 44 paquets), branding V2.8 conforme (29 fichiers verrouillés). Contrôles statiques uniquement, aucune exécution GitHub Actions, aucun APK ni recette Windows native. Suites JVM/Pépouz’ Filter Lab non rejouées (inchangées). J2 reste ouvert : droits, corpus, H4/H5, continuité et recette réelle à qualifier. 212 exigences inchangées. Aucun push, publication, dépense ou signature officielle.

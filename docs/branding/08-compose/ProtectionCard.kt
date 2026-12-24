@@ -1,4 +1,4 @@
-package fr.pepouze.design
+package fr.pepouz.design
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -12,7 +12,7 @@ enum class ProtectionState { Active, Paused, Error, Inactive }
 @Composable
 fun ProtectionCard(state: ProtectionState, onAction: () -> Unit, modifier: Modifier = Modifier) {
     val title = when(state) {
-        ProtectionState.Active -> "Vous êtes pépouze !"
+        ProtectionState.Active -> "Vous êtes pépouz’ !"
         ProtectionState.Paused -> "Le blocage est en pause."
         ProtectionState.Error -> "Le blocage est indisponible"
         ProtectionState.Inactive -> "Activez le blocage"

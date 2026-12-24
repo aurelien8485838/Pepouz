@@ -1,4 +1,4 @@
-name: "Filter Lab — surveillance, découverte et qualification toutes les 6 heures"
+name: "Pépouz’ Filter Lab — surveillance, découverte et qualification toutes les 6 heures"
 on:
   schedule:
     - cron: '23 */6 * * *'
@@ -26,14 +26,14 @@ concurrency:
 jobs:
   review:
     # Install only AFTER creating and restricting this environment to main.
-    if: ${{ github.repository == 'aurelien8485838/Pepouze' && github.ref == 'refs/heads/main' }}
+    if: ${{ github.repository_owner == 'aurelien8485838' && github.ref == 'refs/heads/main' }}
     environment: filter-lab-state
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: 088995f16f70d4fdf823efee25c9411245f00868 # qualified 51535770803 Linux and Windows
+          ref: 41881fa179b5b47e445302c38b12f3175ebaef02 # qualified 51608066045 Linux and Windows
           persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
@@ -140,7 +140,7 @@ jobs:
           python3 - <<'PYCODE'
           import json, os
           from pathlib import Path
-          lines = ["## Filter Lab — review only"]
+          lines = ["## Pépouz’ Filter Lab — review only"]
           p = Path("review/cycle.json")
           if p.exists():
               r = json.loads(p.read_text())

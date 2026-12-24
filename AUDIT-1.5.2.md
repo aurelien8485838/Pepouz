@@ -1,4 +1,4 @@
-# Pépouze 1.5.2 — Pic mémoire du chargement
+# Pépouz’ 1.5.2 — Pic mémoire du chargement
 
 Base : commit GitHub `f55ce3e6ff01e132afbe1faa0db1f9313fba466e` (1.5.1), workflow 46998236567 réussi. Rapports Lint Debug et Release : 0 erreur, 4 avertissements historiques d'icônes chacun; avertissement Node.js 20 de la CI encore présent. APK de test 1.5.1 : 2 514 257 octets, SHA-256 `dbeb3d3bcc0d4ea4c4c636a250a716821915273dfacc4556a47d52ef8bf6e149`; intégrité et empreintes concordantes, signature v2 et alignement validés par CI.
 

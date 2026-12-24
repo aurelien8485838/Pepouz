@@ -1,0 +1,24 @@
+variant=old
+ns_per_lookup=965.94 checksum=160000 payload=7170628
+ns_per_lookup=961.42 checksum=160000 payload=7170628
+ns_per_lookup=966.78 checksum=160000 payload=7170628
+ns_per_lookup=926.03 checksum=160000 payload=7170628
+ns_per_lookup=950.90 checksum=160000 payload=7170628
+variant=new
+ns_per_lookup=331.51 checksum=160000 payload=7170628
+ns_per_lookup=367.29 checksum=160000 payload=7170628
+ns_per_lookup=344.95 checksum=160000 payload=7170628
+ns_per_lookup=336.24 checksum=160000 payload=7170628
+ns_per_lookup=351.13 checksum=160000 payload=7170628
+variant=new
+ns_per_lookup=340.66 checksum=160000 payload=7170628
+ns_per_lookup=365.69 checksum=160000 payload=7170628
+ns_per_lookup=315.75 checksum=160000 payload=7170628
+ns_per_lookup=343.15 checksum=160000 payload=7170628
+ns_per_lookup=367.92 checksum=160000 payload=7170628
+variant=old
+ns_per_lookup=852.39 checksum=160000 payload=7170628
+ns_per_lookup=869.38 checksum=160000 payload=7170628
+ns_per_lookup=845.36 checksum=160000 payload=7170628
+ns_per_lookup=846.01 checksum=160000 payload=7170628
+ns_per_lookup=814.24 checksum=160000 payload=7170628

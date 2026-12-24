@@ -1,0 +1,18 @@
+# Feuille de route intégrée V1.1 — arbitrage PO du 7 décembre 2026
+
+Quatre jalons. Décision explicite : réorganiser les portes sans réduction des exigences finales. Le référentiel V1.0 demeure la source des exigences et des seuils, sauf l’arbitrage antérieur sur les rapports de panne et les tests embarqués. Les 112 + 100 identifiants et les 38 décisions FL sont conservés. Base historique 21f73 ; candidats locaux distincts du dépôt distant.
+
+## J1 — Socle technique et laboratoire
+Porte : architecture H1–H5, chaîne Ads/Security de collecte, conversion, qualification technique, production déterministe, signature d’essai, lecture et stockage, renouvellement et récupération démontrés en laboratoire ; garde-fous droits/C3/PSL/qualité, exceptions, confidentialité et dégradation conservateurs ; rapports de panne automatiques exclus des sources APK ; batterie temporaire conservée ; tests hôte obligatoires et contre-audit de conception sans anomalie bloquante connue. Ne pas attribuer aux tests simulés une efficacité opérationnelle. Aucun fournisseur, liste ou ancre officielle admis sur ces seules preuves.
+
+## J2 — Efficacité réelle et industrialisation
+Qualifier les droits et l’attribution de chaque source, indépendance et provenance, catégories, portée, corpus indépendants, seuils et intervalles de confiance ; H4 principal et secours indépendant sur réseau de laboratoire, H5 sur corpus indépendant. Préparation périodique 6h/24h, fraîcheur, alertes, reprise, rotation/révocation et continuité hors ligne. Tests Windows/Linux, CI du SHA exact, Java/Rust/JNI, RustSec, Lint, quatre ABI, APK universel de recette signé, alignement, empreinte et poids. Optimisations CPU/RAM/batterie ; mesures physiques confirmées J3. Porte : sources et protections qualifiées, chaîne reproductible, APK réel prêt pour recette, aucun défaut bloquant. Aucun push sans accord.
+
+## J3 — Mise en service et recette physique
+Signature officielle hors ligne et approbation indépendante des ancres, quatre routes HTTPS statiques sans redirection, deux réseaux indépendants, renouvellement/récupération/planchers et canal APK officiel, uniquement après autorisations. Android API26 et versions récentes, Samsung, Xiaomi/Redmi, Pixel, Motorola, Oppo/Realme et autres selon disponibilité ; Wi-Fi/mobile, IPv4/IPv6, UDP/TCP, démarrage/pause/reprise, VPN permanent, exceptions, renouvellement, corruption, accessibilité et UI/UX. Mesurer PSS, batterie, latence, reprise, efficacité Ads/Security et apport H1–H5. Porte : exploitation qualifiée, recette physique probante, anomalies bloquantes corrigées ; dépassements soumis au PO. Aucune diffusion publique implicite.
+
+## J4 — Version finale
+Retirer la batterie de tests embarquée et ses seuls composants de recette, conserver contrôles de sécurité et tests externes ; vérifier absence de rapports de panne dans APK. Contre-audit individuel des 212 identifiants, preuves de version exacte, continuité de signature/distribution, incidents, documentation, coûts et accord PO ; signature/diffusion finale uniquement après autorisation. Porte : toutes exigences applicables satisfaites ou arbitrages explicites, aucun échec obligatoire ni défaut bloquant. Découverte avancée FL040 et FL081–088 après version finale comme au V1.0 ; garde-fous immédiats.
+
+## Limites et interdictions
+Seuils, plafonds, catégories, délais, indépendance, confidentialité, règles de sécurité et branding V2.8 inchangés. Aucun push, fusion, modification distante, déploiement, publication, dépense ou signature officielle sans autorisation explicite. Aucun secret privé dans le chat. Le report de preuves opérationnelles ne reporte pas un défaut de conception connu. Budget 0 € visé ; 10 €/mois maximum après accord.

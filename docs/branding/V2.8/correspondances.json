@@ -1,0 +1,40 @@
+{
+  "states": {
+    "ACTIVE": "active",
+    "PAUSED": "disabled",
+    "STARTING": "initializing",
+    "RECONNECTING": "initializing",
+    "TRANSITION": "initializing",
+    "DEGRADED": "warning",
+    "DNS_OUTAGE": "warning",
+    "DNS_OUTAGE_UDP_ONLY": "warning",
+    "INCIDENT": "error"
+  },
+  "reserve": "unknown",
+  "contrasts": [
+    {
+      "theme": "values",
+      "foreground": "#92400E",
+      "background": "#FFFFFF",
+      "ratio": 7.09
+    },
+    {
+      "theme": "values",
+      "foreground": "#B91C1C",
+      "background": "#FFFFFF",
+      "ratio": 6.47
+    },
+    {
+      "theme": "values-night",
+      "foreground": "#FCD34D",
+      "background": "#142D40",
+      "ratio": 9.85
+    },
+    {
+      "theme": "values-night",
+      "foreground": "#FCA5A5",
+      "background": "#142D40",
+      "ratio": 7.48
+    }
+  ]
+}

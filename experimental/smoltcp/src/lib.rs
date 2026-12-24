@@ -1,12 +1,18 @@
-//! Isolated TCP transport proof of concept. No JNI or production VPN wiring.
+//! Production JNI bridge and host-only loopback regression helper.
+#[cfg(not(target_os = "android"))]
 use smoltcp::iface::{Config, Interface, SocketSet};
+#[cfg(not(target_os = "android"))]
 use smoltcp::phy::{Loopback, Medium};
+#[cfg(not(target_os = "android"))]
 use smoltcp::socket::tcp;
+#[cfg(not(target_os = "android"))]
 use smoltcp::time::Instant;
+#[cfg(not(target_os = "android"))]
 use smoltcp::wire::{HardwareAddress, IpAddress, IpCidr};
 
 /// Test a split DNS length prefix over a real smoltcp TCP connection on an
 /// in-memory IP device. Fixed buffers and bounded polling, no external traffic.
+#[cfg(not(target_os = "android"))]
 pub fn exercise(ip: IpAddress) -> Result<(), &'static str> {
     let mut device = Loopback::new(Medium::Ip);
     let mut config = Config::new(HardwareAddress::Ip);

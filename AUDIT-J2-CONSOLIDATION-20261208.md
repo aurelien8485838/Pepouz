@@ -1,0 +1,3 @@
+# Audit de consolidation J2 — 8 décembre 2026
+
+Base bf7bde20db5fb87f8ea3989b455e8c71f5782abd (CI79). Intégration à l'identique du script Windows corrigé et des deux fichiers H5 testés sur branches isolées ; registre de preuves et ETAT actualisés. Aucune modification du moteur Android, des seuils, du workflow Android ou des dépendances. Les workflows de laboratoire restent isolés. Le correctif stderr appartient au workflow Windows isolé et non au script Android. Les 330 tests Pépouz’ Filter Lab et la recette Windows ont réussi sur les branches sources, pas encore sur le commit consolidé. CI complète obligatoire ; aucune admission automatique, aucune publication. Les preuves binaires CI n'ont pas été recalculées indépendamment. J2 ouvert.

@@ -1,0 +1,172 @@
+{
+  "admission": false,
+  "archives": [
+    {
+      "acquisitions": [
+        {
+          "bytes": 2696124,
+          "name": "cert-polska-domains.txt",
+          "sha256": "40a75fc346b41564a4e61f170810da60cde47f29d570c4497a59f13b4da36cd0",
+          "status": "candidate_only",
+          "url": "https://hole.cert.pl/domains/v2/domains.txt",
+          "utc": "2026-12-07T08:46:08.2167142Z"
+        },
+        {
+          "bytes": 1488746,
+          "name": "hagezi-light-adblock.txt",
+          "sha256": "5dbab3ece0821cd717cf12dfa9736ae17b95147f6d0ee8ed9d409de989f8c36e",
+          "status": "candidate_only",
+          "url": "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/light.txt",
+          "utc": "2026-12-07T08:46:10.2006069Z"
+        },
+        {
+          "bytes": 35149,
+          "name": "hagezi-license.txt",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+          "status": "candidate_only",
+          "url": "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/LICENSE",
+          "utc": "2026-12-07T08:46:10.6035012Z"
+        },
+        {
+          "bytes": 349687,
+          "name": "public-suffix-list.dat",
+          "sha256": "3fcbea07894186f923366cce7a7097ada780e2151db7e1a061104c9abe602cc9",
+          "status": "candidate_only",
+          "url": "https://publicsuffix.org/list/public_suffix_list.dat",
+          "utc": "2026-12-07T08:46:11.4148583Z"
+        }
+      ],
+      "archive": "Pepouz-J1-20261207-084605.zip",
+      "archive_sha256": "2719d74850ebbcfea9ccc3bd78254751f06d065a46336289e9ff50cc26c5edad",
+      "technical": {
+        "cert-polska-domains.txt": {
+          "approval": "not_assessed",
+          "bytes": 2696124,
+          "diagnostic_domain_limit": 200000,
+          "duplicate_rows": 0,
+          "minimal_equivalent_deny_domains": 106062,
+          "overbroad_domains": 0,
+          "redundant_descendants": 21756,
+          "sha256": "40a75fc346b41564a4e61f170810da60cde47f29d570c4497a59f13b4da36cd0",
+          "signing_domain_limit": 150000,
+          "signing_size_gate": true,
+          "suffix_gate": true,
+          "suffix_reference_sha256": "3fcbea07894186f923366cce7a7097ada780e2151db7e1a061104c9abe602cc9",
+          "unique_domains": 127818
+        },
+        "hagezi-light-adblock.txt": {
+          "approval": "not_assessed",
+          "baseline_sha256": null,
+          "candidate_bytes": 1289220,
+          "candidate_domains": 66207,
+          "conversion_compatible": false,
+          "fully_exempt_deny_domains": 0,
+          "hosts_suffix_expansion_requires_review": false,
+          "local_hosts_rows_ignored": 0,
+          "overbroad_domains": 8,
+          "partially_overlapping_exceptions": 0,
+          "redundant_descendants": 0,
+          "signing_domain_limit": 100000,
+          "source_allow_domains": 0,
+          "source_deny_domains": 66207,
+          "source_format": "dns",
+          "source_sha256": "5dbab3ece0821cd717cf12dfa9736ae17b95147f6d0ee8ed9d409de989f8c36e",
+          "suffix_reference_sha256": "3fcbea07894186f923366cce7a7097ada780e2151db7e1a061104c9abe602cc9",
+          "unsupported_rows": 0
+        }
+      }
+    },
+    {
+      "acquisitions": [
+        {
+          "bytes": 243454,
+          "name": "adaway-hosts.txt",
+          "sha256": "8c925c37a5eaa5e1c582c76e12301797861addee5ad0fa0e6e46c9dd0136fe55",
+          "status": "candidate_only",
+          "url": "https://raw.githubusercontent.com/AdAway/adaway.github.io/master/hosts.txt",
+          "utc": "2026-12-07T09:14:39.3489142Z"
+        },
+        {
+          "bytes": 4905029,
+          "name": "adguard-dns-adblock.txt",
+          "sha256": "a59755510c82776095b7478cbf006edf441975e48528e786436868bdb0198177",
+          "status": "candidate_only",
+          "url": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+          "utc": "2026-12-07T09:14:41.3063159Z"
+        },
+        {
+          "bytes": 20316,
+          "name": "adguard-dns-configuration.json",
+          "sha256": "833a490fa615dab5300d993aae29d557cde7fbefad6a091a0c8ca2af72267a17",
+          "status": "candidate_only",
+          "url": "https://raw.githubusercontent.com/AdguardTeam/AdGuardSDNSFilter/master/configuration.json",
+          "utc": "2026-12-07T09:14:41.6061930Z"
+        },
+        {
+          "bytes": 35141,
+          "name": "adguard-dns-license.txt",
+          "sha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
+          "status": "candidate_only",
+          "url": "https://raw.githubusercontent.com/AdguardTeam/AdGuardSDNSFilter/master/LICENSE",
+          "utc": "2026-12-07T09:14:41.9163924Z"
+        },
+        {
+          "bytes": 349687,
+          "name": "public-suffix-list.dat",
+          "sha256": "3fcbea07894186f923366cce7a7097ada780e2151db7e1a061104c9abe602cc9",
+          "status": "candidate_only",
+          "url": "https://publicsuffix.org/list/public_suffix_list.dat",
+          "utc": "2026-12-07T09:14:42.2839597Z"
+        }
+      ],
+      "archive": "Pepouz-J1-external-20261207-091438.zip",
+      "archive_sha256": "64f01da486e283fcff3eb9178ae95caef0db9907e83528c0b21fde24a484ca8c",
+      "technical": {
+        "adaway-hosts.txt": {
+          "approval": "not_assessed",
+          "baseline_sha256": null,
+          "candidate_bytes": 85832,
+          "candidate_domains": 4267,
+          "conversion_compatible": false,
+          "fully_exempt_deny_domains": 0,
+          "hosts_suffix_expansion_requires_review": true,
+          "local_hosts_rows_ignored": 2,
+          "overbroad_domains": 0,
+          "partially_overlapping_exceptions": 0,
+          "redundant_descendants": 2273,
+          "refusal_reason": "exact_hosts_to_suffix_not_equivalent",
+          "signing_domain_limit": 100000,
+          "source_allow_domains": 0,
+          "source_deny_domains": 6540,
+          "source_format": "hosts",
+          "source_sha256": "8c925c37a5eaa5e1c582c76e12301797861addee5ad0fa0e6e46c9dd0136fe55",
+          "suffix_reference_sha256": "3fcbea07894186f923366cce7a7097ada780e2151db7e1a061104c9abe602cc9",
+          "unsupported_rows": 0
+        },
+        "adguard-dns-adblock.txt": {
+          "approval": "not_assessed",
+          "baseline_sha256": null,
+          "candidate_bytes": 4221211,
+          "candidate_domains": 199611,
+          "conversion_compatible": false,
+          "fully_exempt_deny_domains": 0,
+          "hosts_suffix_expansion_requires_review": false,
+          "local_hosts_rows_ignored": 0,
+          "overbroad_domains": 2,
+          "partially_overlapping_exceptions": 2,
+          "redundant_descendants": 0,
+          "signing_domain_limit": 100000,
+          "source_allow_domains": 11,
+          "source_deny_domains": 199611,
+          "source_format": "dns",
+          "source_sha256": "a59755510c82776095b7478cbf006edf441975e48528e786436868bdb0198177",
+          "suffix_reference_sha256": "3fcbea07894186f923366cce7a7097ada780e2151db7e1a061104c9abe602cc9",
+          "unsupported_rows": 955
+        }
+      }
+    }
+  ],
+  "closure": false,
+  "freshness": "not_revalidated",
+  "provenance": "historical_manifest_not_independently_authenticated"
+}

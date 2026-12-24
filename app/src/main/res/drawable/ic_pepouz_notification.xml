@@ -1,0 +1,4 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <!-- Visage: one expression per observed state, cut out of a white disc. -->
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M12,1 A11,11 0 1 1 11.99,1 Z M11.35,15.89 L11.66,16.05 L12.00,16.10 L12.34,16.05 L12.65,15.89 L16.28,12.28 L16.48,12.00 L16.59,11.67 L16.59,11.33 L16.48,11.00 L16.28,10.72 L16.00,10.52 L15.67,10.41 L15.33,10.41 L15.00,10.52 L14.72,10.72 L13.10,12.34 L13.10,6.50 L13.05,6.16 L12.89,5.85 L12.65,5.61 L12.34,5.45 L12.00,5.40 L11.66,5.45 L11.35,5.61 L11.11,5.85 L10.95,6.16 L10.90,6.50 L10.90,12.34 L9.28,10.72 L9.00,10.52 L8.67,10.41 L8.33,10.41 L8.00,10.52 L7.72,10.72 L7.52,11.00 L7.41,11.33 L7.41,11.67 L7.52,12.00 L7.72,12.28 Z"/>
+</vector>
