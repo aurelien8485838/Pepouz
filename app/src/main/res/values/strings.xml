@@ -209,6 +209,7 @@
     <string name="notification_stopped_message">Touchez pour la réactiver.</string>
     <string name="ui_tests_heading">Vérifiez votre protection</string>
     <string name="ui_partial_threats">Les menaces ne sont plus bloquées.</string>
+    <string name="ui_weak_threats">Les menaces sont moins bien bloquées pour le moment.</string>
     <string name="ui_partial_ads">Les publicités ne sont plus bloquées.</string>
     <string name="welcome_free">Gratuit. Sans compte. Sans pub.</string>
     <string name="welcome_vpn">Android vous demandera d’accepter un VPN local.</string>
@@ -223,6 +224,7 @@
     <string name="layer_on">Bloqués</string>
     <string name="layer_off">Non bloqués</string>
     <string name="layer_on_threats">Bloquées</string>
+    <string name="layer_weak_threats">Moins bien bloquées</string>
     <string name="layer_off_threats">Non bloquées</string>
     <string name="layer_unavailable">Indisponible pour l’instant</string>
     <string name="layer_wait">En préparation…</string>

@@ -85,7 +85,7 @@ class Policy(unittest.TestCase):
         self.assertIn('encrypted_transfer_requested=False',build)
         self.assertIn('signing_performed=False',build)
         self.assertIn('--private-production',build)
-        self.assertIn("'0.9.3',40,pin",build)
+        self.assertIn("'0.8.99',40,pin",build)
         gate = build.index('test -s "$work/source/gradle/verification-metadata.xml"')
         check = build.index('python3 scripts/check-maven-checksums.py "$work/source/gradle/verification-metadata.xml" --require-admitted')
         gradle = build.index('--dependency-verification strict')

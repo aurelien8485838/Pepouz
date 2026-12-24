@@ -104,10 +104,6 @@ jobs:
         run: |
           python3 scripts/test-qualify-private-candidate.py
           python3 scripts/test-qualify-private-candidate-v3.py
-          python3 scripts/test-review-private-092-evidence.py
-          python3 scripts/test-qualify-private-092-device.py
-          python3 scripts/test-review-private-092-campaign.py
-          python3 scripts/test-qualify-private-092-latency.py
           python3 scripts/test-prepare-release-channel-review.py
           python3 scripts/test-maven-checksums.py
           python3 scripts/test-restrict-maven-candidate.py
@@ -636,7 +632,7 @@ jobs:
           # Production-identity builds require admitted metadata, never the unreviewed candidate.
           test -s "$work/source/gradle/verification-metadata.xml"
           python3 scripts/check-maven-checksums.py "$work/source/gradle/verification-metadata.xml" --require-admitted
-          python3 scripts/prepare-private-production.py --source "$work/source" --psl "$psl" --allow-network --consent-private-candidate --candidate-version 0.9.3
+          python3 scripts/prepare-private-production.py --source "$work/source" --psl "$psl" --allow-network --consent-private-candidate --candidate-version 0.8.99
           (cd "$work/source" && PEPOUZ_MAVEN_GRAPH_FILE="$work/production-graphs.jsonl" gradle --init-script scripts/observe-maven-graphs.gradle --no-daemon --dependency-verification strict --no-configuration-cache --console=plain :exportSecurityInventory :app:lintRelease :app:assembleRelease -PpepouzPrivateProduction=true)
           python3 scripts/audit-maven-observed.py "$work/production-graphs.jsonl" "$work/source/app/build/reports/security/maven-inventory.json" "$work/source/gradle/verification-metadata.xml" "$work/production-graph-audit.json" --private-production
           apk="$work/source/app/build/outputs/apk/release/app-release-unsigned.apk"
@@ -646,10 +642,10 @@ jobs:
           spec=importlib.util.spec_from_file_location('verifier','scripts/verify-final-apk.py')
           m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
           apk=pathlib.Path(sys.argv[1]);pin=hashlib.sha256(apk.read_bytes()).hexdigest()
-          report=m.inspect_unsigned(apk,pathlib.Path(os.environ['ANDROID_HOME']),pathlib.Path(sys.argv[2]),'0.9.3',40,pin)
+          report=m.inspect_unsigned(apk,pathlib.Path(os.environ['ANDROID_HOME']),pathlib.Path(sys.argv[2]),'0.8.99',40,pin)
           report.update(commit=os.environ['GITHUB_SHA'],private_candidate=True,operational_approval=False,publication_authorized=False,
                         maven_metadata_sha256='adc6abd7aaed20b188358515dd2aa4ae086322eac1a87e7b2a9a928042032c81',
-                        previous_version='0.9.2',previous_version_code=39,
+                        previous_version='0.8.98',previous_version_code=39,
                         previous_unsigned_sha256='7470e4d367f36579fd0faf8d2cb9813f88fd343fe60dbfd29ecc2239da4ac232',
                         apk_exported=False,plaintext_apk_exported=False,encrypted_transfer_requested=False,signing_performed=False)
           if pin==report['previous_unsigned_sha256']: raise ValueError('Candidate identity not advanced')

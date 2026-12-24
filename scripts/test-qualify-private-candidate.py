@@ -18,17 +18,17 @@ class Tests(unittest.TestCase):
                 with self.subTest(k=k),self.assertRaises(m.Refused):m.verify_local(args,verifier,lambda p:{'same':'hash'})
             # The next candidate requires an independent version selection;
             # a valid old signed report must never satisfy code 40.
-            args.candidate_version='0.9.3'
+            args.candidate_version='0.8.99'
             r.write_text(json.dumps(review))
             with self.assertRaises(m.Refused):m.verify_local(args,verifier,lambda p:{'same':'hash'})
-            args.candidate_version='0.9.2'
-            final.update(version='0.9.2',version_code=39)
-            r.write_text(json.dumps(dict(review,version='0.9.2',version_code=39)))
+            args.candidate_version='0.8.98'
+            final.update(version='0.8.98',version_code=39)
+            r.write_text(json.dumps(dict(review,version='0.8.98',version_code=39)))
             self.assertEqual(m.verify_local(args,verifier,lambda p:{'same':'hash'})['version_code'],39)
-            args.candidate_version='0.9.3'
+            args.candidate_version='0.8.99'
             with self.assertRaises(m.Refused):m.verify_local(args,verifier,lambda p:{'same':'hash'})
-            final.update(version='0.9.3',version_code=40)
-            r.write_text(json.dumps(dict(review,version='0.9.3',version_code=40)))
+            final.update(version='0.8.99',version_code=40)
+            r.write_text(json.dumps(dict(review,version='0.8.99',version_code=40)))
             self.assertEqual(m.verify_local(args,verifier,lambda p:{'same':'hash'})['version_code'],40)
             args.candidate_version='0.9.4'
             with self.assertRaisesRegex(m.Refused,'SCOPED_HANDOFF'):m.verify_local(args,verifier,lambda p:{'same':'hash'})
@@ -43,12 +43,12 @@ class Tests(unittest.TestCase):
             r.write_text(json.dumps(dict(review,version='0.9.4',version_code=41,scoped_handoff_sha256='0'*64)))
             with self.assertRaisesRegex(m.Refused,'SCOPED_HANDOFF'):m.verify_local(args,scoped_verifier,lambda p:{'same':'hash'})
             del final['scoped_handoff_sha256'];del args.scoped_handoff;del args.scoped_handoff_sha256
-            args.candidate_version='0.9.3'
+            args.candidate_version='0.8.99'
             # Neither a different version/code pair nor a locally altered candidate is accepted.
-            r.write_text(json.dumps(dict(review,version='0.9.3',version_code=39)))
+            r.write_text(json.dumps(dict(review,version='0.8.99',version_code=39)))
             with self.assertRaises(m.Refused):m.verify_local(args,verifier,lambda p:{'same':'hash'})
-            args.candidate_version='0.9.2'
-            final.update(version='0.9.2',version_code=39)
+            args.candidate_version='0.8.98'
+            final.update(version='0.8.98',version_code=39)
             r.write_text(json.dumps(review));
             with self.assertRaisesRegex(m.Refused,'PAYLOAD_CHANGED'):m.verify_local(args,verifier,lambda p:{'different':p.name})
             r.write_text('{"schema":"a","schema":"b"}')

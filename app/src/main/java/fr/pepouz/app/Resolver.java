@@ -6,7 +6,7 @@ import java.util.function.Supplier;
 
 /** Network- and rule-generation-scoped cache and bounded outage circuit. No network I/O under lock. */
 public final class Resolver {
-    public interface Upstream {byte[] resolve(byte[] query)throws IOException;default void networkChanged(){}}
+    public interface Upstream {byte[] resolve(byte[] query)throws IOException;default void networkChanged(){}default boolean weakened(){return false;}}
     static final class RulesChangedException extends IOException {
         RulesChangedException(){super("Règles DNS modifiées");}
     }
@@ -47,6 +47,8 @@ public final class Resolver {
     private void reset(){failures=0;firstFailure=-1;retryAt=0;probe=null;}
     public synchronized void networkChanged(){epoch++;upstream.networkChanged();cache.clear();cache.reportOccupancy(diagnostics);reset();}
     public synchronized boolean isHealthy(){return failures==0;}
+    /** Only the backup service has been answering for more than a minute. */
+    boolean weakened(){return upstream.weakened();}
     /** Existing service watchdog only; no wakeup or disk/network work added. */
     synchronized boolean healthTick(){
         long now=clock.getAsLong();

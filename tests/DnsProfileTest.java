@@ -23,8 +23,6 @@ public final class DnsProfileTest {
             ok(result==good);ok(calls.size()==2);ok(calls.get(0).equals(primary));String secondary=calls.get(1);ok(!primary.equals(secondary));
             if(profile==Net.DnsProfile.STANDARD){ok(primary.equals("https://cloudflare-dns.com/dns-query"));ok(secondary.equals("https://dns.google/dns-query"));}
             else if(profile==Net.DnsProfile.PROTECTIVE_CANDIDATE){ok(primary.equals("https://security.cloudflare-dns.com/dns-query"));ok(secondary.equals("https://doh.cleanbrowsing.org/doh/security-filter/"));}
-            else if(profile==Net.DnsProfile.PROTECTIVE_QUAD9_CANDIDATE){ok(primary.equals("https://security.cloudflare-dns.com/dns-query"));ok(secondary.equals("tls://dns.quad9.net:853"));}
-            else if(profile==Net.DnsProfile.PROTECTIVE_CONTROLD_CANDIDATE){ok(primary.equals("https://security.cloudflare-dns.com/dns-query"));ok(secondary.equals("https://freedns.controld.com/p1"));}
             else throw new AssertionError("Unexpected DNS profile");
             for(int code:new int[]{0,2,3,5}){
                 calls.clear();byte[] negative=Dns.error(q,Dns.question(q),code);

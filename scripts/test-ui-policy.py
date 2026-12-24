@@ -382,7 +382,7 @@ class UiPolicy(unittest.TestCase):
     def test_validated_wording(self):
         t=self.strings()
         for key,value in {'ui_filters_active':'Pépouz’ vous protège','ui_protection_normal':'Tout fonctionne.','ui_filters_partial':'Protection limitée',
-                'ui_partial_threats':'Les menaces ne sont plus bloquées.','ui_partial_ads':'Les publicités ne sont plus bloquées.','error_title':'Protection indisponible',
+                'ui_partial_threats':'Les menaces ne sont plus bloquées.','ui_weak_threats':'Les menaces sont moins bien bloquées pour le moment.','layer_weak_threats':'Moins bien bloquées','ui_partial_ads':'Les publicités ne sont plus bloquées.','error_title':'Protection indisponible',
                 'ui_pause_active':'Pépouz’ est en pause','ui_resume_now':'Reprendre','enable_protection':'Activer','pause_protection':'Mettre en pause',
                 'welcome_title':'Bonjour, moi c’est Pépouz’','tip_free':'Pépouz’ est gratuit et le restera.','support_title':'Aide et contact'}.items():
             self.assertEqual(t[key],value,key)
@@ -402,7 +402,7 @@ class UiPolicy(unittest.TestCase):
         self.assertEqual(source('MainActivity').count('R.string.ui_filters_active'),1)
         self.assertIn('case BOTH:title=getText(R.string.ui_filters_active)',r)
         self.assertIn('HomeUiState.securityCoverage(localSecurity,H4Admission.APPROVED_ROUTE,remoteSecurity)',r)
-        self.assertIn('state.coverage(settled,actualSecurity.loaded,actualSecurity.advertisingActive(),securityCovered)',r)
+        self.assertIn('state.coverage(settled,actualSecurity.loaded,actualSecurity.advertisingActive(),securityCovered,weakened)',r)
         self.assertIn('choiceView.stable&&!choiceView.securityMismatch()&&!choiceView.advertisingMismatch()',r)
         self.assertIn('DnsVpn.excludedAppsApplied?R.string.brand_active_detail',r)
         self.assertIn('return local||(approvedRoute&&observedProtectiveRoute);',source('HomeUiState'))
@@ -412,6 +412,11 @@ class UiPolicy(unittest.TestCase):
     def test_limited_state_names_the_missing_layer(self):
         self.assertIn('actualSecurity.advertisingActive()?R.string.ui_partial_threats:R.string.ui_partial_ads',self.main('private void render()'))
         self.assertIn('view.actual.advertisingActive()?R.string.ui_partial_threats:R.string.ui_partial_ads',source('DnsVpn'))
+        # The backup service recognises far fewer threats: home page, settings, notification and tile must all say so.
+        self.assertIn('case WEAKENED:title=getText(R.string.ui_filters_partial);description=getText(R.string.ui_weak_threats)',self.main('private void render()'))
+        self.assertIn('weakened?R.string.layer_weak_threats:R.string.layer_on_threats',source('MainActivity'))
+        self.assertIn('case WEAKENED: message=R.string.ui_weak_threats',source('DnsVpn'))
+        self.assertIn('return message==R.string.ui_weak_threats||',source('DnsVpn'))
 
     def test_pause_is_one_gesture_and_bounded(self):
         choose=self.main('private void choosePause()');pause=self.main('private void pauseFor(int minutes)')

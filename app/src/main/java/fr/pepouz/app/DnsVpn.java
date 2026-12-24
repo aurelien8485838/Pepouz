@@ -105,6 +105,11 @@ public final class DnsVpn extends VpnService {
                     &&service.resolver!=null&&service.dnsRouteChoice==1&&service.requestedDnsRoute()==1;
         }
     }
+    /** The backup recognises far fewer dangerous sites: the interface must not claim full protection. */
+    static boolean threatsWeakened(){
+        DnsVpn service=instance.get();Resolver r=service==null?null:service.resolver;
+        return r!=null&&protectiveRouteConfigured()&&r.weakened();
+    }
     static String routeObservation(){
         DnsVpn service=instance.get();
         if(service==null)return "Tunnel absent";
@@ -309,7 +314,7 @@ public final class DnsVpn extends VpnService {
         return BOOT_RESUME.equals(action)?applyChoice(false,true):applyChoice();
     }
     static boolean warningMessage(int message){
-        return message==R.string.ui_partial_threats||message==R.string.ui_partial_ads||message==R.string.dns_outage||message==R.string.dns_outage_udp_only||message==R.string.tcp_degraded||message==R.string.experimental_no_filter_title||message==R.string.error_title;
+        return message==R.string.ui_weak_threats||message==R.string.ui_partial_threats||message==R.string.ui_partial_ads||message==R.string.dns_outage||message==R.string.dns_outage_udp_only||message==R.string.tcp_degraded||message==R.string.experimental_no_filter_title||message==R.string.error_title;
     }
     /** Last state observed by the running service; presentation only. */
     static int shownMessage(){DnsVpn service=instance.get();return service==null?0:service.lastNotificationMessage;}
@@ -336,7 +341,7 @@ public final class DnsVpn extends VpnService {
         else if(message==R.string.experimental_no_filter_title)body=getString(R.string.notification_incident_message);
         else if(message==R.string.private_dns_detail){title=R.string.error_title;body=getString(message);}
         else if(message==R.string.error_title)body=getString(R.string.notification_incident_message);
-        else if(message==R.string.ui_partial_threats||message==R.string.ui_partial_ads){title=R.string.ui_filters_partial;body=getString(message);}
+        else if(message==R.string.ui_weak_threats||message==R.string.ui_partial_threats||message==R.string.ui_partial_ads){title=R.string.ui_filters_partial;body=getString(message);}
         else if(message==R.string.dns_outage||message==R.string.dns_outage_udp_only){title=R.string.dns_outage;body=getString(R.string.dns_outage_detail);}
         else if(message==R.string.tcp_degraded)body=getString(R.string.notification_incident_message);
         else if(message==R.string.protection_reconnecting)body=getString(R.string.brand_reconnecting_detail);
@@ -371,8 +376,9 @@ public final class DnsVpn extends VpnService {
                         &&!Rules.securityExceptionsPending()&&!Rules.securityExceptionsWriteFailed();
                 switch(HomeUiState.ACTIVE.coverage(settled,view.actual.loaded,view.actual.advertisingActive(),
                         HomeUiState.securityCoverage(view.actual.protection==SecurityRulePublication.Protection.ACTIVE,
-                            H4Admission.APPROVED_ROUTE,protectiveRouteConfigured()))){
+                            H4Admission.APPROVED_ROUTE,protectiveRouteConfigured()),view.actual.protection!=SecurityRulePublication.Protection.ACTIVE&&threatsWeakened())){
                     case BOTH: message=R.string.ui_filters_active;break;
+                    case WEAKENED: message=R.string.ui_weak_threats;break;
                     case PARTIAL: message=view.actual.advertisingActive()?R.string.ui_partial_threats:R.string.ui_partial_ads;break;
                     case NONE: message=R.string.experimental_no_filter_title;break;
                     default: message=R.string.ui_filters_checking;break;

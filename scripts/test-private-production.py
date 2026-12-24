@@ -37,7 +37,7 @@ class Candidate(unittest.TestCase):
             gradle=(root/'app/build.gradle').read_text()
             self.assertIn("applicationId 'fr.pepouz.app'",gradle)
             self.assertIn("versionCode 39",gradle)
-            self.assertIn("versionName '0.9.2'",gradle)
+            self.assertIn("versionName '0.8.98'",gradle)
             self.assertIn("minifyEnabled true",gradle)
             self.assertIn("shrinkResources true",gradle)
             self.assertIn("'VPN_RECIPE_ROUTE', 'false'",gradle)
@@ -57,11 +57,11 @@ class Candidate(unittest.TestCase):
             with patch.object(m,'g3_inputs',return_value=(fake,{'sequence':3})):
                 with self.assertRaises(ValueError):
                     m.stage(root,Path('psl'),allow_network=True,candidate_version='1.0.0')
-                r=m.stage(root,Path('psl'),allow_network=True,candidate_version='0.9.2')
-            self.assertEqual((r['version'],r['version_code']),('0.9.2',39))
+                r=m.stage(root,Path('psl'),allow_network=True,candidate_version='0.8.98')
+            self.assertEqual((r['version'],r['version_code']),('0.8.98',39))
             gradle=(root/'app/build.gradle').read_text()
             self.assertIn("versionCode 39",gradle)
-            self.assertIn("versionName '0.9.2'",gradle)
+            self.assertIn("versionName '0.8.98'",gradle)
             self.assertNotIn('signingConfig',gradle)
             self.assertIn("versionCode 38",(ROOT/'app/build.gradle').read_text())
     def test_consolidated_candidate_identity(self):
@@ -69,12 +69,12 @@ class Candidate(unittest.TestCase):
             root=Path(tmp);self.copy(root);fake={n:b'synthetic' for n in m.load('verify-final-apk').G3}
             self.assertEqual(m.CANDIDATES,signer.CANDIDATES)
             with patch.object(m,'g3_inputs',return_value=(fake,{'sequence':3})):
-                r=m.stage(root,Path('psl'),allow_network=True,candidate_version='0.9.3')
-            self.assertEqual((r['version'],r['version_code']),('0.9.3',40))
+                r=m.stage(root,Path('psl'),allow_network=True,candidate_version='0.8.99')
+            self.assertEqual((r['version'],r['version_code']),('0.8.99',40))
             self.assertFalse(r['publication_authorized']);self.assertFalse(r['operational_approval'])
             gradle=(root/'app/build.gradle').read_text()
             self.assertIn("versionCode 40",gradle)
-            self.assertIn("versionName '0.9.3'",gradle)
+            self.assertIn("versionName '0.8.99'",gradle)
             self.assertNotIn('signingConfig',gradle)
             self.assertIn("versionCode 38",(ROOT/'app/build.gradle').read_text())
     def test_unreviewed_maintenance_copy_refused(self):
@@ -186,7 +186,8 @@ class ScopedCandidate(Candidate):
             self.assertEqual(self.final.scoped_report('0.9.11',48,(handoff/'handoff.json',pin)),r)
             self.assertEqual(self.final.scoped_report('0.9.0',49,(handoff/'handoff.json',pin)),r)
             self.assertEqual(self.final.scoped_report('0.9.1',50,(handoff/'handoff.json',pin)),r)
-            for version,code,scoped in [('0.9.1',50,None),('0.9.1',38,(handoff/'handoff.json',pin)),('0.9.0',49,None),('0.9.0',37,(handoff/'handoff.json',pin)),('0.9.11',48,None),('0.9.11',47,(handoff/'handoff.json',pin)),('0.9.10',47,None),('0.9.10',46,(handoff/'handoff.json',pin)),('0.9.9',46,None),('0.9.9',45,(handoff/'handoff.json',pin)),('0.9.8',45,None),('0.9.8',44,(handoff/'handoff.json',pin)),('0.9.4',41,None),('0.9.5',42,None),('0.9.6',43,None),('0.9.7',44,None),('0.9.7',43,(handoff/'handoff.json',pin)),('0.9.6',42,(handoff/'handoff.json',pin)),('0.9.5',41,(handoff/'handoff.json',pin)),('0.9.4',42,(handoff/'handoff.json',pin)),('0.9.3',40,(handoff/'handoff.json',pin))]:
+            self.assertEqual(self.final.scoped_report('0.9.2',51,(handoff/'handoff.json',pin)),r)
+            for version,code,scoped in [('0.9.2',51,None),('0.9.2',39,(handoff/'handoff.json',pin)),('0.9.1',50,None),('0.9.1',38,(handoff/'handoff.json',pin)),('0.9.0',49,None),('0.9.0',37,(handoff/'handoff.json',pin)),('0.9.11',48,None),('0.9.11',47,(handoff/'handoff.json',pin)),('0.9.10',47,None),('0.9.10',46,(handoff/'handoff.json',pin)),('0.9.9',46,None),('0.9.9',45,(handoff/'handoff.json',pin)),('0.9.8',45,None),('0.9.8',44,(handoff/'handoff.json',pin)),('0.9.4',41,None),('0.9.5',42,None),('0.9.6',43,None),('0.9.7',44,None),('0.9.7',43,(handoff/'handoff.json',pin)),('0.9.6',42,(handoff/'handoff.json',pin)),('0.9.5',41,(handoff/'handoff.json',pin)),('0.9.4',42,(handoff/'handoff.json',pin)),('0.8.99',40,(handoff/'handoff.json',pin))]:
                 with self.assertRaises(ValueError):self.final.scoped_report(version,code,scoped)
         def binary(pins=True,extra=False):
             blob=io.BytesIO()

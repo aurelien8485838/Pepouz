@@ -305,7 +305,7 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
 
     def test_two_layer_presentation(self):
         main=(policy.JAVA/'MainActivity.java').read_text();report=(policy.JAVA/'TestCenterActivity.java').read_text()
-        self.assertIn('state.coverage(settled,actualSecurity.loaded,actualSecurity.advertisingActive(),securityCovered)',main)
+        self.assertIn('state.coverage(settled,actualSecurity.loaded,actualSecurity.advertisingActive(),securityCovered,weakened)',main)
         self.assertIn('boolean localSecurity=actualSecurity.protection==SecurityRulePublication.Protection.ACTIVE;',main)
         self.assertIn('boolean remoteSecurity=choiceView.securityRequested&&DnsVpn.protectiveRouteConfigured();',main)
         self.assertIn('case NONE:title=getText(R.string.error_title);description=getText(R.string.experimental_no_filter_detail)',main)
@@ -434,11 +434,13 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertIn('resolveProfile(q,DnsProfile.STANDARD,new Budget(DNS_TOTAL_MS),Net::exchangeDns)',net)
         self.assertIn('DNS_TOTAL_MS=8000, DNS_ATTEMPT_MS=4000',net)
         self.assertIn('Budget attempt=budget.attempt(DNS_ATTEMPT_MS);',net)
-        self.assertIn('profile!=DnsProfile.PROTECTIVE_CANDIDATE && profile!=DnsProfile.PROTECTIVE_QUAD9_CANDIDATE',net)
-        self.assertIn('PROTECTIVE_QUAD9_CANDIDATE("https://security.cloudflare-dns.com/dns-query","tls://dns.quad9.net:853")',net)
+        self.assertIn('ELIGIBLE_FOR_REVIEW || profile!=DnsProfile.PROTECTIVE_CANDIDATE)',net)
+        # Four services in the application, all of them named on the privacy page; retired candidates must not come back.
+        import re
+        self.assertEqual(sorted(re.findall(r'"((?:https|tls)://[^"]+)"',net)),['https://cloudflare-dns.com/dns-query','https://dns.google/dns-query','https://doh.cleanbrowsing.org/doh/security-filter/','https://security.cloudflare-dns.com/dns-query'])
         self.assertIn('return protectiveUpstream(admission,DnsProfile.PROTECTIVE_CANDIDATE,exchange);',net)
         admission=(policy.JAVA/'H4Admission.java').read_text()
-        for flag in ('PRIMARY_ANDROID_QUALIFIED','BACKUP_ANDROID_QUALIFIED','QUAD9_ANDROID_QUALIFIED','ROUTING_QUALIFIED'):
+        for flag in ('PRIMARY_ANDROID_QUALIFIED','BACKUP_ANDROID_QUALIFIED','ROUTING_QUALIFIED'):
             self.assertRegex(admission,r'(?m)^\s*private static final boolean '+flag+r' = true;[ \t]*$')
         self.assertRegex(admission,r'(?m)^\s*private static final boolean POLICY_QUALIFIED = true;[ \t]*$')
         self.assertRegex(admission,r'(?m)^\s*private static final boolean RELEASE_REVIEWED = false;[ \t]*$')
