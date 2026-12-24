@@ -61,7 +61,7 @@ jobs:
             cp "$work/source/app/build/outputs/apk/release/app-release-unsigned.apk" "$RUNNER_TEMP/$2.apk"; sha256sum "$RUNNER_TEMP/$2.apk"
           }
           if [ "${{ matrix.essai }}" = maj ]; then build 3848142c 0.9.1 docs/codex/qualification-ads-g8 6465f5c16976ea989a81d3b35e8592c5d5ceb3e1bf85a1d1025a34c35abec0a7 native-out; fi
-          build HEAD 0.9.2 docs/codex/qualification-ads-g8 6465f5c16976ea989a81d3b35e8592c5d5ceb3e1bf85a1d1025a34c35abec0a7 native-out
+          build HEAD 0.9.3 docs/codex/qualification-ads-g8 6465f5c16976ea989a81d3b35e8592c5d5ceb3e1bf85a1d1025a34c35abec0a7 native-out
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         if: matrix.essai == 'parcours'
         with: {name: Pepouz-phone-preview, path: other, run-id: 51604109979, github-token: '${{ github.token }}'}
@@ -71,13 +71,13 @@ jobs:
           set -euo pipefail
           tools="$ANDROID_HOME/build-tools/35.0.0"; work="$(mktemp -d)"
           keytool -genkeypair -keystore "$work/t.p12" -storetype PKCS12 -storepass throwaway -alias t -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Disposable runtime check' 2>/dev/null
-          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/0.9.2.apk" "$work/a.apk"; "$tools/apksigner" sign --ks "$work/t.p12" --ks-pass pass:throwaway --out "$work/runtime.apk" "$work/a.apk"
+          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/0.9.3.apk" "$work/a.apk"; "$tools/apksigner" sign --ks "$work/t.p12" --ks-pass pass:throwaway --out "$work/runtime.apk" "$work/a.apk"
           PEPOUZ_CAPTURE_PACKAGE=fr.pepouz.app PEPOUZ_OTHER_APK="$(find "$PWD/other" -name '*.apk' | head -1)" timeout 3600s bash scripts/capture-ui.sh "$work/runtime.apk" "$work/captures"
       - name: Rehearse the whole update
         if: matrix.essai == 'maj'
         run: |
           set -euo pipefail
-          bash scripts/qualify-update.sh "$RUNNER_TEMP/0.9.1.apk" 0.9.1 "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/0.9.2.apk" 0.9.2 51 | tee "$RUNNER_TEMP/facts.log"
+          bash scripts/qualify-update.sh "$RUNNER_TEMP/0.9.1.apk" 0.9.1 "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/0.9.3.apk" 0.9.3 52 | tee "$RUNNER_TEMP/facts.log"
           if grep -a '^UPDATE_FAILED' "$RUNNER_TEMP/facts.log"; then exit 1; fi
       - name: Qualify the production build on one Android version
         if: matrix.essai == 'android'
@@ -88,6 +88,6 @@ jobs:
           set -euo pipefail
           tools="$ANDROID_HOME/build-tools/35.0.0"; work="$(mktemp -d)"
           keytool -genkeypair -keystore "$work/t.p12" -storetype PKCS12 -storepass throwaway -alias t -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Disposable runtime check' 2>/dev/null
-          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/0.9.2.apk" "$work/a.apk"; "$tools/apksigner" sign --ks "$work/t.p12" --ks-pass pass:throwaway --out "$work/runtime.apk" "$work/a.apk"
+          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/0.9.3.apk" "$work/a.apk"; "$tools/apksigner" sign --ks "$work/t.p12" --ks-pass pass:throwaway --out "$work/runtime.apk" "$work/a.apk"
           PEPOUZ_QUALIFY_PACKAGE=fr.pepouz.app bash scripts/qualify-android.sh "$work/runtime.apk" "$API" "$RUNNER_TEMP/evidence" "$SOAK" | tee "$RUNNER_TEMP/facts.log"
           if grep -a '^QUALIFICATION_FAILED' "$RUNNER_TEMP/facts.log"; then exit 1; fi

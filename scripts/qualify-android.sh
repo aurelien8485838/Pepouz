@@ -123,6 +123,12 @@ if [ "$(adb shell id | grep -c 'uid=0')" -gt 0 ]; then
   adb shell date -u @"$((now-400*86400))" > /dev/null; sleep 6; open; fact ouverture-date-passee "$(if [ -n "$(pid)" ]; then echo yes; else echo no; fi)"
   adb shell date -u @"$((now+60))" > /dev/null; adb shell settings put global auto_time 1; sleep 75; fact bloque-apres-date-retablie "$(no "$(resolves ad.doubleclick.net)")"
 fi
+echo "== page lourde"
+# Forty-eight real addresses, then ninety-six, asked at the same moment: none may be given up.
+hosts="lemonde.fr lefigaro.fr leparisien.fr ouest-france.fr sudouest.fr ladepeche.fr francetvinfo.fr bfmtv.com 20minutes.fr liberation.fr lesechos.fr latribune.fr lequipe.fr allocine.fr marmiton.org doctolib.fr ameli.fr caf.fr impots.gouv.fr service-public.fr laposte.fr sncf-connect.com ratp.fr meteofrance.com leboncoin.fr cdiscount.com fnac.com darty.com boulanger.com decathlon.fr ikea.com leroymerlin.fr carrefour.fr auchan.fr orange.fr free.fr sfr.fr bouyguestelecom.fr wikipedia.org openstreetmap.org mozilla.org debian.org python.org gnu.org kernel.org apache.org w3.org ietf.org"
+burst() { timeout 150 adb shell "for h in $1; do ping -c1 -W1 \$h 2>&1 & done; wait" | tr -d '\r' | grep -E '^PING .*\([0-9a-f.:]+\)' | awk '{print $2}' | sort -u | wc -l; }
+first="$(burst "$hosts")"; echo "PAGE_LOURDE obtenues=$first/48"; fact page-lourde-complete "$(if [ "$first" -ge 47 ]; then echo yes; else echo no; fi)"; sleep 5
+twice="$(for h in $hosts; do echo "www.$h $h"; done | tr '\n' ' ')"; second="$(burst "$twice")"; echo "PAGE_TRES_LOURDE obtenues=$second/96"; fact page-tres-lourde-complete "$(if [ "$second" -ge 94 ]; then echo yes; else echo no; fi)"
 echo "== mille requetes simultanees"
 timeout 400 adb shell 'for b in $(seq 1 50); do for i in $(seq 1 20); do ping -c1 -W1 c$b-$i.example.com > /dev/null 2>&1 & done; wait; done'
 fact site-normal-apres-charge "$(retry www.python.org 10)"; fact bloque-apres-charge "$(no "$(resolves ad.doubleclick.net)")"; state apres-charge

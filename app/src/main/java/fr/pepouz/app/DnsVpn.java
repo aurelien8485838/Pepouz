@@ -405,7 +405,7 @@ public final class DnsVpn extends VpnService {
     }
     // A heavy page asks for dozens of names at once, twice each (IPv4 and IPv6). On a slow mobile network a short queue or
     // an early surrender leaves holes in the page. Android itself waits five seconds before giving up on a name.
-    private static final int WORKERS=8,WAITING=96;private static final long PATIENCE_MS=4000;
+    private static final int WORKERS=8,WAITING=256;private static final long PATIENCE_MS=4000;
     private int startTunnel(boolean retry){
         try{
             enterForeground(R.string.tcp_starting);Notifications.clearProtectionEvent(this);
