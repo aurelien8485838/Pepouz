@@ -3,6 +3,10 @@
 - Mandat n° 2 signé par le propriétaire (ZIP SHA-256 `3b8ce57920701737a44e00d14a8950e1dd82022eed7b1a1b1a9ba243fc9eba87`), vérifié : aucun secret, liste identique au candidat, génération 8, expiration de la liste le 14 janvier 2027. Ajouté dans `production-ads/epochs/2` de `codex/filter-lab-final`. **Pas encore en ligne.**
 - Handoff `qualification-ads-g8`, SHA-256 `6465f5c16976ea989a81d3b35e8592c5d5ceb3e1bf85a1d1025a34c35abec0a7`. Texte ajouté, validé par le propriétaire : « Complétée par des règles écrites pour Pépouz’. »
 - Mise à jour réelle 0.9.10 vers 0.9.11 sur émulateur : 45 constats sur 45 (exécution 51538953514). Correction d’une preuve vide de la nuit : voir `MASVS-20261224.md`.
+- Candidat **non signé** 0.9.11 / code 48 : 2 492 995 octets, SHA-256 `1ff44302b88d39fe7b3cd81f8e75e883d0c9821d7f1471df7bcd09023494740b`, commit `1a05c6e7`, exécution 51541737028. Octets identiques dans quatre constructions ; la 0.9.10 reconstruite est aussi identique à la 0.9.10 livrée. Kit rejoué depuis l’archive, outils Android simulés ; clé de transport détruite.
+- Parcours de l’APK de production, Android 15 : arrêté tôt dans 51541737028 (l’essai ne cherchait un bouton que vers le bas), corrigé puis rejoué en entier dans 51544545783 : aucun constat en échec, 0 plantage. Démonstration réussie ; démarrage et mémoire au niveau de la 0.9.10.
+- `android-doh-recipe` encore en échec : CleanBrowsing ne répond pas depuis l’émulateur GitHub (0/4), Cloudflare 4/4. Sans secours joignable, aucun repli non filtré. Bascule vers le secours non prouvée depuis le 24 décembre.
+- Mise en ligne préparée, non fusionnée : PR n° 5.
 - Ordre obligatoire : 1. installer la 0.9.11 ; 2. remplacer les deux secrets GitHub Ads ; 3. épingler les workflows de `main` (accord requis) pour publier la génération 8. Tant que l’étape 3 n’est pas faite, la 0.9.11 refuse l’ancienne liste en ligne et garde la sienne ; « Mises à jour » signale que les filtres n’ont pas pu être mis à jour.
 
 ## 24 décembre 2026 — vers la 0.9.11 : mise à jour prouvée, liste publicitaire enrichie, MASVS
