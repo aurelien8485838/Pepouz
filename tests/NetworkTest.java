@@ -15,7 +15,20 @@ public final class NetworkTest {
  byte[] large=Arrays.copyOf(r,1000);ok(Dns.fitUdp(q,Dns.question(q),large,1472).length==q.length);ok((Dns.fitUdp(q,Dns.question(q),large,1472)[2]&2)!=0);ok(Dns.fitUdp(edns,Dns.question(edns),large,1452)==large);ok(Dns.fitUdp(edns,Dns.question(edns),large,800).length==q.length);
  byte[] b=q.clone(),c=q.clone();b[13]='b';c[13]='c';cache.put(q,r);cache.put(b,answer(b,10));cache.get(q);cache.put(c,answer(c,10));ok(cache.get(b)==null);ok(cache.get(q)!=null);ok(cache.size()==2);cache.clear();ok(cache.size()==0);DnsCache tiny=new DnsCache(2,32,now::get);tiny.put(q,r);ok(tiny.size()==0);
  AtomicInteger requests=new AtomicInteger();Resolver resolver=new Resolver(x->{requests.incrementAndGet();return answer(x,30);},now::get);resolver.resolve(q);resolver.resolve(q2);ok(requests.get()==1);resolver.networkChanged();resolver.resolve(q);ok(requests.get()==2);
- CountDownLatch started=new CountDownLatch(1),release=new CountDownLatch(1);Resolver racing=new Resolver(x->{started.countDown();try{release.await();}catch(InterruptedException e){throw new java.io.InterruptedIOException();}return answer(x,30);},now::get);ExecutorService pool=Executors.newSingleThreadExecutor();try{Future<Boolean> f=pool.submit(()->{try{racing.resolve(q);return false;}catch(java.io.IOException e){return true;}});ok(started.await(2,TimeUnit.SECONDS));racing.networkChanged();release.countDown();ok(f.get(2,TimeUnit.SECONDS));}finally{release.countDown();pool.shutdownNow();}
+ CountDownLatch started=new CountDownLatch(1),release=new CountDownLatch(1);AtomicInteger raced=new AtomicInteger();Resolver racing=new Resolver(x->{raced.incrementAndGet();started.countDown();try{release.await();}catch(InterruptedException e){throw new java.io.InterruptedIOException();}return answer(x,30);},now::get);ExecutorService pool=Executors.newSingleThreadExecutor();try{Future<Boolean> f=pool.submit(()->Dns.validResponse(q,racing.resolve(q)));ok(started.await(2,TimeUnit.SECONDS));racing.networkChanged();release.countDown();ok(f.get(2,TimeUnit.SECONDS));ok(raced.get()==1);racing.resolve(q);ok(raced.get()==2);}finally{release.countDown();pool.shutdownNow();}
+ // Leaving Wi-Fi: a question that fails because the network changed under it is asked once more, and only once.
+ AtomicInteger asked=new AtomicInteger();AtomicReference<Resolver> self=new AtomicReference<>();
+ self.set(new Resolver(x->{if(asked.incrementAndGet()==1){self.get().networkChanged();throw new java.io.IOException("Wi-Fi perdu");}return answer(x,30);},now::get));
+ ok(Dns.validResponse(q,self.get().resolve(q)));ok(asked.get()==2);ok(self.get().isHealthy());
+ AtomicInteger always=new AtomicInteger();AtomicReference<Resolver> flapping=new AtomicReference<>();
+ flapping.set(new Resolver(x->{always.incrementAndGet();flapping.get().networkChanged();throw new java.io.IOException("instable");},now::get));
+ try{flapping.get().resolve(q);ok(false);}catch(java.io.IOException e){ok(always.get()==2);}
+ // Too late, or on the same network: no second question.
+ AtomicInteger late=new AtomicInteger();AtomicReference<Resolver> slow=new AtomicReference<>();
+ slow.set(new Resolver(x->{late.incrementAndGet();now.addAndGet(4001);slow.get().networkChanged();throw new java.io.IOException("lent");},now::get));
+ try{slow.get().resolve(q);ok(false);}catch(java.io.IOException e){ok(late.get()==1);}
+ AtomicInteger same=new AtomicInteger();Resolver still=new Resolver(x->{same.incrementAndGet();throw new java.io.IOException("panne");},now::get);
+ try{still.resolve(q);ok(false);}catch(java.io.IOException e){ok(same.get()==1);}
  // Two upstream requests can overlap on a cache miss. The last completed
  // NXDOMAIN must not leave the earlier positive response in the cache.
  DnsCache superseded=new DnsCache(2,8192,now::get);

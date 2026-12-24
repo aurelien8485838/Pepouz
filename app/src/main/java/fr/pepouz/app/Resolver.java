@@ -61,7 +61,18 @@ public final class Resolver {
     public byte[] resolve(byte[] q)throws IOException{return resolve(q,null,false);}
     /** Bind the network/cache operation to the exact snapshot used for the initial policy decision. */
     byte[] resolve(byte[] q,Object expectedGeneration)throws IOException{return resolve(q,expectedGeneration,true);}
+    private static final long REPLAY_MS=4000;
+    /** A question caught by a change of network is asked once more, on the new one. */
     private byte[] resolve(byte[] q,Object expectedGeneration,boolean bound)throws IOException{
+        long asked,began=clock.getAsLong();synchronized(this){asked=epoch;}
+        try{return resolveOnce(q,expectedGeneration,bound);}
+        catch(InterruptedIOException|RulesChangedException decided){throw decided;}
+        catch(IOException e){
+            synchronized(this){if(asked==epoch||clock.getAsLong()-began>REPLAY_MS)throw e;}
+            return resolveOnce(q,expectedGeneration,bound);
+        }
+    }
+    private byte[] resolveOnce(byte[] q,Object expectedGeneration,boolean bound)throws IOException{
         if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
         Upstream own=nearby;
         if(own!=null){Dns.Question question=Dns.question(q);if(question!=null&&LocalNames.contains(question.name))return resolveNearby(own,q,question,expectedGeneration,bound);}
@@ -87,6 +98,9 @@ public final class Resolver {
             throw new IOException("Échec de résolution",e);
         }
         finally{if(observed!=null)observed.upstream(valid,Math.max(0,clock.getAsLong()-started));}
-        synchronized(this){if(current!=epoch)throw new IOException("Réseau modifié");if(Thread.currentThread().isInterrupted()){if(attempt!=null&&probe==attempt)probe=null;throw new InterruptedIOException();}reset();requireCurrentRules(policy);cache.putValidated(q,r,validated);cache.reportOccupancy(diagnostics);requireCurrentRules(policy);}return r;
+        synchronized(this){requireCurrentRules(policy);
+            // Authenticated and complete, but obtained on the network just left: it serves this question only.
+            if(current!=epoch){if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();return r;}
+            if(Thread.currentThread().isInterrupted()){if(attempt!=null&&probe==attempt)probe=null;throw new InterruptedIOException();}reset();requireCurrentRules(policy);cache.putValidated(q,r,validated);cache.reportOccupancy(diagnostics);requireCurrentRules(policy);}return r;
     }
 }

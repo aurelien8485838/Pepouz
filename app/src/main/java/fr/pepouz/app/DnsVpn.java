@@ -182,16 +182,21 @@ public final class DnsVpn extends VpnService {
         connectivity=getSystemService(ConnectivityManager.class);
         if(connectivity==null)return;
         callback=new ConnectivityManager.NetworkCallback(){
-            private Network current; private int state=-1;
-            @Override public void onAvailable(Network n){if(!n.equals(current)){android.util.Log.w("BASCULE","disponible "+n);current=n;state=-1;changed();}}
-            @Override public void onLost(Network n){if(n.equals(current)){android.util.Log.w("BASCULE","perdu "+n);current=null;state=-1;changed();}}
+            private final java.util.Map<Network,Integer> known=new java.util.HashMap<>();
+            @Override public void onAvailable(Network n){if(!known.containsKey(n)){known.put(n,-1);changed();}}
+            @Override public void onLost(Network n){if(known.remove(n)!=null)changed();}
             @Override public void onLinkPropertiesChanged(Network n,android.net.LinkProperties link){
                 if(callback==this&&!stopping&&active&&strictPrivateDns(link))waitForAutomaticDns();
             }
-            @Override public void onCapabilitiesChanged(Network n,NetworkCapabilities caps){if(n.equals(current)){int next=(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)?1:0)|(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)?2:0);if(state!=next){state=next;changed();}}}
-            private void changed(){android.util.Log.w("BASCULE","changement etat="+state);if(callback!=this||stopping)return;Resolver r=resolver;if(r!=null)r.networkChanged();}
+            @Override public void onCapabilitiesChanged(Network n,NetworkCapabilities caps){
+                int next=(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)?1:0)|(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)?2:0);
+                Integer before=known.put(n,next);if(before==null||before!=next)changed();
+            }
+            private void changed(){if(callback!=this||stopping)return;Resolver r=resolver;if(r!=null)r.networkChanged();}
         };
-        try{connectivity.registerDefaultNetworkCallback(callback,MAIN);}catch(RuntimeException e){callback=null;}
+        // To the application that owns a VPN, Android gives its own tunnel as the default network: a default callback
+        // never hears about Wi-Fi or mobile data. A request excludes VPNs unless told otherwise: these are the real networks.
+        try{connectivity.registerNetworkCallback(new android.net.NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(),callback,MAIN);}catch(RuntimeException e){callback=null;}
     }
     /** Router, printer or office server: ask the resolver given by the network itself, as Android would.
      * Reached only for names that do not exist on the Internet. This application is outside its own tunnel. */

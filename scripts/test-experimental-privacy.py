@@ -504,6 +504,11 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         teardown=vpn.split('private void closeTunnel()',1)[1].split('public void onDestroy()',1)[0]
         self.assertIn('unwatchNetwork();',teardown)
         self.assertIn('publishResolver(localResolver,route);watchNetwork();',vpn)
+        # The owner of a VPN is given its own tunnel as the default network: measured on 2026-12-25, a default callback never heard of a real change.
+        watch=vpn.split('private void watchNetwork()',1)[1].split('private byte[] askOwnNetwork',1)[0]
+        self.assertIn('connectivity.registerNetworkCallback(new android.net.NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(),callback,MAIN)',watch)
+        self.assertNotIn('registerDefaultNetworkCallback',watch)
+        self.assertNotIn('removeCapability',watch)
         self.assertLess(teardown.index('generation++'),teardown.index('closeQuietly(readerStop)'))
         self.assertLess(teardown.index('closeQuietly(readerStop)'),teardown.index('tun.close()'))
         for p in policy.JAVA.rglob('*.java'):
