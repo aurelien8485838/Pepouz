@@ -159,7 +159,7 @@ final class Updates {
         File tmp = partial(c), proof = partialReceipt(c);
         remove(tmp); remove(proof);
         try {
-            Net.Budget downloadBudget = new Net.Budget(60000);
+            Net.Budget downloadBudget = new Net.Budget(180000);
             con = Net.get(r.url(), true, downloadBudget);
             try {
                 try (InputStream in = Net.body(con, downloadBudget, r.size); FileOutputStream out = new FileOutputStream(tmp)) {
