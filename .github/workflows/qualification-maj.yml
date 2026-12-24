@@ -1,0 +1,45 @@
+name: Qualification finale — mise à jour de bout en bout
+# Rehearsal only: throwaway signer, stand-in release host, no release and no exported APK.
+on:
+  push:
+    branches: [codex/qualification-maj]
+permissions:
+  contents: read
+jobs:
+  maj:
+    if: github.repository == 'aurelien8485838/Pepouze'
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
+        with: {gradle-version: '8.14.8', cache-disabled: true}
+      - uses: android-actions/setup-android@138b5fb1cf087fdb4c5f3c621466fe304d0cf2e3
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0' > /dev/null
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with: {pattern: native-*, path: native-out, run-id: 51465538077, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with: {name: Rust-licence-evidence, path: rust-notice-evidence, run-id: 51465538077, github-token: '${{ github.token }}'}
+      - name: Build the production candidate, inside this job only
+        run: |
+          set -euo pipefail
+          python3 scripts/bundle-rust-notices.py rust-notice-evidence experimental/smoltcp/Cargo.lock app/src/main/assets/RUST-NOTICES.txt
+          for pair in 'aarch64-linux-android:arm64-v8a' 'armv7-linux-androideabi:armeabi-v7a' 'i686-linux-android:x86' 'x86_64-linux-android:x86_64'; do
+            mkdir -p "app/src/main/jniLibs/${pair#*:}"; cp "native-out/native-${pair%:*}/libbloquepub_tcp_spike.so" "app/src/main/jniLibs/${pair#*:}/"
+          done
+          work="$RUNNER_TEMP/production"; mkdir -p "$work/source"
+          psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
+          git archive HEAD | tar -xf - -C "$work/source"
+          mkdir -p "$work/source/app/src/main/jniLibs"; cp -a app/src/main/jniLibs/. "$work/source/app/src/main/jniLibs/"
+          cp app/src/main/assets/RUST-NOTICES.txt "$work/source/app/src/main/assets/"
+          python3 scripts/prepare-private-production.py --source "$work/source" --psl "$psl" --scoped-dir docs/codex/qualification-ads-g4 --scoped-handoff-sha256 48f64234a4cbd82646a7eea426649300ad68b8f7f6c592243465021af8a5acad --consent-private-candidate --candidate-version 0.9.10
+          (cd "$work/source" && gradle --no-daemon --dependency-verification strict --no-configuration-cache --console=plain :app:assembleRelease -PpepouzPrivateProduction=true)
+          cp "$work/source/app/build/outputs/apk/release/app-release-unsigned.apk" "$RUNNER_TEMP/unsigned.apk"
+      - name: Rehearse the whole update
+        run: bash scripts/qualify-update.sh "$RUNNER_TEMP/unsigned.apk" 0.9.10 "$RUNNER_TEMP/evidence"
