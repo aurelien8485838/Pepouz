@@ -5,7 +5,11 @@
 - Liste publicitaire : complément maison de 236 règles (`filter-lab/supplement/pepouz.txt`, branche `codex/filter-lab-final`), candidat 5 328 règles, SHA-256 `c709581f5add5f0912c6c1b92619c873c6ee9d8230f223fa158f1056b7f94ead` (exécution 51482597138). Aucun nom bloqué auparavant n’est perdu. Mesure sur les données publiques Tracker Radar France : publicité 80 % puis 91 % ; test d3ward 40 % puis 78 %. Non signé, non diffusé.
 - Cérémonie propriétaire prête : `Pepouz-cle-filtres.zip` (nouvelle clé déléguée et mandat n° 2 en une fois). Le ZIP public est à embarquer dans la 0.9.11, installée AVANT la mise en ligne, dans les 21 jours suivant la signature.
 - DNS de secours : Control D bloque 99 % d’un échantillon d’hameçonnage contre 7 % pour CleanBrowsing, mais ses conditions ne disent rien de l’intégration dans une application. Non activé sans accord écrit.
-- Ouvert : endurance 3 h, 24 h sur téléphone réel, TalkBack, batterie, cérémonie, G5, protection de `main`. Publication : NO GO.
+- Endurance 3 h, Android 15, version de démonstration, téléphone virtuel (51477764980) : 743 tours, 89 160 requêtes, 0 échec, 0 publicité passée, même processus, 0 plantage ; mémoire 47,4 puis 47,2 Mio.
+- Seconde endurance (51473985861) : 61 320 requêtes, 0 échec, 0 plantage, mais blocage publicitaire inactif du début à la fin. Cause visible sur la capture : les gestes au hasard précédents avaient coupé l’interrupteur « Publicités et traqueurs ». Ce passage ne prouve rien sur le blocage.
+- Android 10 : 47 constats bons, 0 plantage ; la série de 6 000 gestes au hasard n’est pas allée au bout, donc non concluante.
+- Démonstration (51477956226) : `ui-captures` réussi ; `android-doh-recipe` en échec, CleanBrowsing injoignable en 6 s (0/4), secours non prouvé dans cette exécution.
+- Ouvert : 24 h sur téléphone réel, TalkBack, batterie, cérémonie, G5, protection de `main`. Publication : NO GO.
 
 ## 24 décembre 2026 — 0.9.10, qualification finale : NO GO publication, GO installation privée
 
