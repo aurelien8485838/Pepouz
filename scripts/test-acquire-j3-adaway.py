@@ -54,6 +54,40 @@ class AcquireTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             m.verify_acquired(self.out, self.psl, self.pin)
 
+    def test_supplement(self):
+        extra = self.root / "extra.txt"
+        extra.write_text("# note\ns:example.com\ne:pixel.other.com\n")
+        r = m.acquire(self.psl, self.pin, self.out, lambda url: self.raw, extra)
+        self.assertEqual((self.out / "candidate.txt").read_bytes(),
+                         b"pepouz:ads:scope:v1\ne:pixel.other.com\ns:example.com\n")
+        self.assertIn("2 rules written by", (self.out / "ATTRIBUTION.txt").read_text(encoding="utf-8"))
+        self.assertEqual(r["supplement_sha256"], m.sha(extra.read_bytes()))
+        self.assertEqual(m.verify_acquired(self.out, self.psl, self.pin, supplement=extra)["candidate_domains"], 2)
+        with self.assertRaises(ValueError):
+            m.verify_acquired(self.out, self.psl, self.pin)
+        extra.write_text("s:example.com\n")
+        with self.assertRaises(ValueError):
+            m.verify_acquired(self.out, self.psl, self.pin, supplement=extra)
+        for wrong in ("", "s:com\n", "s:a.com\ne:a.com\n", "x:a.com\n", "s:A.com\n", "s:a.com\ns:a.com\n", "@@a.com\n"):
+            extra.write_text(wrong)
+            with self.assertRaises(ValueError):
+                m.supplement_rules(extra.read_bytes(), self.psl, self.pin)
+
+    def test_committed_supplement(self):
+        psl = m.ROOT / "filter-lab/production-ads/review/public_suffix_list.dat"
+        rules = m.supplement_rules(m.SUPPLEMENT.read_bytes(), psl, m.sha(psl.read_bytes()))
+        def covered(name):
+            return (b"e", name) in rules or any((b"s", b".".join(name.split(b".")[i:])) in rules
+                                                 for i in range(name.count(b".")))
+        for name in (b"googleads.g.doubleclick.net", b"static.criteo.net", b"ib.adnxs.com"):
+            self.assertTrue(covered(name), name)
+        # Blocking any of these breaks sites, sign-in, consent windows, players or a trader's own tools.
+        for name in (b"www.googletagmanager.com", b"connect.facebook.net", b"www.facebook.com", b"accounts.google.com",
+                     b"imasdk.googleapis.com", b"cmp.quantcast.com", b"cmp.inmobi.com", b"guce.advertising.com",
+                     b"www.google.com", b"js.stripe.com", b"fcm.googleapis.com", b"ads.google.com", b"onesignal.com",
+                     b"grs.hicloud.com", b"cj.dotomi.com", b"sdk.privacy-center.org", b"cdn.cookielaw.org"):
+            self.assertFalse(covered(name), name)
+
     def test_recent_collection(self):
         import datetime
         now = datetime.datetime(2026, 12, 14, 12, tzinfo=datetime.timezone.utc)

@@ -1,0 +1,30 @@
+name: Ads list candidate
+# Builds the public list the owner will review and sign offline. No secret, no signature, no publication.
+on:
+  push:
+    branches: [codex/filter-lab-final]
+    paths: [.github/workflows/ads-candidate.yml, filter-lab/supplement/pepouz.txt]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: {persist-credentials: false}
+      - run: |
+          python3 scripts/test-acquire-j3-adaway.py
+          python3 scripts/renew-ads-mandate.py candidate --candidate "$RUNNER_TEMP/liste"
+          curl -sfL -m 90 https://tranco-list.eu/top-1m.csv.zip -o "$RUNNER_TEMP/t.zip" && unzip -p "$RUNNER_TEMP/t.zip" | head -20000 | cut -d, -f2 | tr -d '\r' > "$RUNNER_TEMP/top.txt" || true
+          python3 - "$RUNNER_TEMP" <<'P'
+          import sys
+          t=sys.argv[1]; e=set(); s=set()
+          for l in open(t+'/liste/candidate.txt').read().split('\n')[1:]:
+              if l: (e if l[0]=='e' else s).add(l[2:])
+          top=[l.strip() for l in open(t+'/top.txt')]
+          print('populaires', len(top))
+          print('BLOQUES', [n for n in top if n in e or any('.'.join(n.split('.')[i:]) in s for i in range(n.count('.')))])
+          P
+          sha256sum "$RUNNER_TEMP"/liste/*
+          echo DEBUT; tar -C "$RUNNER_TEMP" -cJ liste | base64 -w 4000; echo FIN

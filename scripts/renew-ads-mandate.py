@@ -89,7 +89,7 @@ def corpus(chain, candidate):
     if candidate is None:
         return current[layout.BODY], current[layout.ATTR]
     tool = acquisition()
-    tool.verify_acquired(candidate, chain[-1].inputs["psl"], chain[-1].seed["psl_sha256"])
+    tool.verify_acquired(candidate, chain[-1].inputs["psl"], chain[-1].seed["psl_sha256"], supplement=tool.SUPPLEMENT)
     return worker.bounded(Path(candidate) / "candidate.txt", 4194304), worker.bounded(Path(candidate) / "ATTRIBUTION.txt", 65536)
 
 
@@ -158,7 +158,8 @@ def main():
         if a.mode == "candidate":
             if a.candidate is None:
                 raise ValueError("--candidate requis (nouveau dossier)")
-            acquisition().acquire(chain[-1].inputs["psl"], chain[-1].seed["psl_sha256"], a.candidate)
+            tool = acquisition()
+            tool.acquire(chain[-1].inputs["psl"], chain[-1].seed["psl_sha256"], a.candidate, supplement=tool.SUPPLEMENT)
             print(json.dumps(difference(chain, worker.bounded(a.candidate / "candidate.txt", 4194304))))
             return 0
         if not sys.stdin.isatty():

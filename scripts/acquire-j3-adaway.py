@@ -18,11 +18,42 @@ spec = importlib.util.spec_from_file_location("converter", ROOT / "scripts" / "p
 converter = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(converter)
 URL = "https://adaway.org/hosts.txt"
+# Written by the project, never copied from another list; reviewed in Git like code.
+SUPPLEMENT = ROOT / "filter-lab" / "supplement" / "pepouz.txt"
+SUPPLEMENT_NOTICE = ("\nPépouz’ supplement: {0} rules written by Le Dépanneur Numérique for Pépouz’ were added to the\n"
+                     "rules derived from the AdAway list. They are not part of AdAway and are offered under the same\n"
+                     "CC BY 3.0 license. Errors in them are ours: pepouz.app@gmail.com\n")
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
-def acquire(psl, pin, output, fetch=download):
+def supplement_rules(raw, psl, pin):
+    """Strict grammar: comments, then sorted unique e: or s: rules above no public suffix."""
+    rules = converter.suffixes.load(psl, pin)
+    lines = [l for l in raw.decode("utf-8").splitlines() if l and not l.startswith("#")]
+    body = converter.qualify.SCOPED_HEADER + "".join(l + "\n" for l in lines).encode("ascii")
+    _, typed = converter.qualify.parse_feed(body, "advertising")
+    names = {d for _, d in typed}
+    if not typed or len(typed) > 2000 or len(names) != len(typed) or any(
+            converter.suffixes.blocked(d.decode("ascii"), rules) for d in names):
+        raise ValueError("invalid supplement")
+    return typed
+
+
+def merge(body, extra):
+    """Union of both sets; an exact name already covered by a whole-domain rule is dropped."""
+    _, typed = converter.qualify.parse_feed(body, "advertising")
+    typed = typed | extra
+    roots = {d for scope, d in typed if scope == b"s"}
+    def covered(name):
+        return name in roots or b"." in name and covered(name.split(b".", 1)[1])
+    kept = {(scope, d) for scope, d in typed if scope == b"s" or not covered(d)}
+    merged = converter.qualify.SCOPED_HEADER + b"".join(a + b":" + d + b"\n" for a, d in sorted(kept))
+    converter.qualify.parse_feed(merged, "advertising")
+    return merged
+
+
+def acquire(psl, pin, output, fetch=download, supplement=None):
     output = Path(output)
     if output.exists():
         raise ValueError("output already exists")
@@ -49,6 +80,13 @@ def acquire(psl, pin, output, fetch=download):
             raise ValueError("conversion refused")
         if review["candidate_sha256"] != sha(body):
             raise ValueError("candidate digest mismatch")
+        own = {}
+        if supplement is not None:
+            added = Path(supplement).read_bytes()
+            extra = supplement_rules(added, psl, pin)
+            body = merge(body, extra)
+            notice += SUPPLEMENT_NOTICE.format(len(extra))
+            own = {"supplement_sha256": sha(added), "supplement_rules": len(extra)}
         (stage / "candidate.txt").write_bytes(body)
         # Preserve the reviewed bytes on Windows as well as Linux (no CRLF conversion).
         (stage / "ATTRIBUTION.txt").write_bytes(notice.encode("utf-8"))
@@ -56,7 +94,7 @@ def acquire(psl, pin, output, fetch=download):
                   "source": URL, "collected_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
                   "declared_license": "CC-BY-3.0",
                   "license_uri": "https://creativecommons.org/licenses/by/3.0/",
-                  "transformation": "normalize and deduplicate exact hosts; no suffix expansion",
+                  "transformation": "normalize and deduplicate exact hosts; no suffix expansion", **own,
                   "source_sha256": sha(raw), "candidate_sha256": sha(body),
                   "attribution_sha256": sha(notice.encode("utf-8")),
                   "upstream_repository": "https://github.com/AdAway/adaway.github.io",
@@ -90,7 +128,7 @@ def require_recent_collection(report, now=None):
         raise ValueError("acquisition timestamp outside 24-hour review window")
     return value
 
-def verify_acquired(directory, psl, pin, *, require_recent=False):
+def verify_acquired(directory, psl, pin, *, require_recent=False, supplement=None):
     """Reconstruct exact candidate and attribution from the original bytes, offline."""
     directory = Path(directory)
     with (directory / "review.json").open("rb") as f:
@@ -105,6 +143,8 @@ def verify_acquired(directory, psl, pin, *, require_recent=False):
             or report.get("redistribution_authorized") is not False
             or report.get("psl_sha256") != pin):
         raise ValueError("unexpected acquisition report")
+    if ("supplement_sha256" in report) != (supplement is not None):
+        raise ValueError("project supplement mismatch")
     if require_recent:
         require_recent_collection(report)
     def bounded(name, limit):
@@ -123,13 +163,13 @@ def verify_acquired(directory, psl, pin, *, require_recent=False):
     # Re-run the exact same acquisition and conversion using local bytes only.
     with tempfile.TemporaryDirectory() as tmp:
         rebuilt = Path(tmp) / "rebuilt"
-        fresh = acquire(psl, pin, rebuilt, fetch=lambda url: source)
+        fresh = acquire(psl, pin, rebuilt, fetch=lambda url: source, supplement=supplement)
         if (rebuilt / "candidate.txt").read_bytes() != body or (rebuilt / "ATTRIBUTION.txt").read_bytes() != notice:
             raise ValueError("candidate or attribution differs from original source")
         if fresh["conversion"] != report.get("conversion"):
             raise ValueError("conversion report mismatch")
     return {"source_sha256": sha(source), "candidate_sha256": sha(body),
-            "attribution_sha256": sha(notice), "candidate_domains": fresh["conversion"]["candidate_domains"],
+            "attribution_sha256": sha(notice), "candidate_domains": body.count(b"\n") - 1,
             "offline_reconstruction_verified": True, "redistribution_authorized": False}
 
 def main():
