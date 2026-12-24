@@ -1,0 +1,58 @@
+# Installed from the qualified template filter-lab/ads-renewal-workflow.yml.example.
+name: Pépouz’ Filter Lab — renouvellement Ads
+on:
+  schedule:
+    - cron: '41 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check : vérifier les accès, sans signer ni publier. renew : cycle normal."
+        type: choice
+        options: [check, renew]
+        default: check
+permissions:
+  contents: read
+concurrency:
+  group: pepouz-ads-pages-production
+  cancel-in-progress: false
+jobs:
+  renew:
+    # Scheduled and manual renewals stay off until the variable is set to true.
+    # The access check signs, stores and publishes nothing, so it may run before.
+    if: >-
+      github.repository_owner == 'aurelien8485838' && github.ref == 'refs/heads/main' &&
+      (vars.PEPOUZ_ADS_RENEWAL_ENABLED == 'true' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'check'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: filter-lab-ads
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 088995f16f70d4fdf823efee25c9411245f00868 # qualified 51535770803 Linux and Windows
+          persist-credentials: false
+      - name: Install and check reviewed runner prerequisites
+        run: bash filter-lab/ads-runner-prerequisites.sh
+      - name: Renew exact authorized Ads corpus
+        env:
+          PEPOUZ_ADS_STATE_TOKEN: ${{ secrets.PEPOUZ_ADS_STATE_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PEPOUZ_ADS_DELEGATE_PEM: ${{ secrets.PEPOUZ_ADS_DELEGATE_PEM }}
+          PEPOUZ_ADS_DELEGATE_PASSPHRASE: ${{ secrets.PEPOUZ_ADS_DELEGATE_PASSPHRASE }}
+          SEED_SHA256: ${{ vars.PEPOUZ_ADS_SEED_SHA256 }}
+          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'renew' }}
+        run: |
+          set -eu
+          umask 077
+          case "$MODE" in
+            check) action=--check-access ;;
+            renew) action=--execute-reviewed-publication ;;
+            *) exit 2 ;;
+          esac
+          python3 scripts/operate-ads-remote.py \
+            --seed filter-lab/production-ads/seed-record.json \
+            --seed-sha256 "$SEED_SHA256" \
+            --review-dir filter-lab/production-ads/review \
+            --encrypted-delegate-env --allow-network "$action"
+      - name: Authenticate the public result
+        if: ${{ !cancelled() }}
+        run: python3 scripts/qualify-official-ads-host.py --monitor --report "$RUNNER_TEMP/ads-monitor.json" --allow-network

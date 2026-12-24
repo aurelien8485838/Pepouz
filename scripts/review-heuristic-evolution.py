@@ -11,7 +11,9 @@ import re
 import subprocess
 import zipfile
 
-REPO = "aurelien8485838/Pepouz"
+# The owner's repository, also while GitHub is renaming it.
+_NAME = os.environ.get("GITHUB_REPOSITORY", "")
+REPO = _NAME if re.fullmatch(r"aurelien8485838/Pepouz[a-z]?", _NAME) else "aurelien8485838/Pepouz"
 WORKFLOWS = {"filter-lab-review.yml":"codex/filter-lab-final",
              "filter-lab-scheduled.yml":"main"}
 MAX_JSON = 128*1024

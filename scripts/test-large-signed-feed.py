@@ -47,7 +47,7 @@ def main():
         work=Path(tmp); classes=work/'classes'; classes.mkdir()
         psl=work/'psl'; psl.write_text('// ===BEGIN ICANN DOMAINS===\ntest\n*.ck\n// ===END ICANN DOMAINS===\n// ===BEGIN PRIVATE DOMAINS===\nexample.net\n// ===END PRIVATE DOMAINS===\n')
         src=ROOT/'app/src/main/java/fr/pepouz/app'
-        names=('RuleParser','FilterIndex','SecurityDomainFeed','SecurityFeedManifest','SecurityManifestWire','SecurityFeedStore','ScopedAdvertisingFeed')
+        names=('RuleParser','FilterIndex','SecurityDomainFeed','SecurityFeedManifest','SecurityManifestWire','SecurityFeedStore','DelegatedFeedTrust','ScopedAdvertisingFeed')
         run('javac','--release','17','-d',str(classes),*(str(src/(n+'.java')) for n in names),str(ROOT/'tests/LargeSignedFeedTest.java'))
         exercise(work/'synthetic',classes,psl,sha(psl),synthetic('cyber',150000),150000,a.heap)
         if a.security:

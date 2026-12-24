@@ -2,13 +2,16 @@
 """Read-only pre-bootstrap check via a manually dispatched trusted main workflow."""
 import os
 from pathlib import Path
+import re
 import sys
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"filter-lab"))
 import heuristic_state as state
 import heuristic_state_github as remote
 
-REPO="aurelien8485838/Pepouz"
+# The owner's repository, also while GitHub is renaming it.
+_NAME=os.environ.get("GITHUB_REPOSITORY","")
+REPO=_NAME if re.fullmatch(r"aurelien8485838/Pepouz[a-z]?",_NAME) else "aurelien8485838/Pepouz"
 WORKFLOW=REPO+"/.github/workflows/filter-lab-state-preflight.yml@refs/heads/main"
 
 class Refused(ValueError):

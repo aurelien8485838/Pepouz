@@ -5,11 +5,15 @@ from pathlib import Path
 import re
 import sys
 
+# The owner's repository, also while GitHub is renaming it. Nobody else can create a name under this account.
+REPOSITORY=r"aurelien8485838/Pepouz[a-z]?"
+
 def route(env):
+    repository=env.get("GITHUB_REPOSITORY","")
     if (env.get("GITHUB_ACTIONS")!="true" or
-        env.get("GITHUB_REPOSITORY")!="aurelien8485838/Pepouz" or
+        not re.fullmatch(REPOSITORY,repository) or
         env.get("GITHUB_REF")!="refs/heads/main" or
-        env.get("GITHUB_WORKFLOW_REF")!="aurelien8485838/Pepouz/.github/workflows/filter-lab-scheduled.yml@refs/heads/main"):
+        env.get("GITHUB_WORKFLOW_REF")!=repository+"/.github/workflows/filter-lab-scheduled.yml@refs/heads/main"):
         raise ValueError("trusted workflow required")
     enabled=env.get("REMOTE_ENABLED","")
     if enabled not in ("","false","true"):raise ValueError("invalid activation setting")
