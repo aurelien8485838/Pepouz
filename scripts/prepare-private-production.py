@@ -69,6 +69,7 @@ android {
             debuggable false
             buildConfigField 'boolean', 'LEAN_QUALIFICATION', 'false'
             buildConfigField 'boolean', 'VPN_RECIPE_ROUTE', 'false'
+            buildConfigField 'String', 'RECIPE_REPOSITORY', '""'
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

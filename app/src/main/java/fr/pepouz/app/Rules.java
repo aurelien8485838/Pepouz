@@ -64,7 +64,7 @@ final class Rules {
             String revision=new String(ExperimentalFeedBootstrap.read(name->c.getAssets().open(name),
                     "recipe-ads-revision.txt",40),java.nio.charset.StandardCharsets.US_ASCII);
             if(family!=SecurityFeedManifest.Family.ADVERTISING||!revision.matches("[0-9a-f]{40}")||
-                    !("https://raw.githubusercontent.com/aurelien8485838/Pepouz/"+revision+"/tests/fixtures/j3-ads-rejected.manifest").equals(endpoint))
+                    !("https://raw.githubusercontent.com/"+BuildConfig.RECIPE_REPOSITORY+"/"+revision+"/tests/fixtures/j3-ads-rejected.manifest").equals(endpoint))
                 throw new IOException("Unexpected recipe manifest route");
             if(corrupt){
                 byte[] remote=SecurityFeedTransport.downloadManifest(family,endpoint,endpoint);
@@ -258,8 +258,8 @@ final class Rules {
                     "recipe-ads-revision.txt",40),java.nio.charset.StandardCharsets.US_ASCII);
             if(!revision.matches("[0-9a-f]{40}"))throw new IOException("Invalid recipe revision");
             SignedFeedBootstrap.Profile ads=new SignedFeedBootstrap.Profile("j2-recipe-ads",
-                    "https://raw.githubusercontent.com/aurelien8485838/Pepouz/"+revision+"/tests/fixtures/j3-ads-renewal.txt",
-                    "https://raw.githubusercontent.com/aurelien8485838/Pepouz/"+revision+"/tests/fixtures/j3-ads-rejected.manifest",pin);
+                    "https://raw.githubusercontent.com/"+BuildConfig.RECIPE_REPOSITORY+"/"+revision+"/tests/fixtures/j3-ads-renewal.txt",
+                    "https://raw.githubusercontent.com/"+BuildConfig.RECIPE_REPOSITORY+"/"+revision+"/tests/fixtures/j3-ads-rejected.manifest",pin);
             return SignedFeedBootstrap.create(new File(c.getFilesDir(),"j2-recipe-ads").toPath(),
                     name->c.getAssets().open(name),System::currentTimeMillis,securityRequested(c),advertisingRequested(c),
                     new SignedFeedBootstrap.Configuration(null,ads));

@@ -47,6 +47,9 @@ if (localPreview != null) {
         }
     }
 }
+// Test fixtures are read from the repository that is building, whatever its name. Never used by the release build.
+def recipeRepository = System.getenv('GITHUB_REPOSITORY') ==~ 'aurelien8485838/Pepouz[A-Za-z-]*' ? System.getenv('GITHUB_REPOSITORY') : 'aurelien8485838/Pepouz'
+
 android {
     if (localPreview != null) {
         if (!leanQualification) sourceSets { debug { assets.setSrcDirs([file(localPreview).canonicalFile]) } }
@@ -78,10 +81,12 @@ android {
         debug {
             buildConfigField 'boolean', 'LEAN_QUALIFICATION', 'false'
             buildConfigField 'boolean', 'VPN_RECIPE_ROUTE', providers.gradleProperty('pepouzVpnRecipe').orNull == 'true' ? 'true' : 'false'
+            buildConfigField 'String', 'RECIPE_REPOSITORY', '"' + recipeRepository + '"'
         }
         release {
             buildConfigField 'boolean', 'LEAN_QUALIFICATION', 'false'
             buildConfigField 'boolean', 'VPN_RECIPE_ROUTE', 'false'
+            buildConfigField 'String', 'RECIPE_REPOSITORY', '""'
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -97,6 +102,7 @@ android {
                 signingConfig signingConfigs.debug
                 buildConfigField 'boolean', 'LEAN_QUALIFICATION', 'true'
                 buildConfigField 'boolean', 'VPN_RECIPE_ROUTE', 'true'
+                buildConfigField 'String', 'RECIPE_REPOSITORY', '"' + recipeRepository + '"'
             }
         }
     }

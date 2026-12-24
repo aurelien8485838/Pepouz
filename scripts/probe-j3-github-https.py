@@ -2,6 +2,7 @@
 """Measure a real public GitHub raw HTTPS route; report cache compatibility, not admission."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import ssl
@@ -20,10 +21,12 @@ def main():
     if not re.fullmatch('[0-9a-f]{40}',commit):
         raise ValueError('invalid revision')
     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect(),urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+    repository=os.environ.get('GITHUB_REPOSITORY','')
+    if not re.fullmatch('aurelien8485838/Pepouz[A-Za-z-]*',repository):raise ValueError('unexpected repository')
     results=[]
     # Immutable commit and mutable branch: the latter is essential for future renewal.
     for ref in (commit,'codex/jalon-2-recette'):
-        url='https://raw.githubusercontent.com/aurelien8485838/Pepouz/'+ref+'/'+path
+        url='https://raw.githubusercontent.com/'+repository+'/'+ref+'/'+path
         for attempt in range(2):
             req=urllib.request.Request(url,headers={'Accept-Encoding':'identity','Cache-Control':'no-cache, no-store','User-Agent':'Pepouz-J3-recipe/1'})
             with opener.open(req,timeout=20) as r:

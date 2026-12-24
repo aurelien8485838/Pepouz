@@ -19,6 +19,7 @@ package fr.pepouz.app;
 final class BuildConfig {
     static final boolean DEBUG = false;
     static final boolean VPN_RECIPE_ROUTE = false;
+    static final String RECIPE_REPOSITORY = "";
     static final boolean LEAN_QUALIFICATION = false;
 }
 JAVA
