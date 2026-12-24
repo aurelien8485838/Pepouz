@@ -1,8 +1,8 @@
-name: Qualification finale — mise à jour de bout en bout
+name: Android 10 seul, 0.9.2
 # Rehearsal only: throwaway signer, stand-in release host, no release and no exported APK.
 on:
   push:
-    branches: [codex/version-1]
+    branches: [codex/diagnostic-android10]
 permissions:
   contents: read
 jobs:
@@ -12,19 +12,12 @@ jobs:
       contents: read
       actions: read
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {essai: maj}
-          - {essai: parcours}
-          - {essai: android, api: '26', soak: '0'}
           - {essai: android, api: '29', soak: '0'}
-          - {essai: android, api: '33', soak: '0'}
-          - {essai: android, api: '35', soak: '180'}
-          - {essai: android, api: '36', soak: '0'}
-          - {essai: android, api: '37.0', soak: '0'}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with: {persist-credentials: false, fetch-depth: 0}
