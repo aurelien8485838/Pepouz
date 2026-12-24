@@ -14,9 +14,10 @@ OWNER = "aurelien8485838"
 NAME = "Pepouz-Filter-Lab-State"
 FULL = f"{OWNER}/{NAME}"
 REPO = f"repos/{FULL}"
-DESCRIPTION = "Pepouz Pépouz’ Filter Lab - private encrypted state only"
+DESCRIPTION = "Pepouz Filter Lab - private encrypted state only"
 TAG = "filter-lab-state-v1"
-TITLE = "Pépouz’ Filter Lab encrypted state (unpublished)"
+# Name already carried by the private state release: compared with it, never rename.
+TITLE = "Filter Lab encrypted state (unpublished)"
 BODY = "Reserved for encrypted state backups. Never publish this draft."
 
 

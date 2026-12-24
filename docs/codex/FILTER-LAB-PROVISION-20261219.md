@@ -38,7 +38,7 @@ Si une opération échoue, effectuer d'abord une vérification en lecture seule,
 sans supposer que la mutation précédente n'a pas eu lieu. Un GitHub 404 ne
 prouve pas une absence de dépôt; une création en conflit est refusée, jamais
 remplacée. Un dépôt préexistant ne sera accepté que s'il correspond strictement
-au format dédié (description exacte : Pepouz Pépouz’ Filter Lab - private encrypted state only).
+au format dédié (description exacte : Pepouz Filter Lab - private encrypted state only).
 Un brouillon contenant déjà des sauvegardes déclenche un refus, non une remise
 à zéro. Si GitHub ne fournit pas le plan Free dans /user, vérifier la situation
 manuellement — ne pas neutraliser le contrôle.

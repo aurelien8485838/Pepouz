@@ -18,7 +18,8 @@ REPO="aurelien8485838/Pepouz-Filter-Lab-State"
 REPO_ID=1502781293
 RELEASE_ID=488713117
 TAG="filter-lab-state-v1"
-TITLE="Pépouz’ Filter Lab encrypted state (unpublished)"
+# Name already carried by the private state release: compared with it, never rename.
+TITLE="Filter Lab encrypted state (unpublished)"
 BODY="Reserved for encrypted state backups. Never publish this draft."
 API="https://api.github.com"
 UPLOAD="https://uploads.github.com"
