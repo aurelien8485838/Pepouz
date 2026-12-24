@@ -36,10 +36,11 @@ jobs:
           psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
           build() { # commit, version, handoff folder, handoff fingerprint
             work="$RUNNER_TEMP/$2"; mkdir -p "$work/source"; git archive "$1" | tar -xf - -C "$work/source"
+            mkdir -p "$work/tools"; git archive "$1" | tar -xf - -C "$work/tools" # the preparation refuses to edit its own copy
             mkdir -p "$work/source/app/src/main/jniLibs"; cp -a app/src/main/jniLibs/. "$work/source/app/src/main/jniLibs/"
             cp app/src/main/assets/RUST-NOTICES.txt "$work/source/app/src/main/assets/"
-            (cd "$work/source" && python3 scripts/prepare-private-production.py --source "$work/source" --psl "$psl" --scoped-dir "$3" --scoped-handoff-sha256 "$4" --consent-private-candidate --candidate-version "$2"
-             gradle --no-daemon --dependency-verification strict --no-configuration-cache --console=plain :app:assembleRelease -PpepouzPrivateProduction=true)
+            (cd "$work/tools" && python3 scripts/prepare-private-production.py --source "$work/source" --psl "$psl" --scoped-dir "$3" --scoped-handoff-sha256 "$4" --consent-private-candidate --candidate-version "$2")
+            (cd "$work/source" && gradle --no-daemon --dependency-verification strict --no-configuration-cache --console=plain :app:assembleRelease -PpepouzPrivateProduction=true)
             cp "$work/source/app/build/outputs/apk/release/app-release-unsigned.apk" "$RUNNER_TEMP/$2.apk"; sha256sum "$RUNNER_TEMP/$2.apk"
           }
           build 5a3c1906 0.9.10 docs/codex/qualification-ads-g4 48f64234a4cbd82646a7eea426649300ad68b8f7f6c592243465021af8a5acad
