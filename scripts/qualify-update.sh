@@ -24,7 +24,7 @@ sudo python3 scripts/fake-release-host.py "$work/state" "$work/h.crt" "$work/h.k
 sudo apt-get update -qq; sudo apt-get install -y -qq dnsmasq-base imagemagick > /dev/null
 up="$(resolvectl dns 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+){3}' | head -1)"
 sudo dnsmasq --no-daemon --no-resolv --no-hosts --listen-address=127.0.0.1 --bind-interfaces --server="${up:-1.1.1.1}" \
-  --address=/api.github.com/10.0.2.2 --address=/github.com/10.0.2.2 --address=/release-assets.githubusercontent.com/10.0.2.2 > "$out/dns.txt" 2>&1 &
+  --address=/security.cloudflare-dns.com/1.1.1.2 --address=/livebox.home/192.168.1.1 --address=/imprimante/192.168.1.40 --address=/api.github.com/10.0.2.2 --address=/github.com/10.0.2.2 --address=/release-assets.githubusercontent.com/10.0.2.2 > "$out/dns.txt" 2>&1 &
 sleep 2
 
 image="system-images;android-$api;google_apis;x86_64"
@@ -81,12 +81,21 @@ names() {
   for ad in www.teads.tv www.taboola.com www.smartadserver.com; do echo "NOUVEAU_NOM $1 $ad ouvert=$(resolves "$ad")"; [ "$2" = avant ] || fact "$1-bloque-$ad" "$(no "$(resolves "$ad")")"; done
 }
 rotation="${4:-}"
+# The first DNS service is cut inside the emulator. Twelve names never asked before must still open, and quickly.
+outage() {
+  adb shell iptables -I OUTPUT -d 1.1.1.2 -j DROP; from=$(date +%s%3N); opened=0
+  for name in $2; do if [ "$(resolves "$name")" = yes ]; then opened=$((opened+1)); fi; done
+  spent=$(( $(date +%s%3N) - from )); echo "PANNE $1 ouverts=$opened/12 duree_ms=$spent"
+  adb shell iptables -D OUTPUT -d 1.1.1.2 -j DROP
+}
+home() { for name in livebox.home imprimante; do echo "RESEAU_LOCAL $1 $name=$(resolves "$name")"; done; }
 search() { tap 'Réglages'; sleep 2; tap 'Mises à jour'; }
 
 adb install "$work/current.apk" > /dev/null; before="$(code)"; echo "VERSION avant=$before"
 adb shell appops set "$pkg" ACTIVATE_VPN allow; adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
 open; tap 'Activer ma protection'; fact protection-demarree "$(tunnel)"; sleep 10
 names version-actuelle avant
+home version-actuelle; outage version-actuelle "www.lemonde.fr www.lefigaro.fr www.ouest-france.fr www.sudouest.fr www.ladepeche.fr www.midilibre.fr www.service-public.fr www.education.gouv.fr www.inserm.fr www.cnrs.fr www.inrae.fr www.ademe.fr"; sleep 35
 open; tap 'Réglages'; sleep 2; tap 'Animations et vibrations'; sleep 2; fact choix-pose-avant "$(sees 'Désactivées')"; shot reglages
 echo "== aucune publication"; search; fact aucune-publication-dite "$(await 'Aucune version publiée' 25)"; shot aucune
 [ "$(asks api.github.com)" -gt 0 ] || { echo "INSTRUMENT INVALIDE : le faux serveur n'a rien reçu"; adb logcat -d | grep -iE "bloquepub|cert" | tail -20; }
@@ -109,6 +118,11 @@ tap 'Update' || tap 'Install'; for i in $(seq 1 40); do [ "$(code)" = "$next_cod
 after="$(code)"; echo "VERSION apres=$after"; fact version-installee "$(same "$after" "$next_code")"
 fact protection-revenue-sans-ouvrir "$(tunnel 40)"; shot apres
 sleep 8; names apres-mise-a-jour apres
+home apres-mise-a-jour; for name in livebox.home imprimante; do fact "reseau-local-$name" "$(resolves "$name")"; done
+fact nom-local-inconnu-refuse "$(no "$(resolves inconnu.home)")"
+outage apres-mise-a-jour "www.lesechos.fr www.leparisien.fr www.letelegramme.fr www.lavoixdunord.fr www.dna.fr www.nicematin.com www.ameli.fr www.caf.fr www.meteofrance.fr www.ign.fr www.brgm.fr www.cea.fr"
+fact panne-tous-les-noms-ouverts "$(same "$opened" 12)"; fact panne-reste-rapide "$(if [ "$spent" -lt 25000 ]; then echo yes; else echo no; fi)"
+sleep 32; names apres-la-panne apres
 # Android's own button first, then the icon: both must really show the application.
 front() { adb shell dumpsys window | tr -d '\r' | grep -m1 mCurrentFocus | grep -c "$pkg/"; }
 tap 'Open'; sleep 6; fact bouton-ouvrir-ouvre "$(same "$(front)" 1)"; shot bouton-ouvrir

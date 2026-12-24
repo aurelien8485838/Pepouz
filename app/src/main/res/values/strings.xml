@@ -20,7 +20,7 @@
     <string name="brand_reconnecting_detail">Pépouz’ se reconnecte.</string>
     <string name="brand_error_detail">Si le problème continue, écrivez-nous.</string>
     <string name="brand_update_notification">Nouvelle version prête</string>
-    <string name="brand_version">Version %1$s bêta</string>
+    <string name="brand_version">Version %1$s</string>
     <string name="lab_version">Pépouz’ Filter Lab, version %1$d</string>
     <string name="lab_unknown">Pépouz’ Filter Lab, version indisponible</string>
     <string name="tcp_starting">Un instant…</string>
@@ -335,7 +335,7 @@
     <string name="data_4">Aucun compte à créer, aucun historique de navigation conservé, aucune vente de vos données personnelles.</string>
     <string name="data_5">Vos statistiques restent sur votre appareil. Pépouz’ utilise Internet pour assurer votre protection et mettre à jour ses filtres.</string>
     <string name="data_6">Parce que vous protéger, c’est aussi respecter votre vie privée.</string>
-    <string name="data_services">Pour ouvrir un site, Pépouz’ demande son chemin à un service spécialisé : Cloudflare, CleanBrowsing ou Google. Ce service voit le nom du site, jamais ce que vous y faites.</string>
+    <string name="data_services">Pour ouvrir un site, Pépouz’ demande son chemin à un service spécialisé : Cloudflare, CleanBrowsing ou Google. Ce service voit le nom du site, jamais ce que vous y faites. Les appareils de votre réseau, comme votre box ou une imprimante, sont cherchés sur place.</string>
     <string name="news_title">Quoi de neuf ?</string>
     <string name="news_1">Vos blocages des sept derniers jours.</string>
     <string name="news_2">Des réglages mieux rangés.</string>

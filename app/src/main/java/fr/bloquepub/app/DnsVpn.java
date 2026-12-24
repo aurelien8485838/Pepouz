@@ -91,6 +91,7 @@ public final class DnsVpn extends VpnService {
     private volatile int dnsRouteChoice;
     // Publish route and resolver under one monitor; readers never observe a mixed pair.
     private synchronized void publishResolver(Resolver replacement,int route){
+        replacement.nearby(this::askOwnNetwork);
         resolver=replacement;dnsRouteChoice=route;
     }
     /** Local observation only; an installed resolver is not proof of a successful
@@ -186,6 +187,32 @@ public final class DnsVpn extends VpnService {
             private void changed(){if(callback!=this||stopping)return;Resolver r=resolver;if(r!=null)r.networkChanged();}
         };
         try{connectivity.registerDefaultNetworkCallback(callback,MAIN);}catch(RuntimeException e){callback=null;}
+    }
+    /** Router, printer or office server: ask the resolver given by the network itself, as Android would.
+     * Reached only for names that do not exist on the Internet. This application is outside its own tunnel. */
+    private byte[] askOwnNetwork(byte[] q)throws IOException{
+        ConnectivityManager networks=getSystemService(ConnectivityManager.class);
+        Network own=networks==null?null:networks.getActiveNetwork();
+        android.net.LinkProperties link=own==null?null:networks.getLinkProperties(own);
+        java.util.List<java.net.InetAddress> servers=link==null?java.util.Collections.<java.net.InetAddress>emptyList():link.getDnsServers();
+        Dns.Question question=Dns.question(q);
+        if(question==null)throw new IOException("Requête DNS invalide");
+        for(int i=0;i<Math.min(2,servers.size());i++){
+            try(java.net.DatagramSocket socket=new java.net.DatagramSocket()){
+                own.bindSocket(socket);socket.connect(servers.get(i),53);
+                socket.send(new java.net.DatagramPacket(q,q.length));
+                long until=SystemClock.elapsedRealtime()+1500;byte[] room=new byte[4096];
+                for(long left=1500;left>0;left=until-SystemClock.elapsedRealtime()){
+                    socket.setSoTimeout((int)left);
+                    java.net.DatagramPacket answer=new java.net.DatagramPacket(room,room.length);socket.receive(answer);
+                    byte[] r=java.util.Arrays.copyOf(room,answer.getLength());
+                    if(Dns.validResponse(q,r))return r;
+                }
+            }catch(java.net.SocketTimeoutException silent){/* the next server of the same network, if any */}
+            catch(IOException unavailable){if(Thread.currentThread().isInterrupted())throw unavailable;}
+        }
+        // Nobody here knows this name, and it exists nowhere else.
+        return Dns.error(q,question,3);
     }
     private void unwatchNetwork(){if(callback!=null){try{connectivity.unregisterNetworkCallback(callback);}catch(RuntimeException ignored){}callback=null;}}
 

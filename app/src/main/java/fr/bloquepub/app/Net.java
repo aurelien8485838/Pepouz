@@ -146,6 +146,31 @@ final class Net {
     static byte[] resolve(byte[] q)throws IOException{
         return resolveProfile(q,DnsProfile.STANDARD,new Budget(DNS_TOTAL_MS),Net::exchangeDns);
     }
+    /** Remembers that the first service is down, so that each new name does not wait for it again.
+     * Only a query that the second service did answer counts: a phone without network accuses nobody. */
+    static final class RouteHealth {
+        static final int MISSES=2;static final long REST_NANOS=30_000_000_000L;
+        private final LongSupplier clock;private int misses;private long since;
+        RouteHealth(LongSupplier clock){this.clock=clock;}
+        /** After the rest, exactly one query tries the first service again; the others keep the second. */
+        synchronized boolean secondFirst(){
+            if(misses<MISSES)return false;
+            long now=clock.getAsLong();
+            if(now-since<REST_NANOS)return true;
+            since=now;return false;
+        }
+        synchronized void firstAnswered(){misses=0;}
+        synchronized void firstMissed(){misses=Math.min(MISSES,misses+1);since=clock.getAsLong();}
+        synchronized void reset(){misses=0;}
+    }
+    /** One fixed profile with its own memory, forgotten whenever the network changes. */
+    private static final class Route implements Resolver.Upstream {
+        private final DnsProfile profile;private final DnsExchange exchange;private final RouteHealth health=new RouteHealth(System::nanoTime);
+        Route(DnsProfile profile,DnsExchange exchange){this.profile=profile;this.exchange=java.util.Objects.requireNonNull(exchange);}
+        @Override public byte[] resolve(byte[] q)throws IOException{return resolveProfile(q,profile,new Budget(DNS_TOTAL_MS),exchange,health);}
+        @Override public void networkChanged(){health.reset();}
+    }
+    static Resolver.Upstream standardUpstream(){return new Route(DnsProfile.STANDARD,Net::exchangeDns);}
     /** Fixed resolver construction for an admitted protective route. No automatic
      * downgrade to STANDARD if qualification or exception semantics are missing.
      * Admission is evaluated before constructing the profile-scoped Resolver. */
@@ -159,34 +184,40 @@ final class Net {
         if(admission!=H4Admission.Outcome.ELIGIBLE_FOR_REVIEW ||
            (profile!=DnsProfile.PROTECTIVE_CANDIDATE && profile!=DnsProfile.PROTECTIVE_QUAD9_CANDIDATE))
             throw new IOException("Profil de sécurité non qualifié");
-        java.util.Objects.requireNonNull(exchange);
-        return q->resolveProfile(q,profile,new Budget(DNS_TOTAL_MS),exchange);
+        return new Route(profile,exchange);
     }
     /** Testable failover; no per-query parallel transmission, no plaintext fallback.
      * A valid DNS refusal/negative from a protective provider may be a policy decision.
      * Do not try another provider on any valid DNS response in that profile. */
     static byte[] resolveProfile(byte[] q,DnsProfile profile,Budget budget,DnsExchange exchange)throws IOException{
+        return resolveProfile(q,profile,budget,exchange,null);
+    }
+    static byte[] resolveProfile(byte[] q,DnsProfile profile,Budget budget,DnsExchange exchange,RouteHealth health)throws IOException{
         Dns.Question question=Dns.question(q);
         if(question==null)throw new IOException("Requête DNS invalide");
         IOException last=null;byte[] dnsFailure=null;
+        boolean swapped=health!=null&&health.secondFirst(),missed=false;
         for(int i=0;i<2;i++){
+            boolean first=(i==0)!=swapped;
             budget.check();
             try{
                 // Each endpoint gets a capped slice of the same monotonic deadline.
                 // A slow primary must not consume the entire failover window.
                 Budget attempt=budget.attempt(DNS_ATTEMPT_MS);
-                byte[] r=exchange.exchange(i==0?profile.primary:profile.secondary,q,attempt);
+                byte[] r=exchange.exchange(first?profile.primary:profile.secondary,q,attempt);
                 // An already received valid DNS answer within the overall budget
                 // must not be discarded solely for a late endpoint slice: in a
                 // protective profile it may be a deliberate policy refusal.
                 budget.check();
                 if(!Dns.validResponse(q,r,question))throw new IOException("Réponse DNS invalide");
+                if(health!=null){if(first)health.firstAnswered();else if(missed)health.firstMissed();}
                 if(profile==DnsProfile.STANDARD&&((r[3]&15)==2||(r[3]&15)==5)){dnsFailure=r;continue;}
                 return r;
             }catch(IOException e){
                 if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
                 // SocketTimeoutException is a retryable transport failure, unlike cancellation.
                 if(e instanceof InterruptedIOException && !(e instanceof SocketTimeoutException))throw e;
+                if(first)missed=true;
                 last=e;
             }
         }

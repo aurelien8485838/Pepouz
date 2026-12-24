@@ -6,7 +6,7 @@ import java.util.function.Supplier;
 
 /** Network- and rule-generation-scoped cache and bounded outage circuit. No network I/O under lock. */
 public final class Resolver {
-    public interface Upstream {byte[] resolve(byte[] query)throws IOException;}
+    public interface Upstream {byte[] resolve(byte[] query)throws IOException;default void networkChanged(){}}
     static final class RulesChangedException extends IOException {
         RulesChangedException(){super("Règles DNS modifiées");}
     }
@@ -29,13 +29,23 @@ public final class Resolver {
     private void requireCurrentRules(Object expected)throws RulesChangedException {
         if(expected!=syncRules())throw new RulesChangedException();
     }
+    private volatile Upstream nearby;
+    /** Resolver of the user's own network, for the closed list of {@link LocalNames} only. */
+    void nearby(Upstream own){nearby=own;}
+    /** Never cached, and no evidence about the health of the public services. */
+    private byte[] resolveNearby(Upstream own,byte[] q,Dns.Question question,Object expectedGeneration,boolean bound)throws IOException{
+        synchronized(this){Object policy=syncRules();if(bound&&policy!=expectedGeneration)throw new RulesChangedException();}
+        byte[] r=own.resolve(q);
+        if(!Dns.validResponse(q,r,question))throw new IOException("Réponse DNS invalide");
+        return r;
+    }
     /** Rejected alias semantics must not trap retries behind a positive cache entry.
      * This is a conservative eviction, not evidence of an upstream outage. */
     synchronized void discardRejectedAnswer(byte[] q,Object expectedGeneration){
         if(syncRules()==expectedGeneration){cache.discard(q);cache.reportOccupancy(diagnostics);}
     }
     private void reset(){failures=0;firstFailure=-1;retryAt=0;probe=null;}
-    public synchronized void networkChanged(){epoch++;cache.clear();cache.reportOccupancy(diagnostics);reset();}
+    public synchronized void networkChanged(){epoch++;upstream.networkChanged();cache.clear();cache.reportOccupancy(diagnostics);reset();}
     public synchronized boolean isHealthy(){return failures==0;}
     /** Existing service watchdog only; no wakeup or disk/network work added. */
     synchronized boolean healthTick(){
@@ -51,6 +61,8 @@ public final class Resolver {
     byte[] resolve(byte[] q,Object expectedGeneration)throws IOException{return resolve(q,expectedGeneration,true);}
     private byte[] resolve(byte[] q,Object expectedGeneration,boolean bound)throws IOException{
         if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+        Upstream own=nearby;
+        if(own!=null){Dns.Question question=Dns.question(q);if(question!=null&&LocalNames.contains(question.name))return resolveNearby(own,q,question,expectedGeneration,bound);}
         long current; Object policy, attempt;
         synchronized(this){current=epoch;policy=syncRules();if(bound&&policy!=expectedGeneration)throw new RulesChangedException();byte[] hit=cache.get(q,diagnostics);requireCurrentRules(policy);if(hit!=null)return hit;
             boolean probing=failures>=3;

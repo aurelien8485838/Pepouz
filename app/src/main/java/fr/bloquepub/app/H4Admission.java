@@ -30,7 +30,7 @@ final class H4Admission {
     }
     static Resolver.Upstream tunnelUpstream(boolean securityRequested, boolean exceptionsPresent, boolean debugRecipe)
             throws java.io.IOException {
-        if (!routeEnabled(debugRecipe) || !securityRequested) return Net::resolve;
+        if (!routeEnabled(debugRecipe) || !securityRequested) return Net.standardUpstream();
         if (exceptionsPresent) return q->{throw new java.io.IOException("Exceptions DNS incompatibles");};
         if (APPROVED_ROUTE) return tunnelUpstream(securityRequested,exceptionsPresent);
         // Debug recipe only: bypass the final release gate, not reviewed policy or provider qualification.
@@ -39,7 +39,7 @@ final class H4Admission {
     }
     static Resolver.Upstream tunnelUpstream(boolean securityRequested, boolean exceptionsPresent)
             throws java.io.IOException {
-        if (!APPROVED_ROUTE || !securityRequested) return Net::resolve;
+        if (!APPROVED_ROUTE || !securityRequested) return Net.standardUpstream();
         // An approved route must not silently downgrade when exceptions change.
         if (exceptionsPresent) return q->{throw new java.io.IOException("Exceptions DNS incompatibles");};
         return Net.protectiveUpstream(evaluateV12(true,false,POLICY_QUALIFIED,PRIMARY_ANDROID_QUALIFIED,BACKUP_ANDROID_QUALIFIED,ROUTING_QUALIFIED));
