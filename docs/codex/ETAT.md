@@ -1,3 +1,13 @@
+## 24 décembre 2026 — vers la 0.9.0 bêta : noms définitifs, deux défauts corrigés, code bientôt privé
+
+- Décisions du propriétaire : identifiant `fr.pepouz.app` (réinstallation unique sur son téléphone), première version publique 0.9.0 bêta (code 49), puis 1.0.0. Le code ne doit plus être public ; application et Pépouz’ Filter Lab à durcir.
+- Corrigé : la panne du premier service DNS est mémorisée 30 s (12 sites en 22 s au lieu de 61 s, exécution 51586285776) ; les noms du réseau local (`livebox.home`) sont demandés au réseau lui-même, liste fermée `LocalNames`.
+- Noms : anciens noms retirés partout, contrôle permanent `scripts/test-names.py`. Gardés, car signés ou déjà en service : formats de listes, adresse d’hébergement des filtres, dossier de clés du propriétaire. Branches et messages d’enregistrement anciens inchangés.
+- Qualification sur Android 8, 13, 16 et 17 (51589549253, avant renommage) : 44, 50, 50 et 50 constats bons, 0 plantage ; un constat en échec par version, dû à l’essai (mauvais dossier lu), corrigé. Android 10 et 15 en cours.
+- Bloqué : la construction Android attend un choix d’adresse du dépôt (`tests/fixtures` lus sur GitHub).
+- GitHub gratuit et dépôt privé : 2 000 minutes par mois, secrets d’environnement ignorés. À faire avant de fermer le dépôt : passer les secrets au niveau du dépôt, supprimer `environment:`, servir les fixtures sans GitHub public, dépôt public séparé pour les seuls téléchargements.
+- Publication : NO GO.
+
 ## 24 décembre 2026 — génération 8 en ligne
 
 - Accord explicite du propriétaire, puis PR n° 5 fusionnée (`6a6d978b`). Secrets Ads remplacés par le propriétaire ; contrôle sans signature réussi (exécution 51582794903, `delegate_verified`).
