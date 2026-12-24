@@ -16,6 +16,8 @@ export PATH="$ANDROID_HOME/platform-tools:$PATH" ANDROID_SERIAL=emulator-5554
 emu=$!; trap 'adb emu kill || true; kill "$emu" 2>/dev/null || true' EXIT
 booted() { for i in $(seq 1 180); do [ "$(timeout 5s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" = 1 ] && break; sleep 2; done; sleep 20; }
 booted; set +e
+# One silent device command must never hold the whole qualification (seen on Android 10 after deep sleep).
+adb() { timeout 180 "$ANDROID_HOME/platform-tools/adb" "$@"; }
 echo "ANDROID api=$(adb shell getprop ro.build.version.sdk | tr -d '\r') release=$(adb shell getprop ro.build.version.release | tr -d '\r')"
 adb shell settings put global window_animation_scale 0; adb shell settings put global hide_error_dialogs 1; adb shell svc power stayon true
 fact() { if [ "$2" = yes ]; then echo "QUALIFICATION_OK api=$api $1"; else echo "QUALIFICATION_FAILED api=$api $1"; fi; }

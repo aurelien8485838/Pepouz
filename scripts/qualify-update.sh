@@ -4,7 +4,7 @@
 # Usage: qualify-update.sh UNSIGNED_APK VERSION EVIDENCE [NEXT_UNSIGNED_APK NEXT_VERSION NEXT_CODE]
 # Without a real next version, a disposable copy of the first one is given another number.
 set -euo pipefail
-apk="$1"; version="$2"; out="$3"; api=33; pkg=fr.pepouz.app; next="${5:-0.9.99}"; next_code="${6:-999}"; mkdir -p "$out"
+apk="$1"; version="$2"; out="$3"; api=33; pkg=fr.pepouz.app; next="${5:-0.9.9}"; next_code="${6:-999}"; mkdir -p "$out"
 tools="$ANDROID_HOME/build-tools/35.0.0"; work="$(mktemp -d)"
 for who in ours other; do keytool -genkeypair -keystore "$work/$who.p12" -storetype PKCS12 -storepass throwaway -alias t -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Disposable $who" 2>/dev/null; done
 sign() { "$tools/zipalign" -P 16 -f 4 "$2" "$work/aligned.apk"; "$tools/apksigner" sign --ks "$work/$1.p12" --ks-pass pass:throwaway --out "$3" "$work/aligned.apk"; }
@@ -39,6 +39,7 @@ export PATH="$ANDROID_HOME/platform-tools:$PATH" ANDROID_SERIAL=emulator-5554
 trap 'adb emu kill || true; sudo pkill -f fake-release-host.py || true; sudo pkill dnsmasq || true; rm -rf "$work"' EXIT
 for i in $(seq 1 180); do [ "$(timeout 5s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" = 1 ] && break; sleep 2; done; sleep 20
 set +e
+adb() { timeout 180 "$ANDROID_HOME/platform-tools/adb" "$@"; }
 adb root > /dev/null; sleep 4; adb wait-for-device
 hash="$(openssl x509 -subject_hash_old -noout -in "$work/ca.crt")"; adb push "$work/ca.crt" "/data/local/tmp/$hash.0" > /dev/null
 adb shell "mkdir -p /data/local/tmp/ca && cp /system/etc/security/cacerts/* /data/local/tmp/ca/ && mount -t tmpfs tmpfs /system/etc/security/cacerts && cp /data/local/tmp/ca/* /data/local/tmp/$hash.0 /system/etc/security/cacerts/ && chown root:root /system/etc/security/cacerts/* && chmod 644 /system/etc/security/cacerts/* && chcon u:object_r:system_file:s0 /system/etc/security/cacerts/*"
@@ -91,16 +92,27 @@ outage() {
 home() { for name in livebox.home imprimante; do echo "RESEAU_LOCAL $1 $name=$(resolves "$name")"; done; }
 search() { tap 'Réglages'; sleep 2; tap 'Mises à jour'; }
 
+# The build under the former identifier is another application for Android. The new one must take over cleanly.
+if [ -n "${PEPOUZ_FORMER_APK:-}" ]; then
+  sign ours "$PEPOUZ_FORMER_APK" "$work/former.apk"; former="$("$tools/aapt2" dump badging "$work/former.apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+  adb install "$work/former.apk" > /dev/null; adb shell appops set "$former" ACTIVATE_VPN allow; adb shell pm grant "$former" android.permission.POST_NOTIFICATIONS
+  new="$pkg"; pkg="$former"; adb shell am start -W -n "$former/$former.MainActivity" > /dev/null; sleep 4; tap 'Activer ma protection'; fact ancienne-application-active "$(tunnel)"; sleep 5; pkg="$new"
+fi
+owner() { adb shell dumpsys connectivity | tr -d '\r' | grep -oE 'VPN:[a-z.]+' | tail -1 | cut -d: -f2; }
 adb install "$work/current.apk" > /dev/null; before="$(code)"; echo "VERSION avant=$before"
 adb shell appops set "$pkg" ACTIVATE_VPN allow; adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
 open; tap 'Activer ma protection'; fact protection-demarree "$(tunnel)"; sleep 10
+if [ -n "${former:-}" ]; then
+  echo "VPN $(owner)"; adb shell am start -W -n "$former/$former.MainActivity" > /dev/null; sleep 5; shot ancienne-remplacee
+  adb uninstall "$former" > /dev/null; sleep 5; fact protection-apres-retrait-de-l-ancienne "$(tunnel 5)"; fact ancienne-retiree "$(same "$(adb shell pm list packages | tr -d '\r' | grep -cx "package:$former")" 0)"
+fi
 names version-actuelle avant
 home version-actuelle; outage version-actuelle "www.lemonde.fr www.lefigaro.fr www.ouest-france.fr www.sudouest.fr www.ladepeche.fr www.midilibre.fr www.service-public.fr www.education.gouv.fr www.inserm.fr www.cnrs.fr www.inrae.fr www.ademe.fr"; sleep 35
 open; tap 'Réglages'; sleep 2; tap 'Animations et vibrations'; sleep 2; fact choix-pose-avant "$(sees 'Désactivées')"; shot reglages
 echo "== aucune publication"; search; fact aucune-publication-dite "$(await 'Aucune version publiée' 25)"; shot aucune
 [ "$(asks api.github.com)" -gt 0 ] || { echo "INSTRUMENT INVALIDE : le faux serveur n'a rien reçu"; adb logcat -d | grep -iE "pepouz|cert" | tail -20; }
 offer() { printf '{"version":"%s","apk":"%s","digest":"%s"}' "$1" "$2" "$3" > "$work/state.new"; mv "$work/state.new" "$work/state"; }
-echo "== version plus ancienne"; offer 0.9.1 "$work/next.apk" "$(sha "$work/next.apk")"; tap 'Mises à jour'
+echo "== version plus ancienne"; offer 0.8.9 "$work/next.apk" "$(sha "$work/next.apk")"; tap 'Mises à jour'
 fact ancienne-version-ignoree "$(await 'À jour' 25)"; shot ancienne; fact rien-telecharge "$(same "$(asks release-assets)" 0)"
 echo "== empreinte fausse"; offer "$next" "$work/next.apk" "$(printf '0%.0s' $(seq 64))"; tap 'Mises à jour'
 fact empreinte-fausse-refusee "$(await 'La recherche a échoué' 40)"; shot empreinte; fact empreinte-rien-garde "$(same "$(stored)" 0)"
