@@ -42,8 +42,8 @@ PY
 keytool -genkeypair -keystore /tmp/t.p12 -storetype PKCS12 -storepass throwaway -alias t -keyalg RSA -keysize 2048 -dname CN=t 2>/dev/null
 # Every name under github.io exists: a new one is asked every 250 ms, and the first address obtained ends the interruption.
 ask() { local from i said; from=$(date +%s%3N); for i in $(seq 1 80); do said="$(adb shell ping -c1 -W1 "x$RANDOM$RANDOM.github.io" 2>&1)"; if grep -qE '^PING .*\([0-9a-f.:]+\)' <<< "$said"; then echo $(( $(date +%s%3N) - from )); return; fi; sleep 0.25; done; echo jamais; }
-changes() { for turn in 1 2 3; do
-  adb shell svc wifi disable; echo "MESURE_BASCULE $build wifi-vers-mobile ms=$(ask)"; sleep 12
+changes() { for turn in 1 2 3 4; do
+  adb logcat -c;  adb shell svc wifi disable; echo "MESURE_BASCULE $build wifi-vers-mobile ms=$(ask)"; adb logcat -d -v time -s BASCULE:W | grep BASCULE | cut -c1-230 | sed 's/^/TRACE /'; sleep 12
   adb shell svc wifi enable; for i in $(seq 1 40); do adb shell dumpsys connectivity | grep -q 'Active default network: .*' && adb shell cmd wifi status 2>/dev/null | grep -q 'is connected to' && break; sleep 1; done; echo "MESURE_BASCULE $build mobile-vers-wifi ms=$(ask)"; sleep 12
 done; }
 adb shell svc data enable; sleep 5; echo "MESURE_BASCULE reseaux=$(adb shell dumpsys connectivity | grep -c 'NetworkAgentInfo{')"

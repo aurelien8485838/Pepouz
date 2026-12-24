@@ -183,13 +183,13 @@ public final class DnsVpn extends VpnService {
         if(connectivity==null)return;
         callback=new ConnectivityManager.NetworkCallback(){
             private Network current; private int state=-1;
-            @Override public void onAvailable(Network n){if(!n.equals(current)){current=n;state=-1;changed();}}
-            @Override public void onLost(Network n){if(n.equals(current)){current=null;state=-1;changed();}}
+            @Override public void onAvailable(Network n){if(!n.equals(current)){android.util.Log.w("BASCULE","disponible "+n);current=n;state=-1;changed();}}
+            @Override public void onLost(Network n){if(n.equals(current)){android.util.Log.w("BASCULE","perdu "+n);current=null;state=-1;changed();}}
             @Override public void onLinkPropertiesChanged(Network n,android.net.LinkProperties link){
                 if(callback==this&&!stopping&&active&&strictPrivateDns(link))waitForAutomaticDns();
             }
             @Override public void onCapabilitiesChanged(Network n,NetworkCapabilities caps){if(n.equals(current)){int next=(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)?1:0)|(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)?2:0);if(state!=next){state=next;changed();}}}
-            private void changed(){if(callback!=this||stopping)return;Resolver r=resolver;if(r!=null)r.networkChanged();}
+            private void changed(){android.util.Log.w("BASCULE","changement etat="+state);if(callback!=this||stopping)return;Resolver r=resolver;if(r!=null)r.networkChanged();}
         };
         try{connectivity.registerDefaultNetworkCallback(callback,MAIN);}catch(RuntimeException e){callback=null;}
     }

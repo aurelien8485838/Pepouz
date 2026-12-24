@@ -304,8 +304,9 @@ final class Net {
         return end-from==expected.length()&&value.regionMatches(true,from,expected,0,expected.length());
     }
     static byte[] exchangeDns(String url,byte[] q,Budget budget)throws IOException{
-        HttpsURLConnection c=null;
+        HttpsURLConnection c=null;long t0=System.nanoTime();String what="?",host=new URL(url).getHost();
         try{
+            try{InetAddress.getAllByName(host);what="adresse="+(System.nanoTime()-t0)/1000000;}catch(IOException e){what="adresse-echec="+(System.nanoTime()-t0)/1000000;throw e;}
             budget.check();c=open(url);budget.configure(c,3000,4000);c.setUseCaches(false);
             c.setRequestProperty("Cache-Control","no-cache, no-store");c.setRequestMethod("POST");c.setDoOutput(true);
             c.setRequestProperty("Content-Type","application/dns-message");c.setRequestProperty("Accept","application/dns-message");c.setFixedLengthStreamingMode(q.length);
@@ -319,7 +320,7 @@ final class Net {
             byte[] r=declared>=0&&declared<=65535?readKnownBody(entity,(int)declared,65535):read(entity,65535,1024);
             if(!freshAge(c.getHeaderField("Age")))throw new IOException("Réponse HTTP vieillie non acceptée");
             return r;
-        }finally{if(c!=null)c.disconnect();}
+        }catch(IOException e){what+=" erreur="+e;throw e;}finally{long ms=(System.nanoTime()-t0)/1000000;if(ms>400||what.contains("e="+"-")||what.contains("err")||what.contains("echec"))android.util.Log.w("BASCULE",host+" "+what+" total="+ms+" "+Thread.currentThread().getName());if(c!=null)c.disconnect();}
     }
     static final class HttpStatusException extends IOException {
         final int status;

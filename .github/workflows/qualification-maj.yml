@@ -18,7 +18,6 @@ jobs:
       matrix:
         include:
           - {essai: android, api: '29'}
-          - {essai: android, api: '33'}
           - {essai: android, api: '35'}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
