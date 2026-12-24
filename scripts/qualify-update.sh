@@ -87,7 +87,7 @@ adb install "$work/current.apk" > /dev/null; before="$(code)"; echo "VERSION ava
 adb shell appops set "$pkg" ACTIVATE_VPN allow; adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
 open; tap 'Activer ma protection'; fact protection-demarree "$(tunnel)"; sleep 10
 names version-actuelle avant
-open; tap 'Réglages'; sleep 2; shot reglages
+open; tap 'Réglages'; sleep 2; tap 'Animations et vibrations'; sleep 2; fact choix-pose-avant "$(sees 'Désactivées')"; shot reglages
 echo "== aucune publication"; search; fact aucune-publication-dite "$(await 'Aucune version publiée' 25)"; shot aucune
 [ "$(asks api.github.com)" -gt 0 ] || { echo "INSTRUMENT INVALIDE : le faux serveur n'a rien reçu"; adb logcat -d | grep -iE "bloquepub|cert" | tail -20; }
 offer() { printf '{"version":"%s","apk":"%s","digest":"%s"}' "$1" "$2" "$3" > "$work/state.new"; mv "$work/state.new" "$work/state"; }
@@ -109,11 +109,16 @@ tap 'Update' || tap 'Install'; for i in $(seq 1 40); do [ "$(code)" = "$next_cod
 after="$(code)"; echo "VERSION apres=$after"; fact version-installee "$(same "$after" "$next_code")"
 fact protection-revenue-sans-ouvrir "$(tunnel 40)"; shot apres
 sleep 8; names apres-mise-a-jour apres
-adb shell input keyevent 3; sleep 1; open; shot ouverture; fact reglages-conserves "$(if [ "$(sees 'Activer ma protection')" = no ]; then echo yes; else echo no; fi)"
+# Android's own button first, then the icon: both must really show the application.
+front() { adb shell dumpsys window | tr -d '\r' | grep -m1 mCurrentFocus | grep -c "$pkg/"; }
+tap 'Open'; sleep 6; fact bouton-ouvrir-ouvre "$(same "$(front)" 1)"; shot bouton-ouvrir
+fact quoi-de-neuf-absent "$(no "$(sees 'Quoi de neuf')")"
+adb shell input keyevent 3; sleep 2; adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 5; fact icone-ouvre "$(same "$(front)" 1)"
+tap 'Réglages'; sleep 2; shot reglages-apres; fact ecran-des-reglages-vu "$(sees 'Exceptions')"; fact reglages-conserves "$(sees 'Désactivées')"
 sleep 15; fact ancien-fichier-nettoye "$(same "$(stored)" 0)"
 if [ -n "$rotation" ]; then
   # The public host still serves the list of the previous key: it must be refused without losing the new one.
-  tap 'Accueil'; sleep 2; shot accueil-apres; tap 'Réglages'; sleep 2; tap 'Mises à jour'; sleep 25; shot recherche-hote-precedent; names hote-encore-ancien apres
+  tap 'Accueil'; sleep 2; shot accueil-apres; tap 'Réglages'; sleep 2; tap 'Mises à jour'; sleep 25; shot recherche-hote-precedent; adb logcat -d | grep -ci 'fr.bloquepub.app.*RefreshJob'; fact recherche-faite "$(sees 'vérifié aujourd')"; names hote-encore-ancien apres
   adb reboot; sleep 25; adb wait-for-device; for i in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
   adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; fact protection-revenue-apres-redemarrage "$(tunnel 45)"; sleep 10; names apres-redemarrage apres
 fi
