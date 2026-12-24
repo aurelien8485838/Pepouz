@@ -63,7 +63,7 @@ scroll() {
 }
 # Tap a visible control by its text or accessibility label, scrolling if needed.
 tap() {
-  for attempt in $(seq 1 8); do
+  for attempt in $(seq 1 11); do
     timeout 20s adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
     adb exec-out cat /sdcard/ui.xml > "$RUNNER_TEMP/ui.xml" || true
     xy="$(python3 - "$RUNNER_TEMP/ui.xml" "$1" <<'PY'
@@ -79,7 +79,7 @@ PY
 )"
     # shellcheck disable=SC2086
     if [ -n "$xy" ]; then last_xy="$xy"; if [ -z "${only_locate:-}" ]; then adb shell input tap $xy; fi; return 0; fi
-    if [ "$attempt" -gt 2 ]; then read -r w h < <(adb shell wm size | tail -1 | grep -o "[0-9]*x[0-9]*" | tr x " "); adb shell input swipe $((w/2)) $((h*72/100)) $((w/2)) $((h*38/100)) 300; fi
+    if [ "$attempt" -gt 2 ]; then local w h from to; read -r w h < <(adb shell wm size | tail -1 | grep -o "[0-9]*x[0-9]*" | tr x " "); from=72; to=38; if [ "$attempt" -gt 5 ]; then from=38; to=72; fi; adb shell input swipe $((w/2)) $((h*from/100)) $((w/2)) $((h*to/100)) 300; fi
     sleep 2
   done
   echo "UI control not found: $1" >&2; return 1

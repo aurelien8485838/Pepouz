@@ -12,7 +12,11 @@ jobs:
       contents: read
       actions: read
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        essai: [maj, parcours]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with: {persist-credentials: false, fetch-depth: 0}
@@ -45,5 +49,17 @@ jobs:
           }
           build 5a3c1906 0.9.10 docs/codex/qualification-ads-g4 48f64234a4cbd82646a7eea426649300ad68b8f7f6c592243465021af8a5acad
           build HEAD 0.9.11 docs/codex/qualification-ads-g8 6465f5c16976ea989a81d3b35e8592c5d5ceb3e1bf85a1d1025a34c35abec0a7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        if: matrix.essai == 'parcours'
+        with: {name: Pepouze-phone-preview, path: other, run-id: 51541737028, github-token: '${{ github.token }}'}
+      - name: Tour of the production screens, with a disposable signer
+        if: matrix.essai == 'parcours'
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/35.0.0"; work="$(mktemp -d)"
+          keytool -genkeypair -keystore "$work/t.p12" -storetype PKCS12 -storepass throwaway -alias t -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Disposable runtime check' 2>/dev/null
+          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/0.9.11.apk" "$work/a.apk"; "$tools/apksigner" sign --ks "$work/t.p12" --ks-pass pass:throwaway --out "$work/runtime.apk" "$work/a.apk"
+          PEPOUZ_CAPTURE_PACKAGE=fr.bloquepub.app PEPOUZ_OTHER_APK="$(find "$PWD/other" -name '*.apk' | head -1)" timeout 3600s bash scripts/capture-ui.sh "$work/runtime.apk" "$work/captures"
       - name: Rehearse the whole update
+        if: matrix.essai == 'maj'
         run: bash scripts/qualify-update.sh "$RUNNER_TEMP/0.9.10.apk" 0.9.10 "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/0.9.11.apk" 0.9.11 48
