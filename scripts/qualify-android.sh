@@ -91,6 +91,22 @@ tap 'Activité'; sleep 2; shot 03-activite; tap 'Réglages'; sleep 1; shot 04-re
 state depart
 if [ "$api" -ge 28 ]; then private_dns; fi
 if [ "${ONLY:-}" = tue ]; then killed; finish; fi
+if [ "$soak" -gt 0 ]; then
+  echo "== endurance : $soak minutes"; open; tap 'Accueil' > /dev/null; [ "$(tunnel 3)" = yes ] || { tap 'Activer ma protection' || tap 'Activer' || tap 'Reprendre'; sleep 12; }
+  first="$(pid)"; adb shell input keyevent 3; adb shell svc power stayon false; adb shell input keyevent KEYCODE_SLEEP; sleep 60
+  state repos-debut; sleep 900; state repos-fin-15min
+  bad=0; leak=0; total=0; end=$((SECONDS+soak*60)); round=0
+  while [ $SECONDS -lt $end ]; do round=$((round+1))
+    timeout 200 adb shell "for i in \$(seq 1 60); do ping -c1 -W1 e$round-\$i.example.com > /dev/null 2>&1 & ping -c1 -W1 pagead2.googlesyndication.com > /dev/null 2>&1 & [ \$((i%10)) = 0 ] && wait; done; wait"
+    total=$((total+120)); [ "$(retry example.org 3)" = yes ] || bad=$((bad+1)); [ "$(resolves ad.doubleclick.net)" = no ] || leak=$((leak+1))
+    if [ $((round%12)) = 0 ]; then adb shell svc wifi disable; adb shell svc data disable; sleep 6; adb shell svc wifi enable; adb shell svc data enable; [ "$(retry example.com 30)" = yes ] || bad=$((bad+1)); fi
+    if [ $((round%10)) = 1 ]; then state "tour-$round"; fi; sleep 12
+  done
+  state endurance-fin; echo "ENDURANCE minutes=$soak tours=$round requetes=$total echecs=$bad fuites=$leak processus=$first->$(pid)"
+  fact endurance-sans-echec "$(if [ "$bad" = 0 ] && [ "$leak" = 0 ]; then echo yes; else echo no; fi)"; fact endurance-meme-processus "$(if [ "$first" = "$(pid)" ]; then echo yes; else echo no; fi)"
+  fact endurance-sans-plantage "$(if [ "$(crashes)" = 0 ]; then echo yes; else echo no; fi)"
+  finish
+fi
 echo "== panne et retour du réseau"
 adb shell svc wifi disable; adb shell svc data disable; sleep 8; fact tunnel-conserve-hors-ligne "$(tunnel 3)"; for i in 1 2 3 4 5; do resolves "panne$i.example.org" > /dev/null; done
 adb shell svc wifi enable; adb shell svc data enable; from=$SECONDS; back="$(retry www.debian.org 40)"; echo "RETOUR_RESEAU_SECONDES $((SECONDS-from))"; fact retour-du-reseau "$back"; fact bloque-apres-retour "$(no "$(resolves ad.doubleclick.net)")"
@@ -137,19 +153,4 @@ if [ "$(tunnel 5)" = yes ]; then adb logcat -d -b crash > "$out/api$api-plantage
 adb logcat -d -b crash | grep -A25 "$pkg" | head -60; echo "PLANTAGES avant=$before apres=$(crashes)"; fact aucun-plantage "$(if [ "$before" = 0 ] && [ "$(crashes)" = 0 ]; then echo yes; else echo no; fi)"
 anr="$(adb logcat -d | grep -c "ANR in $pkg")"; fact aucun-blocage-de-l-ecran "$(if [ "$anr" = 0 ]; then echo yes; else echo no; fi)"
 
-if [ "$soak" -gt 0 ]; then
-  echo "== endurance : $soak minutes"; open; tap 'Accueil' > /dev/null; [ "$(tunnel 3)" = yes ] || { tap 'Activer ma protection' || tap 'Activer' || tap 'Reprendre'; sleep 12; }
-  first="$(pid)"; adb shell input keyevent 3; adb shell svc power stayon false; adb shell input keyevent KEYCODE_SLEEP; sleep 60
-  state repos-debut; sleep 900; state repos-fin-15min
-  bad=0; leak=0; total=0; end=$((SECONDS+soak*60)); round=0
-  while [ $SECONDS -lt $end ]; do round=$((round+1))
-    timeout 200 adb shell "for i in \$(seq 1 60); do ping -c1 -W1 e$round-\$i.example.com > /dev/null 2>&1 & ping -c1 -W1 pagead2.googlesyndication.com > /dev/null 2>&1 & [ \$((i%10)) = 0 ] && wait; done; wait"
-    total=$((total+120)); [ "$(retry example.org 3)" = yes ] || bad=$((bad+1)); [ "$(resolves ad.doubleclick.net)" = no ] || leak=$((leak+1))
-    if [ $((round%12)) = 0 ]; then adb shell svc wifi disable; adb shell svc data disable; sleep 6; adb shell svc wifi enable; adb shell svc data enable; [ "$(retry example.com 30)" = yes ] || bad=$((bad+1)); fi
-    if [ $((round%10)) = 1 ]; then state "tour-$round"; fi; sleep 12
-  done
-  state endurance-fin; echo "ENDURANCE minutes=$soak tours=$round requetes=$total echecs=$bad fuites=$leak processus=$first->$(pid)"
-  fact endurance-sans-echec "$(if [ "$bad" = 0 ] && [ "$leak" = 0 ]; then echo yes; else echo no; fi)"; fact endurance-meme-processus "$(if [ "$first" = "$(pid)" ]; then echo yes; else echo no; fi)"
-  fact endurance-sans-plantage "$(if [ "$(crashes)" = 0 ]; then echo yes; else echo no; fi)"
-fi
 finish
