@@ -26,7 +26,7 @@ class Fake:
     def __init__(self):
         self.items=[];self.blobs={};self.next=1;self.private=True;self.draft=True;self.pages=False;self.archived=False;self.disabled=False;self.fail_delete=False;self.fail_verify=False;self.deleted=[];self.repo_id=g.REPO_ID;self.draft_id=g.RELEASE_ID;self.anchor=None
     def repo(self):return {"id":self.repo_id,"full_name":g.REPO,"private":self.private,"visibility":"private" if self.private else "public","fork":False,"has_pages":self.pages,"archived":self.archived,"disabled":self.disabled}
-    def release(self):return {"id":self.draft_id,"draft":self.draft,"tag_name":g.TAG,"name":g.TITLE,"body":g.BODY,"prerelease":False,"published_at":None}
+    def release(self):return {"id":self.draft_id,"draft":self.draft,"tag_name":g.TAG,"name":"Filter Lab encrypted state (unpublished)","body":"Reserved for encrypted state backups. Never publish this draft.","prerelease":False,"published_at":None}
     def assets(self):return list(self.items)
     def upload(self,name,blob):
         sha=hashlib.sha256(blob).hexdigest();x={"id":self.next,"name":name,"digest":"sha256:"+sha,"size":len(blob),"state":"uploaded"}

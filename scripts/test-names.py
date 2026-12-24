@@ -11,7 +11,9 @@ OLD = re.compile('(?i)' + 'bloque' + '[-_ ]?pub' + '|(?<![a-z])p[eé]pouz' + 'e(
 # The root key vouches for them and installed applications ask for them: nobody reads them, everybody needs them.
 P = 'pepouz' + 'e'
 TECHNICAL = (P + '-filters', P + '.advertising-feed', P + '.security-feed', P + '.feed-delegation', P + '.{', P + '."',
-             P.upper() + '-CHANGES', P.capitalize() + '-Crypto')
+             P.upper() + '-CHANGES', P.capitalize() + '-Crypto',
+             # Title and description already carried by the private state store, and compared with it.
+             'Filter' + ' Lab encrypted state (unpublished)', 'Pepouz Filter' + ' Lab - private encrypted state only')
 SIGNED = re.compile(r'^(docs/codex/anchors/|docs/codex/qualification-ads-|filter-lab/production-ads/)')
 CHAIN = re.compile(r"(?<!Pépouz’ )(?<!Pépouz' )\bFilter" + r" Lab\b")
 
