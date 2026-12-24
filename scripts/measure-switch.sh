@@ -40,11 +40,8 @@ PY
     if [ "$attempt" -gt 2 ]; then adb shell input swipe 540 1700 540 900 300; fi; sleep 2
   done; echo "UI control not found: $1"; return 1; }
 keytool -genkeypair -keystore /tmp/t.p12 -storetype PKCS12 -storepass throwaway -alias t -keyalg RSA -keysize 2048 -dname CN=t 2>/dev/null
-# Asked inside the phone, a new name every 250 ms: the first answer after the change ends the interruption.
-watch='i=0; from=$(date +%s%3N); while [ $i -lt 120 ]; do i=$((i+1)); if ping -c1 -W1 s$1-$i.wikipedia.org 2>&1 | grep -q "^PING\|unknown host s$1-$i.wikipedia.org$" && ping -c1 -W1 $2 2>&1 | grep -q "^PING"; then echo $(( $(date +%s%3N) - from )); exit; fi; sleep 0.25; done; echo jamais'
-adb shell "cat > /data/local/tmp/watch.sh" <<< "$watch"
-real=(www.debian.org www.python.org www.gnu.org www.kernel.org www.apache.org www.w3.org www.ietf.org www.mozilla.org www.gimp.org www.videolan.org www.blender.org www.inkscape.org www.libreoffice.org www.postgresql.org www.sqlite.org www.nginx.org www.php.net www.perl.org www.ruby-lang.org www.rust-lang.org www.haskell.org www.erlang.org www.lua.org www.gcc.gnu.org)
-n=0; ask() { n=$(( (n+1) % ${#real[@]} )); adb shell "sh /data/local/tmp/watch.sh $RANDOM ${real[$n]}" | tr -d '\r'; }
+# Every name under github.io exists: a new one is asked every 250 ms, and the first address obtained ends the interruption.
+ask() { local from i said; from=$(date +%s%3N); for i in $(seq 1 80); do said="$(adb shell ping -c1 -W1 "x$RANDOM$RANDOM.github.io" 2>&1)"; if grep -qE '^PING .*\([0-9a-f.:]+\)' <<< "$said"; then echo $(( $(date +%s%3N) - from )); return; fi; sleep 0.25; done; echo jamais; }
 changes() { for turn in 1 2 3; do
   adb shell svc wifi disable; echo "MESURE_BASCULE $build wifi-vers-mobile ms=$(ask)"; sleep 12
   adb shell svc wifi enable; for i in $(seq 1 40); do adb shell dumpsys connectivity | grep -q 'Active default network: .*' && adb shell cmd wifi status 2>/dev/null | grep -q 'is connected to' && break; sleep 1; done; echo "MESURE_BASCULE $build mobile-vers-wifi ms=$(ask)"; sleep 12
