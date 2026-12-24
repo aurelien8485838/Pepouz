@@ -33,7 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: de024a54b6ddcb9548e7076d4772a1c3fae4a3bd # qualified 51268943670 Linux and Windows
+          ref: 088995f16f70d4fdf823efee25c9411245f00868 # qualified 51535770803 Linux and Windows
           persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
