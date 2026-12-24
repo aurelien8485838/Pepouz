@@ -12,11 +12,19 @@ jobs:
       contents: read
       actions: read
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 330
     strategy:
       fail-fast: false
       matrix:
-        essai: [maj, parcours]
+        include:
+          - {essai: maj}
+          - {essai: parcours}
+          - {essai: android, api: '26', soak: '0'}
+          - {essai: android, api: '29', soak: '0'}
+          - {essai: android, api: '33', soak: '0'}
+          - {essai: android, api: '35', soak: '180'}
+          - {essai: android, api: '36', soak: '0'}
+          - {essai: android, api: '37.0', soak: '0'}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with: {persist-credentials: false, fetch-depth: 0}
@@ -47,7 +55,7 @@ jobs:
             (cd "$work/source" && gradle --no-daemon --dependency-verification strict --no-configuration-cache --console=plain :app:assembleRelease -PpepouzPrivateProduction=true)
             cp "$work/source/app/build/outputs/apk/release/app-release-unsigned.apk" "$RUNNER_TEMP/$2.apk"; sha256sum "$RUNNER_TEMP/$2.apk"
           }
-          build 1a05c6e7 0.9.11 docs/codex/qualification-ads-g8 6465f5c16976ea989a81d3b35e8592c5d5ceb3e1bf85a1d1025a34c35abec0a7
+          [ "${{ matrix.essai }}" != maj ] || build 1a05c6e7 0.9.11 docs/codex/qualification-ads-g8 6465f5c16976ea989a81d3b35e8592c5d5ceb3e1bf85a1d1025a34c35abec0a7
           build HEAD 1.0.0 docs/codex/qualification-ads-g8 6465f5c16976ea989a81d3b35e8592c5d5ceb3e1bf85a1d1025a34c35abec0a7
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         if: matrix.essai == 'parcours'
@@ -63,3 +71,14 @@ jobs:
       - name: Rehearse the whole update
         if: matrix.essai == 'maj'
         run: bash scripts/qualify-update.sh "$RUNNER_TEMP/0.9.11.apk" 0.9.11 "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/1.0.0.apk" 1.0.0 49
+      - name: Qualify the production build on one Android version
+        if: matrix.essai == 'android'
+        env:
+          API: ${{ matrix.api }}
+          SOAK: ${{ matrix.soak }}
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/35.0.0"; work="$(mktemp -d)"
+          keytool -genkeypair -keystore "$work/t.p12" -storetype PKCS12 -storepass throwaway -alias t -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Disposable runtime check' 2>/dev/null
+          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/1.0.0.apk" "$work/a.apk"; "$tools/apksigner" sign --ks "$work/t.p12" --ks-pass pass:throwaway --out "$work/runtime.apk" "$work/a.apk"
+          PEPOUZ_QUALIFY_PACKAGE=fr.bloquepub.app bash scripts/qualify-android.sh "$work/runtime.apk" "$API" "$RUNNER_TEMP/evidence" "$SOAK"

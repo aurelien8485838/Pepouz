@@ -2,7 +2,7 @@
 # Final qualification on one Android version: disposable emulator, demonstration APK.
 # Usage: qualify-android.sh APK API EVIDENCE [SOAK_MINUTES]. One line per fact; a failure never hides the others.
 set -euo pipefail
-apk="$1"; api="$2"; out="$3"; soak="${4:-0}"; pkg=fr.bloquepub.app.experimental; mkdir -p "$out"
+apk="$1"; api="$2"; out="$3"; soak="${4:-0}"; pkg="${PEPOUZ_QUALIFY_PACKAGE:-fr.bloquepub.app.experimental}"; mkdir -p "$out"
 image="system-images;android-$api;google_apis;x86_64"; api="${api%%.*}"
 sdkmanager --list 2>/dev/null | grep -oE 'system-images;android-3[7-9][^|]*google_apis;x86_64' | sort -u | head -8 || true
 for attempt in 1 2 3; do sdkmanager emulator platform-tools "$image" > /dev/null && break; test "$attempt" -lt 3; sleep 10; done
@@ -105,11 +105,13 @@ echo "== memoire insuffisante"
 for level in RUNNING_CRITICAL COMPLETE; do adb shell am send-trim-memory "$pkg" "$level" 2>&1 | head -1; done; sleep 3; fact protection-apres-manque-de-memoire "$(tunnel 3)"
 echo "== fichiers prives abimes"
 adb shell am force-stop "$pkg"; sleep 1
-files="$(adb shell run-as "$pkg" find files shared_prefs -type f 2>/dev/null | tr -d '\r')"; echo "$files"
-for f in $files; do case "$f" in shared_prefs/bp.xml) ;; *) adb shell "run-as $pkg sh -c 'echo abime > $f'";; esac; done
+inside() { adb shell "cd /data/data/$pkg && $1"; }  # adbd is root on these images, so the production build can be damaged too
+files="$(inside "find files shared_prefs -type f" 2>/dev/null | tr -d '\r')"; echo "$files"
+for f in $files; do case "$f" in shared_prefs/bp.xml) ;; *) inside "echo abime > '$f'";; esac; done
+echo "FICHIERS_ABIMES $(wc -w <<< "$files")"; fact fichiers-vraiment-abimes "$(if [ "$(inside "cat files/* 2>/dev/null" | grep -c abime)" -gt 0 ]; then echo yes; else echo no; fi)"
 open; fact ouverture-avec-fichiers-abimes "$(if [ -n "$(pid)" ]; then echo yes; else echo no; fi)"; tap 'Activer ma protection' > /dev/null || tap 'Activer' > /dev/null || true; fact protection-avec-fichiers-abimes "$(tunnel 20)"; sleep 10
 fact bloque-avec-fichiers-abimes "$(no "$(resolves ad.doubleclick.net)")"; shot 05-fichiers-abimes
-adb shell am force-stop "$pkg"; adb shell "run-as $pkg sh -c 'echo abime > shared_prefs/bp.xml'"; open; fact ouverture-avec-choix-abimes "$(if [ -n "$(pid)" ]; then echo yes; else echo no; fi)"; shot 06-choix-abimes
+adb shell am force-stop "$pkg"; inside "echo abime > shared_prefs/bp.xml"; open; fact ouverture-avec-choix-abimes "$(if [ -n "$(pid)" ]; then echo yes; else echo no; fi)"; shot 06-choix-abimes
 tap 'Activer ma protection' > /dev/null || tap 'Activer' > /dev/null || true; sleep 2; fact bloque-avec-choix-abimes "$(sleep 8; no "$(resolves ad.doubleclick.net)")"; fact protection-avec-choix-abimes "$(tunnel 20)"; sleep 8
 echo "== horloge et langue"
 now="$(adb shell date +%s | tr -dc 0-9)"
@@ -127,10 +129,13 @@ timeout 300 adb shell 'for i in $(seq 1 400); do head -c $((RANDOM%1400+1)) /dev
 fact site-normal-apres-paquets-quelconques "$(retry www.mozilla.org 10)"; fact tunnel-apres-paquets-quelconques "$(tunnel 2)"
 echo "== six mille gestes au hasard"
 adb shell pm disable-user com.android.chrome > /dev/null 2>&1
-timeout 900 adb shell monkey -p "$pkg" --throttle 25 -s 20261223 --pct-syskeys 0 --pct-anyevent 0 --ignore-timeouts 6000 > "$RUNNER_TEMP/monkey.txt" 2>&1; tail -3 "$RUNNER_TEMP/monkey.txt"
+timeout 1800 adb shell monkey -p "$pkg" --throttle 25 -s 20261223 --pct-syskeys 0 --pct-anyevent 0 --ignore-timeouts 6000 > "$RUNNER_TEMP/monkey.txt" 2>&1; tail -3 "$RUNNER_TEMP/monkey.txt"
 fact gestes-au-hasard-sans-plantage "$(if grep -q 'Events injected: 6000' "$RUNNER_TEMP/monkey.txt" && ! grep -qE 'CRASH|ANR|NOT RESPONDING' "$RUNNER_TEMP/monkey.txt"; then echo yes; else echo no; fi)"; grep -m5 -A12 'CRASH' "$RUNNER_TEMP/monkey.txt"
 adb shell input keyevent 3; open; state fin; shot 09-fin
 adb shell input keyevent 3; sleep 20; adb shell kill -10 "$(pid)"; sleep 5; state fin-en-arriere-plan; adb shell dumpsys meminfo "$pkg" | tr -d '\r' | grep -E "Java Heap:|Native Heap:|Graphics:|Activities:|Views:" | sed 's/^/MEMOIRE /'; open
+# Random gestures may have switched anything off. Start again from a known state, or the next facts mean nothing.
+adb shell pm clear "$pkg" > /dev/null; adb shell appops set "$pkg" ACTIVATE_VPN allow; adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS 2>/dev/null
+open; tap 'Activer ma protection'; fact protection-apres-reinitialisation "$(tunnel 30)"; sleep 10; fact bloque-apres-reinitialisation "$(no "$(resolves ad.doubleclick.net)")"
 echo "== redemarrage"
 tap 'Accueil' > /dev/null; if [ "$(tunnel 1)" = no ]; then tap 'Activer ma protection' || tap 'Activer' || tap 'Reprendre'; sleep 12; fi
 if [ "$(tunnel 5)" = yes ]; then adb logcat -d -b crash > "$out/api$api-plantages.txt"; before="$(crashes)"; adb reboot; sleep 25; adb wait-for-device; booted; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; fact protection-revenue-apres-redemarrage "$(tunnel 45)"; fact bloque-apres-redemarrage "$(sleep 8; no "$(resolves ad.doubleclick.net)")"; else before="$(crashes)"; echo "REDEMARRAGE non joue : protection arretee par les gestes au hasard"; fi
