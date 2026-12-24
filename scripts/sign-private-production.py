@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 import importlib.util
 ROOT=Path(__file__).resolve().parents[1]
-CANDIDATES={'0.9.1':38,'0.9.2':39,'0.9.3':40,'0.9.4':41,'0.9.5':42,'0.9.6':43,'0.9.7':44,'0.9.8':45,'0.9.9':46,'0.9.10':47}
+CANDIDATES={'0.9.1':38,'0.9.2':39,'0.9.3':40,'0.9.4':41,'0.9.5':42,'0.9.6':43,'0.9.7':44,'0.9.8':45,'0.9.9':46,'0.9.10':47,'0.9.11':48}
 def load(name):
     s=importlib.util.spec_from_file_location(name,ROOT/'scripts'/f'{name}.py')
     m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m

@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Whole update path on a disposable emulator: production build, throwaway signer, stand-in release host.
 # Nothing leaves this machine: the names of GitHub point to it, for the emulator only.
-# Usage: qualify-update.sh UNSIGNED_APK VERSION EVIDENCE
+# Usage: qualify-update.sh UNSIGNED_APK VERSION EVIDENCE [NEXT_UNSIGNED_APK NEXT_VERSION NEXT_CODE]
+# Without a real next version, a disposable copy of the first one is given another number.
 set -euo pipefail
-apk="$1"; version="$2"; out="$3"; api=33; pkg=fr.bloquepub.app; next=0.9.99; mkdir -p "$out"
+apk="$1"; version="$2"; out="$3"; api=33; pkg=fr.bloquepub.app; next="${5:-0.9.99}"; next_code="${6:-999}"; mkdir -p "$out"
 tools="$ANDROID_HOME/build-tools/35.0.0"; work="$(mktemp -d)"
 for who in ours other; do keytool -genkeypair -keystore "$work/$who.p12" -storetype PKCS12 -storepass throwaway -alias t -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Disposable $who" 2>/dev/null; done
 sign() { "$tools/zipalign" -P 16 -f 4 "$2" "$work/aligned.apk"; "$tools/apksigner" sign --ks "$work/$1.p12" --ks-pass pass:throwaway --out "$3" "$work/aligned.apk"; }
 sign ours "$apk" "$work/current.apk"
-python3 scripts/rename-apk-version.py "$apk" "$work/next-unsigned.apk" "$version" "$next" 999
+if [ -n "${4:-}" ]; then cp "$4" "$work/next-unsigned.apk"; else python3 scripts/rename-apk-version.py "$apk" "$work/next-unsigned.apk" "$version" "$next" 999; fi
 sign ours "$work/next-unsigned.apk" "$work/next.apk"; sign other "$work/next-unsigned.apk" "$work/foreign.apk"
 "$tools/aapt2" dump badging "$work/next.apk" | head -1
 sha() { sha256sum "$1" | cut -d' ' -f1; }
@@ -69,11 +70,23 @@ tunnel() { for i in $(seq 1 "${1:-20}"); do if [ "$(adb shell ip addr 2>/dev/nul
 code() { adb shell dumpsys package "$pkg" | tr -d '\r' | grep -m1 -oE 'versionCode=[0-9]+' | cut -d= -f2; }
 stored() { adb shell "ls /data/data/$pkg/files/update.apk 2>/dev/null" | grep -c update.apk; }
 asks() { grep -c "REQUETE $1" "$out/requests.txt"; }
+resolves() { local said; said="$(adb shell ping -c1 -W1 "$1" 2>&1 | tr -d '\r')"; if grep -qE '^PING .*\([0-9a-f.:]+\)' <<< "$said"; then echo yes; else echo no; fi; }
+retry() { for i in $(seq 1 "$2"); do [ "$(resolves "$1")" = yes ] && { echo yes; return; }; sleep 2; done; echo no; }
+no() { if [ "$1" = no ]; then echo yes; else echo no; fi; }
+# The first group is in both lists, the second only in the new one: it must open before and stay closed after.
+names() {
+  fact "$1-site-ouvert" "$(retry www.wikipedia.org 8)"
+  for ad in googleads.g.doubleclick.net pagead2.googlesyndication.com; do fact "$1-bloque-$ad" "$(no "$(resolves "$ad")")"; done
+  [ -n "$rotation" ] || return 0
+  for ad in www.teads.tv www.taboola.com www.smartadserver.com; do echo "NOUVEAU_NOM $1 $ad ouvert=$(resolves "$ad")"; [ "$2" = avant ] || fact "$1-bloque-$ad" "$(no "$(resolves "$ad")")"; done
+}
+rotation="${4:-}"
 search() { tap 'Réglages'; sleep 2; tap 'Mises à jour'; }
 
 adb install "$work/current.apk" > /dev/null; before="$(code)"; echo "VERSION avant=$before"
 adb shell appops set "$pkg" ACTIVATE_VPN allow; adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
 open; tap 'Activer ma protection'; fact protection-demarree "$(tunnel)"; sleep 10
+names version-actuelle avant
 open; tap 'Réglages'; sleep 2; shot reglages
 echo "== aucune publication"; search; fact aucune-publication-dite "$(await 'Aucune version publiée' 25)"; shot aucune
 [ "$(asks api.github.com)" -gt 0 ] || { echo "INSTRUMENT INVALIDE : le faux serveur n'a rien reçu"; adb logcat -d | grep -iE "bloquepub|cert" | tail -20; }
@@ -92,11 +105,18 @@ fact notification-presente "$(if [ "$(adb shell dumpsys notification --noredact 
 tap 'Mises à jour'; sleep 3; shot autorisation; fact autorisation-expliquee "$(sees 'Une autorisation à donner')"
 tap 'Plus tard'; adb shell appops set "$pkg" REQUEST_INSTALL_PACKAGES allow; sleep 1
 tap 'Mises à jour'; sleep 3; shot confirmation; tap 'Installer'; sleep 5; shot android
-tap 'Update' || tap 'Install'; for i in $(seq 1 40); do [ "$(code)" = 999 ] && break; sleep 2; done
-after="$(code)"; echo "VERSION apres=$after"; fact version-installee "$(same "$after" 999)"
+tap 'Update' || tap 'Install'; for i in $(seq 1 40); do [ "$(code)" = "$next_code" ] && break; sleep 2; done
+after="$(code)"; echo "VERSION apres=$after"; fact version-installee "$(same "$after" "$next_code")"
 fact protection-revenue-sans-ouvrir "$(tunnel 40)"; shot apres
+sleep 8; names apres-mise-a-jour apres
 adb shell input keyevent 3; sleep 1; open; shot ouverture; fact reglages-conserves "$(if [ "$(sees 'Activer ma protection')" = no ]; then echo yes; else echo no; fi)"
 sleep 15; fact ancien-fichier-nettoye "$(same "$(stored)" 0)"
+if [ -n "$rotation" ]; then
+  # The public host still serves the list of the previous key: it must be refused without losing the new one.
+  tap 'Accueil'; sleep 2; shot accueil-apres; tap 'Réglages'; sleep 2; tap 'Mises à jour'; sleep 25; shot recherche-hote-precedent; names hote-encore-ancien apres
+  adb reboot; sleep 25; adb wait-for-device; for i in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
+  adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; fact protection-revenue-apres-redemarrage "$(tunnel 45)"; sleep 10; names apres-redemarrage apres
+fi
 fact aucun-plantage "$(same "$(adb logcat -d -b crash | grep -c "$pkg")" 0)"
 sort "$out/requests.txt" | uniq -c
 montage "$out"/*.png -resize 330x -tile 5x -geometry +10+10 -background '#808080' "$RUNNER_TEMP/u.png"; convert "$RUNNER_TEMP/u.png" -quality 84 "$RUNNER_TEMP/u.jpg"
