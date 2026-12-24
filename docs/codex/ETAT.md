@@ -1,3 +1,11 @@
+## 24 décembre 2026 — 0.9.1 publiée, installée sur le téléphone du propriétaire
+
+- APK signée par le propriétaire, contrôlée : certificat `86e64eee…`, signatures v2 et v3 valides, contenu identique au candidat. SHA-256 `2c6875a2c35077468b339a2dcaaf341f6f10e1deff6b3af623aa25146650d54c`, 2 498 439 octets.
+- Publiée par le propriétaire (`v0.9.1`, commit `3848142c`) : la session de l’agent n’a pas le droit de créer une version GitHub. Fichier public retéléchargé, empreinte identique.
+- Téléphone réel : capture 0.9.0 à 19 h 25, puis 0.9.1 bêta à 19 h 55, VPN actif, filtres version 8. Le chemin exact d’installation n’est pas visible sur la capture.
+- Endurance 0.9.0, Android 15 : deux fois 180 min, 89 880 et 90 000 requêtes, 0 échec, 0 fuite, même processus.
+- Reste : 24 h d’usage réel, batterie, TalkBack, autres téléphones, renouvellement des filtres dès le 15 janvier 2027.
+
 ## 24 décembre 2026 — 0.9.1 : première mise à jour réelle, à signer
 
 - Accord du propriétaire (17 h 38) : fusion de la PR n° 6, faite (`64acaa91`) ; préparation de la 0.9.1, qu’il signe et que l’agent publie. Sa 0.9.0 est signée (sa déclaration).
