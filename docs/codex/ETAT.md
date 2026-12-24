@@ -1,3 +1,11 @@
+## 24 décembre 2026 — audit V2 et 0.9.2, à signer
+
+- Mandat d’audit complet accepté par le propriétaire (20 h 59), apparence actuelle conservée. Compte rendu : `AUDIT-V2-20261224.md`.
+- Textes validés sur carte : « Les menaces sont moins bien bloquées pour le moment. » et « Moins bien bloquées ». Texte de la double panne : inchangé, par son choix.
+- Candidat **non signé** 0.9.2 / code 51 : 2 493 027 octets, SHA-256 `06766362e5425cd6fc1a819fb438c6dbf00196e0ec946fe38e41d492397f288e`, commit `97cdd49a`, exécution 51667369058, octets identiques à ceux des essais 51663791785. Clé de transport détruite.
+- Essais : mise à jour 0.9.1 → 0.9.2, 59 sur 59 ; parcours de production, 52 constats ; Android 8, 13, 16, 17 sans échec ; Android 10 et endurance de 3 h en cours à la remise.
+- PR n° 7 (brouillon) : mise à niveau de `main`, accord requis. Publication de la 0.9.2 : accord requis.
+
 ## 24 décembre 2026 — 0.9.1 publiée, installée sur le téléphone du propriétaire
 
 - APK signée par le propriétaire, contrôlée : certificat `86e64eee…`, signatures v2 et v3 valides, contenu identique au candidat. SHA-256 `2c6875a2c35077468b339a2dcaaf341f6f10e1deff6b3af623aa25146650d54c`, 2 498 439 octets.
