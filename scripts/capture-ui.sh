@@ -96,8 +96,6 @@ tap 'Réglages'; shot 04-reglages
 adb shell input swipe 540 1500 540 500 600; sleep 1; shot 04b-reglages-bas
 tap 'Mises à jour'; sleep 1; shot 04c-recherche; from=$SECONDS; echo "GITHUB_API $(curl -s -m 10 -o /dev/null -w "%{http_code}" https://api.github.com/repos/aurelien8485838/Pepouz/releases/latest || true)"; for i in $(seq 1 18); do said="$(sees 'La recherche a')$(sees 'Aucune version publi')$(sees 'À jour, v')"; case "$said" in *yes*) break;; esac; sleep 4; done
 echo "RECHERCHE_SECONDES $((SECONDS-from))"; shot 04c-recherche-finie; fact mise-a-jour-dit-la-verite "$(case "$said" in *yes*) echo yes;; *) echo no;; esac)"
-sleep 20; adb logcat -d -s PEPDIAG | tail -60; for i in 1 2 3; do adb shell 'curl -sS -m 15 -o /dev/null -w "CURL %{http_code} %{remote_ip} %{time_total}\n" https://api.github.com/repos/aurelien8485838/Pepouz/releases/latest' 2>&1; done; adb shell ping -c1 -W2 api.github.com; curl -sS -i -m 10 https://api.github.com/repos/aurelien8485838/Pepouz/releases/latest | head -30
-tap 'Mises à jour'; sleep 25; adb logcat -d -s PEPDIAG | tail -40; exit 0
 tap 'Comment fonctionne Pépouz’'; shot 04d-comment; adb shell input swipe 540 1500 540 400 600; sleep 1; shot 04e-comment-bas; tap 'Réglages'
 tap 'Exceptions'; sleep 3; shot 05a-exceptions-vides
 tap 'Ajouter un site'; tap 'Adresse du site'; sleep 3; adb shell input text exemple.fr; sleep 1; tap 'Ajouter'; adb shell input keyevent 111; shot 05-sites

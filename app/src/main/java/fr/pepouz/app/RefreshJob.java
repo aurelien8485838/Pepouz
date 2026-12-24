@@ -128,7 +128,7 @@ public final class RefreshJob extends JobService {
                         android.net.ConnectivityManager cm=getSystemService(android.net.ConnectivityManager.class);
                         return cm!=null&&cm.getActiveNetwork()!=null&&!cm.isActiveNetworkMetered();
                     }catch(RuntimeException unavailable){return false;}
-                });android.util.Log.e("PEPDIAG","issue "+outcome+" id="+id);}catch(Exception e){android.util.Log.e("PEPDIAG","echec id="+id,e);fail=true;outcome=UpdateText.FAILED;}
+                });}catch(Exception e){fail=true;outcome=UpdateText.FAILED;}
                 if(!Thread.currentThread().isInterrupted())try{{
                     SharedPreferences.Editor edit=getSharedPreferences("bp",0).edit().putString("apk_status",outcome);
                     // The date always belongs to the outcome written beside it.

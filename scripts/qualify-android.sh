@@ -131,8 +131,15 @@ timeout 300 adb shell 'for i in $(seq 1 400); do head -c $((RANDOM%1400+1)) /dev
 fact site-normal-apres-paquets-quelconques "$(retry www.mozilla.org 10)"; fact tunnel-apres-paquets-quelconques "$(tunnel 2)"
 echo "== six mille gestes au hasard"
 adb shell pm disable-user com.android.chrome > /dev/null 2>&1
-timeout 1800 adb shell monkey -p "$pkg" --throttle 25 -s 20261223 --pct-syskeys 0 --pct-anyevent 0 --ignore-timeouts 6000 > "$RUNNER_TEMP/monkey.txt" 2>&1; tail -3 "$RUNNER_TEMP/monkey.txt"
-fact gestes-au-hasard-sans-plantage "$(if grep -q 'Events injected: 6000' "$RUNNER_TEMP/monkey.txt" && ! grep -qE 'CRASH|ANR|NOT RESPONDING' "$RUNNER_TEMP/monkey.txt"; then echo yes; else echo no; fi)"; grep -m5 -A12 'CRASH' "$RUNNER_TEMP/monkey.txt"
+# Six series: a system window in front of the application refuses gestures on Android 10, and must not end the whole test.
+: > "$RUNNER_TEMP/monkey.txt"; series=0
+for seed in 20261223 20261224 20261225 20261226 20261227 20261228; do
+  adb shell input keyevent 3; open; timeout 420 adb shell monkey -p "$pkg" --throttle 25 -s $seed --pct-syskeys 0 --pct-anyevent 0 --ignore-timeouts 1000 > "$RUNNER_TEMP/serie.txt" 2>&1 || true
+  if grep -q 'Events injected: 1000' "$RUNNER_TEMP/serie.txt"; then series=$((series+1)); fi
+  echo "GESTES serie=$seed $(grep -m1 'Events injected' "$RUNNER_TEMP/serie.txt") refus=$(grep -c 'Injection Failed' "$RUNNER_TEMP/serie.txt") devant=$(adb shell dumpsys window | tr -d '\r' | grep -m1 mCurrentFocus | cut -c1-140)"
+  cat "$RUNNER_TEMP/serie.txt" >> "$RUNNER_TEMP/monkey.txt"; adb shell pkill -f com.android.commands.monkey || true
+done
+echo "GESTES_SERIES_COMPLETES $series/6"; fact gestes-au-hasard-sans-plantage "$(if ! grep -qE 'CRASH|ANR|NOT RESPONDING' "$RUNNER_TEMP/monkey.txt"; then echo yes; else echo no; fi)"; fact gestes-au-hasard-menes-au-bout "$(if [ "$series" -ge 3 ]; then echo yes; else echo no; fi)"; grep -m5 -A12 'CRASH' "$RUNNER_TEMP/monkey.txt"
 adb shell input keyevent 3; open; state fin; shot 09-fin
 adb shell input keyevent 3; sleep 20; adb shell kill -10 "$(pid)"; sleep 5; state fin-en-arriere-plan; adb shell dumpsys meminfo "$pkg" | tr -d '\r' | grep -E "Java Heap:|Native Heap:|Graphics:|Activities:|Views:" | sed 's/^/MEMOIRE /'; open
 # Random gestures may have switched anything off. Start again from a known state, or the next facts mean nothing.
