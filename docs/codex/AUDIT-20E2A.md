@@ -1,0 +1,12 @@
+# Lot 20e2a — fermeture de l’éditeur des sites autorisés
+
+Base : archive 20e1, trois SHA-256 vérifiés ; les 457 fichiers du commit local de travail correspondent exactement au ZIP. Distant observé `475eb98d5fbdeff6102dc765028e241594ee89ff`, arbre `12824b1d3810867afb10f92a4fb0206cb23ec67a`. Aucun push. CI distante réussie pour 19o2 seulement.
+
+## Correction
+Les deux éditeurs (liste individuelle et ancien champ multiligne pour les listes historiques) protègent maintenant les modifications non validées à la fermeture. Le bouton Annuler utilise une confirmation native si le contenu diffère du contenu enregistré ; une saisie individuelle non ajoutée déclenche aussi la confirmation. Un brouillon intact ferme directement. Le toucher extérieur ne ferme plus le dialogue. Le retour par KEYCODE_BACK suit le même chemin lorsqu’il est livré au dialogue. Le bouton d’abandon ferme sans écrire les préférences ; le bouton de poursuite conserve les modifications. La recherche seule ne marque pas le brouillon comme modifié. Aucun changement de la validation, des limites, du stockage des exceptions ni de leur publication.
+
+## Validation
+256 tests Python dont 96 UI statiques et 34 confidentialité, suite JVM complète code 0, contrôle branding (29 ressources verrouillées) et supply-chain réussis. Vérification du différentiel et réapplication sur base propre. Aucun nouveau test instrumenté Android. Le contrôle statique ne prouve pas le comportement des dialogues sur appareil.
+
+## Limites et recette
+Choix d’implémentation : dialogue principal non annulable par défaut, toucher extérieur ignoré, confirmation native sans style destructif personnalisé. Tester bouton Annuler, Retour matériel, geste Retour (notamment Android 13+), clavier ouvert/fermé, TalkBack, annulation de la confirmation, validation et retour sur une liste inchangée. La rotation et la destruction d’activité peuvent encore perdre le brouillon : aucun Bundle ni stockage persistant ajouté. La restauration en mémoire seule doit faire l’objet d’une passe distincte, avec vérification des conflits de révision et sans conservation après abandon. Compilation Android/Rust/JNI et Lint du delta non exécutés : SDK/Gradle/Cargo/ADB non disponibles localement. Pas de modification des permissions, dépendances, moteur VPN/DNS ni branding. Version 1.9.6/35, publication verrouillée, patch global différé. Prochaine étape 20e2b : cycle de vie du brouillon, puis consolidation 20f.

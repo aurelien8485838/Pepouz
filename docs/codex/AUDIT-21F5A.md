@@ -1,0 +1,6 @@
+# 21f5a — Parseur de cyberprotection
+Base locale 21a2, archive et cinq empreintes vérifiées. Dernier distant connu 883decb88f0c92af0fc4889a09395a4ebb3268ec (vérification précédente, non répétée ici).
+Suppression de la regex et de la sous-chaîne du suffixe dans SecurityDomainFeed. RuleParser.domain valide déjà les caractères et la structure, les underscores restent refusés. Le premier caractère du dernier label doit être ASCII alphabétique. Aucun plafond changé, aucune activation.
+20 059 assertions SecurityDomainFeedTest réussies, dont 20 013 comparaisons au prédicat historique. Branding (29 ressources verrouillées) et supply-chain réussis. Suite JVM complète et Python non relancées. CI Android et recette physique non exécutées.
+Benchmark FeedBench : OpenJDK 21.0.12.1, compilation --release 17, -Xms256m -Xmx256m, 100 000 domaines synthétiques, trois processus par variante, huit lectures par processus, deux premières exclues. Mesure des octets alloués par le thread, non du pic mémoire. Avant 163706032 octets, après 10906032 octets par lecture stabilisée. Les temps sont exploratoires. Code reproductible tests/FeedBench.java (JVM uniquement).
+Prochain lot : fusion des ensembles, sans mutation des sources ni modification des exceptions. Publication verrouillée. Pas de push.

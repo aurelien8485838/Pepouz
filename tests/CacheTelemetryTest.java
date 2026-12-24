@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Random;
@@ -31,6 +31,15 @@ public final class CacheTelemetryTest {
         r.networkChanged();s=d.snapshot();ok(s.cacheEntries==0&&s.cacheBytes==0);ok(s.cacheHits==1&&s.upstream[0]==6);
         ok(new NetworkDiagnostics().snapshot().upstreamPercentile(50)==-1);
         ok(s.details().contains("Cache BYPASS: 1")&&s.details().contains("Cache entrées/octets estimés: 0 / 0"));
+        AtomicLong sweepClock=new AtomicLong();
+        NetworkDiagnostics swept=new NetworkDiagnostics();
+        Resolver sweeping=new Resolver(x->NetworkTest.answer(x,120),sweepClock::get);sweeping.diagnostics(swept);
+        sweeping.resolve(q);
+        sweepClock.set(60000);sweeping.resolve(b);ok(sweeping.healthTick());ok(swept.snapshot().cacheEntries==2);
+        sweepClock.set(120000);ok(sweeping.healthTick());ok(swept.snapshot().cacheEntries==1);
+        ok(swept.snapshot().cacheMisses==2&&swept.snapshot().cacheHits==0);
+        sweeping.resolve(b);ok(swept.snapshot().cacheHits==1&&swept.snapshot().cacheEntries==1);
+        sweepClock.set(180000);ok(sweeping.healthTick());ok(swept.snapshot().cacheEntries==0&&swept.snapshot().cacheBytes==0);
         System.out.println("Cache telemetry and eligibility: "+checks+" assertions OK");
     }
 }

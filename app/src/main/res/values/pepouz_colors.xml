@@ -1,0 +1,12 @@
+<resources>
+    <color name="pepouz_primary">#0B2545</color>
+    <color name="pepouz_onprimary">#22C3AF</color>
+    <color name="pepouz_primarycontainer">#D3F3EE</color>
+    <color name="pepouz_onprimarycontainer">#0B2545</color>
+    <color name="pepouz_background">#FFFFFF</color>
+    <color name="pepouz_surface">#FFFFFF</color>
+    <color name="pepouz_onsurface">#0B2545</color>
+    <color name="pepouz_onsurfacevariant">#41597A</color>
+    <color name="pepouz_outline">#5F7690</color>
+    <color name="pepouz_error">#B3261E</color>
+</resources>

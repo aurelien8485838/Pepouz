@@ -1,0 +1,6 @@
+# Audit 21f135 — J2 : contrôle structurel APK
+Base locale 21f134 : archive et patch SHA-256 conformes. Dépôt temporaire reconstruit depuis le ZIP. Tentative git ls-remote échouée (résolution DNS github.com) ; SHA distant historique 446d920c16ceae4096880e4f516350065fdab3fe, CI75 non revérifiée.
+
+Le contrôle de packaging refusait déjà les doublons, chemins dangereux, CRC incorrects et architectures inattendues, mais acceptait un ZIP dépourvu de manifeste ou de DEX ainsi qu'un en-tête ELF64 de seulement 52 octets. Exiger AndroidManifest.xml et classes.dex non vides et 64 octets d'en-tête ELF64 (52 pour ELF32). Deux tests de régression ajoutés ; fixtures synthétiques adaptées. Ne valide pas la sémantique du manifeste, du DEX ni du code natif ; les contrôles SDK, Lint, signature, alignement et CI restent obligatoires. Aucun changement de code Android, politique de blocage ou dépendance.
+
+Tests effectivement exécutés : test-ci-checks 18/18 ; test-supply-chain 9/9 ; check-branding conforme (29 fichiers verrouillés) ; check-supply-chain conforme (27 références, six actions épinglées, 44 paquets). Pas de nouvelle compilation APK, suite JVM/FL intégrale, preuve physique ou qualification H4/H5. Droits, corpus indépendants et industrialisation restent ouverts. J2 non clos ; aucun push, déploiement, publication, dépense ou signature officielle.

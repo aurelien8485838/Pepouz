@@ -1,0 +1,8 @@
+[Unit]
+Description=Pepouz hourly retention purge
+[Timer]
+OnCalendar=hourly
+Persistent=true
+AccuracySec=1min
+[Install]
+WantedBy=timers.target

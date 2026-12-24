@@ -1,2 +1,10 @@
 *.pdf binary
 *.png binary
+
+# Signed assets are byte sequences: never convert line endings.
+/app/src/main/assets/experimental-domains.txt -text
+/app/src/main/assets/experimental-manifest.txt -text
+/app/src/main/assets/experimental-public.der binary
+# Independently pinned public Ads mandate and seed: exact bytes on every platform.
+/filter-lab/production-ads/** -text
+*.cmd -text

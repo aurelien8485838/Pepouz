@@ -1,0 +1,14 @@
+# Lot 20e2b — brouillon des sites autorisés en mémoire
+
+Base : archive 20e2a, trois SHA-256 conformes. Distant confirmé après les modifications `475eb98d5fbdeff6102dc765028e241594ee89ff`, arbre `12824b1d3810867afb10f92a4fb0206cb23ec67a`. CI distante 19o2 seulement ; aucune écriture distante.
+
+## Correction
+- Les deux éditeurs transmettent un instantané de chaînes (liste brute, saisie individuelle, recherche, texte historique, révision, mode) lors d'une recréation de configuration via `onRetainNonConfigurationInstance`. Aucun Activity, View, contexte ou Bundle dans cet instantané. Le conteneur `EditorTransfer` se vide à la première lecture ; la nouvelle activité consomme l'état au premier `onResume` et ne rouvre l'éditeur que sur Protection, si la révision et le texte sauvegardé correspondent. L'état de confirmation de retrait/abandon n'est pas restauré : il faut reconfirmer l'action.
+- Les dialogues principal et secondaire sont suivis et fermés à la destruction ; les références locales sont nettoyées. Un dialogue fermé n'est pas transféré. Les contrôles existants de confidentialité des champs et de validation restent inchangés. Aucun changement de stockage persistant ni de sauvegarde Android. Une mort de processus perd le brouillon, intentionnellement. Pas de garantie d'effacement physique des chaînes Java en mémoire.
+- Vérification de l'identité de la révision avant application dans les deux éditeurs ; en cas de conflit, fermeture sans enregistrer et message demandant de rouvrir la liste. La suppression vérifie l'indice et le domaine sélectionné. Les écritures existantes de Rules restent inchangées.
+
+## Tests
+Suite JVM complète finale code 0, AuditExceptionInputTest 60 assertions (+8 : correspondance de révision, conflit, contenu, mode historique, transfert à usage unique). 257 tests Python, dont 97 UI et 34 confidentialité, code 0. Branding 29 ressources verrouillées et supply-chain réussis. Vérification XML et différentiel Git, replay du delta sur base propre et contrôle SHA-256 du livrable.
+
+## Limites et recette
+Pas de SDK/Gradle/Cargo/ADB local : compilation Android/Rust/JNI, Lint, instrumentation et essais sur téléphone non exécutés pour ce delta. Le mécanisme Android de rétention doit être testé sur appareil : rotation dans les deux éditeurs, brouillon intact et modifié, recherche et saisie, rotations successives, rotation pendant une confirmation (reconfirmation nécessaire), abandon, application, conflit, destruction de processus, thème clair/sombre et geste Retour. Le focus, la position du curseur et le défilement ne sont pas restaurés. Le transfert s'applique à une recréation de configuration dans le même processus, pas à une nouvelle session. Pas de nouvelle permission, dépendance, collecte, modification du moteur VPN/DNS ni du branding. Version 1.9.6/35, publication verrouillée. Prochain : 20f consolidation technique et patch global selon décision PO.

@@ -1,0 +1,3 @@
+# J2 — Précontrôle de collecte
+
+Le précontrôle global ne vérifiait que famille, activation et intégrité. Une source ultérieure sans droits valides ou avec endpoint incompatible pouvait entraîner une collecte inutile des sources précédentes avant refus du cycle. Mutualisation du contrôle local de droits, dates, intégrité et endpoint avant tout transport du cycle. Réexécution individuelle avant chaque collecte, conservation du contrôle après acquisition. Aucun verrou réseau global ni garantie contre une modification concurrente après précontrôle. Deux tests de régression sans réseau. CI à confirmer. Aucune admission, publication ou modification Android.

@@ -1,0 +1,301 @@
+id	atelier	categorie	decision	choix	statut
+UX-2-01	2	Boutons et commandes	Forme des boutons	Arrondis modérés	VALIDE
+UX-2-02	2	Boutons et commandes	Bouton principal	Fond plein contrasté	VALIDE
+UX-2-03	2	Boutons et commandes	Bouton secondaire	Contour fin	VALIDE
+UX-2-04	2	Boutons et commandes	Action tertiaire	Texte et icône	VALIDE
+UX-2-05	2	Boutons et commandes	Action destructive	Rouge et confirmation adaptée	VALIDE
+UX-2-06	2	Boutons et commandes	Hauteur des boutons	52 dp	VALIDE
+UX-2-07	2	Cartes et surfaces	Arrondi des cartes	16 dp	VALIDE
+UX-2-08	2	Cartes et surfaces	Séparation des cartes	Bordure subtile	VALIDE
+UX-2-09	2	Cartes et surfaces	Espacement interne	16 dp	VALIDE
+UX-2-10	2	Cartes et surfaces	Cartes interactives	Indication visuelle de navigation	VALIDE
+UX-2-11	2	Cartes et surfaces	Organisation des informations	Hiérarchie titre, état, détail	VALIDE
+UX-2-12	2	Icônes et glyphes	Famille d’icônes	Material Symbols Rounded	VALIDE
+UX-2-13	2	Icônes et glyphes	Style général	Contour arrondi	VALIDE
+UX-2-14	2	Icônes et glyphes	Taille standard	24 dp	VALIDE
+UX-2-15	2	Icônes et glyphes	Icône sélectionnée	Remplissage ou fond tonal	VALIDE
+UX-2-16	2	Icônes et glyphes	Icônes importantes	Icône et libellé explicite	VALIDE
+UX-2-17	2	Icônes et glyphes	Émojis dans l’interface	Aucun dans les commandes	VALIDE
+UX-2-18	2	États et retours visuels	Succès	Vert, coche et texte	VALIDE
+UX-2-19	2	États et retours visuels	Avertissement	Ambre, symbole et texte	VALIDE
+UX-2-20	2	États et retours visuels	Erreur	Rouge, symbole et explication	VALIDE
+UX-2-21	2	États et retours visuels	Information	Bleu et icône dédiée	VALIDE
+UX-2-22	2	États et retours visuels	État désactivé	Atténuation et explication si nécessaire	VALIDE
+UX-2-23	2	États et retours visuels	Chargement	Indicateur adapté au contenu	VALIDE
+UX-2-24	2	États et retours visuels	Absence de données	Explication et action utile	VALIDE
+UX-2-25	2	Composants de contrôle	Interrupteurs	Switch Material 3	VALIDE
+UX-2-26	2	Composants de contrôle	Choix exclusifs	Boutons radio	VALIDE
+UX-2-27	2	Composants de contrôle	Filtres	Puces sélectionnables	VALIDE
+UX-2-28	2	Composants de contrôle	Onglets	Indicateur de sélection arrondi	VALIDE
+UX-2-29	2	Composants de contrôle	Champs de saisie	Contour et libellé persistant	VALIDE
+UX-2-30	2	Composants de contrôle	Réglages numériques	Curseur avec valeur visible	VALIDE
+UX-2-31	2	Dialogues et notifications	Fenêtres de confirmation	Dialogue contextuel épuré	VALIDE
+UX-2-32	2	Dialogues et notifications	Actions contextuelles	Panneau inférieur	VALIDE
+UX-2-33	2	Dialogues et notifications	Messages temporaires	Snackbar avec action si utile	VALIDE
+UX-2-34	2	Dialogues et notifications	Alertes importantes	Bannière persistante et explicite	VALIDE
+UX-2-35	2	Dialogues et notifications	Aide contextuelle	Texte court et détails accessibles	VALIDE
+UX-2-36	2	Graphiques et rapports	Graphiques	Sobres, légendés et accessibles	VALIDE
+UX-2-37	2	Graphiques et rapports	Indicateurs chiffrés	Valeur réelle et unité explicite	VALIDE
+UX-2-38	2	Graphiques et rapports	Barres de progression	Linéaires et arrondies	VALIDE
+UX-2-39	2	Graphiques et rapports	Rapports techniques	Synthèse puis détails dépliables	VALIDE
+UX-2-40	2	Graphiques et rapports	Export de rapport	Icône et libellé explicite	VALIDE
+UX-3-01	3	Architecture générale	Navigation principale	Barre inférieure permanente	VALIDE
+UX-3-02	3	Architecture générale	Nombre d'espaces principaux	Quatre	VALIDE
+UX-3-03	3	Architecture générale	Noms des espaces	Accueil, Protection, Activité, Réglages	VALIDE
+UX-3-04	3	Architecture générale	Libellés de navigation	Toujours visibles	VALIDE
+UX-3-05	3	Architecture générale	Écran au lancement	Accueil	VALIDE
+UX-3-06	3	Architecture générale	Accès aux réglages	Onglet dédié	VALIDE
+UX-3-07	3	Architecture générale	Organisation des fonctionnalités avancées	Sections contextuelles repliables	VALIDE
+UX-3-08	3	Architecture générale	Profondeur de navigation	Deux niveaux privilégiés	VALIDE
+UX-3-09	3	Écran d'accueil	Information prioritaire	État réel de la protection	VALIDE
+UX-3-10	3	Écran d'accueil	Action principale	Adaptée à l'état de la protection	VALIDE
+UX-3-11	3	Écran d'accueil	Présentation de la protection	Carte principale avec état et explication	VALIDE
+UX-3-12	3	Écran d'accueil	Problèmes détectés	Affichés par ordre de priorité	VALIDE
+UX-3-13	3	Écran d'accueil	Raccourcis	Quatre maximum, utiles et contextuels	VALIDE
+UX-3-14	3	Écran d'accueil	Activité récente	Synthèse concise	VALIDE
+UX-3-15	3	Écran d'accueil	Personnalisation de l'accueil	Structure stable et quelques préférences	VALIDE
+UX-3-16	3	Protection et sécurité	Organisation de la protection	Modules distincts et état individuel	VALIDE
+UX-3-17	3	Protection et sécurité	Activation du filtrage DNS	Action explicite avec accompagnement	VALIDE
+UX-3-18	3	Protection et sécurité	Désactivation	Confirmation adaptée aux conséquences	VALIDE
+UX-3-19	3	Protection et sécurité	Permissions Android	Explication avant la demande native	VALIDE
+UX-3-20	3	Protection et sécurité	Présentation des exceptions	Liste claire avec recherche si utile	VALIDE
+UX-3-21	3	Protection et sécurité	Réglages sensibles	Conséquences expliquées avant modification	VALIDE
+UX-3-22	3	Protection et sécurité	Résultat de sécurité	État réel, limites et action utile	VALIDE
+UX-3-23	3	Activité, audits et rapports	Écran d'activité	Synthèse puis historique	VALIDE
+UX-3-24	3	Activité, audits et rapports	Présentation des événements	Liste chronologique structurée	VALIDE
+UX-3-25	3	Activité, audits et rapports	Filtres d'activité	Puces et période explicite	VALIDE
+UX-3-26	3	Activité, audits et rapports	Détail d'un événement	Écran ou panneau contextuel	VALIDE
+UX-3-27	3	Activité, audits et rapports	Accès aux audits	Section dédiée dans Activité	VALIDE
+UX-3-28	3	Activité, audits et rapports	Lancement des tests	Bouton explicite et suivi de progression	VALIDE
+UX-3-29	3	Activité, audits et rapports	Rapport de tests	Synthèse, résultats individuels et détails	VALIDE
+UX-3-30	3	Activité, audits et rapports	Export des rapports	Action visible avec aperçu des données exportées	VALIDE
+UX-3-31	3	Réglages et personnalisation	Organisation des réglages	Catégories thématiques	VALIDE
+UX-3-32	3	Réglages et personnalisation	Réglages avancés	Repliables et documentés	VALIDE
+UX-3-33	3	Réglages et personnalisation	Sauvegarde des préférences simples	Immédiate	VALIDE
+UX-3-34	3	Réglages et personnalisation	Réglages nécessitant une application différée	Bouton explicite et état non appliqué	VALIDE
+UX-3-35	3	Réglages et personnalisation	Réinitialisation	Par catégorie et globale avec confirmation	VALIDE
+UX-3-36	3	Réglages et personnalisation	Mises à jour	État, version et action explicites	VALIDE
+UX-3-37	3	Réglages et personnalisation	Informations techniques	Section À propos et diagnostics	VALIDE
+UX-3-38	3	Parcours et interactions	Première utilisation	Introduction courte et ignorable	VALIDE
+UX-3-39	3	Parcours et interactions	Retour Android	Comportement natif et prévisible	VALIDE
+UX-3-40	3	Parcours et interactions	Retour entre les onglets	Préservation du contexte de consultation	VALIDE
+UX-3-41	3	Parcours et interactions	Modification non enregistrée	Avertissement avant abandon	VALIDE
+UX-3-42	3	Parcours et interactions	Action longue	Progression réelle et annulation si possible	VALIDE
+UX-3-43	3	Parcours et interactions	Actions répétées rapidement	Prévention des doublons	VALIDE
+UX-3-44	3	Parcours et interactions	Erreurs récupérables	Explication et nouvelle tentative adaptée	VALIDE
+UX-3-45	3	Parcours et interactions	Fonction indisponible	Explication et conditions nécessaires	VALIDE
+UX-3-46	3	Accessibilité ergonomique	Utilisation à une main	Commandes essentielles accessibles en bas	VALIDE
+UX-3-47	3	Accessibilité ergonomique	Gestes	Facultatifs avec alternative visible	VALIDE
+UX-3-48	3	Accessibilité ergonomique	Ordre de lecture TalkBack	Logique et contrôlé	VALIDE
+UX-3-49	3	Accessibilité ergonomique	Grandes tailles de caractères	Interface adaptative sans perte de contenu	VALIDE
+UX-3-50	3	Accessibilité ergonomique	Informations importantes	Texte, symbole et couleur	VALIDE
+UX-4-01	4	Accueil	En-tête	Logo officiel Pépouz’ et titre sobre	VALIDE
+UX-4-02	4	Accueil	Indicateur principal	Logo officiel souriant vert si fonctionnement normal, orange neutre en alerte, rouge sans sourire en cas de problème ; état textuel conservé. Remplace le bouclier approuvé initialement.	VALIDE_MODIFIE
+UX-4-03	4	Accueil	Position de l'état de protection	En haut de l'écran	VALIDE
+UX-4-04	4	Accueil	Commande principale	Dans la carte de protection	VALIDE
+UX-4-05	4	Accueil	Raccourcis	Grille de deux colonnes	VALIDE
+UX-4-06	4	Accueil	Informations complémentaires	Synthèse sous les raccourcis	VALIDE
+UX-4-07	4	Accueil	Décoration visuelle	Aucune illustration superflue	VALIDE
+UX-4-08	4	Accueil	Accueil sans historique	Message neutre et utile	VALIDE
+UX-4-09	4	Filtrage DNS et protection	Présentation du service DNS	Carte avec état et commande	VALIDE
+UX-4-10	4	Filtrage DNS et protection	Services de protection	Cartes individuelles	VALIDE
+UX-4-11	4	Filtrage DNS et protection	État de fonctionnement	État précis de chaque service	VALIDE
+UX-4-12	4	Filtrage DNS et protection	Informations techniques DNS	Section détaillée repliable	VALIDE
+UX-4-13	4	Filtrage DNS et protection	Dernière vérification	Date et heure explicites	VALIDE
+UX-4-14	4	Filtrage DNS et protection	Désactivation du service	Commande secondaire avec confirmation adaptée	VALIDE
+UX-4-15	4	Filtrage DNS et protection	Protection partiellement opérationnelle	Bannière explicative et détail	VALIDE
+UX-4-16	4	Filtrage DNS et protection	Permissions manquantes	Action guidée vers la permission nécessaire	VALIDE
+UX-4-17	4	Cybersécurité et sécurité Android	Organisation des vérifications	Catégories thématiques	VALIDE
+UX-4-18	4	Cybersécurité et sécurité Android	Résultat individuel	Icône, état, explication	VALIDE
+UX-4-19	4	Cybersécurité et sécurité Android	Priorité des problèmes	Gravité réelle et action possible	VALIDE
+UX-4-20	4	Cybersécurité et sécurité Android	Vérification impossible	État Non vérifiable avec motif	VALIDE
+UX-4-21	4	Cybersécurité et sécurité Android	Conseils de sécurité	Contextuels et proportionnés	VALIDE
+UX-4-22	4	Cybersécurité et sécurité Android	Détails techniques	Accessibles sur demande	VALIDE
+UX-4-23	4	Cybersécurité et sécurité Android	Résultat général	Synthèse factuelle sans note arbitraire	VALIDE
+UX-4-24	4	Règles et exceptions	Liste des exceptions	Liste structurée avec état	VALIDE
+UX-4-25	4	Règles et exceptions	Ajout d'une exception	Bouton Ajouter explicite	VALIDE
+UX-4-26	4	Règles et exceptions	Modification	Sélection de l'élément puis formulaire	VALIDE
+UX-4-27	4	Règles et exceptions	Suppression	Action explicite avec confirmation adaptée	VALIDE
+UX-4-28	4	Règles et exceptions	Validation des entrées	Erreur contextuelle avant application	VALIDE
+UX-4-29	4	Règles et exceptions	Recherche	Champ visible quand la liste le justifie	VALIDE
+UX-4-30	4	Règles et exceptions	Liste vide	Explication et action Ajouter	VALIDE
+UX-4-31	4	Activité et historique	Période initiale	Aujourd'hui	VALIDE
+UX-4-32	4	Activité et historique	Compteurs	Valeurs réelles avec libellés	VALIDE
+UX-4-33	4	Activité et historique	Graphiques d'activité	Graphiques simples sans effet décoratif	VALIDE
+UX-4-34	4	Activité et historique	Événements	Liste chronologique avec heure et type	VALIDE
+UX-4-35	4	Activité et historique	Filtres	Puces avec réinitialisation accessible	VALIDE
+UX-4-36	4	Activité et historique	Détail des requêtes	Informations disponibles et données sensibles maîtrisées	VALIDE
+UX-4-37	4	Activité et historique	Absence de données	Explication de la disponibilité des données	VALIDE
+UX-4-38	4	Activité et historique	Effacement de l'historique	Commande dédiée et confirmation	VALIDE
+UX-4-39	4	Tests, audits et rapports	Accès au diagnostic	Section clairement identifiée dans Activité	VALIDE
+UX-4-40	4	Tests, audits et rapports	Commande de lancement	Lancer les tests	VALIDE
+UX-4-41	4	Tests, audits et rapports	Progression	Nombre de tests réalisés sur le total connu	VALIDE
+UX-4-42	4	Tests, audits et rapports	Test en cours	Nom et état du test courant	VALIDE
+UX-4-43	4	Tests, audits et rapports	Résultats	Synthèse chiffrée structurée	VALIDE
+UX-4-44	4	Tests, audits et rapports	Détails des tests	Liste dépliable avec justification	VALIDE
+UX-4-45	4	Tests, audits et rapports	Échec d'un test	Cause disponible et solution éventuelle	VALIDE
+UX-4-46	4	Tests, audits et rapports	Export	Bouton Exporter le rapport	VALIDE
+UX-4-47	4	Tests, audits et rapports	Confidentialité de l'export	Aperçu et contrôle des données exportées	VALIDE
+UX-4-48	4	Réglages et maintenance	Catégories	Sections avec titres et cartes	VALIDE
+UX-4-49	4	Réglages et maintenance	Apparence	Clair, sombre et système	VALIDE
+UX-4-50	4	Réglages et maintenance	Présentation des préférences	Libellé et description si nécessaire	VALIDE
+UX-4-51	4	Réglages et maintenance	Réglages avancés	Section repliable avec explications	VALIDE
+UX-4-52	4	Réglages et maintenance	Mises à jour	Version, état et action disponible	VALIDE
+UX-4-53	4	Réglages et maintenance	Réinitialisation	Zone distincte des réglages courants	VALIDE
+UX-4-54	4	Réglages et maintenance	À propos	Logo, version, informations et liens utiles	VALIDE
+UX-4-55	4	Interfaces transversales	Première ouverture	Présentation courte et ignorable	VALIDE
+UX-4-56	4	Interfaces transversales	Permissions	Explication contextuelle avant demande native	VALIDE
+UX-4-57	4	Interfaces transversales	Notifications système	Sobres et factuelles	VALIDE
+UX-4-58	4	Interfaces transversales	Erreur critique	Explication claire et action de récupération	VALIDE
+UX-4-59	4	Interfaces transversales	Chargement initial	Logo sobre et état réel d'initialisation	VALIDE
+UX-4-60	4	Interfaces transversales	Confirmation importante	Conséquences et commandes explicites	VALIDE
+UX-5-01	5	Identité et tonalité	Ton général	Professionnel, accessible et rassurant	VALIDE
+UX-5-02	5	Identité et tonalité	Adresse à l’utilisateur	Vouvoiement	VALIDE
+UX-5-03	5	Identité et tonalité	Personnalité de Pépouz’	Sobre et bienveillante	VALIDE
+UX-5-04	5	Identité et tonalité	Usage du nom Pépouz’	Lorsque pertinent	VALIDE
+UX-5-05	5	Identité et tonalité	Humour	Absent des messages fonctionnels et de sécurité	VALIDE
+UX-5-06	5	Identité et tonalité	Ponctuation	Sobre, sans exclamations superflues	VALIDE
+UX-5-07	5	Identité et tonalité	Émojis	Aucun dans les textes fonctionnels	VALIDE
+UX-5-08	5	Identité et tonalité	Promesses	Strictement limitées aux capacités vérifiables	VALIDE
+UX-5-09	5	Titres et navigation	Accueil	Accueil	VALIDE
+UX-5-10	5	Titres et navigation	Protection	Protection	VALIDE
+UX-5-11	5	Titres et navigation	Activité	Activité	VALIDE
+UX-5-12	5	Titres et navigation	Réglages	Réglages	VALIDE
+UX-5-13	5	Titres et navigation	Section d’audit	Tests et audits	VALIDE
+UX-5-14	5	Titres et navigation	Section de filtrage	Filtrage DNS	VALIDE
+UX-5-15	5	Titres et navigation	Section d’exclusion	Exceptions	VALIDE
+UX-5-16	5	Titres et navigation	Informations sur l’application	À propos	VALIDE
+UX-5-17	5	Actions et boutons	Activation DNS	Activer le filtrage	VALIDE
+UX-5-18	5	Actions et boutons	Désactivation DNS	Désactiver le filtrage	VALIDE
+UX-5-19	5	Actions et boutons	Démarrage des tests	Lancer les tests	VALIDE
+UX-5-20	5	Actions et boutons	Accès aux résultats	Consulter les résultats	VALIDE
+UX-5-21	5	Actions et boutons	Export	Exporter le rapport	VALIDE
+UX-5-22	5	Actions et boutons	Ajout d’une exception	Ajouter une exception	VALIDE
+UX-5-23	5	Actions et boutons	Application des changements	Appliquer les modifications	VALIDE
+UX-5-24	5	Actions et boutons	Nouvelle tentative	Réessayer	VALIDE
+UX-5-25	5	Actions et boutons	Annulation	Annuler	VALIDE
+UX-5-26	5	Actions et boutons	Suppression	Supprimer	VALIDE
+UX-5-27	5	États de protection	DNS opérationnel	Filtrage DNS actif	VALIDE
+UX-5-28	5	États de protection	DNS désactivé	Filtrage DNS inactif	VALIDE
+UX-5-29	5	États de protection	Démarrage	Activation en cours	VALIDE
+UX-5-30	5	États de protection	État dégradé	Vérification nécessaire	VALIDE
+UX-5-31	5	États de protection	Service indisponible	Filtrage indisponible	VALIDE
+UX-5-32	5	États de protection	Permission absente	Autorisation nécessaire	VALIDE
+UX-5-33	5	États de protection	État inconnu	État non vérifié	VALIDE
+UX-5-34	5	États de protection	Limites de la protection	Explication factuelle et contextualisée	VALIDE
+UX-5-35	5	Tests et rapports	Test conforme	Réussi	VALIDE
+UX-5-36	5	Tests et rapports	Test non conforme	Échec	VALIDE
+UX-5-37	5	Tests et rapports	Test impossible	Non vérifiable	VALIDE
+UX-5-38	5	Tests et rapports	Test sans objet	Non applicable	VALIDE
+UX-5-39	5	Tests et rapports	Test non lancé	Non exécuté	VALIDE
+UX-5-40	5	Tests et rapports	Résultat informatif	Information	VALIDE
+UX-5-41	5	Tests et rapports	Progression	Nombre réalisé sur total connu	VALIDE
+UX-5-42	5	Tests et rapports	Résultat global	Synthèse des résultats réels	VALIDE
+UX-5-43	5	Tests et rapports	Détails techniques	Explication accessible puis détails	VALIDE
+UX-5-44	5	Tests et rapports	Date des résultats	Date et heure explicites	VALIDE
+UX-5-45	5	Erreurs et avertissements	Structure d’une erreur	Problème, conséquence et solution éventuelle	VALIDE
+UX-5-46	5	Erreurs et avertissements	Cause inconnue	Indiquer que la cause n’est pas identifiée	VALIDE
+UX-5-47	5	Erreurs et avertissements	Erreur récupérable	Explication et action de récupération	VALIDE
+UX-5-48	5	Erreurs et avertissements	Erreur de saisie	Message près du champ concerné	VALIDE
+UX-5-49	5	Erreurs et avertissements	Avertissements de sécurité	Proportionnés aux risques vérifiés	VALIDE
+UX-5-50	5	Erreurs et avertissements	Responsabilité	Formulation neutre sans culpabilisation	VALIDE
+UX-5-51	5	Erreurs et avertissements	Codes d’erreur	Disponibles dans les détails techniques	VALIDE
+UX-5-52	5	Erreurs et avertissements	Fonction indisponible	Motif et conditions nécessaires	VALIDE
+UX-5-53	5	Confirmations et notifications	Titre de confirmation	Question décrivant l’action exacte	VALIDE
+UX-5-54	5	Confirmations et notifications	Conséquences	Précises, courtes et vérifiables	VALIDE
+UX-5-55	5	Confirmations et notifications	Boutons de confirmation	Verbe explicite et Annuler	VALIDE
+UX-5-56	5	Confirmations et notifications	Notification permanente	État factuel du service	VALIDE
+UX-5-57	5	Confirmations et notifications	Notification de diagnostic	Résultat disponible	VALIDE
+UX-5-58	5	Confirmations et notifications	Mise à jour réussie	Information concise	VALIDE
+UX-5-59	5	Confirmations et notifications	Informations sensibles	Masquées par défaut dans les notifications	VALIDE
+UX-5-60	5	Confirmations et notifications	Actions réussies	Confirmation discrète si utile	VALIDE
+UX-5-61	5	Aide et pédagogie	Termes techniques	Expliqués lors de la première rencontre	VALIDE
+UX-5-62	5	Aide et pédagogie	Explication du DNS	Courte puis détails facultatifs	VALIDE
+UX-5-63	5	Aide et pédagogie	Explication du VPN local	Préciser le fonctionnement et ses limites réelles	VALIDE
+UX-5-64	5	Aide et pédagogie	Conseils de cybersécurité	Factuels et adaptés au contexte	VALIDE
+UX-5-65	5	Aide et pédagogie	Première utilisation	Présentation des capacités et limites	VALIDE
+UX-5-66	5	Aide et pédagogie	Aide contextuelle	Accessible depuis les éléments concernés	VALIDE
+UX-5-67	5	Aide et pédagogie	Confidentialité	Décrire les pratiques réellement implémentées	VALIDE
+UX-5-68	5	Aide et pédagogie	Longueur des textes	Concise avec détails accessibles	VALIDE
+UX-5-69	5	Aide et pédagogie	Anglicismes	Évités sauf termes techniques indispensables	VALIDE
+UX-5-70	5	Aide et pédagogie	Cohérence rédactionnelle	Glossaire et catalogue centralisés	VALIDE
+UX-6-01	6	Logo et identité dynamique	Changement d’expression	Transition douce	VALIDE
+UX-6-02	6	Logo et identité dynamique	Changement de couleur	Fondu de 240 ms	VALIDE
+UX-6-03	6	Logo et identité dynamique	Logo en fonctionnement normal	Sourire statique	VALIDE
+UX-6-04	6	Logo et identité dynamique	Logo en alerte	Expression neutre orange	VALIDE
+UX-6-05	6	Logo et identité dynamique	Logo en erreur	Expression sérieuse rouge	VALIDE
+UX-6-06	6	Logo et identité dynamique	Logo pendant une vérification	Expression neutre bleue et indicateur discret	VALIDE
+UX-6-07	6	Logo et identité dynamique	Retour à un état normal	Transition discrète vers le sourire	VALIDE
+UX-6-08	6	Logo et identité dynamique	Taille du logo	Identique pour tous les états	VALIDE
+UX-6-09	6	Transitions et navigation	Transition entre écrans	Fondu et léger déplacement	VALIDE
+UX-6-10	6	Transitions et navigation	Durée standard	220 ms	VALIDE
+UX-6-11	6	Transitions et navigation	Navigation inférieure	Animation de l’indicateur de sélection	VALIDE
+UX-6-12	6	Transitions et navigation	Retour Android	Transition native cohérente	VALIDE
+UX-6-13	6	Transitions et navigation	Ouverture des détails	Dépliage progressif	VALIDE
+UX-6-14	6	Transitions et navigation	Défilement	Comportement natif Android	VALIDE
+UX-6-15	6	Transitions et navigation	Première ouverture	Animation courte du logo si nécessaire	VALIDE
+UX-6-16	6	Transitions et navigation	Changement de thème	Transition courte si compatible	VALIDE
+UX-6-17	6	Boutons et commandes	Pression sur un bouton	Retour visuel tonal discret	VALIDE
+UX-6-18	6	Boutons et commandes	Interrupteurs	Animation native Material 3	VALIDE
+UX-6-19	6	Boutons et commandes	Sélection d’un filtre	Changement tonal progressif	VALIDE
+UX-6-20	6	Boutons et commandes	Bouton désactivé	Atténuation sobre	VALIDE
+UX-6-21	6	Boutons et commandes	Validation d’une action	Confirmation visuelle discrète	VALIDE
+UX-6-22	6	Boutons et commandes	Erreur de saisie	Bordure et message contextuel	VALIDE
+UX-6-23	6	Boutons et commandes	Retour haptique courant	Respect des préférences système	VALIDE
+UX-6-24	6	Boutons et commandes	Retour haptique important	Discret lorsque pertinent	VALIDE
+UX-6-25	6	Chargements et résultats	Chargement court	Indicateur uniquement si nécessaire	VALIDE
+UX-6-26	6	Chargements et résultats	Chargement indéterminé	Indicateur natif discret	VALIDE
+UX-6-27	6	Chargements et résultats	Progression des tests	Barre liée à la progression réelle	VALIDE
+UX-6-28	6	Chargements et résultats	Actualisation des compteurs	Transition courte sans comptage artificiel	VALIDE
+UX-6-29	6	Chargements et résultats	Graphiques	Apparition sobre	VALIDE
+UX-6-30	6	Chargements et résultats	Fin du diagnostic	Transition vers les résultats	VALIDE
+UX-6-31	6	Chargements et résultats	Nouvelle tentative	Indicateur adapté à l’opération	VALIDE
+UX-6-32	6	Chargements et résultats	Annulation	Arrêt de l’animation et état explicite	VALIDE
+UX-6-33	6	Dialogues, performances et accessibilité	Ouverture des dialogues	Fondu et léger agrandissement	VALIDE
+UX-6-34	6	Dialogues, performances et accessibilité	Panneaux inférieurs	Transition native Material	VALIDE
+UX-6-35	6	Dialogues, performances et accessibilité	Snackbar	Apparition et disparition discrètes	VALIDE
+UX-6-36	6	Dialogues, performances et accessibilité	Alertes importantes	Bannière stable sans clignotement	VALIDE
+UX-6-37	6	Dialogues, performances et accessibilité	Animations hors écran	Arrêt systématique	VALIDE
+UX-6-38	6	Dialogues, performances et accessibilité	Réduction des animations	Respect des préférences Android	VALIDE
+UX-6-39	6	Dialogues, performances et accessibilité	Économie d’énergie	Aucune animation décorative permanente	VALIDE
+UX-6-40	6	Dialogues, performances et accessibilité	Implémentation	Composants natifs et ressources vectorielles légères	VALIDE
+UX-7-01	7	Lisibilité et typographie	Taille des caractères	Respect intégral des préférences Android	PROPOSE
+UX-7-02	7	Lisibilité et typographie	Police	Police officielle validée avec excellente lisibilité	PROPOSE
+UX-7-03	7	Lisibilité et typographie	Agrandissement	Adaptation de la disposition au texte agrandi	PROPOSE
+UX-7-04	7	Lisibilité et typographie	Textes longs	Retour à la ligne et hauteur adaptative	PROPOSE
+UX-7-05	7	Lisibilité et typographie	Interlignage	Équilibré et proportionnel	PROPOSE
+UX-7-06	7	Lisibilité et typographie	Contrastes	Contrastes renforcés sur tous les textes essentiels	PROPOSE
+UX-7-07	7	Lisibilité et typographie	Alignement des textes	À gauche pour les paragraphes	PROPOSE
+UX-7-08	7	Lisibilité et typographie	Informations secondaires	Lisibles sans atténuation excessive	PROPOSE
+UX-7-09	7	Perception visuelle et couleurs	États de protection	Logo expressif, couleur et texte	PROPOSE
+UX-7-10	7	Perception visuelle et couleurs	Daltonisme	Palette vérifiée et informations redondantes	PROPOSE
+UX-7-11	7	Perception visuelle et couleurs	Thème sombre	Contrastes vérifiés composant par composant	PROPOSE
+UX-7-12	7	Perception visuelle et couleurs	Graphiques	Couleurs, légendes et valeurs accessibles	PROPOSE
+UX-7-13	7	Perception visuelle et couleurs	État sélectionné	Fond tonal, texte et icône adaptée	PROPOSE
+UX-7-14	7	Perception visuelle et couleurs	Alertes	Symbole et texte explicite	PROPOSE
+UX-7-15	7	Perception visuelle et couleurs	États indisponibles	Atténuation lisible et motif accessible	PROPOSE
+UX-7-16	7	Perception visuelle et couleurs	Mode contraste élevé	Prise en compte des réglages système lorsque disponibles	PROPOSE
+UX-7-17	7	Accessibilité tactile et motrice	Zones tactiles	48 × 48 dp minimum, 52 dp pour les boutons principaux	PROPOSE
+UX-7-18	7	Accessibilité tactile et motrice	Espacement des commandes	Suffisant pour éviter les erreurs de pression	PROPOSE
+UX-7-19	7	Accessibilité tactile et motrice	Actions importantes	Boutons explicites et facilement atteignables	PROPOSE
+UX-7-20	7	Accessibilité tactile et motrice	Gestes complexes	Toujours accompagnés d’une alternative visible	PROPOSE
+UX-7-21	7	Accessibilité tactile et motrice	Appuis longs	Facultatifs uniquement	PROPOSE
+UX-7-22	7	Accessibilité tactile et motrice	Actions destructives	Confirmation explicite et conséquences	PROPOSE
+UX-7-23	7	Accessibilité tactile et motrice	Utilisation à une main	Navigation et commandes courantes en bas	PROPOSE
+UX-7-24	7	Accessibilité tactile et motrice	Clavier et contrôle externe	Navigation et activation accessibles	PROPOSE
+UX-7-25	7	TalkBack et technologies d’assistance	Libellés accessibles	Descriptions concises et explicites	PROPOSE
+UX-7-26	7	TalkBack et technologies d’assistance	Ordre de lecture	Ordre logique conforme à la hiérarchie visuelle	PROPOSE
+UX-7-27	7	TalkBack et technologies d’assistance	Logo expressif	État annoncé sans lecture redondante	PROPOSE
+UX-7-28	7	TalkBack et technologies d’assistance	Interrupteurs	Nom, rôle et état accessibles	PROPOSE
+UX-7-29	7	TalkBack et technologies d’assistance	Changement d’état important	Annonce accessible et proportionnée	PROPOSE
+UX-7-30	7	TalkBack et technologies d’assistance	Progression des tests	Progression réelle annoncée à intervalles utiles	PROPOSE
+UX-7-31	7	TalkBack et technologies d’assistance	Dialogues	Focus initial logique et restitution du focus	PROPOSE
+UX-7-32	7	TalkBack et technologies d’assistance	Graphiques	Résumé textuel et données accessibles	PROPOSE
+UX-7-33	7	Adaptabilité et confort d’utilisation	Réduction des animations	Respect des préférences Android	PROPOSE
+UX-7-34	7	Adaptabilité et confort d’utilisation	Vibrations	Respect des préférences système	PROPOSE
+UX-7-35	7	Adaptabilité et confort d’utilisation	Petits écrans	Disposition adaptative sans perte de contenu	PROPOSE
+UX-7-36	7	Adaptabilité et confort d’utilisation	Grandes tailles de caractères	Passage en colonne unique si nécessaire	PROPOSE
+UX-7-37	7	Adaptabilité et confort d’utilisation	Tablettes et grands écrans	Adaptation progressive de la disposition	PROPOSE
+UX-7-38	7	Adaptabilité et confort d’utilisation	Orientation paysage	Interface fonctionnelle et adaptable	PROPOSE
+UX-7-39	7	Adaptabilité et confort d’utilisation	Aide aux utilisateurs novices	Explications contextuelles courtes	PROPOSE
+UX-7-40	7	Adaptabilité et confort d’utilisation	Simplicité cognitive	Une hiérarchie claire et des actions prévisibles	PROPOSE

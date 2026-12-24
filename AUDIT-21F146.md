@@ -1,0 +1,19 @@
+# Audit 21f146 — J2 : recette hôte consolidée et préparation de l'intégration
+
+Base candidate 21f145 : deux empreintes SHA-256 vérifiées. Git local reconstitué depuis archive. Git ls-remote échoue (DNS), mais lecture distante par le connecteur GitHub réussie : branche codex/jalon-1-21f119 = 446d920c16ceae4096880e4f516350065fdab3fe ; CI75 (run 47882169566) completed/success. Ce n'est pas la CI du nouveau candidat. Arbre de référence distant 2014a1337c617f8ea2f00cc0478b44808f8c675b. ZIP 21f119 SHA conforme à son manifeste, correctif CI74 appliqué, puis reconstruction des quatre fichiers divergents (.github/workflows/android.yml, scripts/test-experimental-privacy.py, scripts/test-maven-pins.py, scripts/test-ui-policy.py) d'après les blobs distants. Empreinte de l'arbre complet exactement identique. Commit local temporaire distinct du commit GitHub.
+
+## Modification
+
+Le validateur historique devient une campagne hôte consolidée : liste explicite de 25 scripts Python, suite Pépouz’ Filter Lab, JVM, expérimentale, tests du validateur et revue des acquisitions. Chaque résultat exécuté contient nom, taille et SHA-256 du journal. Contrôle du SHA-256 du validateur et de l'identité candidate au début/à la fin ; ce contrôle n'atteste pas l'ensemble des sources. Réseau public non demandé par défaut ; TLS privé de laboratoire sur boucle locale. Aucun changement de code Android, Pépouz’ Filter Lab, permission, dépendance, politique de blocage, contrat, workflow ou branding à ce stade. Aucune admission ni publication.
+
+## Première campagne (conservée)
+
+Code 1 : 30 suites réussies, une suite historique autonome en échec. test-android-privacy.py : 35 tests, 3 échecs et 1 erreur, liés au contrat non-boot et aux anciens marqueurs de mise à jour et de publication du runtime. La suite actuelle test-experimental-privacy.py (54 tests) hérite des contrôles historiques et redéfinit les invariants remplacés par l'architecture candidate ; elle réussit. Les assertions historiques ne sont pas supprimées ni affaiblies. L'ancien contrôle direct est explicitement not_applicable dans la campagne candidate. La première campagne a été lancée avant la correction ; le validateur a été modifié pendant son exécution, son champ validator_sha256 calculé en fin n'atteste donc pas l'outil initial. Archive conservée comme trace de diagnostic, pas preuve de la version finale du validateur. L'identité est désormais contrôlée au début et à la fin, et une seconde campagne intégrale est exécutée sur l'outil corrigé.
+
+## Seconde campagne (finale)
+
+Code 0 : 30 suites executed_ok ; 1 contrôle historique not_applicable, réseau public not_requested. 323 tests Pépouz’ Filter Lab, 54 confidentialité actuelle, 105 politique UI, 23 CI, 9 supply-chain, 10 validateur (2 nouveaux cas, test d'empreinte étendu), 16 revue acquisitions ; JVM et expérimental complets code 0. Tests H4/H5, TLS privé, Maven, licences, signature et bundle réussis. Vérification des 30 journaux (taille/SHA-256) et empreinte du validateur conforme au fichier final. Branding et supply-chain conformes. Les archives conservent les logs bruts. Le test de capacité Linux et les tests Windows natifs ne sont pas rejoués dans cette campagne portable. Aucun APK, RustSec, build Android, Lint ou CI nouvelle exécutés ici. L'absence de réseau public est volontaire ; aucune qualification juridique, H4/H5 réelle ou statistique indépendante n'est acquise.
+
+## Intégration et suite
+
+Patch intermédiaire depuis 21f145 et patch cumulatif depuis l'arbre exact 446d920c. Vérifier le SHA de départ et un arbre propre avant toute application ; ne jamais cumuler les deux patches. Publication verrouillée. Voir docs/codex/J2-RECETTE-21F146.md. J2 reste ouvert jusqu'à qualification réelle, industrialisation, recette Windows/Linux et CI/APK du SHA candidat. Aucun push, signature officielle, déploiement, publication ou dépense.

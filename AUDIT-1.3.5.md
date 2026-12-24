@@ -1,9 +1,9 @@
-# Audit et intégration expérimentale — BloquePub 1.3.5
+# Audit et intégration expérimentale — Pépouz’ 1.3.5
 
 ## Provenance
 Base : archive 1.3.4 déjà importée, reconstitution du dernier commit GitHub `b0ed469d60964618be8cbad484dda66f5c35b0e5`. Le clonage direct est impossible ici (résolution DNS). Les changements GitHub des commits de correction CI/Lint ont été réappliqués et les hashes blob des deux workflows, de MainActivity et de app/build.gradle concordaient exactement avec le dernier commit avant les nouvelles modifications. Les autres fichiers proviennent de l'archive précédemment importée; ils n'ont pas tous été comparés octet par octet au dépôt distant.
 
-Référence distante : https://github.com/aurelien8485838/BloquePub/commit/b0ed469d60964618be8cbad484dda66f5c35b0e5
+Référence distante : https://github.com/aurelien8485838/Pepouz/commit/b0ed469d60964618be8cbad484dda66f5c35b0e5
 - Android CI `46972609056`: succès; release ignorée volontairement. APK Debug précédent récupéré, 46 713 octets, ZIP dont SHA-256 concorde avec l'API GitHub, absence de .so confirmée.
 - TCP experimental `46972608965`: succès hôte et quatre ABI pour le code précédent, pas le nouveau code.
 - Cargo.lock récupéré des artifacts `15652959302` et `15655188402`, fichiers identiques. La CI utilise maintenant `--locked` sans régénérer les dépendances.

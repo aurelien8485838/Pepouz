@@ -1,4 +1,4 @@
-# Pépouze 1.6.0 — audit initial de sécurité
+# Pépouz’ 1.6.0 — audit initial de sécurité
 Base distante : 296db967bb7e7af2162f76b1e0990e20c4a14ad2 (1.5.6).
 
 ## Constats et corrections

@@ -1,4 +1,4 @@
-# Audit Pépouze 1.4.2 — politique DNS commune
+# Audit Pépouz’ 1.4.2 — politique DNS commune
 
 Base distante : `8d3645a43f32ef2c3e58985c2cf4798a4b1ecb5e` (1.4.1). Base locale : ZIP 1.4.1; empreintes Git des sept fichiers préexistants modifiés comparées au dépôt distant, toutes concordantes. Les autres fichiers n’ont pas tous été comparés.
 

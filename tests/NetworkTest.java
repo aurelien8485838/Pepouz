@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
@@ -6,7 +6,8 @@ public final class NetworkTest {
  static int checks;
  static void ok(boolean b){if(!b)throw new AssertionError("Network test "+(checks+1));checks++;}
  static byte[] query(){return new byte[]{1,2,1,0,0,1,0,0,0,0,0,0,1,'a',3,'c','o','m',0,0,1,0,1};}
- static byte[] answer(byte[] q,long ttl){byte[] r=Arrays.copyOf(q,q.length+16);r[2]=(byte)0x81;r[3]=(byte)0x80;Dns.put(r,6,1);int p=q.length;r[p]=(byte)0xc0;r[p+1]=12;Dns.put(r,p+2,1);Dns.put(r,p+4,1);DnsCache.put32(r,p+6,ttl);Dns.put(r,p+10,4);r[p+12]=1;r[p+13]=2;r[p+14]=3;r[p+15]=4;return r;}
+ // Insert the synthetic answer before any additional records (including OPT).
+ static byte[] answer(byte[] q,long ttl){int p=Dns.question(q).end;byte[] r=Arrays.copyOf(q,q.length+16);System.arraycopy(q,p,r,p+16,q.length-p);r[2]=(byte)0x81;r[3]=(byte)0x80;Dns.put(r,6,1);r[p]=(byte)0xc0;r[p+1]=12;Dns.put(r,p+2,1);Dns.put(r,p+4,1);DnsCache.put32(r,p+6,ttl);Dns.put(r,p+10,4);r[p+12]=1;r[p+13]=2;r[p+14]=3;r[p+15]=4;return r;}
  public static void main(String[] args)throws Exception{
  byte[] q=query(),r=answer(q,10);AtomicLong now=new AtomicLong();DnsCache cache=new DnsCache(2,8192,now::get);cache.put(q,r);ok(cache.size()==1);ok(Arrays.equals(cache.get(q),r));byte[] q2=q.clone();q2[0]=42;now.set(3000);byte[] hit=cache.get(q2);ok(hit[0]==42);ok(DnsCache.u32(hit,q.length+6)==7);ok(DnsCache.u32(r,q.length+6)==10);hit[0]=0;ok(cache.get(q2)[0]==42);now.set(10000);ok(cache.get(q)==null);ok(cache.size()==0);
  cache.put(q,answer(q,0));ok(cache.size()==0);cache.put(q,Dns.error(q,Dns.question(q),3));ok(cache.size()==0);byte[] tc=r.clone();tc[2]|=2;cache.put(q,tc);ok(cache.size()==0);cache.put(q,Arrays.copyOf(r,r.length-1));ok(cache.size()==0);byte[] bad=r.clone();bad[q.length+1]=(byte)255;cache.put(q,bad);ok(cache.size()==0);cache.put(q,Arrays.copyOf(r,r.length+1));ok(cache.size()==0);
@@ -15,6 +16,18 @@ public final class NetworkTest {
  byte[] b=q.clone(),c=q.clone();b[13]='b';c[13]='c';cache.put(q,r);cache.put(b,answer(b,10));cache.get(q);cache.put(c,answer(c,10));ok(cache.get(b)==null);ok(cache.get(q)!=null);ok(cache.size()==2);cache.clear();ok(cache.size()==0);DnsCache tiny=new DnsCache(2,32,now::get);tiny.put(q,r);ok(tiny.size()==0);
  AtomicInteger requests=new AtomicInteger();Resolver resolver=new Resolver(x->{requests.incrementAndGet();return answer(x,30);},now::get);resolver.resolve(q);resolver.resolve(q2);ok(requests.get()==1);resolver.networkChanged();resolver.resolve(q);ok(requests.get()==2);
  CountDownLatch started=new CountDownLatch(1),release=new CountDownLatch(1);Resolver racing=new Resolver(x->{started.countDown();try{release.await();}catch(InterruptedException e){throw new java.io.InterruptedIOException();}return answer(x,30);},now::get);ExecutorService pool=Executors.newSingleThreadExecutor();try{Future<Boolean> f=pool.submit(()->{try{racing.resolve(q);return false;}catch(java.io.IOException e){return true;}});ok(started.await(2,TimeUnit.SECONDS));racing.networkChanged();release.countDown();ok(f.get(2,TimeUnit.SECONDS));}finally{release.countDown();pool.shutdownNow();}
+ // Two upstream requests can overlap on a cache miss. The last completed
+ // NXDOMAIN must not leave the earlier positive response in the cache.
+ DnsCache superseded=new DnsCache(2,8192,now::get);
+ superseded.put(q,r);superseded.put(q,Dns.error(q,Dns.question(q),2));ok(superseded.get(q)!=null);
+ superseded.put(q,tc);ok(superseded.get(q)!=null);
+ superseded.put(q,Arrays.copyOf(r,r.length-1));ok(superseded.get(q)!=null);
+ superseded.put(q,Dns.error(q,Dns.question(q),3));ok(superseded.get(q)==null);
+ superseded.put(q,r);superseded.put(q,answer(q,0));ok(superseded.get(q)==null);
+ superseded.put(q,r);superseded.put(q,Dns.error(q,Dns.question(q),0));ok(superseded.get(q)==null);
+ CountDownLatch firstEntered=new CountDownLatch(1),secondEntered=new CountDownLatch(1),firstRelease=new CountDownLatch(1),secondRelease=new CountDownLatch(1);
+ AtomicInteger overlapCalls=new AtomicInteger();Resolver overlap=new Resolver(x->{int call=overlapCalls.incrementAndGet();try{if(call==1){firstEntered.countDown();firstRelease.await();return answer(x,30);}if(call==2){secondEntered.countDown();secondRelease.await();}}catch(InterruptedException e){Thread.currentThread().interrupt();throw new java.io.InterruptedIOException();}return Dns.error(x,Dns.question(x),3);},now::get);
+ ExecutorService concurrent=Executors.newFixedThreadPool(2);try{Future<byte[]> first=concurrent.submit(()->overlap.resolve(q));ok(firstEntered.await(2,TimeUnit.SECONDS));Future<byte[]> second=concurrent.submit(()->overlap.resolve(q2));ok(secondEntered.await(2,TimeUnit.SECONDS));firstRelease.countDown();ok((first.get(2,TimeUnit.SECONDS)[3]&15)==0);secondRelease.countDown();ok((second.get(2,TimeUnit.SECONDS)[3]&15)==3);ok((overlap.resolve(q)[3]&15)==3);ok(overlapCalls.get()==3);}finally{firstRelease.countDown();secondRelease.countDown();concurrent.shutdownNow();}
  Random random=new Random(13);for(int i=0;i<100000;i++){byte[] f=Arrays.copyOf(r,q.length+random.nextInt(100));for(int j=q.length;j<f.length;j++)f[j]=(byte)random.nextInt(256);cache.put(q,f);Dns.udpSize(f);}ok(true);
  System.out.println(checks+" assertions réseau OK; 100000 réponses mutées sans exception");}
 }

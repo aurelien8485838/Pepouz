@@ -1,0 +1,183 @@
+﻿Pépouz’ Filter Lab	Android	Décision Android	Nature
+FL001	Q06	Branding officiel V2.8 inchangé	Correspondance proposée, non équivalence ni clôture
+FL002	Q29	Java natif et Rust/JNI, modulariser l'existant	Correspondance proposée, non équivalence ni clôture
+FL003	Q85	APK universel <5 Mio sauf nécessité justifiée	Correspondance proposée, non équivalence ni clôture
+FL003	Q86	PSS repos <50 Mio, activité <80 Mio	Correspondance proposée, non équivalence ni clôture
+FL003	Q87	Surcoût batterie <2 points/24 h protocole comparatif	Correspondance proposée, non équivalence ni clôture
+FL003	A18	Mesurer toutes cibles, dépassements justifiés soumis à validation	Correspondance proposée, non équivalence ni clôture
+FL004	Q53	Dépendances verrouillées, audit vulnérabilités/intégrité/licences	Correspondance proposée, non équivalence ni clôture
+FL005	Q92	CI complète, sécurité, recette physique multi-appareils et corrections	Correspondance proposée, non équivalence ni clôture
+FL006	Q92	CI complète, sécurité, recette physique multi-appareils et corrections	Correspondance proposée, non équivalence ni clôture
+FL007	Q29	Java natif et Rust/JNI, modulariser l'existant	Correspondance proposée, non équivalence ni clôture
+FL007	Q94	Stabilité, sécurité, efficacité avant nouveautés	Correspondance proposée, non équivalence ni clôture
+FL008	Q94	Stabilité, sécurité, efficacité avant nouveautés	Correspondance proposée, non équivalence ni clôture
+FL009	Q41	Listes qualifiées et signées avant usage	Correspondance proposée, non équivalence ni clôture
+FL009	Q53	Dépendances verrouillées, audit vulnérabilités/intégrité/licences	Correspondance proposée, non équivalence ni clôture
+FL010	Q93	Publication uniquement après accord explicite PO	Correspondance proposée, non équivalence ni clôture
+FL011	Q10	Sources reconnues, auditées et sélectionnées automatiquement	Correspondance proposée, non équivalence ni clôture
+FL011	Q18	Sources complémentaires reconnues, qualifiées, légalement redistribuables	Correspondance proposée, non équivalence ni clôture
+FL012	Q10	Sources reconnues, auditées et sélectionnées automatiquement	Correspondance proposée, non équivalence ni clôture
+FL012	Q18	Sources complémentaires reconnues, qualifiées, légalement redistribuables	Correspondance proposée, non équivalence ni clôture
+FL013	Q10	Sources reconnues, auditées et sélectionnées automatiquement	Correspondance proposée, non équivalence ni clôture
+FL013	Q18	Sources complémentaires reconnues, qualifiées, légalement redistribuables	Correspondance proposée, non équivalence ni clôture
+FL014	Q18	Sources complémentaires reconnues, qualifiées, légalement redistribuables	Correspondance proposée, non équivalence ni clôture
+FL014	A13	Qualifier et signer listes publicitaires comme sécurité	Correspondance proposée, non équivalence ni clôture
+FL015	Q18	Sources complémentaires reconnues, qualifiées, légalement redistribuables	Correspondance proposée, non équivalence ni clôture
+FL016	Q08	Publicités, traqueurs, domaines publicitaires intrusifs	Correspondance proposée, non équivalence ni clôture
+FL016	Q15	Malwares, phishing, escroqueries, botnets, domaines connus	Correspondance proposée, non équivalence ni clôture
+FL017	Q10	Sources reconnues, auditées et sélectionnées automatiquement	Correspondance proposée, non équivalence ni clôture
+FL017	Q18	Sources complémentaires reconnues, qualifiées, légalement redistribuables	Correspondance proposée, non équivalence ni clôture
+FL018	Q39	Cyberprotection environ 6 h avec reprise avant expiration	Correspondance proposée, non équivalence ni clôture
+FL018	Q41	Listes qualifiées et signées avant usage	Correspondance proposée, non équivalence ni clôture
+FL019	Q43	Conserver dernière liste valide et réessayer automatiquement	Correspondance proposée, non équivalence ni clôture
+FL019	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL020	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL021	Q24	DNS chiffré, secours sécurisé et explicite	Correspondance proposée, non équivalence ni clôture
+FL021	Q45	Hébergement HTTPS statique fiable, signature hors ligne	Correspondance proposée, non équivalence ni clôture
+FL022	Q40	Filtres sur Wi-Fi et mobile avec économie de données	Correspondance proposée, non équivalence ni clôture
+FL022	Q53	Dépendances verrouillées, audit vulnérabilités/intégrité/licences	Correspondance proposée, non équivalence ni clôture
+FL023	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL024	Q10	Sources reconnues, auditées et sélectionnées automatiquement	Correspondance proposée, non équivalence ni clôture
+FL024	Q18	Sources complémentaires reconnues, qualifiées, légalement redistribuables	Correspondance proposée, non équivalence ni clôture
+FL025	Q10	Sources reconnues, auditées et sélectionnées automatiquement	Correspondance proposée, non équivalence ni clôture
+FL025	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL026	Q10	Sources reconnues, auditées et sélectionnées automatiquement	Correspondance proposée, non équivalence ni clôture
+FL026	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL027	Q10	Sources reconnues, auditées et sélectionnées automatiquement	Correspondance proposée, non équivalence ni clôture
+FL027	Q18	Sources complémentaires reconnues, qualifiées, légalement redistribuables	Correspondance proposée, non équivalence ni clôture
+FL028	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL029	Q13	Exceptions publicitaires et de sécurité séparées	Correspondance proposée, non équivalence ni clôture
+FL029	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL029	A12	Exceptions sécurité uniquement avancées, avertissement et confirmation	Correspondance proposée, non équivalence ni clôture
+FL030	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL030	Q51	Reconstruction arrière-plan atomique, cache cohérent	Correspondance proposée, non équivalence ni clôture
+FL031	Q13	Exceptions publicitaires et de sécurité séparées	Correspondance proposée, non équivalence ni clôture
+FL031	Q57	Commandes indépendantes avancées, actives par défaut	Correspondance proposée, non équivalence ni clôture
+FL032	Q08	Publicités, traqueurs, domaines publicitaires intrusifs	Correspondance proposée, non équivalence ni clôture
+FL032	Q15	Malwares, phishing, escroqueries, botnets, domaines connus	Correspondance proposée, non équivalence ni clôture
+FL033	Q10	Sources reconnues, auditées et sélectionnées automatiquement	Correspondance proposée, non équivalence ni clôture
+FL033	Q18	Sources complémentaires reconnues, qualifiées, légalement redistribuables	Correspondance proposée, non équivalence ni clôture
+FL034	Q17	Indicateurs fiables et règles conservatrices	Correspondance proposée, non équivalence ni clôture
+FL035	Q18	Sources complémentaires reconnues, qualifiées, légalement redistribuables	Correspondance proposée, non équivalence ni clôture
+FL036	Q17	Indicateurs fiables et règles conservatrices	Correspondance proposée, non équivalence ni clôture
+FL036	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL037	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL038	Q17	Indicateurs fiables et règles conservatrices	Correspondance proposée, non équivalence ni clôture
+FL038	Q26	Détecter/limiter les contournements compatibles	Correspondance proposée, non équivalence ni clôture
+FL039	Q39	Cyberprotection environ 6 h avec reprise avant expiration	Correspondance proposée, non équivalence ni clôture
+FL039	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL040	Q17	Indicateurs fiables et règles conservatrices	Correspondance proposée, non équivalence ni clôture
+FL040	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL041	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL042	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL043	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL044	Q13	Exceptions publicitaires et de sécurité séparées	Correspondance proposée, non équivalence ni clôture
+FL044	A12	Exceptions sécurité uniquement avancées, avertissement et confirmation	Correspondance proposée, non équivalence ni clôture
+FL045	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL046	Q10	Sources reconnues, auditées et sélectionnées automatiquement	Correspondance proposée, non équivalence ni clôture
+FL046	Q18	Sources complémentaires reconnues, qualifiées, légalement redistribuables	Correspondance proposée, non équivalence ni clôture
+FL046	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL047	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL047	A18	Mesurer toutes cibles, dépassements justifiés soumis à validation	Correspondance proposée, non équivalence ni clôture
+FL048	Q43	Conserver dernière liste valide et réessayer automatiquement	Correspondance proposée, non équivalence ni clôture
+FL048	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL049	Q41	Listes qualifiées et signées avant usage	Correspondance proposée, non équivalence ni clôture
+FL049	A13	Qualifier et signer listes publicitaires comme sécurité	Correspondance proposée, non équivalence ni clôture
+FL050	Q43	Conserver dernière liste valide et réessayer automatiquement	Correspondance proposée, non équivalence ni clôture
+FL050	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL051	Q08	Publicités, traqueurs, domaines publicitaires intrusifs	Correspondance proposée, non équivalence ni clôture
+FL051	Q10	Sources reconnues, auditées et sélectionnées automatiquement	Correspondance proposée, non équivalence ni clôture
+FL051	A13	Qualifier et signer listes publicitaires comme sécurité	Correspondance proposée, non équivalence ni clôture
+FL052	Q15	Malwares, phishing, escroqueries, botnets, domaines connus	Correspondance proposée, non équivalence ni clôture
+FL052	Q18	Sources complémentaires reconnues, qualifiées, légalement redistribuables	Correspondance proposée, non équivalence ni clôture
+FL052	Q41	Listes qualifiées et signées avant usage	Correspondance proposée, non équivalence ni clôture
+FL053	Q13	Exceptions publicitaires et de sécurité séparées	Correspondance proposée, non équivalence ni clôture
+FL053	Q41	Listes qualifiées et signées avant usage	Correspondance proposée, non équivalence ni clôture
+FL053	A13	Qualifier et signer listes publicitaires comme sécurité	Correspondance proposée, non équivalence ni clôture
+FL054	Q13	Exceptions publicitaires et de sécurité séparées	Correspondance proposée, non équivalence ni clôture
+FL054	Q15	Malwares, phishing, escroqueries, botnets, domaines connus	Correspondance proposée, non équivalence ni clôture
+FL055	Q22	VPN DNS local sans root, moteur natif optimisé	Correspondance proposée, non équivalence ni clôture
+FL055	Q41	Listes qualifiées et signées avant usage	Correspondance proposée, non équivalence ni clôture
+FL056	Q85	APK universel <5 Mio sauf nécessité justifiée	Correspondance proposée, non équivalence ni clôture
+FL056	Q86	PSS repos <50 Mio, activité <80 Mio	Correspondance proposée, non équivalence ni clôture
+FL056	A18	Mesurer toutes cibles, dépassements justifiés soumis à validation	Correspondance proposée, non équivalence ni clôture
+FL057	Q41	Listes qualifiées et signées avant usage	Correspondance proposée, non équivalence ni clôture
+FL058	Q42	Installation automatique atomique, sans arrêt volontaire	Correspondance proposée, non équivalence ni clôture
+FL058	Q52	Révocation/récupération via confiance indépendante	Correspondance proposée, non équivalence ni clôture
+FL059	Q39	Cyberprotection environ 6 h avec reprise avant expiration	Correspondance proposée, non équivalence ni clôture
+FL059	Q44	Expiration sécurité: état non fiable, maintien autres couches, récupération	Correspondance proposée, non équivalence ni clôture
+FL060	Q41	Listes qualifiées et signées avant usage	Correspondance proposée, non équivalence ni clôture
+FL060	A13	Qualifier et signer listes publicitaires comme sécurité	Correspondance proposée, non équivalence ni clôture
+FL061	Q41	Listes qualifiées et signées avant usage	Correspondance proposée, non équivalence ni clôture
+FL061	A13	Qualifier et signer listes publicitaires comme sécurité	Correspondance proposée, non équivalence ni clôture
+FL062	Q41	Listes qualifiées et signées avant usage	Correspondance proposée, non équivalence ni clôture
+FL062	A13	Qualifier et signer listes publicitaires comme sécurité	Correspondance proposée, non équivalence ni clôture
+FL063	Q45	Hébergement HTTPS statique fiable, signature hors ligne	Correspondance proposée, non équivalence ni clôture
+FL063	Q53	Dépendances verrouillées, audit vulnérabilités/intégrité/licences	Correspondance proposée, non équivalence ni clôture
+FL064	Q41	Listes qualifiées et signées avant usage	Correspondance proposée, non équivalence ni clôture
+FL064	Q52	Révocation/récupération via confiance indépendante	Correspondance proposée, non équivalence ni clôture
+FL065	Q45	Hébergement HTTPS statique fiable, signature hors ligne	Correspondance proposée, non équivalence ni clôture
+FL066	Q45	Hébergement HTTPS statique fiable, signature hors ligne	Correspondance proposée, non équivalence ni clôture
+FL066	A15	Gratuité intégrale, infrastructure statique économique, aucune monétisation	Correspondance proposée, non équivalence ni clôture
+FL067	Q42	Installation automatique atomique, sans arrêt volontaire	Correspondance proposée, non équivalence ni clôture
+FL067	Q52	Révocation/récupération via confiance indépendante	Correspondance proposée, non équivalence ni clôture
+FL068	Q52	Révocation/récupération via confiance indépendante	Correspondance proposée, non équivalence ni clôture
+FL069	Q43	Conserver dernière liste valide et réessayer automatiquement	Correspondance proposée, non équivalence ni clôture
+FL069	Q44	Expiration sécurité: état non fiable, maintien autres couches, récupération	Correspondance proposée, non équivalence ni clôture
+FL070	Q47	Récupération et maintien Internet si possible, état dégradé explicite	Correspondance proposée, non équivalence ni clôture
+FL070	Q52	Révocation/récupération via confiance indépendante	Correspondance proposée, non équivalence ni clôture
+FL071	Q39	Cyberprotection environ 6 h avec reprise avant expiration	Correspondance proposée, non équivalence ni clôture
+FL072	Q38	Vérification publicitaire environ 6 h, télécharger si changement	Correspondance proposée, non équivalence ni clôture
+FL073	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL074	Q10	Sources reconnues, auditées et sélectionnées automatiquement	Correspondance proposée, non équivalence ni clôture
+FL074	Q18	Sources complémentaires reconnues, qualifiées, légalement redistribuables	Correspondance proposée, non équivalence ni clôture
+FL075	Q39	Cyberprotection environ 6 h avec reprise avant expiration	Correspondance proposée, non équivalence ni clôture
+FL075	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL076	Q44	Expiration sécurité: état non fiable, maintien autres couches, récupération	Correspondance proposée, non équivalence ni clôture
+FL077	Q43	Conserver dernière liste valide et réessayer automatiquement	Correspondance proposée, non équivalence ni clôture
+FL078	Q76	Aucune collecte, suivi ou télémétrie; exception consentie A06	Correspondance proposée, non équivalence ni clôture
+FL078	Q77	Aucun historique domaines, URL ou adresses personnelles	Correspondance proposée, non équivalence ni clôture
+FL079	Q90	Rapports TXT, JSON, CSV et ZIP	Correspondance proposée, non équivalence ni clôture
+FL080	Q41	Listes qualifiées et signées avant usage	Correspondance proposée, non équivalence ni clôture
+FL080	Q53	Dépendances verrouillées, audit vulnérabilités/intégrité/licences	Correspondance proposée, non équivalence ni clôture
+FL081	Q08	Publicités, traqueurs, domaines publicitaires intrusifs	Correspondance proposée, non équivalence ni clôture
+FL081	Q10	Sources reconnues, auditées et sélectionnées automatiquement	Correspondance proposée, non équivalence ni clôture
+FL082	Q11	Accepter les limites sans interception HTTPS	Correspondance proposée, non équivalence ni clôture
+FL082	Q76	Aucune collecte, suivi ou télémétrie; exception consentie A06	Correspondance proposée, non équivalence ni clôture
+FL083	Q08	Publicités, traqueurs, domaines publicitaires intrusifs	Correspondance proposée, non équivalence ni clôture
+FL083	Q76	Aucune collecte, suivi ou télémétrie; exception consentie A06	Correspondance proposée, non équivalence ni clôture
+FL084	Q21	Aucun accès aux SMS, messages, fichiers personnels	Correspondance proposée, non équivalence ni clôture
+FL084	Q77	Aucun historique domaines, URL ou adresses personnelles	Correspondance proposée, non équivalence ni clôture
+FL085	Q17	Indicateurs fiables et règles conservatrices	Correspondance proposée, non équivalence ni clôture
+FL085	Q26	Détecter/limiter les contournements compatibles	Correspondance proposée, non équivalence ni clôture
+FL086	Q15	Malwares, phishing, escroqueries, botnets, domaines connus	Correspondance proposée, non équivalence ni clôture
+FL086	Q17	Indicateurs fiables et règles conservatrices	Correspondance proposée, non équivalence ni clôture
+FL087	Q53	Dépendances verrouillées, audit vulnérabilités/intégrité/licences	Correspondance proposée, non équivalence ni clôture
+FL087	Q76	Aucune collecte, suivi ou télémétrie; exception consentie A06	Correspondance proposée, non équivalence ni clôture
+FL088	Q76	Aucune collecte, suivi ou télémétrie; exception consentie A06	Correspondance proposée, non équivalence ni clôture
+FL088	Q77	Aucun historique domaines, URL ou adresses personnelles	Correspondance proposée, non équivalence ni clôture
+FL089	Q76	Aucune collecte, suivi ou télémétrie; exception consentie A06	Correspondance proposée, non équivalence ni clôture
+FL089	Q77	Aucun historique domaines, URL ou adresses personnelles	Correspondance proposée, non équivalence ni clôture
+FL090	Q41	Listes qualifiées et signées avant usage	Correspondance proposée, non équivalence ni clôture
+FL090	Q93	Publication uniquement après accord explicite PO	Correspondance proposée, non équivalence ni clôture
+FL091	Q89	Batterie de tests locale complète en espace avancé	Correspondance proposée, non équivalence ni clôture
+FL091	Q92	CI complète, sécurité, recette physique multi-appareils et corrections	Correspondance proposée, non équivalence ni clôture
+FL092	Q49	Prévention faux positifs, qualification et exceptions ciblées	Correspondance proposée, non équivalence ni clôture
+FL092	Q94	Stabilité, sécurité, efficacité avant nouveautés	Correspondance proposée, non équivalence ni clôture
+FL093	Q85	APK universel <5 Mio sauf nécessité justifiée	Correspondance proposée, non équivalence ni clôture
+FL093	Q86	PSS repos <50 Mio, activité <80 Mio	Correspondance proposée, non équivalence ni clôture
+FL093	Q87	Surcoût batterie <2 points/24 h protocole comparatif	Correspondance proposée, non équivalence ni clôture
+FL093	Q88	Surcoût DNS médian <50 ms et extrêmes mesurés	Correspondance proposée, non équivalence ni clôture
+FL093	A18	Mesurer toutes cibles, dépassements justifiés soumis à validation	Correspondance proposée, non équivalence ni clôture
+FL094	Q42	Installation automatique atomique, sans arrêt volontaire	Correspondance proposée, non équivalence ni clôture
+FL094	Q43	Conserver dernière liste valide et réessayer automatiquement	Correspondance proposée, non équivalence ni clôture
+FL094	Q47	Récupération et maintien Internet si possible, état dégradé explicite	Correspondance proposée, non équivalence ni clôture
+FL095	Q53	Dépendances verrouillées, audit vulnérabilités/intégrité/licences	Correspondance proposée, non équivalence ni clôture
+FL095	Q92	CI complète, sécurité, recette physique multi-appareils et corrections	Correspondance proposée, non équivalence ni clôture
+FL096	Q90	Rapports TXT, JSON, CSV et ZIP	Correspondance proposée, non équivalence ni clôture
+FL097	Q92	CI complète, sécurité, recette physique multi-appareils et corrections	Correspondance proposée, non équivalence ni clôture
+FL097	Q94	Stabilité, sécurité, efficacité avant nouveautés	Correspondance proposée, non équivalence ni clôture
+FL098	Q92	CI complète, sécurité, recette physique multi-appareils et corrections	Correspondance proposée, non équivalence ni clôture
+FL098	Q94	Stabilité, sécurité, efficacité avant nouveautés	Correspondance proposée, non équivalence ni clôture
+FL099	A15	Gratuité intégrale, infrastructure statique économique, aucune monétisation	Correspondance proposée, non équivalence ni clôture
+FL100	Q93	Publication uniquement après accord explicite PO	Correspondance proposée, non équivalence ni clôture

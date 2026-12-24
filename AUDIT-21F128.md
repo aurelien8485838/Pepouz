@@ -1,0 +1,9 @@
+# Audit 21f128 — J2 : qualification comparative du cache DNS
+
+Base 21f127 et référence 21f126 : ZIP et patch conformes aux empreintes fournies. Le dépôt temporaire est issu du ZIP ; aucun nouveau contrôle distant dans cette intervention. Le moteur Android n'a pas été modifié. Nouveau script hôte `scripts/benchmark-cache-compare.sh` : compile séparément les sources des deux versions (y compris Dns.java), alterne l'ordre, lance des JVM indépendantes, 1 et 4 travailleurs, avec/sans compteurs locaux. 1 à 20 répétitions, défaut 3. Aucun réseau ni télémétrie ; le nom telemetry du benchmark historique désigne les compteurs locaux uniquement.
+
+## Mesures
+Trois répétitions indépendantes à un travailleur, alternance base/candidate, heap 128 Mio, trois chauffes et cinq mesures par JVM de 200000 opérations, mélange 60% hits, 25% absences, 15% EDNS. Médiane des trois médianes : compteurs actifs 77,20 -> 65,88 ns/op et 74 -> 54 octets/op (-27,0%); inactifs 57,99 -> 55,52 ns/op et 54 -> 54 octets/op. Une répétition supplémentaire via le nouveau script à quatre travailleurs : inactifs 90,43 -> 101,73 ns/op (dégradation de 12,5%), actifs 138,58 -> 121,42 ns/op, 86 -> 54 octets/op. Voir preuves brutes. JVM OpenJDK 21, compilation --release 17. Pas de preuve de significativité, ni de réduction globale PSS ou batterie. Optimisation 21f127 conservée provisoirement ; profil concurrent sans compteurs à confirmer sur plusieurs répétitions et Android.
+
+## Contrôles
+`bash scripts/test.sh` code 0 sur les sources 21f127, identiques au moteur 21f128. Quatre commandes Python obligatoires code 0. Script comparatif syntaxe Bash et exécution réelle 1 répétition (8 JVM) réussies. Pas de nouveau test Pépouz’ Filter Lab intégral, APK, qualification indépendante ou réseau. J1 clôturé, J2 ouvert. Aucun push, publication, dépense ou signature officielle.

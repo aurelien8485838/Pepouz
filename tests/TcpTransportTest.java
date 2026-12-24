@@ -1,4 +1,4 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.util.*;
 import java.io.*;
 import java.util.concurrent.atomic.AtomicLong;
@@ -18,6 +18,16 @@ public final class TcpTransportTest {
   ok(a.opened(4));f.put(4,frame);a.tick();time.set(15000);ok(!a.reply(4,requests.getOrDefault(4L,0L),r));ok(f.aborted.contains(4L));a.tick();ok(f.aborted.contains(2L));
   ok(a.opened(5));f.put(5,frame);a.tick();ok(a.reply(5,requests.getOrDefault(5L,0L),r));f.invalid=true;a.tick();ok(f.aborted.contains(5L));f.invalid=false;
   for(long i=6;i<14;i++)ok(a.opened(i));ok(!a.opened(14));ok(f.aborted.contains(14L));a.closeAll();ok(f.aborted.contains(13L));ok(!a.reply(13,requests.getOrDefault(13L,0L),r));
+  // Two frames in one input buffer: process only the first until its reply is drained.
+  time.set(16000);ok(a.opened(15));byte[] both=new byte[2*frame.length];
+  System.arraycopy(frame,0,both,0,frame.length);System.arraycopy(frame,0,both,frame.length,frame.length);
+  // The TCP length prefix is two bytes; change the DNS transaction ID only.
+  both[frame.length+2]=9;f.put(15,both);a.tick();long first=requests.get(15L);
+  ok(Arrays.equals(q,queries.get(15L)));ok(a.reply(15,first,r));
+  for(int i=0;i<20;i++)a.tick();
+  ok(requests.get(15L)>first);ok(queries.get(15L)[0]==9);ok(!a.reply(15,first,r));
+  byte[] second=queries.get(15L);ok(a.reply(15,requests.get(15L),Dns.error(second,Dns.question(second),3)));
+  a.closeAll();ok(f.aborted.contains(15L));
   System.out.println("TCP transport adapter: "+checks+" assertions OK");
  }
 }

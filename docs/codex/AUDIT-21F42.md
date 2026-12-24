@@ -1,0 +1,33 @@
+# Pépouz’ — 21f42 : extension moteur hybride et filtrage CNAME
+
+6 décembre 2026. Version 1.9.6 / 35, copie expérimentale. Le PO a explicitement validé le moteur hybride (sources, règles, alias, DNS spécialisé, heuristiques conservatrices). Voir EXTENSION-MOTEUR-HYBRIDE.md. Les 112 décisions et les quatre jalons V1.0 sont conservés.
+
+## Référence et reproduction
+
+Les six empreintes du manifeste 21f41 sont conformes. Base extraite, dépôt Git synthétique local (ne représente pas la filiation GitHub). Vérification distante en lecture seule : branche codex/preparation-1.9.6 identique au SHA 9e0ab33e49e714443559ada06283daa04d117543, via comparaison GitHub ; aucune écriture distante. CI historique stable ne valide pas cette candidate. Aucune nouvelle CI lancée.
+
+Le moteur de 21f41 reconnaissait déjà les domaines exacts/suffixes et les exceptions propres à chaque couche, mais `DnsPolicy.resolveCurrent` ne contrôlait que la question et pas la chaîne d'alias. Fixture DNS synthétique : domaine apparent news.example non bloqué, CNAME tracker.example présent dans l'index. Même fixture : RCODE 0 sur 21f41 (échec du test attendu), RCODE 3 sur 21f42 (réussite). Ce n'est pas un test sur Internet.
+
+Références : RFC 1034 https://www.rfc-editor.org/rfc/rfc1034.html ; mécanisme de CNAME cloaking https://adguard-dns.io/kb/adguard-home/faq/.
+
+## Delta
+
+- Dns : décodage borné des noms compressés, analyse des CNAME IN de la section réponse à RCODE 0, chaîne atteignable depuis la question même lorsque les RR ne sont pas ordonnés. Map temporaire au premier CNAME, pas d'allocation de collection supplémentaire en absence de CNAME, 64 RR maximum, 32 cibles maximum, contrôle des longueurs, conflits, cycles, compression et noms acceptés par le filtre. Les dépassements et CNAME malformés deviennent une erreur DNS, pas un verdict de menace. Un CNAME non relié valide n'influence pas le blocage. Les réponses DNS tronquées mais structurellement valides contenant des alias sont analysées ; pas de requête de poursuite supplémentaire.
+- DnsPolicy : raccordement au chemin de production partagé `resolveCurrent`, lequel traite déjà les quatre canaux. Analyse avant l'échantillonnage final des règles, aucun appel supplémentaire à la génération sur les réponses sans alias. Sur une chaîne non vide, classification locale et nouvelle vérification de génération avant retour. Une génération devenue obsolète impose un nouveau blocage direct si applicable ou une nouvelle tentative du client. Ne prétend pas à l'atomicité jusqu'à l'écriture TUN. Le chemin historique de test `resolve` booléen reste inchangé et n'est pas le chemin de production.
+- Classification : priorité sécurité sur les destinations analysées, exceptions par cible et couche. Pas de propagation automatique de l'exception du domaine apparent à la cible. Un blocage direct ne déclenche pas de recherche de cible. Les blocages CNAME classés publicitaires alimentent le compteur local existant, ceux de sécurité et les NXDOMAIN amont n'alimentent pas le compteur publicitaire.
+- Resolver/DnsCache : éviction conservatrice de la réponse rejetée par le contrôle sémantique, limitée à la requête et à la génération courante (une réponse concurrente valide peut être évincée sans changer la politique). Ne modifie pas l'état de santé amont sur ce seul rejet. Réponses valides mises en cache recontrôlées avant émission. Aucune nouvelle requête réseau ni persistance de noms, aucun historique, aucune permission/dépendance/UI ajoutée. Coût CPU/mémoire du parsing encore à mesurer.
+
+## Validation
+
+- `bash scripts/test.sh` : 64 groupes, code 0. Politique DNS 1428 assertions (+99 par rapport à 1329 en 21f41), couvrant le chemin commun, alias publicitaires, menaces, chaînes multiples et désordonnées, cache, priorité sécurité, exception par cible, compression, enregistrements additionnels sans rapport, boucles, conflits, limites, changement de génération, suppression du cache invalide et récupération, requêtes A/AAAA/HTTPS/CNAME, NXDOMAIN amont non compté. 10 000 mutations déterministes de la fixture ; 3 072 enveloppes acceptées, 1 693 rejetées lors de l'analyse des alias, aucun échappement sous forme d'exception non contrôlée. Ce n'est pas un fuzzing exhaustif ni une mesure d'efficacité Internet.
+- `bash scripts/test-experimental-feed.sh` : réussite (démarrage, renouvellement, commandes, intégration Rules sur doubles Android, compteur et boot). 576 assertions de démarrage/actualisation, 82 contrôleur, 26 renouvellement, 17 stockage, 31 boot ; journal détaillé fourni.
+- `test-ui-policy.py` 101/101, `test-experimental-privacy.py` 48/48, `test-ci-checks.py` 14/14, `test-supply-chain.py` 9/9, `check-supply-chain.py` 27 références actions et 44 paquets, `check-branding.py` 29 ressources officielles verrouillées : code 0. Aucun rendu Android réel attesté.
+- Dernière campagne JVM réalisée après enrichissement des tests de CNAME ; contrôles expérimentaux et statiques sur le même moteur avant ce dernier enrichissement de tests uniquement.
+
+## Risques et ouvertures
+
+Le CNAME ne découvre pas une menace totalement inconnue ; il révèle une destination couverte lorsque l'information figure dans la réponse. DNAME/SVCB/HTTPS spécifiques non implémentés, noms binaires hors périmètre, DNS chiffré des applications et accès IP directs non garantis. La limite 64 RR/32 sauts est une décision de sûreté provisoire ; compatibilité et coût à mesurer. Réponses à alias non conformes rejetées, même si certaines sont sans rapport : choix de rejet de réponse incohérente, à vérifier sur corpus légitime. Aucune mesure de gain réel. Le cache de réponses DNS préexistant est en mémoire, borné et non persisté ; pas d'extension de conservation.
+
+H1 listes signées et renouvellement automatique : non terminés. H4 Quad9 et Cloudflare profil malware uniquement documentés comme candidats, sans sélection, sans changement Net.resolve ni essai réseau. H5 heuristiques : aucun blocage activé avant étude de précision/faux positifs et coût. Exceptions de sécurité UI et persistance, pause 5 min, rapport de panne opt-in, qualification distribution, APK et autres écarts restent ouverts. Matrice V1.0 P50/M42/E13/V7 inchangée ; extension suivie séparément pour ne pas gonfler les statistiques de conformité.
+
+Android SDK/Gradle/ADB/Cargo absents du PATH ; compilation Android/Rust/JNI, Lint, CI expérimentale du SHA exact, recette physique, efficacité et performance réelles non exécutés. Aucun push, aucune release. Publication verrouillée. Prochain résultat opérationnel du jalon 1 : circuit de listes signées, qualification des profils DNS et hébergement, en conservant les autres écarts prioritaires. Quatre jalons inchangés.

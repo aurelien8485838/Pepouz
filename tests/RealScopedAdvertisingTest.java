@@ -1,0 +1,3 @@
+package fr.pepouz.app;
+import java.nio.file.*;import java.util.*;
+public class RealScopedAdvertisingTest {public static void main(String[] args)throws Exception{Path p=Path.of(args[0]);Set<String> names=new HashSet<>();for(String line:Files.readAllLines(p).subList(1,Files.readAllLines(p).size()))names.add(line.substring(2));FilterIndex idx=ScopedAdvertisingFeed.read(Files.newInputStream(p),Set.of());int count=0;for(String n:names){if(!idx.blocked(n))throw new AssertionError("missing exact");String child="scopeprobe."+n;if(idx.blocked(child)!=names.contains(child))throw new AssertionError("scope mismatch");count+=2;}System.out.println(count+" real-list-derived scope decisions passed");}}

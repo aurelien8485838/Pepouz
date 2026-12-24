@@ -1,0 +1,15 @@
+[Unit]
+Description=Pepouz independent crash retention purge
+[Service]
+Type=oneshot
+User=pepouz-crash
+Group=pepouz-crash
+StateDirectory=pepouz-crash
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 /opt/pepouz-crash/collector.py purge --db /var/lib/pepouz-crash/reports.db
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX

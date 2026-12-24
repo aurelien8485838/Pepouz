@@ -1,0 +1,5 @@
+# J2 Security — inspection du 8 décembre 2026
+
+Révision upstream 7e5a6c7cee1ba340b819dce26524d6bf4cf920ec, 13:22:40 UTC. Lecture réelle du catalogue scripts/meta/datasets.json, LICENSE, dns/content_active_count.json, dns/active_count.json et archives/changes/2026-12/2026-12-08.json. Le catalogue précise que les conditions amont subsistent ; MIT du logiciel n'établit pas à elle seule les droits de toutes les données. Ne pas importer l'agrégat.
+
+Compte déclaré : primaire 238263, communautaire 1208376, DNS actif 140427, contenu vérifié 55267. Journal du jour : 0 ajouts primaires, 5 retraits primaires, 1439 ajouts communautaires, 6 retraits communautaires, complete=false, période 2026-12-08T00:00:00+00:00 à 2026-12-08T13:22:27.606967+00:00. Ces comptes ne démontrent ni fraîcheur individuelle ni indépendance. Les retraits devront être traités avant toute admission. Outil d'inventaire agrégé sans sortie des noms ni requête vers les domaines. Tests à confirmer. Aucun C3, aucune publication, aucune clôture.

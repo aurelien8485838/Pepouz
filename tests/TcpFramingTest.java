@@ -1,11 +1,11 @@
-package fr.bloquepub.app;
+package fr.pepouz.app;
 import java.io.*;
 import java.util.*;
 public final class TcpFramingTest {
  static int checks;
  static void ok(boolean b){if(!b)throw new AssertionError("TCP/IPv6 "+(checks+1));checks++;}
  static void reject(TcpDnsFraming f,byte[] b)throws Exception{try{f.feed(b,0,b.length,x->{});throw new AssertionError("expected rejection");}catch(IOException e){ok(true);}}
- static byte[] ipv6(byte[] q,int ext){byte[] b=new byte[56+q.length];b[0]=0x60;Dns.put(b,4,b.length-40);b[6]=(byte)ext;b[7]=64;System.arraycopy(Packet.SERVER6,0,b,8,16);b[23]=1;System.arraycopy(Packet.SERVER6,0,b,24,16);b[40]=17;Dns.put(b,48,1234);Dns.put(b,50,53);Dns.put(b,52,8+q.length);Dns.put(b,54,1);System.arraycopy(q,0,b,56,q.length);return b;}
+ static byte[] ipv6(byte[] q,int ext){byte[] b=new byte[56+q.length];b[0]=0x60;Dns.put(b,4,b.length-40);b[6]=(byte)ext;b[7]=64;System.arraycopy(Packet.SERVER6,0,b,8,16);b[23]=1;System.arraycopy(Packet.SERVER6,0,b,24,16);b[40]=17;Dns.put(b,48,1234);Dns.put(b,50,53);Dns.put(b,52,8+q.length);System.arraycopy(q,0,b,56,q.length);int sum=17+8+q.length;for(int i=8;i<40;i+=2)sum+=Dns.u16(b,i);int checksum=Packet.checksum(b,48,8+q.length,sum);Dns.put(b,54,checksum==0?65535:checksum);return b;}
  public static void main(String[] args)throws Exception{
  byte[] q=NetworkTest.query(),frame=TcpDnsFraming.encode(q);ok(Dns.u16(frame,0)==q.length);
  for(int split=0;split<=frame.length;split++){TcpDnsFraming f=new TcpDnsFraming(65535);List<byte[]> got=new ArrayList<>();f.feed(frame,0,split,got::add);f.feed(frame,split,frame.length-split,got::add);f.endOfStream();ok(got.size()==1&&Arrays.equals(got.get(0),q));}

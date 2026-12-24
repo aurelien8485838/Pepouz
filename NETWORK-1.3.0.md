@@ -1,4 +1,4 @@
-# BloquePub 1.3.0 — moteur réseau, incrément de développement
+# Pépouz’ 1.3.0 — moteur réseau, incrément de développement
 
 ## Modifications
 - Cache positif DNS de 256 entrées et budget estimé de 512 Kio pour les entrées (hors surcoût JVM). TTL minimum de tous les enregistrements, durée maximale 300 secondes, horloge monotone, réduction des TTL au retour, ID de transaction remplacé. Requêtes EDNS, réponses négatives/tronquées, TSIG et SIG exclues du cache. Les règles sont évaluées avant chaque accès au cache.

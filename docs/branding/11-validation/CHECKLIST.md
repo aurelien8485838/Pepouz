@@ -1,7 +1,7 @@
 # Feu vert commercial — contrôles avant mise en ligne
 
 ## Marque
-- [ ] Recherche d’antériorité Pépouze / Pepouze et variantes (INPI, EUIPO, domaines et boutiques) ; avis juridique si nécessaire.
+- [ ] Recherche d’antériorité Pépouz’ / Pépouz’ et variantes (INPI, EUIPO, domaines et boutiques) ; avis juridique si nécessaire.
 - [ ] Valider le dessin final avec le propriétaire de la marque ; conserver les sources et les justificatifs de droits.
 
 ## Android

@@ -1,0 +1,19 @@
+# Pépouz’ — 19n / 8n : accessibilité ciblée
+
+Base locale 19m, 442 fichiers, SHA-256 `d5f5a5a71f29f2e3199f41d48304eb459ef2f239b4d2fb402f47f8f14f8f3860` ; manifeste complet vérifié. Git local synthétique, HEAD `23df2aed0cd39187f74b6824712d6ae9dd23dc70` ; distant non revérifié, aucun push. Les 40 choix de l’atelier 7 demeurent proposés, non validés en bloc ; les exigences d’accessibilité déjà approuvées et le mandat V2.8 priment.
+
+## Constats et corrections
+- Navigation principale : quatre boutons sur une ligne quelle que soit la configuration. `MainActivity.java` adapte le conteneur à deux rangées de deux boutons si hauteur écran >=480 dp et (largeur <320 dp ou largeur <480 dp avec fontScale >=1,3). Les quatre destinations, leur ordre, libellés, sélection, focus, restauration, retour et actions restent inchangés. Sur faible hauteur, une seule rangée reste en place pour préserver l’espace de lecture. Seuils choisis pour cette première passe, à valider sur appareil.
+- Accessibilité : titre de panneau natif pour les quatre pages et vrais titres des cartes d’état, à partir de l’API 28. Les compteurs ne deviennent pas des titres. Les avertissements d’exceptions non appliquées deviennent des régions d’annonce polie ; visibilité changée uniquement lorsque nécessaire. Aucune annonce manuelle périodique ni écouteur permanent ajouté. Les deux pictogrammes dynamiques restent exclus de la lecture redondante, les textes continuent à indiquer l’état réel.
+- `scripts/test-ui-policy.py` : deux nouveaux contrôles statiques, navigation adaptative/repères et contraste des textes/contours interactifs en clair et sombre (14 associations, seuil texte 4,5:1 et contour 3:1). L’assertion historique du nombre de régions passe de quatre à six et exige toujours la garde de mise à jour ; aucune suppression de contrôle historique.
+- Aucune nouvelle ressource, permission, dépendance, collecte, modification du moteur, version ou changement d’asset officiel.
+
+## Validation sur hôte
+247 tests Python sur 14 suites (dont 87 UI et 34 confidentialité), branding et supply-chain réussis. 29 ressources V2.8 comparées directement au pack : identiques. Suite JVM couverte en trois passages : première exécution arrêtée par délai (124) après ResourceLifecycleTest réussi ; reprises des lignes 38–72 et 74–118 du script original, chacune code 0. Tous les groupes du script ont donc été exécutés avec succès, pas de prétention à une exécution unique complète. Les activités Android ne sont pas compilées par le JVM hôte. Gradle, SDK Android, adb et Cargo non trouvés ; aucune compilation Android/Rust/Lint ou recette physique. Contraste calculé des ressources, non mesure du rendu et non certification d’accessibilité.
+
+## Recette ouverte
+- Écran 320/360/411/480 dp et tablette ; hauteur inférieure/supérieure à 480 dp ; portrait/paysage, polices 100/130/200 %, taille d’affichage Android, clavier, barres système. Vérifier absence de découpe/chevauchement, place suffisante pour le contenu, accès aux quatre destinations et zones tactiles.
+- TalkBack API 26/27 puis 28+ : ordre de lecture, titre de panneau, changement d’onglet, retour, focus sélectionné, annonces de changement réel du statut et de visibilité des avertissements, aucune répétition indue. Vérifier les dialogues, clavier, lecteurs d’écran et navigation au clavier physique.
+- Contrast Checker sur appareil, dont contours des emblèmes officiels <3:1 déjà recensés ; conserver les ressources verrouillées et l’état textuel explicite, demander arbitrage artistique si une modification est nécessaire. Contrôler progression, animations réduites, écrans secondaires et grandes polices. Ne pas déclarer conformité globale avant la recette.
+
+Prochain : 8o / 19o, intégration et finitions, contrôle des lacunes résiduelles et préparation des portes 20–21. Version 1.9.6/35, publication verrouillée, patch global différé.

@@ -1,0 +1,12 @@
+# Lot 20e1 — finition ergonomique des sites autorisés
+
+Base : archive 20d3 vérifiée SHA-256 ; distant observé `475eb98d5fbdeff6102dc765028e241594ee89ff`, arbre `12824b1d3810867afb10f92a4fb0206cb23ec67a`. Aucun push. CI distante réussie pour 19o2 seulement.
+
+## Correction
+Recherche locale par sous-chaîne, insensible à la casse (Locale.ROOT), espaces de bord ignorés. Les indices affichés correspondent aux indices réels du brouillon, y compris les doublons historiques et les entrées invalides. La recherche ne modifie pas le brouillon, ne normalise pas les données historiques et ne change pas la validation. Le retrait confirmé cible l'indice réel et non la position filtrée. Après ajout, la recherche est effacée pour rendre le nouvel élément accessible. Deux chaînes distinguent recherche sans résultat et liste réellement vide. Saisie de recherche bornée à 254 caractères, label accessible, PrivacyUi (pas de sauvegarde d'état, autofill désactivé, demande de non-apprentissage clavier). Aucune persistance ni transmission ajoutée. Pas de modification du moteur, des permissions, dépendances, palettes, pictogrammes ni identifiants historiques.
+
+## Validation
+255 tests Python dont 95 UI statiques et 34 confidentialité, branding (29 fichiers verrouillés, 47 XML de son périmètre) et supply-chain réussis ; 48 XML Android incluant manifeste parsés. Suite JVM : premier passage interrompu par limite de durée après AuditAppExclusionTest, puis groupes 38 à 62 relancés avec code 0 ; tous les groupes couverts. AuditExceptionInputTest : 52 assertions, dont neuf nouvelles couvrant casse, absence de résultat, préservation du brouillon, indices réels et ajout. Aucun nouveau test Android instrumenté.
+
+## Limites et recette
+Choix d'implémentation : recherche par sous-chaîne, non par domaine normalisé ; champ effacé après ajout. Pas de sauvegarde du brouillon non validé lors de la rotation, ni réinitialisation globale des réglages. Vérifier clavier, liste filtrée (dont doublons), confirmation/annulation, liste vide, retour arrière, grandes polices, paysage, TalkBack, clair/sombre et rechargement effectif des règles sur téléphone. Nouvelle compilation Android/Rust/JNI et Lint non exécutés. Ce lot est une finition ciblée, pas une clôture exhaustive UI/UX ; prochaine passe sur rédaction et interactions résiduelles puis consolidation 20f. Version 1.9.6/35, publication verrouillée, patch global différé.

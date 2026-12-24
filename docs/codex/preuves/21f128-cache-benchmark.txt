@@ -1,0 +1,40 @@
+Comparaison 21f126 / 21f127 — 3 répétitions indépendantes, 1 travailleur, ordre alterné
+1 pep128base false
+workers=1 telemetry=false median wall ns/op=56.90 bytes/op=54.00
+1 pep128 false
+workers=1 telemetry=false median wall ns/op=55.05 bytes/op=54.00
+1 pep128base true
+workers=1 telemetry=true median wall ns/op=76.55 bytes/op=74.00
+1 pep128 true
+workers=1 telemetry=true median wall ns/op=61.32 bytes/op=54.00
+2 pep128 false
+workers=1 telemetry=false median wall ns/op=56.34 bytes/op=54.00
+2 pep128base false
+workers=1 telemetry=false median wall ns/op=57.99 bytes/op=54.00
+2 pep128 true
+workers=1 telemetry=true median wall ns/op=65.88 bytes/op=54.00
+2 pep128base true
+workers=1 telemetry=true median wall ns/op=77.20 bytes/op=74.00
+3 pep128base false
+workers=1 telemetry=false median wall ns/op=63.17 bytes/op=54.00
+3 pep128 false
+workers=1 telemetry=false median wall ns/op=55.52 bytes/op=54.00
+3 pep128base true
+workers=1 telemetry=true median wall ns/op=103.47 bytes/op=74.00
+3 pep128 true
+workers=1 telemetry=true median wall ns/op=75.63 bytes/op=54.00
+
+Validation du nouveau script comparatif : une répétition, 1 et 4 travailleurs
+base source=/tmp/pep128base
+candidate source=/tmp/pep128
+openjdk version "21.0.12.1" 2026-08-18
+OpenJDK Runtime Environment (build 21.0.12.1+1-1-deb13u1-Debian)
+OpenJDK 64-Bit Server VM (build 21.0.12.1+1-1-deb13u1-Debian, mixed mode, sharing)
+round=1 variant=base workers=1 telemetry=false median wall ns/op=62.33 bytes/op=54.00
+round=1 variant=candidate workers=1 telemetry=false median wall ns/op=61.44 bytes/op=54.00
+round=1 variant=base workers=1 telemetry=true median wall ns/op=86.58 bytes/op=74.00
+round=1 variant=candidate workers=1 telemetry=true median wall ns/op=62.14 bytes/op=54.00
+round=1 variant=base workers=4 telemetry=false median wall ns/op=90.43 bytes/op=54.00
+round=1 variant=candidate workers=4 telemetry=false median wall ns/op=101.73 bytes/op=54.00
+round=1 variant=base workers=4 telemetry=true median wall ns/op=138.58 bytes/op=86.00
+round=1 variant=candidate workers=4 telemetry=true median wall ns/op=121.42 bytes/op=54.00

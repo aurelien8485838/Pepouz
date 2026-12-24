@@ -1,4 +1,4 @@
-# Recette des diagnostics — Pépouze 1.3.6
+# Recette des diagnostics — Pépouz’ 1.3.6
 
 ## Définition des mesures
 Le panneau « Diagnostic réseau (local) » affiche un instantané, sans envoyer de requête de test. L'application VPN est elle-même exclue du tunnel afin d'éviter les boucles. Ne pas utiliser une requête émise depuis son propre processus pour prouver le passage par le VPN.
@@ -20,7 +20,7 @@ Le panneau « Diagnostic réseau (local) » affiche un instantané, sans envoyer
 4. Activer la variante TCP seule; répéter UDP puis TCP en IPv4/IPv6. L'absence de requêtes TCP en navigation ordinaire ne constitue pas un échec; forcer TCP avec dig. Conserver les rapports anonymes de chaque variante. Tester deux séries de quatre clients, saturation contrôlée, puis rétablissement. Pour valider précisément plusieurs requêtes dans un même flux sur appareil, utiliser un client DNS/TCP instrumenté; plusieurs processus dig ne prouvent pas le pipelining sur un seul socket.
 5. Actualiser les filtres; vérifier que le statut manuel évolue (attente, en cours, terminé/partiel ou refus), que l'heure de dernière actualisation réussie évolue et que la variante TCP n'interroge pas les mises à jour APK. En variante normale, absence de release accessible doit être distinguée d'une erreur réseau. Tester sans réseau puis reconnexion; ne pas relancer en boucle.
 6. Wi-Fi/5G, mode avion, veille 30 min puis 2 h, dix activations/arrêts, exclusion d'application, DNS privé automatique puis strict, portails captifs. Relever les erreurs et compteurs; après recréation de tunnel les compteurs repartent de zéro. Restaurer les réglages initiaux après test. Stop immédiat en cas de perte durable d'Internet, crash répété ou surchauffe.
-7. Mesurer PSS au repos et en charge sur des scénarios identiques; avec ADB facultatif `adb shell dumpsys meminfo fr.bloquepub.app.tcp`. Mesurer batterie sur 24 h avec usage comparable (sans VPN, UDP, TCP). Aucun objectif de RAM/latence/batterie n'est acquis par compilation. Ne pas envoyer de log contenant des données privées.
+7. Mesurer PSS au repos et en charge sur des scénarios identiques; avec ADB facultatif `adb shell dumpsys meminfo fr.pepouz.app.tcp`. Mesurer batterie sur 24 h avec usage comparable (sans VPN, UDP, TCP). Aucun objectif de RAM/latence/batterie n'est acquis par compilation. Ne pas envoyer de log contenant des données privées.
 
 ## Critères de passage à 1.4.0
 CI Android et TCP verte, aucun Lint bloquant, avertissements triés, nouveau test JNI simple et pipeline réussi, aucun crash/ANR ou perte durable d'Internet, DNS TCP réel IPv4/IPv6 démontré, pas de régression UDP, exceptions et mises à jour contrôlées. Évaluer les limitations de fragmentation, DNS privé, changements réseau et endurance. La publication officielle reste verrouillée; ne pas assimiler un test de diagnostic passif à une qualification complète.

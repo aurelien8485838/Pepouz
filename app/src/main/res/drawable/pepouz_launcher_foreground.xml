@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Approved icon C: two-tone shield with the smiling face, inside the 72 dp centre. -->
+    <group android:translateX="18" android:translateY="18" android:scaleX="0.5625" android:scaleY="0.5625">
+        <path android:pathData="M64 16C50 25 36 29 26 31Q21 32 21 38C22 72 38 98 64 112C90 98 106 72 107 38Q107 32 102 31C92 29 78 25 64 16Z" android:fillColor="#22C3AF"/>
+        <path android:pathData="M64 16C78 25 92 29 102 31Q107 32 107 38C106 72 90 98 64 112Z" android:fillColor="#8FE6D9"/>
+        <group android:translateX="3.84" android:translateY="-0.16" android:scaleX="0.94" android:scaleY="0.94">
+            <path android:pathData="M33 54Q43.5 40 54 54M74 54Q84.5 40 95 54M44 71Q64 91 84 71" android:fillColor="#00000000" android:strokeColor="#0B2545" android:strokeWidth="8.5" android:strokeLineCap="round"/>
+        </group>
+    </group>
+</vector>

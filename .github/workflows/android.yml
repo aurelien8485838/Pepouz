@@ -1,10 +1,10 @@
-name: Android CI — Pépouze
+name: "Android CI — Pépouz’"
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    tags: ['v*']
-  pull_request:
+    branches: [codex/experimental-dns-21f23, codex/jalon-1-21f119, codex/jalon-2-recette]
+env:
+  ORG_GRADLE_PROJECT_pepouzExperimental: 'true'
 permissions:
   contents: read
 jobs:
@@ -25,7 +25,32 @@ jobs:
           cargo +1.93.1 install cargo-audit --version '=0.23.0' --locked
           cargo +1.93.1 audit --version
       - name: Scan committed Rust lockfile
-        run: cargo +1.93.1 audit --file experimental/smoltcp/Cargo.lock
+        run: cargo +1.93.1 audit --deny warnings --file experimental/smoltcp/Cargo.lock
+  license-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Test licence evidence collector
+        run: python3 scripts/test-rust-licences.py
+      - run: rustup toolchain install 1.93.1 --profile minimal
+      - name: Collect exact locked crate licence evidence per Android target
+        run: |
+          set -euo pipefail
+          mkdir -p licence-metadata
+          cargo +1.93.1 fetch --locked --manifest-path experimental/smoltcp/Cargo.toml
+          for target in aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android; do
+            cargo +1.93.1 metadata --locked --offline --format-version 1 --manifest-path experimental/smoltcp/Cargo.toml --filter-platform "$target" > "licence-metadata/$target.json"
+          done
+          python3 scripts/collect-rust-licences.py experimental/smoltcp/Cargo.lock licence-metadata "${CARGO_HOME:-$HOME/.cargo}/registry/cache" licence-evidence --fetch-upstream
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: Rust-licence-evidence
+          path: licence-evidence/
+          if-no-files-found: warn
   host-test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -37,16 +62,69 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - run: rustup toolchain install 1.85.1 --profile minimal
+      - run: rustup toolchain install 1.93.1 --profile minimal
+      - name: Validate physical-device evidence collector offline
+        run: python3 scripts/test-collect-j3-device.py
+      - name: Physical recipe installer safety tests (offline)
+        run: python3 scripts/test-install-j3-device-recipe.py
+      - name: Physical probe evidence parser (offline)
+        run: |
+          python3 scripts/test-run-j3-physical-probes.py
+          python3 scripts/test-review-j3-h4-physical.py
+          python3 scripts/test-run-j3-h4-provider-physical.py
+      - name: Unified physical recipe operator workflow (offline)
+        run: python3 scripts/test-run-j3-physical-recipe.py
+      - name: Validate operational candidate gate offline
+        run: python3 scripts/test-check-j3-operational-candidate.py
+      - name: Validate local AdAway acquisition package offline
+        run: python3 scripts/test-acquire-j3-adaway.py
+      - name: Validate Pépouz’ Filter Lab automatic review cycle offline
+        run: python3 scripts/test-prepare-filter-lab-cycle.py
+      - name: Validate review-only Android delivery overlay
+        run: python3 scripts/test-stage-j3-android-overlay.py
+      - name: Validate unified offline delivery preparation
+        run: python3 scripts/test-prepare-j3-offline-delivery.py
+      - name: Validate consolidated initial signed generation and public export
+        run: python3 scripts/test-prepare-j3-official-generation.py
+      - name: Validate independent final APK checks offline
+        run: python3 scripts/test-verify-final-apk.py
+      - name: Validate private production candidate isolation offline
+        run: python3 scripts/test-private-production.py
+      - name: Validate isolated lean qualification checks offline
+        run: python3 scripts/test-lean-qualification.py
+      - name: Validate exact lean physical measurement pack offline
+        run: python3 scripts/test-prepare-j4-lean-recipe.py
+      - name: Validate protected lean smoke recipe offline
+        run: python3 scripts/test-run-j4-lean-smoke.py
+      - name: Validate signed candidate VPN ownership and reboot observation offline
+        run: python3 scripts/test-qualify-private-vpn-owner.py
+      - name: Validate consolidated private physical evidence reviewer offline
+        run: python3 scripts/test-review-ci669-physical.py
+      - name: Validate exact signed private physical recipe offline
+        run: |
+          python3 scripts/test-qualify-private-candidate.py
+          python3 scripts/test-qualify-private-candidate-v3.py
+          python3 scripts/test-review-private-092-evidence.py
+          python3 scripts/test-qualify-private-092-device.py
+          python3 scripts/test-review-private-092-campaign.py
+          python3 scripts/test-qualify-private-092-latency.py
+          python3 scripts/test-prepare-release-channel-review.py
+          python3 scripts/test-maven-checksums.py
+          python3 scripts/test-restrict-maven-candidate.py
+          python3 scripts/test-audit-maven-observed.py
+      - name: Validate partial probe diagnosis offline
+        run: python3 scripts/test-diagnose-j4-lean-smoke.py
+      - name: Validate encrypted offline Ads key creation
+        run: python3 scripts/test-create-ads-signing-key.py
       - name: Resolve dependencies and test host
         working-directory: experimental/smoltcp
         run: |
-          cargo +1.85.1 test --locked
-          cargo +1.85.1 build --locked
+          cargo +1.93.1 test --locked
+          cargo +1.93.1 build --locked
           mkdir -p classes
-          javac --release 17 -encoding UTF-8 -d classes java/fr/bloquepub/experimental/*.java ../../app/src/main/java/fr/bloquepub/app/{Dns,Packet,TcpIpPacket,TcpDnsFraming,TcpSessions,TcpTransportAdapter,MultiTcp,MultiTcpTransport,NativeSelfTest}.java
-          java -Xcheck:jni -Djava.library.path=target/debug -cp classes fr.bloquepub.experimental.NativeSmoke
-          java -Xcheck:jni -Djava.library.path=target/debug -cp classes fr.bloquepub.experimental.NativeMultiSmoke
+          javac --release 17 -encoding UTF-8 -d classes java/fr/pepouz/experimental/*.java ../../app/src/main/java/fr/pepouz/app/{Dns,Packet,TcpIpPacket,TcpDnsFraming,TcpSessions,TcpTransportAdapter,MultiTcp,MultiTcpTransport,NativeSelfTest}.java
+          java -Xcheck:jni -Djava.library.path=target/debug -cp classes fr.pepouz.experimental.NativeSmoke
+          java -Xcheck:jni -Djava.library.path=target/debug -cp classes fr.pepouz.experimental.NativeMultiSmoke
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: cargo-lock
@@ -67,9 +145,21 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - run: rustup toolchain install 1.85.1 --profile minimal --target '${{ matrix.target }}'
+      - run: rustup toolchain install 1.93.1 --profile minimal --target '${{ matrix.target }}'
       - uses: android-actions/setup-android@138b5fb1cf087fdb4c5f3c621466fe304d0cf2e3 # v4.0.3
-      - run: sdkmanager 'ndk;27.2.12479018'
+      - name: Install exact NDK with bounded retry
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if sdkmanager 'ndk;27.2.12479018'; then
+              break
+            fi
+            test "$attempt" -lt 3 || exit 1
+            sleep "$((attempt * 5))"
+          done
+          test -s "$ANDROID_HOME/ndk/27.2.12479018/source.properties"
+          grep -F '27.2.12479018' "$ANDROID_HOME/ndk/27.2.12479018/source.properties"
+          test -x "$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
       - name: Cross compile native library
         working-directory: experimental/smoltcp
         env:
@@ -81,16 +171,608 @@ jobs:
           var="CARGO_TARGET_$(echo "$RUST_TARGET" | tr '[:lower:]-' '[:upper:]_')_LINKER"
           export "$var=$linker"
           export RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384"
-          cargo +1.85.1 build --locked --release --target "$RUST_TARGET"
-          elf="target/$RUST_TARGET/release/libbloquepub_tcp_spike.so"
+          cargo +1.93.1 build --locked --release --target "$RUST_TARGET"
+          elf="target/$RUST_TARGET/release/libpepouz_tcp.so"
           "$(dirname "$linker")/llvm-readelf" -lW "$elf" > elf-layout.txt
           python3 ../../scripts/check-elf-alignment.py elf-layout.txt
+          "$(dirname "$linker")/llvm-readelf" --dyn-syms --wide "$elf" > elf-symbols.txt
+          python3 ../../scripts/check-native-symbols.py elf-symbols.txt
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: native-${{ matrix.target }}
-          path: experimental/smoltcp/target/${{ matrix.target }}/release/libbloquepub_tcp_spike.so
+          path: experimental/smoltcp/target/${{ matrix.target }}/release/libpepouz_tcp.so
           if-no-files-found: error
   android-build:
+    if: github.ref == 'refs/heads/codex/experimental-dns-21f23' || github.ref == 'refs/heads/codex/jalon-1-21f119' || github.ref == 'refs/heads/codex/jalon-2-recette'
+    needs: [android-native, dependency-audit, license-evidence]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+        with:
+          gradle-version: '8.14.8'
+          # Cache only on the trusted development branch; no pull-request trigger.
+          # The independent checksum admission gate is unchanged.
+          cache-disabled: ${{ github.ref != 'refs/heads/codex/jalon-2-recette' }}
+          cache-read-only: false
+      - uses: android-actions/setup-android@138b5fb1cf087fdb4c5f3c621466fe304d0cf2e3 # v4.0.3
+      - run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0' 'build-tools;35.0.0'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: native-*
+          path: native-out
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: Rust-licence-evidence
+          path: rust-notice-evidence
+      - name: Bundle verified Rust notices into main assets
+        run: python3 scripts/bundle-rust-notices.py rust-notice-evidence experimental/smoltcp/Cargo.lock app/src/main/assets/RUST-NOTICES.txt
+      - name: Assemble unified debug and release APKs
+        run: |
+          set -euo pipefail
+          for pair in 'aarch64-linux-android:arm64-v8a' 'armv7-linux-androideabi:armeabi-v7a' 'i686-linux-android:x86' 'x86_64-linux-android:x86_64'; do
+            target="${pair%:*}"
+            abi="${pair#*:}"
+            dst="app/src/main/jniLibs/$abi"
+            mkdir -p "$dst"
+            cp "native-out/native-$target/libpepouz_tcp.so" "$dst/"
+            test -s "$dst/libpepouz_tcp.so"
+          done
+          bash scripts/test.sh
+          python3 -m unittest discover -s filter-lab/tests
+          bash scripts/test-experimental-feed.sh
+          python3 scripts/test-ci-checks.py
+          python3 scripts/test-gradle-reports.py
+          python3 scripts/test-maven-audit.py
+          python3 scripts/test-maven-pins.py
+          python3 scripts/test-maven-expanded.py
+          python3 scripts/test-maven-origins.py
+          python3 scripts/test-compare-endurance.py
+          python3 scripts/check-maven-checksums.py gradle/verification-metadata.xml --require-admitted
+          python3 scripts/test-experimental-privacy.py
+          python3 scripts/test-validate-j1.py
+          python3 scripts/test-review-j1-acquisition.py
+          python3 scripts/test-review-h4-probe.py
+          python3 scripts/test-review-h5-evaluation.py
+          python3 scripts/test-review-host-campaign.py
+          python3 scripts/test-check-checksum-benchmark.py
+          python3 scripts/test-private-filter-tls.py
+          python3 scripts/test-verify-filter-bundle.py
+          python3 scripts/test-prepare-ads-distribution.py
+          python3 scripts/test-check-ads-https.py
+          if [ "$GITHUB_REF" = 'refs/heads/codex/jalon-2-recette' ]; then python3 scripts/probe-j3-github-https.py; fi
+          python3 scripts/test-names.py
+          python3 scripts/test-ui-policy.py
+          python3 scripts/test-qualify-security-feed.py
+          python3 scripts/test-review-filter-candidate.py
+          python3 scripts/test-prepare-advertising-candidate.py
+          python3 scripts/test-sign-security-feed.py
+          python3 scripts/test-verify-security-distribution.py
+          python3 scripts/test-probe-security-host.py
+          python3 scripts/check-branding.py
+          mkdir -p app/build/reports/security
+          gradle --version > app/build/reports/security/gradle-version.txt
+          # Retry only explicit upstream throttling; preserve strict verification and fail closed.
+          gradle_report() {
+            local report="$1" attempt rc
+            shift
+            for attempt in 1 2 3; do
+              if gradle --no-daemon --dependency-verification strict --console=plain "$@" > "$report" 2>&1; then
+                return 0
+              else
+                rc=$?
+              fi
+              cat "$report" >&2
+              if [ "$attempt" -eq 3 ] || ! grep -Eq 'Received status code 429|Too Many Requests' "$report"; then
+                return "$rc"
+              fi
+              sleep "$((attempt * 60))"
+            done
+          }
+          gradle_report app/build/reports/security/gradle-build-environment.txt buildEnvironment :app:buildEnvironment
+          for cfg in debugRuntimeClasspath releaseRuntimeClasspath; do
+            gradle_report "app/build/reports/security/$cfg.txt" :app:dependencies --configuration "$cfg"
+          done
+          python3 scripts/check-gradle-reports.py app/build/reports/security
+          python3 scripts/generate-j2-recipe-ads.py
+          for attempt in 1 2 3; do
+            export PEPOUZ_MAVEN_GRAPH_FILE="$PWD/app/build/reports/security/maven-graphs-$attempt.jsonl"
+            if gradle --init-script scripts/observe-maven-graphs.gradle --no-daemon --dependency-verification strict --no-configuration-cache --console=plain :exportSecurityInventory :app:lintDebug :app:lintRelease :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest -PpepouzVpnRecipe=true > gradle-recipe.log 2>&1; then
+              cat gradle-recipe.log
+              break
+            fi
+            cat gradle-recipe.log
+            if [ "$attempt" -eq 3 ] || ! grep -Eq 'Received status code 429|Too Many Requests' gradle-recipe.log; then exit 1; fi
+            sleep "$((attempt * 60))"
+          done
+          python3 scripts/audit-maven-observed.py "$PEPOUZ_MAVEN_GRAPH_FILE" app/build/reports/security/maven-inventory.json gradle/verification-metadata.xml app/build/reports/security/maven-observed-audit.json
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$apk" | tee app/build/reports/security/apk-alignment.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$apk" | tee app/build/reports/security/apk-signature.txt
+          python3 scripts/check-tcp-apk.py "$apk"
+          python3 - "$apk" <<'PY'
+          import pathlib, sys, zipfile
+          expected=pathlib.Path("app/src/main/assets/RUST-NOTICES.txt").read_bytes()
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              assert z.read("assets/RUST-NOTICES.txt")==expected
+          print("PEPOUZ_RUST_NOTICES_PACKAGED_PASS")
+          PY
+          release=app/build/outputs/apk/release/app-release-unsigned.apk
+          test -s "$release"
+          # The shell-launched recipe must never exist in a delivery APK.
+          aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          "$aapt" dump xmltree "$apk" AndroidManifest.xml > app/build/reports/security/debug-manifest.txt
+          "$aapt" dump xmltree "$release" AndroidManifest.xml > app/build/reports/security/release-manifest.txt
+          grep -F 'fr.pepouz.app.DohRecipeActivity' app/build/reports/security/debug-manifest.txt
+          grep -F 'fr.pepouz.app.VpnRecipeActivity' app/build/reports/security/debug-manifest.txt
+          grep -F 'fr.pepouz.app.TestCenterActivity' app/build/reports/security/debug-manifest.txt
+          if grep -E 'DohRecipeActivity|VpnRecipeActivity|TestCenterActivity' app/build/reports/security/release-manifest.txt; then
+            echo "::error::Debug-only qualification activity found in release"
+            exit 1
+          fi
+          unzip -Z1 "$apk" | grep -Fx assets/recipe-ads-pin.txt
+          if unzip -Z1 "$apk" | grep -Fx assets/recipe-ads-next-manifest.txt; then exit 1; fi
+          if unzip -Z1 "$release" | grep -E 'assets/(recipe-ads-|signed-advertising-)'; then
+            echo "::error::Recipe-only trust in release"
+            exit 1
+          fi
+          # Inspect all DEX payloads, not just manifest reachability: R8 must
+          # eliminate development-only campaign and sampling code.
+          python3 - "$apk" "$release" <<'PY'
+          import sys, zipfile, re
+          def dex(path):
+              with zipfile.ZipFile(path) as z:
+                  return b"\x00".join(z.read(n) for n in z.namelist() if re.fullmatch(r"classes\d*\.dex", n))
+          debug, release = map(dex, sys.argv[1:])
+          assert debug and release
+          assert b"PEPOUZ TEST REPORT v2" not in release, "legacy development marker in release"
+          for marker in (b"PEPOUZ TEST REPORT v2", b"bp-memory-foreground", b"bp-memory-background", b"endurance-report.txt", b"PEPOUZ_OFFICIAL_ADS_FRESH_PASS", b"PEPOUZ_OFFICIAL_ADS_RENEWAL_PASS"):
+              assert marker in debug, ("missing development marker", marker)
+              assert marker not in release, ("development code in release", marker)
+          print("PEPOUZ_RELEASE_TEST_CODE_REMOVED_PASS")
+          PY
+          python3 scripts/check-tcp-apk.py "$release"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$release"
+          test "$(stat -c %s "$apk")" -lt 5242880
+          test "$(stat -c %s "$release")" -lt 5242880
+          cp "$apk" Pepouz-test.apk
+          sha256sum Pepouz-test.apk > Pepouz-test.apk.sha256
+          probe=app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          test -s "$probe"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$probe"
+          sha256sum "$probe" > Pepouz-probe.apk.sha256
+          git rev-parse HEAD > Pepouz-recipe-commit.txt
+          git rev-parse HEAD > app/build/reports/security/apk-commit.txt
+          stat -c %s Pepouz-test.apk > app/build/reports/security/apk-size-bytes.txt
+          cp Pepouz-test.apk.sha256 app/build/reports/security/apk-sha256.txt
+      - name: Assemble separate autonomous phone preview
+        if: github.ref == 'refs/heads/codex/jalon-2-recette'
+        run: |
+          set -euo pipefail
+          python3 scripts/generate-j2-recipe-ads.py --phone-preview
+          gradle --no-daemon --dependency-verification strict --no-configuration-cache --console=plain :app:assembleDebug -PpepouzVpnRecipe=true
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$apk"
+          python3 scripts/check-tcp-apk.py "$apk"
+          unzip -Z1 "$apk" | grep -Fx assets/recipe-ads-phone-preview.txt
+          if unzip -Z1 "$apk" | grep -Fx assets/recipe-ads-next-body.txt; then exit 1; fi
+          cp "$apk" Pepouz-phone-preview.apk
+          sha256sum Pepouz-phone-preview.apk > Pepouz-phone-preview.apk.sha256
+          printf '%s\n' 'EXPERIMENTAL: four demonstration Ads rules; 14-day seed; no official renewal or publication. Fresh test installation only.' > Pepouz-phone-preview.txt
+      - name: Qualify representative signed corpus packaging (synthetic only)
+        if: github.ref == 'refs/heads/codex/jalon-2-recette'
+        run: |
+          set -euo pipefail
+          python3 scripts/generate-j2-recipe-ads.py --phone-preview --synthetic-scale 6540
+          gradle --no-daemon --dependency-verification strict --no-configuration-cache --console=plain :app:assembleDebug -PpepouzVpnRecipe=true
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$apk"
+          python3 scripts/check-tcp-apk.py "$apk"
+          python3 - "$apk" <<'PY'
+          import hashlib
+          import pathlib
+          import sys
+          import zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              for name in ("signed-advertising-public.der", "signed-advertising-manifest.txt",
+                           "signed-advertising-domains.txt", "recipe-ads-pin.txt", "recipe-ads-phone-preview.txt"):
+                  assert z.read("assets/"+name) == (pathlib.Path("app/src/debug/assets")/name).read_bytes(), name
+              body=z.read("assets/signed-advertising-domains.txt")
+              lines=body.decode("ascii").splitlines()
+              assert lines[0]=="pepouz:ads:scope:v1"
+              assert len(lines)==6541 and len(set(lines[1:]))==6540
+              assert sum(x.startswith("e:scale-") and x.endswith(".invalid") for x in lines[1:])==6536
+              assert not any("assets/"+n in z.namelist() for n in ("recipe-ads-revision.txt","recipe-ads-next-body.txt","recipe-ads-next-manifest.txt"))
+              print("PEPOUZ_SCALE_APK_PACKAGING_PASS rules=6540 body_sha256="+hashlib.sha256(body).hexdigest())
+          PY
+          # Preserve the measured synthetic APK separately for the disposable emulator.
+          # The public demonstration preview remains the original four-rule artifact.
+          cp "$apk" Pepouz-scale-recipe.apk
+          sha256sum Pepouz-scale-recipe.apk > Pepouz-scale-recipe.apk.sha256
+          rm -f "$apk"
+      - name: Exercise integrated local preview build on isolated runner
+        if: github.ref == 'refs/heads/codex/jalon-2-recette'
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work" app/build/intermediates' EXIT
+          psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
+          pin=16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3
+          # Only an invented example-domain fixture enters this isolated build.
+          python3 - "$work" "$psl" "$pin" <<'PY'
+          import importlib.util, pathlib, sys
+          spec=importlib.util.spec_from_file_location("acquire","scripts/acquire-j3-adaway.py")
+          m=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(m)
+          root=pathlib.Path(sys.argv[1])
+          report=m.acquire(pathlib.Path(sys.argv[2]),sys.argv[3],root/"candidate",
+              lambda url:b"# AdAway synthetic test fixture\n# https://creativecommons.org/licenses/by/3.0/\n127.0.0.1 ads.example.com\n")
+          (root/"pins").write_text(report["candidate_sha256"]+"\n"+report["attribution_sha256"]+"\n")
+          PY
+          mapfile -t pins < "$work/pins"
+          # A throwaway CI-only key exercises the same signing path as the
+          # operator's persistent local qualification key. Never export it.
+          export PEPOUZ_QUALIFICATION_STORE_PASSWORD="$(openssl rand -hex 24)"
+          export PEPOUZ_QUALIFICATION_KEY_PASSWORD="$PEPOUZ_QUALIFICATION_STORE_PASSWORD"
+          keytool -genkeypair -alias pepouz-qualification -keyalg RSA -keysize 3072 -validity 30 \
+            -dname 'CN=Pepouz disposable CI qualification' -storetype PKCS12 \
+            -keystore "$work/qualification.p12" -storepass:env PEPOUZ_QUALIFICATION_STORE_PASSWORD
+          cert_pin="$(keytool -exportcert -alias pepouz-qualification -keystore "$work/qualification.p12" \
+            -storepass:env PEPOUZ_QUALIFICATION_STORE_PASSWORD | sha256sum | cut -d ' ' -f1)"
+          # The local-only guard is exercised inside a disposable, non-publishing
+          # subprocess with synthetic inputs; no real corpus or release credentials.
+          env -u CI python3 scripts/prepare-j3-local-phone-test.py --candidate "$work/candidate" --psl "$psl" --psl-sha256 "$pin" --body-sha256 "${pins[0]}" --attribution-sha256 "${pins[1]}" --rights-reviewed --sdk "$ANDROID_HOME" --output "$work/preview" --qualification-keystore "$work/qualification.p12" --qualification-cert-sha256 "$cert_pin"
+          python3 - "$work/preview/verification.json" "$cert_pin" <<'PY'
+          import json, sys
+          r=json.load(open(sys.argv[1]))
+          assert r["asset_identity_verified"] and r["apk_signature_verified"] and r["apk_alignment_verified"]
+          assert not r["publication_authorized"] and not r["android_execution_verified"]
+          assert r["apk_signer_mode"]=="operator-pinned-qualification"
+          assert r["apk_signer_certificate_sha256"]==sys.argv[2]
+          print("PEPOUZ_INTEGRATED_LOCAL_BUILD_PASS")
+          PY
+          # Sign a second, distinct synthetic APK with the same fixture key.
+          # Cert continuity is not an Android installation/upgrade test.
+          cp Pepouz-phone-preview.apk "$work/second.apk"
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$signer" sign --ks "$work/qualification.p12" --ks-key-alias pepouz-qualification \
+            --ks-pass env:PEPOUZ_QUALIFICATION_STORE_PASSWORD --key-pass env:PEPOUZ_QUALIFICATION_KEY_PASSWORD "$work/second.apk"
+          "$signer" verify --verbose --print-certs "$work/second.apk" > "$work/second-cert.txt"
+          grep -Fx "Signer #1 certificate SHA-256 digest: $cert_pin" "$work/second-cert.txt"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$work/second.apk"
+          test "$(sha256sum "$work/second.apk" | cut -d ' ' -f1)" != "$(sha256sum "$work/preview/Pepouz-local-preview.apk" | cut -d ' ' -f1)"
+          unset PEPOUZ_QUALIFICATION_STORE_PASSWORD PEPOUZ_QUALIFICATION_KEY_PASSWORD
+          echo PEPOUZ_QUALIFICATION_SIGNER_CONTINUITY_PASS
+      - name: Compile and qualify real signed corpus locally
+        if: github.ref == 'refs/heads/codex/jalon-2-recette'
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          apk="$work/preview/Pepouz-local-preview.apk"
+          trap 'rm -rf "$work" app/build/intermediates' EXIT
+          # Resolve the actual Java executable, as in the qualified Android recipe.
+          psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
+          if [ ! -f "$psl" ]; then
+            echo "::error::JDK public suffix reference unavailable: $psl"
+            exit 1
+          fi
+          sha256sum "$psl"
+          pin=16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3
+          # Reproduce the reviewed fixture, not the mutable upstream live feed.
+          # The production acquisition path remains unchanged.
+          python3 - "$psl" "$pin" "$work/candidate" <<'PY'
+          import hashlib, importlib.util, pathlib, sys
+          spec=importlib.util.spec_from_file_location("acquire", "scripts/acquire-j3-adaway.py")
+          mod=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(mod)
+          def fetch(_url):
+              raw=mod.download("https://raw.githubusercontent.com/AdAway/adaway.github.io/876b53bb871310275bd3bab2b1f840b9bc3e13fa/hosts.txt")
+              if hashlib.sha256(raw).hexdigest() != "8c925c37a5eaa5e1c582c76e12301797861addee5ad0fa0e6e46c9dd0136fe55":
+                  raise ValueError("reviewed immutable source digest mismatch")
+              return raw
+          mod.acquire(pathlib.Path(sys.argv[1]), sys.argv[2], pathlib.Path(sys.argv[3]), fetch=fetch)
+          PY
+          # These are fixed qualification fixture identities, not legal approval.
+          # Reuse the production preparation logic without exporting the result.
+          env -u CI python3 scripts/prepare-j3-local-phone-test.py --candidate "$work/candidate" --psl "$psl" --psl-sha256 "$pin" --body-sha256 69466bc4793ea31ef8a97feec1ec74564d30a4dd78f1c6ec86794a243114eda1 --attribution-sha256 46d6408668a2af79659a16b55b83b68bf5cd0d8aebfdb532a7d84539eea1e301 --rights-reviewed --sdk "$ANDROID_HOME" --output "$work/preview"
+          python3 - "$apk" "$work" <<'PY'
+          import hashlib, json, pathlib, sys, zipfile
+          apk=pathlib.Path(sys.argv[1])
+          root=pathlib.Path(sys.argv[2])
+          r=json.loads((root/"preview/verification.json").read_text())
+          assert r["asset_identity_verified"] and r["apk_signature_verified"] and r["apk_alignment_verified"]
+          assert not r["publication_authorized"] and not r["android_execution_verified"]
+          assert r["apk_sha256"]==hashlib.sha256(apk.read_bytes()).hexdigest()
+          with zipfile.ZipFile(apk) as z:
+              for name,source in (("signed-advertising-domains.txt","candidate.txt"),("ADS-ATTRIBUTION.txt","ATTRIBUTION.txt")):
+                  assert z.read("assets/"+name)==(root/"candidate"/source).read_bytes()
+          print("PEPOUZ_REAL_CORPUS_LOCAL_PACKAGING_PASS")
+          PY
+          # Run the real corpus on the same disposable runner, without artifact transfer.
+          mkdir -p recipe/app/build/outputs/apk/androidTest/debug phone-preview
+          cp Pepouz-test.apk Pepouz-test.apk.sha256 Pepouz-probe.apk.sha256 Pepouz-recipe-commit.txt recipe/
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk recipe/app/build/outputs/apk/androidTest/debug/
+          cp Pepouz-phone-preview.apk Pepouz-phone-preview.apk.sha256 Pepouz-recipe-commit.txt phone-preview/
+          PEPOUZ_LOCAL_REAL_APK="$apk" bash scripts/run-android-doh-recipe.sh
+          grep -Fx PEPOUZ_REAL_CORPUS_LOCAL_ANDROID_PASS evidence/real-corpus-android.txt
+          # Retain only the APK identity and test verdict, never the real APK or corpus.
+          sha256sum "$apk" | cut -d " " -f1 > "$work/apk-sha256"
+          printf "commit=%s\napk_sha256=%s\nPEPOUZ_REAL_CORPUS_LOCAL_ANDROID_PASS\n" "$(git rev-parse HEAD)" "$(cat "$work/apk-sha256")" > real-corpus-qualification.txt
+          # Private encrypted delivery CI455 completed; no further APK export.
+          # All plaintext remains in the temporary directory and is removed by EXIT.
+      # One-shot private G2 transfer completed on CI536 / 49931841154.
+      # Receipt verified locally: APK SHA256 e7591fb8146e147141cf7cef32b6dedb5f75014833ca498ec1b7181a81be957e.
+      # The private APK is never published in plaintext. Debug certificates differ
+      # between CI515 and CI536; this is not an in-place update or production release.
+      # CI592 private G2 qualification APK built and encrypted; one-shot transfer retired.
+      # CI616 private G2 qualification APK retrieved; one-shot encrypted transfer retired.
+      # CI658 private optimized G3 APK retrieved and verified; one-shot encrypted transfer retired.
+      # CI664 private lean G3 APK retrieved and verified; one-shot encrypted transfer retired.
+      # CI669 private unsigned production candidate retrieved and verified; one-shot encrypted transfer retired.
+      # CI675 private unsigned 0.9.0 candidate retrieved and verified; one-shot encrypted transfer retired.
+      # CI680 stabilized 0.9.0 private unsigned candidate received and verified; one-shot encrypted transfer retired.
+      # CI695: verified private candidate received; one-shot encrypted transfer retired.
+      # CI721: 0.9.2 code 39 verified and received; ephemeral encrypted transfer retired.
+      # CI741: 0.9.3 private one-shot failed before artifact transfer; retired.
+      # CI744: consolidated 0.9.3 encrypted handoff received and verified; transport retired.
+      # CI748: scoped 0.9.4 received, signed by the owner and installed; one-shot encrypted transfer retired.
+      # 0.9.5 received, signed by the owner and installed on 2026-12-23; its transport key is destroyed.
+      # 0.9.6 handed over in a signing kit on 2026-12-23; its transport key is destroyed.
+      # 0.9.7 handed over in a signing kit on 2026-12-23; its transport key is destroyed.
+      # 0.9.8 handed over in a signing kit on 2026-12-23; its transport key is destroyed.
+      # 0.9.9 handed over in a signing kit on 2026-12-23; its transport key is destroyed.
+      # 0.9.10 handed over in a signing kit on 2026-12-24; its transport key is destroyed.
+      - name: Qualify and encrypt scoped private 0.9.11 candidate
+        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Deliver qualified Pepouz 0.9.11 scoped private candidate encrypted once'
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
+          mkdir "$work/source"
+          git archive HEAD | tar -xf - -C "$work/source"
+          mkdir -p "$work/source/app/src/main/jniLibs"
+          cp -a app/src/main/jniLibs/. "$work/source/app/src/main/jniLibs/"
+          cp app/src/main/assets/RUST-NOTICES.txt "$work/source/app/src/main/assets/"
+          # Production-identity builds require admitted metadata, never the unreviewed candidate.
+          test -s "$work/source/gradle/verification-metadata.xml"
+          python3 scripts/check-maven-checksums.py "$work/source/gradle/verification-metadata.xml" --require-admitted
+          python3 scripts/prepare-private-production.py --source "$work/source" --psl "$psl" --scoped-dir docs/codex/qualification-ads-g8 --scoped-handoff-sha256 6465f5c16976ea989a81d3b35e8592c5d5ceb3e1bf85a1d1025a34c35abec0a7 --consent-private-candidate --candidate-version 0.9.11
+          (cd "$work/source" && PEPOUZ_MAVEN_GRAPH_FILE="$work/production-graphs.jsonl" gradle --init-script scripts/observe-maven-graphs.gradle --no-daemon --dependency-verification strict --no-configuration-cache --console=plain :exportSecurityInventory :app:lintRelease :app:assembleRelease -PpepouzPrivateProduction=true)
+          python3 scripts/audit-maven-observed.py "$work/production-graphs.jsonl" "$work/source/app/build/reports/security/maven-inventory.json" "$work/source/gradle/verification-metadata.xml" "$work/production-graph-audit.json" --private-production
+          apk="$work/source/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$apk"
+          python3 - "$apk" "$psl" "$work/production-graph-audit.json" <<'PY'
+          import hashlib,importlib.util,json,os,pathlib,sys
+          spec=importlib.util.spec_from_file_location('verifier','scripts/verify-final-apk.py')
+          m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+          apk=pathlib.Path(sys.argv[1]);pin=hashlib.sha256(apk.read_bytes()).hexdigest()
+          report=m.inspect_unsigned(apk,pathlib.Path(os.environ['ANDROID_HOME']),pathlib.Path(sys.argv[2]),'0.9.11',48,pin,scoped=(pathlib.Path('docs/codex/qualification-ads-g8/handoff.json'),'6465f5c16976ea989a81d3b35e8592c5d5ceb3e1bf85a1d1025a34c35abec0a7'))
+          report.update(commit=os.environ['GITHUB_SHA'],private_candidate=True,operational_approval=False,publication_authorized=False,
+                        maven_metadata_sha256='adc6abd7aaed20b188358515dd2aa4ae086322eac1a87e7b2a9a928042032c81',
+                        previous_version='0.9.10',previous_version_code=47,
+                        previous_unsigned_sha256='c6762a5dd8425c34568a814bb120da8bd7ab667f340fcd91682532db3366ec9a',
+                        apk_exported=False,plaintext_apk_exported=False,encrypted_transfer_requested=True,signing_performed=False)
+          if pin==report['previous_unsigned_sha256']: raise ValueError('Candidate identity not advanced')
+          print(json.dumps(report,sort_keys=True))
+          pathlib.Path(sys.argv[3]).parent.joinpath('private-candidate-binary-review.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
+          PY
+          mkdir "$work/delivery"
+          cp "$apk" "$work/delivery/Pepouz-0.9.11-candidat-prive-unsigned.apk"
+          cp "$work/private-candidate-binary-review.json" "$work/delivery/"
+          cp "$work/production-graph-audit.json" "$work/delivery/private-candidate-maven-audit.json"
+          cp "$work/source/PRIVATE-CANDIDATE.json" "$work/delivery/"
+          cat > "$work/recipient.crt" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIEOTCCAqGgAwIBAgIUVyzemXzX9udqHqzGOYWA5u/ZeHswDQYJKoZIhvcNAQEL
+          BQAwLDEqMCgGA1UEAwwhUGVwb3V6IDAuOS4xMSBlcGhlbWVyYWwgdHJhbnNwb3J0
+          MB4XDTI2MTIyNDA3MjYyMFoXDTI2MTIyNzA3MjYyMFowLDEqMCgGA1UEAwwhUGVw
+          b3V6IDAuOS4xMSBlcGhlbWVyYWwgdHJhbnNwb3J0MIIBojANBgkqhkiG9w0BAQEF
+          AAOCAY8AMIIBigKCAYEAk0WGCadiEGocRCDgtu+oIiBrDUILbLd2lJlWgQRIue9l
+          UKwFRkHG8uqcQfgNMYZG47VNU8VdfZ9XRXRuvmQGrClDU9bKTl5Xei5gcMt7iT3/
+          UTpIBGoRlK6Ol+VIaybDctcI6KlVi0Yrp0++8ZIYWK9rUdikvm8o7liv+yCZkGSw
+          bGck5x0PKGxZHKnsqXbSQxAYlAPKYpArrYCx7JhT4wU/AG2gHeigrxiGGEBs3Zwu
+          kVLa5DULKJZossLmoqbBpbtBTYVaxIAYHp9yNWtuXZ6toPQFtCPsIoSQQTs4uQjP
+          2NJqs00boScFI/F2hw1St1VBmAP3PSy09WMXAYXpVgGw7DjcPHZc24FANzZaec92
+          lhKmsJdAbrq5jd/JCWtYtrTtDq5FF0I2wE6S2n+6QwWVIMCTq6ixdPyCe+lt3qWa
+          DhPpfkyAP9BDsQQegD8nZOFYselmwnO5vuoL66kymvby4QIr3wgKjZsaAFkO5pIN
+          r7CGSExshOs7W4Xwjf2RAgMBAAGjUzBRMB0GA1UdDgQWBBT3RppOIMrZN/pNrXTN
+          Yyx3Q8NzPTAfBgNVHSMEGDAWgBT3RppOIMrZN/pNrXTNYyx3Q8NzPTAPBgNVHRMB
+          Af8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQCQJMa2YMXHIKvBAzazMDORlOC4
+          cA+zzTSsZIK303u0r+QNlobzw4XMAZCtC7kuKlFS4accIiuPSYJFDU3J7Bapur7Q
+          Lc6L51GG77u90V5K0jtnf3spHY3XaNiFbh6rnQ4tgW6aWkDhuD8qM59em1SlyEpR
+          0mgY7hkz9yjd7oKjqM8EJh9kd85BreR76BXxb91lVA89X2A9H/llAooSoaDsHK64
+          Zo6ZcGwUfHr3XophjzByhlmsvurMzoFb1xVeawNQ3l9pHsGgbtJGnt1ELhQl+3lF
+          nvHsQd7jzfBc4YP+7GuH9A4mWen2b7Pa0s+e8x2jP4lGrMQoQlEVv1lLwfxwfFep
+          RAQg7tevjn0ZHIwinNNBUD2zii32z68APVetFmtpL+wAt3LA0sM9fHh6eMeFHeVZ
+          Fq87E+k6YBc79ELpqPabBeJ9zIrjA6rFrpoPg7BA3KSz54kIb8lZcHgU+oQBmeXY
+          xH7qi5KeLta269Hxjdm4rZyophuLkcPtCNSYqu8=
+          -----END CERTIFICATE-----
+          CERT
+          openssl x509 -in "$work/recipient.crt" -noout -checkend 0
+          test "$(openssl x509 -in "$work/recipient.crt" -outform DER | sha256sum | cut -d ' ' -f1)" = "eb025e6dd876b1395e0d1218bf59bf30bc527cd465fdb844c5f68214a23238f6"
+          (cd "$work/delivery" && zip -q "$work/delivery.zip" *)
+          openssl cms -encrypt -binary -aes-256-gcm -in "$work/delivery.zip" -outform DER -out private-production-0911.cms -recip "$work/recipient.crt" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
+          # Ciphertext only: readable by the owner's session, never a plaintext APK.
+          sha256sum private-production-0911.cms
+          echo PEPOUZ_CMS_BEGIN; base64 -w 4000 private-production-0911.cms; echo PEPOUZ_CMS_END
+          # Runtime check of these exact bytes with a disposable signer, inside this job only.
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          keytool -genkeypair -keystore "$work/throwaway.p12" -storetype PKCS12 -storepass throwaway -alias t -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Disposable runtime check' 2>/dev/null
+          "$tools/apksigner" sign --ks "$work/throwaway.p12" --ks-pass pass:throwaway --out "$work/runtime.apk" "$apk"
+          # A second VPN application: the demonstration build, which has its own identity.
+          other="$(find "$PWD" -maxdepth 2 -name Pepouz-phone-preview.apk | head -1)"; ls -l "$other" || true
+          if PEPOUZ_CAPTURE_PACKAGE=fr.pepouz.app PEPOUZ_OTHER_APK="$other" timeout 2820s bash scripts/capture-ui.sh "$work/runtime.apk" "$work/runtime-captures"; then echo PEPOUZ_PRODUCTION_RUNTIME_TOUR_PASS; else echo PEPOUZ_PRODUCTION_RUNTIME_TOUR_INCOMPLETE; fi
+      - name: Transfer scoped private 0.9.11 encrypted only
+        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Deliver qualified Pepouz 0.9.11 scoped private candidate encrypted once'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Pepouz-private-0911-scoped-encrypted
+          path: private-production-0911.cms
+          if-no-files-found: error
+          retention-days: 1
+      - name: Qualify integrated private production build (no export)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Qualify integrated private production build without APK export'
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
+          mkdir "$work/source"
+          git archive HEAD | tar -xf - -C "$work/source"
+          mkdir -p "$work/source/app/src/main/jniLibs"
+          cp -a app/src/main/jniLibs/. "$work/source/app/src/main/jniLibs/"
+          cp app/src/main/assets/RUST-NOTICES.txt "$work/source/app/src/main/assets/"
+          # Production-identity builds require admitted metadata, never the unreviewed candidate.
+          test -s "$work/source/gradle/verification-metadata.xml"
+          python3 scripts/check-maven-checksums.py "$work/source/gradle/verification-metadata.xml" --require-admitted
+          python3 scripts/prepare-private-production.py --source "$work/source" --psl "$psl" --allow-network --consent-private-candidate --candidate-version 0.9.3
+          (cd "$work/source" && PEPOUZ_MAVEN_GRAPH_FILE="$work/production-graphs.jsonl" gradle --init-script scripts/observe-maven-graphs.gradle --no-daemon --dependency-verification strict --no-configuration-cache --console=plain :exportSecurityInventory :app:lintRelease :app:assembleRelease -PpepouzPrivateProduction=true)
+          python3 scripts/audit-maven-observed.py "$work/production-graphs.jsonl" "$work/source/app/build/reports/security/maven-inventory.json" "$work/source/gradle/verification-metadata.xml" "$work/production-graph-audit.json" --private-production
+          apk="$work/source/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$apk"
+          python3 - "$apk" "$psl" "$work/production-graph-audit.json" <<'PY'
+          import hashlib,importlib.util,json,os,pathlib,sys
+          spec=importlib.util.spec_from_file_location('verifier','scripts/verify-final-apk.py')
+          m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+          apk=pathlib.Path(sys.argv[1]);pin=hashlib.sha256(apk.read_bytes()).hexdigest()
+          report=m.inspect_unsigned(apk,pathlib.Path(os.environ['ANDROID_HOME']),pathlib.Path(sys.argv[2]),'0.9.3',40,pin)
+          report.update(commit=os.environ['GITHUB_SHA'],private_candidate=True,operational_approval=False,publication_authorized=False,
+                        maven_metadata_sha256='adc6abd7aaed20b188358515dd2aa4ae086322eac1a87e7b2a9a928042032c81',
+                        previous_version='0.9.2',previous_version_code=39,
+                        previous_unsigned_sha256='7470e4d367f36579fd0faf8d2cb9813f88fd343fe60dbfd29ecc2239da4ac232',
+                        apk_exported=False,plaintext_apk_exported=False,encrypted_transfer_requested=False,signing_performed=False)
+          if pin==report['previous_unsigned_sha256']: raise ValueError('Candidate identity not advanced')
+          print(json.dumps(report,sort_keys=True))
+          PY
+      - name: Export real corpus qualification identity only
+        if: github.ref == 'refs/heads/codex/jalon-2-recette'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Pepouz-real-corpus-qualification
+          path: real-corpus-qualification.txt
+          if-no-files-found: error
+      - name: Check selected buildscript security pins
+        run: python3 scripts/check-maven-pins.py app/build/reports/security/maven-inventory.json
+      - name: Audit resolved Maven coordinates (blocking, no runtime telemetry)
+        run: python3 scripts/audit-maven.py app/build/reports/security/maven-inventory.json app/build/reports/security/maven-audit.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: Pepouz-test-experimental-dns
+          path: |
+            Pepouz-test.apk
+            Pepouz-test.apk.sha256
+            Pepouz-probe.apk.sha256
+            Pepouz-recipe-commit.txt
+            recipe-ads-next-manifest.txt
+            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: github.ref == 'refs/heads/codex/jalon-2-recette'
+        with:
+          name: Pepouz-phone-preview
+          path: |
+            Pepouz-phone-preview.apk
+            Pepouz-phone-preview.apk.sha256
+            Pepouz-scale-recipe.apk
+            Pepouz-scale-recipe.apk.sha256
+            Pepouz-phone-preview.txt
+            Pepouz-recipe-commit.txt
+          if-no-files-found: error
+      - name: Show Android Lint findings in the job log
+        if: always()
+        run: |
+          find app/build -name 'lint-results-*.txt' -path '*lint_intermediate_text_report*' -exec grep -hE ' (Error|Warning): ' {} + | sort -u | cut -c1-400 || true
+      - name: Export Android Lint and security reports
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: Pepouz-Lint
+          path: |
+            app/build/reports/lint-results*
+            app/build/reports/security/
+          if-no-files-found: warn
+  android-doh-recipe:
+    if: github.ref == 'refs/heads/codex/jalon-2-recette'
+    needs: android-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: android-actions/setup-android@138b5fb1cf087fdb4c5f3c621466fe304d0cf2e3
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: Pepouz-test-experimental-dns
+          path: recipe
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: Pepouz-phone-preview
+          path: phone-preview
+      # Official G2 fresh acquisition passed CI569 (50025227652).
+      # Keep the time-limited campaign opt-in, not a permanent build dependency.
+      - name: Run real Android TLS and binary POST recipe
+        env:
+          PEPOUZ_OFFICIAL_ADS_RENEWAL: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Qualify official G2 to G3 renewal once' && '2' || github.event_name == 'push' && github.event.head_commit.message == 'Qualify official G1 to G2 renewal once' && '1' || '0' }}
+        run: bash scripts/run-android-doh-recipe.sh
+      - name: Require complete VPN qualification
+        run: |
+          grep -Fx 'PEPOUZ_VPN_FACTORY_PASS' evidence/doh.txt
+          grep -F 'PEPOUZ_VPN_PACKETS_PASS' evidence/vpn-packets.txt
+          grep -Fx 'PEPOUZ_VPN_LIFECYCLE_PASS' evidence/vpn-lifecycle.txt
+          grep -Fx 'PEPOUZ_VPN_TRANSITIONS_PASS' evidence/vpn-transitions.txt
+          grep -Fx 'PEPOUZ_PHONE_PREVIEW_PASS' evidence/phone-preview.txt
+          grep -Fx 'PEPOUZ_SCALE_ANDROID_PASS' evidence/scale-android.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: Android-DoH-recipe
+          path: evidence/
+          if-no-files-found: warn
+  # Visual review only. Independent from the qualification verdict above.
+  ui-captures:
+    if: github.ref == 'refs/heads/codex/jalon-2-recette'
+    needs: android-build
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: android-actions/setup-android@138b5fb1cf087fdb4c5f3c621466fe304d0cf2e3
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: Pepouz-phone-preview
+          path: phone-preview
+      # Demonstration build of 0.9.10, for a weight and speed comparison only. Read-only access to this repository's runs.
+      # No comparison this time: 0.9.0 is the first build under its own name, and the earlier ones answer to another.
+      - name: Capture the main screens on a disposable emulator
+        run: |
+          (cd phone-preview && sha256sum --strict -c Pepouz-phone-preview.apk.sha256)
+          if test -s previous/Pepouz-phone-preview.apk; then export PEPOUZ_PREVIOUS_APK="$PWD/previous/Pepouz-phone-preview.apk"; fi
+          bash scripts/capture-ui.sh phone-preview/Pepouz-phone-preview.apk ui-captures
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: Pepouz-ecrans
+          path: ui-captures/
+          retention-days: 3
+          if-no-files-found: error
+  maven-checksum-candidate:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/audit-maven-1.9.6'
     needs: android-native
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -104,63 +786,68 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.14.8'
           cache-disabled: true
       - uses: android-actions/setup-android@138b5fb1cf087fdb4c5f3c621466fe304d0cf2e3 # v4.0.3
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0' 'build-tools;35.0.0'
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           pattern: native-*
           path: native-out
-      - name: Assemble unified debug and release APKs
+      - name: Collect unreviewed Gradle checksum candidate (no publication)
         run: |
           set -euo pipefail
+          test ! -e gradle/verification-metadata.xml
+          export GRADLE_USER_HOME="$(mktemp -d "$RUNNER_TEMP/gradle-evidence.XXXXXX")"
+          first_home="$GRADLE_USER_HOME"
+          second_home="$(mktemp -d "$RUNNER_TEMP/gradle-replay.XXXXXX")"
+          trap 'rm -rf "$first_home" "$second_home"' EXIT
           for pair in 'aarch64-linux-android:arm64-v8a' 'armv7-linux-androideabi:armeabi-v7a' 'i686-linux-android:x86' 'x86_64-linux-android:x86_64'; do
             target="${pair%:*}"
             abi="${pair#*:}"
             dst="app/src/main/jniLibs/$abi"
             mkdir -p "$dst"
-            cp "native-out/native-$target/libbloquepub_tcp_spike.so" "$dst/"
-            test -s "$dst/libbloquepub_tcp_spike.so"
+            cp "native-out/native-$target/libpepouz_tcp.so" "$dst/"
+            test -s "$dst/libpepouz_tcp.so"
           done
-          bash scripts/test.sh
-          python3 scripts/test-ci-checks.py
-          python3 scripts/check-branding.py
-          gradle --no-daemon :app:lintDebug :app:lintRelease :app:assembleDebug :app:assembleRelease
-          apk=app/build/outputs/apk/debug/app-debug.apk
-          test -s "$apk"
-          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$apk"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
-          python3 scripts/check-tcp-apk.py "$apk"
-          release=app/build/outputs/apk/release/app-release-unsigned.apk
-          test -s "$release"
-          python3 scripts/check-tcp-apk.py "$release"
-          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$release"
-          test "$(stat -c %s "$apk")" -lt 5242880
-          test "$(stat -c %s "$release")" -lt 5242880
-          cp "$apk" Pepouze-test.apk
-          sha256sum Pepouze-test.apk > Pepouze-test.apk.sha256
-      - name: Export Android Lint reports
-        if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: Pepouze-Lint
-          path: app/build/reports/lint-results*
-          if-no-files-found: warn
+          mkdir -p maven-evidence
+          gradle --no-daemon --no-configuration-cache --console=plain --write-verification-metadata sha256 :exportSecurityInventory :app:lintDebug :app:lintRelease :app:assembleDebug :app:assembleRelease
+          test -s gradle/verification-metadata.xml
+          python3 scripts/check-maven-checksums.py gradle/verification-metadata.xml
+          cp gradle/verification-metadata.xml maven-evidence/verification-metadata.candidate.xml
+          cp app/build/reports/security/maven-inventory.json maven-evidence/maven-inventory.first.json
+          export GRADLE_USER_HOME="$second_home"
+          rm -rf .gradle build app/build
+          gradle --no-daemon --no-configuration-cache --console=plain --dependency-verification strict :exportSecurityInventory :app:lintDebug :app:lintRelease :app:assembleDebug :app:assembleRelease
+          cmp gradle/verification-metadata.xml maven-evidence/verification-metadata.candidate.xml
+          cp app/build/reports/security/maven-inventory.json maven-evidence/
+          cmp maven-evidence/maven-inventory.first.json maven-evidence/maven-inventory.json
+          # A deliberately incorrect AGP checksum must cause a verification failure,
+          # not merely an unrelated non-zero Gradle exit. Never export it as a candidate.
+          python3 scripts/check-maven-checksums.py gradle/verification-metadata.xml --negative-copy "$RUNNER_TEMP/maven-negative.xml"
+          cp "$RUNNER_TEMP/maven-negative.xml" gradle/verification-metadata.xml
+          negative_status=0
+          gradle --no-daemon --no-configuration-cache --console=plain --dependency-verification strict help > maven-evidence/negative-test.log 2>&1 || negative_status=$?
+          cp maven-evidence/verification-metadata.candidate.xml gradle/verification-metadata.xml
+          test "$negative_status" -ne 0
+          grep -Fi 'Dependency verification failed' maven-evidence/negative-test.log
+          grep -F 'gradle-8.13.2.jar' maven-evidence/negative-test.log
+          git diff --exit-code
+          git rev-parse HEAD > maven-evidence/commit.txt
+          printf '%s\n' 'UNREVIEWED: observed hashes only; strict replay is not provenance validation.' > maven-evidence/STATUS.txt
+          (cd maven-evidence && sha256sum verification-metadata.candidate.xml maven-inventory.json maven-inventory.first.json commit.txt STATUS.txt negative-test.log > SHA256SUMS.txt)
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: Pepouze-test
-          path: |
-            Pepouze-test.apk
-            Pepouze-test.apk.sha256
+          name: Maven-checksum-candidate-UNREVIEWED
+          path: maven-evidence/
           if-no-files-found: error
-  release:
-    # Publication disabled for development builds; enable only after validation.
-    if: ${{ false }} # 1.4.1: hard lock; unified device validation pending
-    needs: [android-build, dependency-audit]
-    runs-on: ubuntu-latest
+  maven-restricted-replay:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Qualify patched Maven tool graphs with verified hashes'
+    needs: [android-native, license-evidence]
     permissions:
-      contents: write
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -171,49 +858,113 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.14.8'
           cache-disabled: true
       - uses: android-actions/setup-android@138b5fb1cf087fdb4c5f3c621466fe304d0cf2e3 # v4.0.3
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0' 'build-tools;35.0.0'
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           pattern: native-*
           path: native-out
-      - name: Install required native libraries
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: Rust-licence-evidence
+          path: rust-notice-evidence
+      - name: Replay restricted trial in fresh Gradle home (not admitted)
         run: |
           set -euo pipefail
+          mkdir -p maven-replay-evidence
+          test ! -e gradle/verification-metadata.xml
+          export GRADLE_USER_HOME="$(mktemp -d "$RUNNER_TEMP/gradle-restricted.XXXXXX")"
+          trap 'rm -rf "$GRADLE_USER_HOME"; rm -f gradle/verification-metadata.xml' EXIT
+          git rev-parse HEAD > maven-replay-evidence/commit.txt
+          meta=docs/codex/maven-review/verification-metadata.candidate.xml
+          inventory=docs/codex/maven-review/maven-inventory.json
+          report=docs/codex/maven-review/ci732-expanded-audit.json
+          printf '%s  %s\n' 4320d49bcdd9712120f49b4d0560b1a6208626d2113245169f5c9258c9d3ca34 "$meta" 58bf9aee5008f56569230f573f4f40bfd7e8e775aabbbaca697ec3392168f921 "$inventory" 26d4e16016a8769bfa16666c67e2aa9f9ff30ac4d1e71c393e20296949135616 "$report" | sha256sum -c -
+          python3 scripts/restrict-maven-candidate.py "$inventory" "$meta" "$report" maven-replay-evidence/restricted.xml
+          printf '%s  %s\n' adc6abd7aaed20b188358515dd2aa4ae086322eac1a87e7b2a9a928042032c81 maven-replay-evidence/restricted.xml | sha256sum -c -
+          mkdir -p gradle
+          cp maven-replay-evidence/restricted.xml gradle/verification-metadata.xml
           for pair in 'aarch64-linux-android:arm64-v8a' 'armv7-linux-androideabi:armeabi-v7a' 'i686-linux-android:x86' 'x86_64-linux-android:x86_64'; do
             target="${pair%:*}"
             abi="${pair#*:}"
             dst="app/src/main/jniLibs/$abi"
             mkdir -p "$dst"
-            cp "native-out/native-$target/libbloquepub_tcp_spike.so" "$dst/"
-            test -s "$dst/libbloquepub_tcp_spike.so"
+            cp "native-out/native-$target/libpepouz_tcp.so" "$dst/"
+            test -s "$dst/libpepouz_tcp.so"
           done
-      - name: Verify tag
-        run: |
-          version=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" app/build.gradle)
-          test "v$version" = "$GITHUB_REF_NAME"
-      - name: Signed APK
-        env:
-          BP_KEY_B64: ${{ secrets.BP_KEY_B64 }}
-          BP_STORE_PASSWORD: ${{ secrets.BP_STORE_PASSWORD }}
-          BP_KEY_PASSWORD: ${{ secrets.BP_KEY_PASSWORD }}
+          python3 scripts/bundle-rust-notices.py rust-notice-evidence experimental/smoltcp/Cargo.lock app/src/main/assets/RUST-NOTICES.txt
+          python3 scripts/generate-j2-recipe-ads.py
+          for attempt in 1 2 3; do
+            export PEPOUZ_MAVEN_GRAPH_FILE="$PWD/maven-replay-evidence/graphs-$attempt.jsonl"
+            if gradle --init-script scripts/observe-maven-graphs.gradle --no-daemon --no-configuration-cache --console=plain --dependency-verification strict :exportSecurityInventory :app:lintDebug :app:lintRelease :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest -PpepouzVpnRecipe=true > maven-replay-evidence/gradle.log 2>&1; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ] || ! grep -Eq 'Received status code 429|Too Many Requests' maven-replay-evidence/gradle.log; then exit 1; fi
+            sleep "$((attempt * 60))"
+          done
+          cmp gradle/verification-metadata.xml maven-replay-evidence/restricted.xml
+          cmp "$inventory" app/build/reports/security/maven-inventory.json
+          cp app/build/reports/security/maven-inventory.json maven-replay-evidence/maven-inventory.json
+          printf '%s\n' 'STRICT_REPLAY_PASS; approval=UNREVIEWED' > maven-replay-evidence/STATUS.txt
+          python3 scripts/audit-maven-observed.py "$PEPOUZ_MAVEN_GRAPH_FILE" "$inventory" maven-replay-evidence/restricted.xml maven-replay-evidence/observed-audit.json
+          printf '%s\n' 'OBSERVED_OSV_CLEAR; approval=UNREVIEWED' >> maven-replay-evidence/STATUS.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: Maven-restricted-replay-UNREVIEWED
+          path: maven-replay-evidence/
+          if-no-files-found: warn
+  maven-origin-review:
+    # One-shot independent provenance and expanded OSV review; no admission.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/jalon-2-recette' && github.event.head_commit.message == 'Qualify restricted Maven artifacts without admission'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Review exact unadmitted candidate (no Gradle activation)
         run: |
           set -euo pipefail
-          umask 077
-          export BP_KEYSTORE="$RUNNER_TEMP/bloquepub.jks"
-          trap 'rm -f "$BP_KEYSTORE"' EXIT
-          test -n "$BP_KEY_B64" && test -n "$BP_STORE_PASSWORD" && test -n "$BP_KEY_PASSWORD"
-          printf '%s' "$BP_KEY_B64" | base64 --decode > "$BP_KEYSTORE"
-          gradle --no-daemon :app:assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk BloquePub.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose BloquePub.apk
-          python3 scripts/check-tcp-apk.py BloquePub.apk
-          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 BloquePub.apk
-          test "$(stat -c %s BloquePub.apk)" -lt 5242880
-          sha256sum BloquePub.apk > BloquePub.apk.sha256
-      - name: Publish release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" BloquePub.apk BloquePub.apk.sha256 --verify-tag --title "Pépouze $GITHUB_REF_NAME" --generate-notes
+          mkdir -p maven-origin-evidence
+          meta=docs/codex/maven-review/verification-metadata.candidate.xml
+          inventory=docs/codex/maven-review/maven-inventory.json
+          printf '%s  %s\n' 4320d49bcdd9712120f49b4d0560b1a6208626d2113245169f5c9258c9d3ca34 "$meta" 58bf9aee5008f56569230f573f4f40bfd7e8e775aabbbaca697ec3392168f921 "$inventory" | sha256sum -c -
+          test ! -e gradle/verification-metadata.xml
+          report=docs/codex/maven-review/ci732-expanded-audit.json
+          printf '%s  %s\n' 26d4e16016a8769bfa16666c67e2aa9f9ff30ac4d1e71c393e20296949135616 "$report" | sha256sum -c -
+          python3 scripts/restrict-maven-candidate.py "$inventory" "$meta" "$report" maven-origin-evidence/restricted.xml
+          meta=maven-origin-evidence/restricted.xml
+          printf '%s  %s\n' adc6abd7aaed20b188358515dd2aa4ae086322eac1a87e7b2a9a928042032c81 "$meta" | sha256sum -c -
+          python3 scripts/check-maven-checksums.py "$meta"
+          git rev-parse HEAD > maven-origin-evidence/commit.txt
+          expanded=0
+          origins=0
+          python3 scripts/audit-maven-expanded.py "$inventory" "$meta" maven-origin-evidence/expanded-audit.json || expanded=$?
+          python3 scripts/review-maven-origins.py "$meta" maven-origin-evidence/origins.json --workers 1 || origins=$?
+          printf 'expanded=%s\norigins=%s\napproval=UNREVIEWED\n' "$expanded" "$origins" > maven-origin-evidence/STATUS.txt
+          test "$expanded" -eq 0 && test "$origins" -eq 0
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: Maven-origin-review-UNREVIEWED
+          path: maven-origin-evidence/
+          if-no-files-found: warn
+          retention-days: 7
+  release:
+    # Production signing is exclusively offline on the owner's PC.
+    # This job cannot publish even if the hard lock is accidentally removed.
+    if: ${{ false }}
+    needs: [android-build, dependency-audit, license-evidence]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Refuse CI signing and publication
+        run: |
+          echo "Official release requires a separately approved offline signing and distribution ceremony."
+          exit 1

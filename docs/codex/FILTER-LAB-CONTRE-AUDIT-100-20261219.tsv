@@ -1,0 +1,101 @@
+ID	Exigence historique	Statut de preuve actuel	Élément constaté	Reste avant admission
+FL001	Nom officiel : Pépouz’ Filter Lab.	T	README.md ; identité Pépouz’ Filter Lab	Maintenir l'identité.
+FL002	Sous-projet indépendant au sein du dépôt Pépouz’.	T	filter-lab/ isolé ; CI23	Conserver séparation Android.
+FL003	Aucun traitement lourd supplémentaire dans Android.	P	Diff Pépouz’ Filter Lab sans Android	Mesurer coût physique du filtre final.
+FL004	Python et bibliothèque standard privilégiés.	T	Modules Python standard ; OpenSSL et gh externes	Versions opérationnelles à vérifier.
+FL005	Compatibilité Windows et Linux.	P	Tests Linux ; scripts Windows existants	Rejouer intégralement sur Windows.
+FL006	Fonctionnement local et en environnement CI.	T	CI23 review ; CLI locale	CI de la correction et recette PC.
+FL007	Architecture modulaire, documentée et évolutive.	T	Modules registre, qualité, production, historique	Maintenir interfaces.
+FL008	Réutilisation des composants déjà développés et qualifiés.	T	Suites historiques conservées	Exécuter CI exacte.
+FL009	Reproductibilité des productions à partir d’entrées et configurations identiques.	T	production.py et tests de déterminisme	Reconstruction indépendante réel final.
+FL010	Aucun changement contractuel ni publication sans autorisation du propriétaire.	T	Gates non admissible ; signature interdite	Autorisation distincte avant diffusion.
+FL011	Registre centralisé des sources.	P	registry.py SQLite ; tests	Registre privé réel des sources intégrées.
+FL012	Identification du fournisseur et de la provenance.	P	registre et empreintes des acquisitions	Compléter fiches sources réelles.
+FL013	Vérification préalable des licences.	E	Déclaration licence AdAway ; AdGuard et URLhaus en revue	Contrôler licences sources et données dérivées.
+FL014	Vérification explicite des droits de modification et de redistribution.	E	registre et contrôle de pièces ; pas de droits attestés pour nouveaux corpus	Obtenir preuves et obligations compatibles.
+FL015	Documentation des obligations d’attribution.	P	attribution AdAway et G3 ; revue des changements	Attributions des apports nouveaux avant export.
+FL016	Identification des catégories couvertes par chaque source.	P	confidence.py, taxonomie et indices de recherche	Étiquettes individuelles indépendantes.
+FL017	Collecte de plusieurs sources complémentaires qualifiées.	P	CI23 collecte plusieurs sources ; indépendance non attestée	Évaluer lignée et apport indépendant.
+FL018	Contrôle de fraîcheur et d’intégrité des données.	P	SHA, TTL et horloges ; garde effondrement ajouté	Recette avec données fraîches et sources horodatées.
+FL019	Désactivation individuelle des sources.	T	registry.py disable et tests	Exercer sur fiche opérationnelle.
+FL020	Mise en quarantaine automatique des sources anormales ou non conformes.	P	registre quarantaine ; rejet source vide et chute majeure	Relier contrôles licence et anomalies au registre réel.
+FL021	Collecte automatisable via des connexions sécurisées.	T	Acquisition réelle CI23 TLS ; contrôles transport	Exécution programmée sur durée.
+FL022	Contrôle des délais, tailles et volumes téléchargés.	T	collect.py, batch_collect.py, quota.py et bornes sources CI	Mesurer budget total et interruptions réelles.
+FL023	Validation des noms de domaine et normalisation IDN.	P	normalized_domain, confidence.domain, PSL	Qualifier IDN et équivalence Java du corps final.
+FL024	Prise en charge des listes simples de domaines.	T	qualify-security-feed.py parse_domains	Valider corpus final.
+FL025	Prise en charge contrôlée du format Hosts.	T	acquire-j3-adaway.py et reconstruction CI23	Droits source et recette de renouvellement.
+FL026	Prise en charge du sous-ensemble Adblock compatible DNS.	P	review-adguard-ads.py sous-ensemble ; aucune admission	Résoudre exceptions et droits.
+FL027	Prise en charge progressive des formats CSV, JSON et autres formats structurés.	P	quality.py CSV ; JSON métadonnées ; archives et URLhaus	Autres formats uniquement si requis par sources.
+FL028	Rejet explicite des règles non interprétables.	T	Parseurs refusent ou comptent les formats incompatibles	Conserver motifs réels; revue obligatoire.
+FL029	Préservation de la sémantique des exceptions et des règles.	P	Portée exacte Ads, exclusions et contrôles	51 exceptions historiques non résolues.
+FL030	Dédoublonnage et réduction uniquement si l’équivalence est démontrée.	T	Déduplification et tests scope exact/suffixe	Recette du corps admis réel.
+FL031	Séparation des catégories publicitaires et cyber.	T	Familles séparées ; tests exceptions	Recette Android pour liste finale.
+FL032	Classification interne détaillée des domaines.	P	Taxonomie confidence.py ; hints C0/C1	Validation indépendante des catégories.
+FL033	Conservation des preuves associées aux décisions.	P	SQLite et pièces SHA ; preuves de recherche	Associer preuves réellement vérifiées par règle admise.
+FL034	Attribution d’un niveau de confiance documenté.	P	C0-C3 et statut V1.2 distinct ; heuristique C0/C1	Admission finale non démontrée.
+FL035	Recoupement des sources réellement indépendantes.	P	Lignées distinguées ; AdGuard composite	Attester indépendance réelle, pas déduire du nom.
+FL036	Détection des classifications contradictoires.	T	rule_conflicts + tests ; contradictions collantes	Traiter les contradictions opérationnelles.
+FL037	Mise en quarantaine des cas ambigus.	T	Quarantaine registre ; exclusions et garde	Revue des cas réels nécessaire.
+FL038	Interdiction du blocage sur simple suspicion lexicale.	T	Aucune promotion lexicale ; contrôles C0/C1	Maintenir garde-fou.
+FL039	Réévaluation des domaines et de leurs classifications.	P	TTL, suivi individuel local, état chiffré testé	Activer réellement mémoire distante.
+FL040	Utilisation facultative de l’IA comme aide, jamais comme autorité unique.	T	Décisions déterministes sans IA	Pas de blocage sur IA seule.
+FL041	Contrôle systématique de la Public Suffix List (PSL).	T	PSL épinglée et garde ; CI23	Qualifier mises à jour PSL.
+FL042	Registre de domaines protégés.	P	quality.py protected ; popularité	Registre de protections revu en exploitation.
+FL043	Contrôle des infrastructures mutualisées.	P	Qualité shared ; suffixes protégés	Corpus indépendant infrastructure mutualisée.
+FL044	Gestion indépendante des exceptions publicitaires et cyber.	T	Exceptions distinctes en qualité et découverte	Recette Android après intégration.
+FL045	Constitution de corpus légitimes indépendants.	E	Mocks et protocole échantillonnage, classement popularité non suffisant	Corpus légitime représentatif indépendant.
+FL046	Constitution de corpus publicitaires et malveillants étiquetés.	E	Sources positives réelles de recherche non indépendantes	Corpus étiqueté indépendant, droits et fraîcheur.
+FL047	Mesure des faux positifs et des faux négatifs.	P	quality.py confusion, bornes et minima ; tests synthétiques	Mesurer précisément FP/FN sur corpus réel.
+FL048	Comparaison avec la dernière version approuvée.	T	quality.py diff et nouvelle porte non-régression positive	Comparaison réelle contre G3/G4.
+FL049	Blocage des productions ne satisfaisant pas les critères qualité.	T	production.py porte de qualité ; blocages C3/V1.2	Relier au corps officiel autorisé.
+FL050	Correction urgente des faux positifs critiques.	P	Correctif urgent et mécanisme de séquence disponibles	Exercice réel signé autorisé.
+FL051	Production de Pépouz’ Ads.	P	G3 Ads authentifiée de qualification ; production candidate	Nouvelle génération G4 revue et autorisée.
+FL052	Production de Pépouz’ Security.	P	Production Security en laboratoire ; protection effective H4 distincte	Liste locale Security facultative V1.2 ; qualifier si activée.
+FL053	Indépendance complète des deux familles.	P	Familles et exceptions séparées en logique	Deux chaînes signées si Security locale retenue.
+FL054	Conservation de la double classification lorsqu’elle est justifiée.	P	Classification double possible dans registre ; revue d'overlap	Preuves indépendantes réelles.
+FL055	Compatibilité avec le moteur de filtrage existant.	P	Parseurs existants et tests Java historiques ; G3	Recette du prochain corps final exact.
+FL056	Respect des limites de taille et de capacité qualifiées.	T	Bornes Ads/Security et corps, tests dépassements	Maintenir.
+FL057	Production déterministe et tri stable des données.	T	Tri déterministe et empreintes	Vérification réelle.
+FL058	Numérotation croissante des versions par famille.	T	Séquences et planchers vérifiés en recette	Rejeu renouvellement final.
+FL059	Dates de production, de qualification et d’expiration.	T	Dates UTC et expiration testées	Contrôler horloges hôte et publication.
+FL060	Manifeste associé à chaque liste officielle.	P	Manifeste Ads G3 et schéma de recette Security	Manifeste officiel Security si activée.
+FL061	Signature cryptographique obligatoire des deux listes.	P	Signature réelle Ads G3 ; double signature synthétique	Signature officielle Security si activée.
+FL062	Deux clés privées distinctes.	P	Clés distinctes en recette ; clés privées opérateur non inspectées	Confirmer politique et clés distinctes si Security locale.
+FL063	Conservation des clés privées hors du dépôt et du serveur de distribution.	P	Séparation signature hors ligne ; aucune clé dans livrables	Revue opérateur et sauvegarde des clés.
+FL064	Vérification indépendante des signatures avant diffusion.	T	Vérificateur indépendant et moniteur G3	Rejouer pour futur corps signé.
+FL065	Distribution HTTPS statique.	P	G3 HTTPS vérifiée ; Security locale non déployée	Qualification distribution future autorisée.
+FL066	Cloudflare Pages comme hébergement candidat prioritaire.	P	Cloudflare Pages G3 qualification ; objectif gratuit	Contrôle coûts et capacité opérationnelle.
+FL067	Protection contre la réinstallation d’anciennes versions.	T	Planchers, rollback et vérification de génération	Recette finale.
+FL068	Rotation et révocation sécurisées des clés.	P	trust_policy.py et tests rotation révoquée	Exercice de rotation/révocation opérationnel.
+FL069	Conservation de la dernière génération valide.	P	Backup/recovery et mémoire chiffrée ; tests	Restauration réelle après provisioning.
+FL070	Procédure documentée de récupération après incident.	P	Procédures et tests restauration	Rejeu d'incident sur stockage réel.
+FL071	Cycle de production cyber toutes les six heures.	P	Workflow six heures planifié ; collecte de recherche	Production cyber réelle si liste locale activée.
+FL072	Cycle de production publicitaire toutes les 24 heures.	P	Workflow collecte Ads toutes les six heures ; G3 signée hors ligne	Production autorisée quotidienne selon la cadence validée.
+FL073	Production exceptionnelle pour les correctifs urgents.	P	Cycle urgent local testable	Exercice opérationnel autorisé.
+FL074	Surveillance des changements et anomalies des sources.	T	Évolution agrégée, moniteur G3, garde effondrement	Détecter répétitions et alertes temporelles réelles.
+FL075	Réévaluation périodique des règles.	P	TTL individuels et schéma SQLite	Déployer mémoire persistante et revoir preuves.
+FL076	Gestion de l’expiration et de l’obsolescence.	P	Expiration testée ; surveillance G3	Renouveler G3 avant échéance.
+FL077	Relance contrôlée après une erreur de collecte.	T	batch_collect.py et tests limites/reprise	Recette périodes réseau réelles.
+FL078	Journalisation technique sans données de navigation.	T	Rapports publics agrégés et absence de noms privés testée	Maintenir surveillance.
+FL079	Rapports automatiques et alertes de maintenance.	P	Workflow rapports et alertes ; provisionneur local	Confirmer exécutions périodiques et réception alertes.
+FL080	Arrêt sécurisé de la chaîne de production en cas d’incident critique.	T	Refus qualité ; pas de publication automatique ; rollback local	Exercice de continuité réel.
+FL081	Découverte progressive de domaines publicitaires.	P	AdGuard et revue heuristique : candidats nouveaux par rapport à base	Découverte indépendante hors listes amont non prouvée.
+FL082	Analyse contrôlée de sites internet en laboratoire.	N	Pas de campagne de sites de test instrumentée qualifiée	Découverte avancée non bloquante V1.2 ; protocole autorisé si poursuivi.
+FL083	Analyse de SDK publicitaires dans un cadre autorisé.	N	Pas de campagne d'analyse SDK qualifiée	Découverte avancée non bloquante V1.2.
+FL084	Analyse réseau d’applications de test.	N	Pas de campagne réseau dédiée d'applications de test Pépouz’ Filter Lab	Découverte avancée ; recette Android distincte.
+FL085	Exploitation contrôlée des relations DNS et CNAME.	P	Indices de groupes et tests moteur DNS alias historiques	Corpus CNAME indépendant de laboratoire non démontré.
+FL086	Découverte progressive d’indicateurs cyber.	P	CERT et URLhaus dérivé ; priorité C0/C1	Découverte indépendante et validation réelle.
+FL087	Isolation des environnements de recherche.	P	Pas de requêtes vers candidats ; base privée et CI isolée en conception	Vérifier environnement privé réel et permissions.
+FL088	Signalements volontaires et minimisés.	P	Contact bug volontaire ; pas de pipeline d'admission de signalements Pépouz’ Filter Lab	Protocole volontaire minimisé à définir si nécessaire.
+FL089	Interdiction de collecter l’historique de navigation des utilisateurs.	T	Aucun domaine de navigation utilisateur ; tests confidentialité	Maintenir séparation.
+FL090	Séparation stricte entre laboratoire expérimental et production officielle.	T	Rapports review-only ; production refus par défaut	Ne jamais contourner portes.
+FL091	Batterie complète de tests automatiques.	T	505 tests locaux qualification (copie de travail) ; CI23 verte	CI exacte des corrections.
+FL092	Tests de non-régression des décisions de filtrage.	T	Tests scope, qualité et non-régression positive	Corpus indépendant sur génération finale.
+FL093	Tests des limites mémoire, volumes et performances.	P	Limites testées et essai synthétique à échelle connue	Mesures hôte longues et Android physique.
+FL094	Tests des erreurs réseau, corruptions et interruptions.	T	Tests erreurs, corruption, interruption et récupération simulée	Recette stockage distant.
+FL095	Audit de sécurité et des dépendances.	P	Politique source et SHA actions verrouillés ; tests	Audit exploitation final, vulnérabilités actuelles.
+FL096	Rapports exportables en TXT, CSV et JSON, avec archive ZIP si nécessaire.	P	JSON, CSV de corpus, ZIP production, rapports	Export complet TXT/CSV/JSON de conformité à rejouer.
+FL097	Documentation complète de l’installation et de l’exploitation.	P	README et procédure de provisionnement	Installation complète Windows/Linux avec données réelles.
+FL098	Matrice de conformité avec preuves individuelles.	P	Matrice actuelle 100 lignes ; preuves classées	Contre-audit final avec preuves externes.
+FL099	Surveillance et maîtrise des coûts d’exploitation.	P	Objectif 0 € ; provisionneur Free ; aucun abonnement demandé	Vérifier consommation, quotas et statut compte.
+FL100	Validation finale explicite par le propriétaire du projet.	R	Aucune autorisation finale de publication	Validation explicite propriétaire après preuves.

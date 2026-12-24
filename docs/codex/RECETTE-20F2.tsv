@@ -1,0 +1,64 @@
+ID	Contrôle	Statut	Preuve / mesure	Conditions / anomalie
+CI-01	Commit exact et SHA-256 APK	NON TESTÉ	—	—
+CI-02	Huit jobs actifs ; release ignorée	NON TESTÉ	—	—
+CI-03	Journaux Java/Python/Rust/JNI et RustSec	NON TESTÉ	—	—
+CI-04	Lint debug/release et rapports Maven	NON TESTÉ	—	—
+CI-05	Manifeste fusionné et permissions	NON TESTÉ	—	—
+CI-06	Quatre ABI et alignement ELF/ZIP 16 Kio	NON TESTÉ	—	—
+CI-07	Signature de recette et taille APK <5 Mio	NON TESTÉ	—	—
+CI-08	A-008 provenance, empreintes approuvées, build strict et test négatif	NON TESTÉ	—	—
+CI-09	A-014 revue des licences	NON TESTÉ	—	—
+INSTALL-01	Installation propre sur profil de recette	NON TESTÉ	—	—
+INSTALL-02	Migration compatible sans perte des réglages	NON TESTÉ	—	—
+INSTALL-03	Refus signature incompatible sans désinstallation forcée	NON TESTÉ	—	—
+INSTALL-04	Refus autorisation VPN	NON TESTÉ	—	—
+INSTALL-05	Acceptation, pause, reprise, révocation	NON TESTÉ	—	—
+UI-01	Accueil et quatre onglets, états réels	NON TESTÉ	—	—
+UI-02	Protection : ajout/doublon/invalide	NON TESTÉ	—	—
+UI-03	Recherche et retrait du bon domaine	NON TESTÉ	—	—
+UI-04	Abandon et confirmation	NON TESTÉ	—	—
+UI-05	Rotation brouillon, saisie, recherche	NON TESTÉ	—	—
+UI-06	Destruction processus : brouillon absent	NON TESTÉ	—	—
+UI-07	Liste historique sur profil isolé	NON TESTÉ	—	—
+UI-08	Activité : compteurs de session et absence de tunnel	NON TESTÉ	—	—
+UI-09	Réglages : clair/sombre/système	NON TESTÉ	—	—
+UI-10	Notifications et diagnostic réseau	NON TESTÉ	—	—
+UI-11	Texte 130 % et 200 %, paysage, petit écran	NON TESTÉ	—	—
+UI-12	TalkBack, zones tactiles et ordre de lecture	NON TESTÉ	—	—
+UI-13	Animations désactivées et économie énergie	NON TESTÉ	—	—
+AUDIT-01	Campagne sans consentement réseau : SKIP attendus	NON TESTÉ	—	—
+AUDIT-02	Campagne réseau avec accord explicite	NON TESTÉ	—	—
+AUDIT-03	Annulation, relance et sept étapes	NON TESTÉ	—	—
+AUDIT-04	Autotests cyberprotection séparés	NON TESTÉ	—	—
+AUDIT-05	Diagnostic téléphone, permissions, sortie écran	NON TESTÉ	—	—
+AUDIT-06	Export aperçu, copie, partage, enregistrement	NON TESTÉ	—	—
+AUDIT-07	Annulation destination, erreur I/O	NON TESTÉ	—	—
+AUDIT-08	Import valide et invalide, comparaison	NON TESTÉ	—	—
+AUDIT-09	Absence de partage tardif ou automatique	NON TESTÉ	—	—
+AUDIT-10	Rapports sans données personnelles	NON TESTÉ	—	—
+DNS-01	UDP4 : autorisé, bloqué, exception, retrait, compteurs	NON TESTÉ	—	—
+DNS-02	UDP6 : autorisé, bloqué, exception, retrait, compteurs	NON TESTÉ	—	—
+DNS-03	TCP4 : autorisé, bloqué, exception, retrait, compteurs	NON TESTÉ	—	—
+DNS-04	TCP6 : autorisé, bloqué, exception, retrait, compteurs	NON TESTÉ	—	—
+DNS-05	Exclusions et sessions concurrentes bornées	NON TESTÉ	—	—
+DNS-06	Wi-Fi et mobile : répéter quatre canaux	NON TESTÉ	—	—
+DNS-07	Mode avion et reprise chronométrée	NON TESTÉ	—	—
+DNS-08	Veille, redémarrage, révocation	NON TESTÉ	—	—
+DNS-09	DNS privé strict et portail captif	NON TESTÉ	—	—
+UPDATE-01	Mise à jour signée compatible en recette	NON TESTÉ	—	—
+UPDATE-02	Refus SHA-256 erroné et signature différente	NON TESTÉ	—	—
+UPDATE-03	Refus version rétrograde et reçu manquant	NON TESTÉ	—	—
+UPDATE-04	Interruption téléchargement et annulation installation	NON TESTÉ	—	—
+PERF-01	PSS repos <50 Mio, trois essais	NON TESTÉ	—	—
+PERF-02	PSS activité <80 Mio, trois essais	NON TESTÉ	—	—
+PERF-03	Reconstruction listes et pic échantillonné	NON TESTÉ	—	—
+PERF-04	Surcoût DNS médian <50 ms, témoin	NON TESTÉ	—	—
+PERF-05	Reprise <10 s, premier succès	NON TESTÉ	—	—
+PERF-06	Endurance 30 min puis 2 h	NON TESTÉ	—	—
+PERF-07	Endurance 24 h sans crash ni panne durable observés	NON TESTÉ	—	—
+PERF-08	Batterie <2 points/24 h, témoin et ordre inversé	NON TESTÉ	—	—
+PERF-09	CPU et fluidité comparés, conditions documentées	NON TESTÉ	—	—
+FINAL-01	Périmètre cyberprotection inactive décidé par PO	NON TESTÉ	—	—
+FINAL-02	Anomalies bloquantes traitées et rejouées	NON TESTÉ	—	—
+FINAL-03	Signature officielle et continuité vérifiées	NON TESTÉ	—	—
+FINAL-04	Autorisation explicite de publication	NON TESTÉ	—	—

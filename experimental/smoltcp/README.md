@@ -1,4 +1,8 @@
-# Prototype isolé smoltcp
+# Moteur TCP smoltcp et historique du prototype
+
+L'APK universel embarque la bibliothèque native construite à partir de ce répertoire via la CI. Pour le moteur courant, utiliser le Cargo.lock versionné et les commandes `--locked` du workflow Android, qui fait aussi tourner les tests JNI. La section suivante décrit l'état initial de l'étude. Le prototype JNI mono-connexion doit rester disponible aux tests hôte, mais ne doit plus être compilé dans les bibliothèques Android. Le contrôle des symboles exportés de chaque ABI vérifie cette séparation ; la CI doit encore valider la modification.
+
+## Prototype isolé — historique
 
 Version d'étude épinglée à 0.12.0, pas une recommandation de version de production. Vérifier les avis RustSec et la version maintenue avant adoption. Licence amont 0BSD. Aucun code Rust n'est incorporé à l'APK. Aucun binaire natif n'est livré.
 
@@ -25,8 +29,8 @@ cargo +1.85.1 generate-lockfile
 cargo +1.85.1 test --locked
 cargo +1.85.1 build --locked
 mkdir -p classes
-javac --release 17 -d classes java/fr/bloquepub/experimental/*.java
-java -Xcheck:jni -Djava.library.path=target/debug -cp classes fr.bloquepub.experimental.NativeSmoke
+javac --release 17 -d classes java/fr/pepouz/experimental/*.java
+java -Xcheck:jni -Djava.library.path=target/debug -cp classes fr.pepouz.experimental.NativeSmoke
 ```
 CI prévoit également 4 compilations NDK. Ces commandes n'ont pas été exécutées ici (sauf javac). Le Cargo.lock n'est pas encore disponible.
 

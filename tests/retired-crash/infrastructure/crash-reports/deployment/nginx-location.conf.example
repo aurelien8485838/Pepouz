@@ -1,0 +1,20 @@
+# Candidate fragment ONLY. Install in dedicated qualified HTTPS virtual host.
+# In http context: limit_req_zone $binary_remote_addr zone=pepouz_crash:1m rate=2r/m;
+# Disable access/error request logs at all upstream layers; inspect host policy.
+location = /v1/crash {
+    access_log off;
+    error_log /dev/null crit;
+    client_max_body_size 80;
+    client_body_buffer_size 1k;
+    client_body_timeout 3s;
+    limit_req zone=pepouz_crash burst=3 nodelay;
+    limit_req_status 429;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 5s;
+    proxy_send_timeout 5s;
+    proxy_pass_request_headers off;
+    proxy_set_header Content-Type $http_content_type;
+    proxy_set_header Content-Length $content_length;
+    proxy_set_header Host localhost;
+    proxy_pass http://127.0.0.1:8765;
+}

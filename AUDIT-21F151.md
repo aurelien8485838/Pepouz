@@ -1,0 +1,7 @@
+# Audit 21f151 — protocole de corpus et interprétation des effectifs
+
+Base ZIP et patch 21f150 vérifiés SHA-256 (2/2). Git temporaire reconstruit depuis le ZIP ; tentative ls-remote en échec DNS, dernière vérification distante 21f146. Revue documentaire Peter Lowe et Disconnect (liens et réserves dans docs/codex/J2-CORPUS-21F151.md). Aucun téléchargement de corpus ni nouvelle admission. Protocole détaillé de collecte proposé pour confirmation avant recette ; pas de modification des seuils ni des groupes contractuels.
+
+Rapport quality.v1 enrichi de deux champs additifs : independence_candidate et independent_minimum_shortfall. Les effectifs et déficits bruts restent descriptifs ; le déficit indépendant est null si la porte d'indépendance échoue. La valeur disponible lorsque la porte passe reste un minimum optimiste, pas une preuve d'indépendance externe. Tests existants complétés pour ces deux branches. Aucun changement de décision de blocage, de signature, d'admission ou de politique Android.
+
+Tests exécutés : quality 33/33 ; Pépouz’ Filter Lab 326/326, chaîne RSA synthétique réussie ; CI 23/23, supply-chain 9/9, branding et contrôle source conformes. JVM et Android non rejoués (moteur inchangé), pas de CI distante, APK ni recette physique. Aucune preuve d'efficacité opérationnelle acquise. Aucun push, publication, dépense ou signature officielle. J2 ouvert ; priorité suivante : acquisition et revue indépendante réelles, recette opérateur et CI, pas de nouveaux outils secondaires par défaut.

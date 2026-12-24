@@ -1,0 +1,11 @@
+# Audit 21f127 — J2 : réduction des allocations sur les échecs de recherche du cache DNS
+
+Base locale 21f126 : ZIP et patch SHA-256 conformes. Git temporaire reconstruit, propre avant modification. Référence distante revérifiée en lecture seule : 446d920c16ceae4096880e4f516350065fdab3fe, branche codex/jalon-1-21f119 ; CI75 historique, pas de nouvelle CI.
+
+## Modification et contre-audit
+Le parseur partage la validation des étiquettes DNS avec la classification locale des absences du cache. Sur une absence, aucun nom, StringBuilder ou Question n'est matérialisé pour les seuls compteurs. Le contrôle préalable du cache exige un en-tête standard et aucune section de ressources ; la fin exacte de question et la classe IN restent requises. L'admission et la validation de réponses dans put restent inchangées. Aucun changement de règle, droit, permission, dépendance, transmission de diagnostic ni activation officielle.
+
+## Tests et mesure
+Compilation Java 17 de la première liste de scripts/test.sh réussie. CoreTest 396 assertions et 100000 entrées aléatoires ; CacheHitAllocationTest 40003 assertions (20000 nouvelles comparaisons de classification des absences) ; CacheMixedTest 120000 recherches concurrentes, 4 expirations, 100 insertions en saturation ; CacheTelemetryTest 10023 assertions ; DnsPolicyTest 1432 assertions et 10000 mutations CNAME ; DeepSecurityTest 60016 assertions ; NetworkTest 44 assertions et 100000 réponses mutées. Quatre commandes Python obligatoires code 0.
+
+Microbenchmark existant CacheMixedBenchmark, JVM, un travailleur, heap 128 Mio, cinq mesures après trois chauffes, 200000 opérations par mesure, 60 % succès, 25 % absences, 15 % contournements EDNS. Base et candidate compilées séparément avec leurs Dns et DnsCache. Compteurs locaux actifs : médiane 79,01 → 67,48 ns/op et 86 → 54 octets/op (-37,2 %). Compteurs inactifs : 57,60 → 62,65 ns/op et 54 → 54 octets/op. Une campagne par configuration ; aucune conclusion de significativité ni de gain global CPU/batterie. Mesures JVM synthétiques uniquement, pas de profilage Android. La mesure sans compteurs est moins favorable et devra être recontrôlée. Pas de nouvelle campagne JVM intégrale, APK, corpus indépendant, réseau ou mesure physique. J1 clôturé ; J2 ouvert. Aucun push, publication, dépense ou signature officielle.

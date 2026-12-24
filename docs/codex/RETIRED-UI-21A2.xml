@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Historical, unused strings retained outside Android res. -->
+<resources>
+    <string name="brand_description">Filtrage DNS gratuit, sans modifier le système Android.</string>
+    <string name="ui_settings">Réglages et outils</string>
+    <string name="ui_exclusions_help">Les domaines autorisés et les applications exclues échappent au filtrage correspondant.</string>
+</resources>

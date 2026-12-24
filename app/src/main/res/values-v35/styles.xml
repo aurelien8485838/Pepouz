@@ -1,5 +1,8 @@
 <resources>
-    <style name="AppTheme" parent="PepouzeBase">
+    <style name="AppTheme" parent="PepouzBase">
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
+    <style name="PepouzSheet" parent="PepouzSheetBase">
         <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
     </style>
 </resources>
