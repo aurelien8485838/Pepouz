@@ -6,6 +6,8 @@
 - Candidat **non signé** 0.9.11 / code 48 : 2 492 995 octets, SHA-256 `1ff44302b88d39fe7b3cd81f8e75e883d0c9821d7f1471df7bcd09023494740b`, commit `1a05c6e7`, exécution 51541737028. Octets identiques dans quatre constructions ; la 0.9.10 reconstruite est aussi identique à la 0.9.10 livrée. Kit rejoué depuis l’archive, outils Android simulés ; clé de transport détruite.
 - Parcours de l’APK de production, Android 15 : arrêté tôt dans 51541737028 (l’essai ne cherchait un bouton que vers le bas), corrigé puis rejoué en entier dans 51544545783 : aucun constat en échec, 0 plantage. Démonstration réussie ; démarrage et mémoire au niveau de la 0.9.10.
 - `android-doh-recipe` encore en échec : CleanBrowsing ne répond pas depuis l’émulateur GitHub (0/4), Cloudflare 4/4. Sans secours joignable, aucun repli non filtré. Bascule vers le secours non prouvée depuis le 24 décembre.
+- Même essai relancé sans rien changer, le 24 décembre à 12 h 45 : réussi (CleanBrowsing 4/4, bascule prouvée). Sur les 31 derniers passages relevés, 5 échecs, dont 3 avec CleanBrowsing totalement muet : secours intermittent depuis GitHub, cause externe probable, non démontrée.
+- 0.9.11 signée et installée sur le téléphone du propriétaire (sa déclaration, 24 décembre 12 h 40).
 - Mise en ligne préparée, non fusionnée : PR n° 5.
 - Ordre obligatoire : 1. installer la 0.9.11 ; 2. remplacer les deux secrets GitHub Ads ; 3. épingler les workflows de `main` (accord requis) pour publier la génération 8. Tant que l’étape 3 n’est pas faite, la 0.9.11 refuse l’ancienne liste en ligne et garde la sienne ; « Mises à jour » signale que les filtres n’ont pas pu être mis à jour.
 
