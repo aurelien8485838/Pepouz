@@ -36,8 +36,8 @@ class Candidate(unittest.TestCase):
             self.assertEqual(set(p.name for p in (root/m.ASSETS).iterdir()),set(fake)|{'domains.txt','RUST-NOTICES.txt'})
             gradle=(root/'app/build.gradle').read_text()
             self.assertIn("applicationId 'fr.pepouz.app'",gradle)
-            self.assertIn("versionCode 38",gradle)
-            self.assertIn("versionName '0.9.1'",gradle)
+            self.assertIn("versionCode 39",gradle)
+            self.assertIn("versionName '0.9.2'",gradle)
             self.assertIn("minifyEnabled true",gradle)
             self.assertIn("shrinkResources true",gradle)
             self.assertIn("'VPN_RECIPE_ROUTE', 'false'",gradle)
@@ -185,7 +185,8 @@ class ScopedCandidate(Candidate):
             self.assertEqual(self.final.scoped_report('0.9.10',47,(handoff/'handoff.json',pin)),r)
             self.assertEqual(self.final.scoped_report('0.9.11',48,(handoff/'handoff.json',pin)),r)
             self.assertEqual(self.final.scoped_report('0.9.0',49,(handoff/'handoff.json',pin)),r)
-            for version,code,scoped in [('0.9.0',49,None),('0.9.0',37,(handoff/'handoff.json',pin)),('0.9.11',48,None),('0.9.11',47,(handoff/'handoff.json',pin)),('0.9.10',47,None),('0.9.10',46,(handoff/'handoff.json',pin)),('0.9.9',46,None),('0.9.9',45,(handoff/'handoff.json',pin)),('0.9.8',45,None),('0.9.8',44,(handoff/'handoff.json',pin)),('0.9.4',41,None),('0.9.5',42,None),('0.9.6',43,None),('0.9.7',44,None),('0.9.7',43,(handoff/'handoff.json',pin)),('0.9.6',42,(handoff/'handoff.json',pin)),('0.9.5',41,(handoff/'handoff.json',pin)),('0.9.4',42,(handoff/'handoff.json',pin)),('0.9.3',40,(handoff/'handoff.json',pin))]:
+            self.assertEqual(self.final.scoped_report('0.9.1',50,(handoff/'handoff.json',pin)),r)
+            for version,code,scoped in [('0.9.1',50,None),('0.9.1',38,(handoff/'handoff.json',pin)),('0.9.0',49,None),('0.9.0',37,(handoff/'handoff.json',pin)),('0.9.11',48,None),('0.9.11',47,(handoff/'handoff.json',pin)),('0.9.10',47,None),('0.9.10',46,(handoff/'handoff.json',pin)),('0.9.9',46,None),('0.9.9',45,(handoff/'handoff.json',pin)),('0.9.8',45,None),('0.9.8',44,(handoff/'handoff.json',pin)),('0.9.4',41,None),('0.9.5',42,None),('0.9.6',43,None),('0.9.7',44,None),('0.9.7',43,(handoff/'handoff.json',pin)),('0.9.6',42,(handoff/'handoff.json',pin)),('0.9.5',41,(handoff/'handoff.json',pin)),('0.9.4',42,(handoff/'handoff.json',pin)),('0.9.3',40,(handoff/'handoff.json',pin))]:
                 with self.assertRaises(ValueError):self.final.scoped_report(version,code,scoped)
         def binary(pins=True,extra=False):
             blob=io.BytesIO()
