@@ -217,7 +217,7 @@ public final class DnsVpn extends VpnService {
             catch(IOException unavailable){if(Thread.currentThread().isInterrupted())throw unavailable;}
         }
         // Nobody here knows this name, and it exists nowhere else.
-        return Dns.error(q,question,3);
+        return Dns.denied(q,question);
     }
     private void unwatchNetwork(){if(callback!=null){try{connectivity.unregisterNetworkCallback(callback);}catch(RuntimeException ignored){}callback=null;}}
 

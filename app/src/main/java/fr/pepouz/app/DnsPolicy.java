@@ -52,7 +52,7 @@ final class DnsPolicy {
                 decision=initial.decision(q.name);
             }
             byte[] response;
-            if(decision!=FilterIndex.Decision.ALLOW)response=Dns.error(query,q,3);
+            if(decision!=FilterIndex.Decision.ALLOW)response=Dns.denied(query,q);
             else {
                 cause=NetworkDiagnostics.DnsFailure.RESOLUTION;
                 try {response=resolver.resolve(query,generation);}
@@ -61,7 +61,7 @@ final class DnsPolicy {
                     decision=rules.get().decision(q.name);
                     if(decision==FilterIndex.Decision.ALLOW)throw changed;
                     failed=false;
-                    return Dns.error(query,q,3);
+                    return Dns.denied(query,q);
                 }
             }
             cause=NetworkDiagnostics.DnsFailure.OTHER;
@@ -76,7 +76,7 @@ final class DnsPolicy {
             if(latest.generation()!=generation){
                 decision=latest.decision(q.name);
                 if(decision==FilterIndex.Decision.ALLOW){cause=NetworkDiagnostics.DnsFailure.RULES_CHANGED;throw new Resolver.RulesChangedException();}
-                response=Dns.error(query,q,3);
+                response=Dns.denied(query,q);
             }
             else if(!targets.isEmpty()){
                 decision=aliasDecision(targets,latest);
@@ -85,7 +85,7 @@ final class DnsPolicy {
                     decision=confirmed.decision(q.name);
                     if(decision==FilterIndex.Decision.ALLOW){cause=NetworkDiagnostics.DnsFailure.RULES_CHANGED;throw new Resolver.RulesChangedException();}
                 }
-                if(decision!=FilterIndex.Decision.ALLOW)response=Dns.error(query,q,3);
+                if(decision!=FilterIndex.Decision.ALLOW)response=Dns.denied(query,q);
             }
             failed=response==null||response.length<12||(response[3]&15)==2||(response[3]&15)==5;
             if(response!=null&&response.length>=12){int code=response[3]&15;if(code==2)cause=NetworkDiagnostics.DnsFailure.SERVFAIL;else if(code==5)cause=NetworkDiagnostics.DnsFailure.REFUSED;}
@@ -101,7 +101,7 @@ final class DnsPolicy {
             if(q==null)throw new IOException("Requête DNS invalide");
             denied=blocked.test(q.name);
             byte[] response;
-            if(denied)response=Dns.error(query,q,3);
+            if(denied)response=Dns.denied(query,q);
             else {
                 try {response=resolver.resolve(query);}
                 catch(Resolver.RulesChangedException changed){
@@ -110,13 +110,13 @@ final class DnsPolicy {
                     denied=blocked.test(q.name);
                     if(!denied)throw changed;
                     failed=false;
-                    return Dns.error(query,q,3);
+                    return Dns.denied(query,q);
                 }
                 // A new filter snapshot can become active during HTTPS I/O. Recheck
                 // before returning the answer (including a cache hit). No atomicity
                 // is claimed between this decision and the later TUN write.
                 denied=blocked.test(q.name);
-                if(denied)response=Dns.error(query,q,3);
+                if(denied)response=Dns.denied(query,q);
             }
             failed=response==null||response.length<12||(response[3]&15)==2||(response[3]&15)==5;
             return response;
