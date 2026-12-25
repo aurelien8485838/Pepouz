@@ -1,0 +1,439 @@
+filter-lab/ads_remote_state.py | 187 noraise0 if any((not 0 < len(p) <= DB_LIMIT for p in parts)): | SURVIT
+filter-lab/ads_remote_state.py | 196 drop1 record['accepted_sequence'] < seed['accepted_sequence'] or (record['accepted_sequence'] == seed['accepted_sequence'] and record != seed) | SURVIT
+filter-lab/ads_remote_state.py | 249 noraise0 if head != sha(initialize_head): | SURVIT
+filter-lab/ads_remote_state.py | 136 drop0 not trust.number(sequence, 1) or suffix not in ('',) + RETRIES | SURVIT
+filter-lab/ads_remote_state.py | 161 drop1 [x.get('sha') for x in c.get('parents', [])] != [expected] or c.get('tree', {}).get('sha') != tree | SURVIT
+filter-lab/ads_remote_state.py | 179 drop0 security or (pending and high != pending['sequence']) or (not pending and high > record['accepted_sequence']) | SURVIT
+filter-lab/ads_remote_state.py | 143 drop0 value.get('ref') != ref or value.get('object', {}).get('type') != 'commit' or value['object'].get('sha') != head | SURVIT
+filter-lab/ads_remote_state.py | 196 noraise0 if record['accepted_sequence'] < seed['accepted_sequence'] or (record['accepted_sequence'] == seed['accepted_sequence'] and record != seed): | SURVIT
+filter-lab/ads_remote_state.py | 201 drop1 not isinstance(raw, bytes) or not 0 < len(raw) <= LIMIT | SURVIT
+filter-lab/ads_remote_state.py | 126 noraise0 if refused.code != 422: | SURVIT
+filter-lab/ads_remote_state.py | 203 drop2 type(obj) is not dict or set(obj) != {'schema', 'seed_sha256', 'checkpoint', 'journal', 'pages'} or trust.canonical(obj) != raw or (obj['schema'] != S | SURVIT
+filter-lab/ads_remote_state.py | 152 cmp0 0 < len(raw) <= LIMIT | SURVIT
+filter-lab/ads_remote_state.py | 107 noraise0 if b.get('encoding') != 'base64' or b.get('sha') != pin or b.get('size') != len(raw) or (blob_id(raw) != pin): | SURVIT
+filter-lab/ads_remote_state.py | 143 drop2 value.get('ref') != ref or value.get('object', {}).get('type') != 'commit' or value['object'].get('sha') != head | SURVIT
+filter-lab/ads_remote_state.py | 166 drop0 actual != new or stored != raw | SURVIT
+filter-lab/ads_remote_state.py | 166 bool0 actual != new or stored != raw | SURVIT
+filter-lab/ads_remote_state.py | 136 drop1 not trust.number(sequence, 1) or suffix not in ('',) + RETRIES | SURVIT
+filter-lab/ads_remote_state.py | 161 bool0 [x.get('sha') for x in c.get('parents', [])] != [expected] or c.get('tree', {}).get('sha') != tree | SURVIT
+filter-lab/ads_remote_state.py | 98 drop3 listing.get('sha') != tree or listing.get('truncated') is not False or (not isinstance(entries, list)) or (len(entries) != 1) | SURVIT
+filter-lab/ads_remote_state.py | 138 noraise0 if self.head() != head: | SURVIT
+filter-lab/ads_remote_state.py | 227 cmp0 pending is not None | SURVIT
+filter-lab/ads_remote_state.py | 143 bool0 value.get('ref') != ref or value.get('object', {}).get('type') != 'commit' or value['object'].get('sha') != head | SURVIT
+filter-lab/ads_remote_state.py | 166 noraise0 if actual != new or stored != raw: | SURVIT
+filter-lab/ads_remote_state.py | 152 noraise0 if not isinstance(raw, bytes) or not 0 < len(raw) <= LIMIT: | SURVIT
+filter-lab/ads_remote_state.py | 152 cmp1 0 < len(raw) <= LIMIT | SURVIT
+filter-lab/ads_remote_state.py | 174 noraise0 if journal.in_transaction: | SURVIT
+filter-lab/ads_remote_state.py | 98 drop1 listing.get('sha') != tree or listing.get('truncated') is not False or (not isinstance(entries, list)) or (len(entries) != 1) | SURVIT
+filter-lab/ads_remote_state.py | 102 noraise0 if (entry.get('path'), entry.get('type'), entry.get('mode')) != (NAME, 'blob', '100644'): | SURVIT
+filter-lab/ads_remote_state.py | 86 drop0 r.get('ref') != 'refs/heads/' + BRANCH or r.get('object', {}).get('type') != 'commit' | SURVIT
+filter-lab/ads_remote_state.py | 86 noraise0 if r.get('ref') != 'refs/heads/' + BRANCH or r.get('object', {}).get('type') != 'commit': | SURVIT
+filter-lab/ads_remote_state.py | 107 drop3 b.get('encoding') != 'base64' or b.get('sha') != pin or b.get('size') != len(raw) or (blob_id(raw) != pin) | SURVIT
+filter-lab/ads_remote_state.py | 98 noraise0 if listing.get('sha') != tree or listing.get('truncated') is not False or (not isinstance(entries, list)) or (len(entries) != 1): | SURVIT
+filter-lab/ads_pages_publish.py | 55 drop1 pin != expected_pin or not receipt or rp != expected_receipt_pin | SURVIT
+filter-lab/ads_pages_publish.py | 86 noraise0 if attempted and claim_retry is None: | SURVIT
+filter-lab/ads_pages_publish.py | 39 noraise0 if layout.identity(files) != receipt['target_files_sha256']: | SURVIT
+filter-lab/ads_pages_publish.py | 91 bool0 not trust.number(now) or not expiry - renewal.WINDOW['advertising'] <= now < expiry | SURVIT
+filter-lab/ads_pages_publish.py | 24 cmp1 0 < path.stat().st_size <= worker.ARCHIVE_LIMIT | SURVIT
+filter-lab/ads_pages_publish.py | 33 drop0 e.compress_type != zipfile.ZIP_STORED or e.flag_bits & 1 or (not 0 < e.file_size <= limits[e.filename]) or (e.compress_size != e.file_size) | SURVIT
+filter-lab/ads_pages_publish.py | 91 drop0 not trust.number(now) or not expiry - renewal.WINDOW['advertising'] <= now < expiry | SURVIT
+filter-lab/ads_pages_publish.py | 34 cmp0 0 < e.file_size <= limits[e.filename] | SURVIT
+filter-lab/ads_pages_publish.py | 55 drop0 pin != expected_pin or not receipt or rp != expected_receipt_pin | SURVIT
+filter-lab/ads_pages_publish.py | 70 noraise0 if pre['status'] != 'READY_PRIVATE': | SURVIT
+filter-lab/ads_pages_publish.py | 30 bool0 len(entries) != len(limits) or {e.filename for e in entries} != set(limits) | SURVIT
+filter-lab/ads_pages_publish.py | 91 cmp0 expiry - renewal.WINDOW['advertising'] <= now < expiry | SURVIT
+filter-lab/ads_pages_checkpoint.py | 19 noraise0 if raw != trust.canonical(value) or validator(value) != pin: | SURVIT
+filter-lab/ads_pages_checkpoint.py | 67 drop1 len(rows) != 1 or rows[0][0] != 1 | SURVIT
+filter-lab/ads_pages_checkpoint.py | 141 drop1 pin != expected_pin or receipt is None or receipt_pin != expected_receipt_pin | SURVIT
+filter-lab/ads_pages_checkpoint.py | 71 noraise0 if attempted not in (0, 1): | SURVIT
+filter-lab/ads_pages_checkpoint.py | 19 drop1 raw != trust.canonical(value) or validator(value) != pin | SURVIT
+filter-lab/ads_pages_checkpoint.py | 79 drop1 receipt.get('status') != 'STAGED_PRIVATE' or receipt.get('previous_checkpoint_sha256') != pin or (not trust.number(receipt.get('sequence'), record['ac | SURVIT
+filter-lab/ads_pages_checkpoint.py | 126 drop0 pin != expected_pin or receipt is None or receipt_pin != expected_receipt_pin or attempted | SURVIT
+filter-lab/ads_pages_checkpoint.py | 79 bool0 receipt.get('status') != 'STAGED_PRIVATE' or receipt.get('previous_checkpoint_sha256') != pin or (not trust.number(receipt.get('sequence'), record['ac | SURVIT
+filter-lab/ads_pages_checkpoint.py | 19 drop0 raw != trust.canonical(value) or validator(value) != pin | SURVIT
+filter-lab/ads_pages_checkpoint.py | 33 noraise0 if db.in_transaction: | SURVIT
+filter-lab/ads_pages_checkpoint.py | 79 noraise0 if receipt.get('status') != 'STAGED_PRIVATE' or receipt.get('previous_checkpoint_sha256') != pin or (not trust.number(receipt.get('sequence'), record[ | SURVIT
+filter-lab/ads_pages_checkpoint.py | 67 noraise0 if len(rows) != 1 or rows[0][0] != 1: | SURVIT
+filter-lab/ads_pages_checkpoint.py | 146 drop1 worker.record_identity(successor) != successor_pin or successor['accepted_sequence'] != receipt['sequence'] or result['prior_checkpoint_sha256'] != pi | SURVIT
+filter-lab/ads_pages_checkpoint.py | 74 drop1 pending_pin is not None or attempted | SURVIT
+filter-lab/ads_pages_checkpoint.py | 16 bool0 type(raw) is not bytes or not 0 < len(raw) <= worker.RECEIPT_LIMIT | SURVIT
+filter-lab/ads_pages_checkpoint.py | 74 noraise0 if pending_pin is not None or attempted: | SURVIT
+filter-lab/ads_pages_checkpoint.py | 141 drop0 pin != expected_pin or receipt is None or receipt_pin != expected_receipt_pin | SURVIT
+filter-lab/ads_pages_checkpoint.py | 89 noraise0 if db is journal: | SURVIT
+filter-lab/ads_pages_checkpoint.py | 67 drop0 len(rows) != 1 or rows[0][0] != 1 | SURVIT
+filter-lab/ads_pages_checkpoint.py | 146 noraise0 if worker.record_identity(successor) != successor_pin or successor['accepted_sequence'] != receipt['sequence'] or result['prior_checkpoint_sha256'] != | SURVIT
+filter-lab/ads_pages_checkpoint.py | 146 drop2 worker.record_identity(successor) != successor_pin or successor['accepted_sequence'] != receipt['sequence'] or result['prior_checkpoint_sha256'] != pi | SURVIT
+filter-lab/ads_pages_checkpoint.py | 79 drop0 receipt.get('status') != 'STAGED_PRIVATE' or receipt.get('previous_checkpoint_sha256') != pin or (not trust.number(receipt.get('sequence'), record['ac | SURVIT
+filter-lab/ads_pages_checkpoint.py | 16 cmp1 0 < len(raw) <= worker.RECEIPT_LIMIT | SURVIT
+filter-lab/ads_pages_checkpoint.py | 67 bool0 len(rows) != 1 or rows[0][0] != 1 | SURVIT
+filter-lab/ads_pages_checkpoint.py | 16 cmp0 0 < len(raw) <= worker.RECEIPT_LIMIT | SURVIT
+filter-lab/ads_pages_checkpoint.py | 141 noraise0 if pin != expected_pin or receipt is None or receipt_pin != expected_receipt_pin: | SURVIT
+filter-lab/ads_pages_checkpoint.py | 141 drop2 pin != expected_pin or receipt is None or receipt_pin != expected_receipt_pin | SURVIT
+filter-lab/ads_pages_checkpoint.py | 146 drop0 worker.record_identity(successor) != successor_pin or successor['accepted_sequence'] != receipt['sequence'] or result['prior_checkpoint_sha256'] != pi | SURVIT
+filter-lab/ads_pages_checkpoint.py | 74 bool0 pending_pin is not None or attempted | SURVIT
+filter-lab/ads_pages_checkpoint.py | 19 bool0 raw != trust.canonical(value) or validator(value) != pin | SURVIT
+filter-lab/ads_pages_checkpoint.py | 154 noraise0 if updated.rowcount != 1: | SURVIT
+filter-lab/ads_pages_checkpoint.py | 146 bool0 worker.record_identity(successor) != successor_pin or successor['accepted_sequence'] != receipt['sequence'] or result['prior_checkpoint_sha256'] != pi | SURVIT
+filter-lab/ads_pages_checkpoint.py | 141 bool0 pin != expected_pin or receipt is None or receipt_pin != expected_receipt_pin | SURVIT
+filter-lab/ads_pages_checkpoint.py | 16 noraise0 if type(raw) is not bytes or not 0 < len(raw) <= worker.RECEIPT_LIMIT: | SURVIT
+filter-lab/ads_pages_checkpoint.py | 79 drop2 receipt.get('status') != 'STAGED_PRIVATE' or receipt.get('previous_checkpoint_sha256') != pin or (not trust.number(receipt.get('sequence'), record['ac | SURVIT
+filter-lab/ads_pages_checkpoint.py | 16 drop0 type(raw) is not bytes or not 0 < len(raw) <= worker.RECEIPT_LIMIT | SURVIT
+filter-lab/ads_pages_checkpoint.py | 74 drop0 pending_pin is not None or attempted | SURVIT
+filter-lab/ads_pages_checkpoint.py | 16 drop1 type(raw) is not bytes or not 0 < len(raw) <= worker.RECEIPT_LIMIT | SURVIT
+filter-lab/ads_pages_checkpoint.py | 126 drop1 pin != expected_pin or receipt is None or receipt_pin != expected_receipt_pin or attempted | SURVIT
+filter-lab/ads_remote_state.py | 152 bool0 not isinstance(raw, bytes) or not 0 < len(raw) <= LIMIT | SURVIT
+filter-lab/ads_remote_state.py | 179 noraise0 if security or (pending and high != pending['sequence']) or (not pending and high > record['accepted_sequence']): | SURVIT
+filter-lab/ads_remote_state.py | 107 bool0 b.get('encoding') != 'base64' or b.get('sha') != pin or b.get('size') != len(raw) or (blob_id(raw) != pin) | SURVIT
+filter-lab/ads_remote_state.py | 196 drop0 record['accepted_sequence'] < seed['accepted_sequence'] or (record['accepted_sequence'] == seed['accepted_sequence'] and record != seed) | SURVIT
+filter-lab/ads_remote_state.py | 136 noraise0 if not trust.number(sequence, 1) or suffix not in ('',) + RETRIES: | SURVIT
+filter-lab/ads_remote_state.py | 187 cmp0 0 < len(p) <= DB_LIMIT | SURVIT
+filter-lab/ads_remote_state.py | 148 noraise0 if self.head() != head: | SURVIT
+filter-lab/ads_remote_state.py | 179 bool0 security or (pending and high != pending['sequence']) or (not pending and high > record['accepted_sequence']) | SURVIT
+filter-lab/ads_remote_state.py | 254 drop0 commit.get('sha') != head or tree != EMPTY_TREE | SURVIT
+filter-lab/ads_remote_state.py | 201 cmp0 0 < len(raw) <= LIMIT | SURVIT
+filter-lab/ads_remote_state.py | 86 bool0 r.get('ref') != 'refs/heads/' + BRANCH or r.get('object', {}).get('type') != 'commit' | SURVIT
+filter-lab/ads_remote_state.py | 36 drop0 not isinstance(value, str) or not SHA.fullmatch(value) | SURVIT
+filter-lab/ads_remote_state.py | 73 noraise0 if len(raw) > 2 * LIMIT: | SURVIT
+filter-lab/ads_remote_state.py | 166 drop1 actual != new or stored != raw | SURVIT
+filter-lab/ads_remote_state.py | 98 drop0 listing.get('sha') != tree or listing.get('truncated') is not False or (not isinstance(entries, list)) or (len(entries) != 1) | SURVIT
+filter-lab/ads_remote_state.py | 107 drop1 b.get('encoding') != 'base64' or b.get('sha') != pin or b.get('size') != len(raw) or (blob_id(raw) != pin) | SURVIT
+filter-lab/ads_remote_state.py | 203 drop3 type(obj) is not dict or set(obj) != {'schema', 'seed_sha256', 'checkpoint', 'journal', 'pages'} or trust.canonical(obj) != raw or (obj['schema'] != S | SURVIT
+filter-lab/ads_remote_state.py | 117 noraise0 if refused.code != 422: | SURVIT
+filter-lab/ads_remote_state.py | 209 noraise0 if conn.execute('PRAGMA integrity_check').fetchall() != [('ok',)]: | SURVIT
+filter-lab/ads_remote_state.py | 246 noraise0 if consent: | SURVIT
+filter-lab/ads_remote_state.py | 152 drop1 not isinstance(raw, bytes) or not 0 < len(raw) <= LIMIT | SURVIT
+filter-lab/ads_remote_state.py | 36 noraise0 if not isinstance(value, str) or not SHA.fullmatch(value): | SURVIT
+filter-lab/ads_remote_state.py | 201 cmp1 0 < len(raw) <= LIMIT | SURVIT
+filter-lab/ads_remote_state.py | 203 drop1 type(obj) is not dict or set(obj) != {'schema', 'seed_sha256', 'checkpoint', 'journal', 'pages'} or trust.canonical(obj) != raw or (obj['schema'] != S | SURVIT
+filter-lab/ads_remote_state.py | 73 cmp0 len(raw) > 2 * LIMIT | SURVIT
+filter-lab/ads_pages_publish.py | 33 noraise0 if e.compress_type != zipfile.ZIP_STORED or e.flag_bits & 1 or (not 0 < e.file_size <= limits[e.filename]) or (e.compress_size != e.file_size): | SURVIT
+filter-lab/ads_pages_publish.py | 24 drop1 path.is_symlink() or not path.is_file() or (not 0 < path.stat().st_size <= worker.ARCHIVE_LIMIT) | SURVIT
+filter-lab/ads_pages_publish.py | 30 noraise0 if len(entries) != len(limits) or {e.filename for e in entries} != set(limits): | SURVIT
+filter-lab/ads_pages_publish.py | 91 noraise0 if not trust.number(now) or not expiry - renewal.WINDOW['advertising'] <= now < expiry: | SURVIT
+filter-lab/ads_pages_publish.py | 30 drop0 len(entries) != len(limits) or {e.filename for e in entries} != set(limits) | SURVIT
+filter-lab/ads_pages_publish.py | 33 drop1 e.compress_type != zipfile.ZIP_STORED or e.flag_bits & 1 or (not 0 < e.file_size <= limits[e.filename]) or (e.compress_size != e.file_size) | SURVIT
+filter-lab/ads_pages_publish.py | 36 noraise0 if z.read(worker.RECEIPT) != trust.canonical(receipt): | SURVIT
+filter-lab/ads_pages_publish.py | 33 bool0 e.compress_type != zipfile.ZIP_STORED or e.flag_bits & 1 or (not 0 < e.file_size <= limits[e.filename]) or (e.compress_size != e.file_size) | SURVIT
+filter-lab/ads_pages_publish.py | 55 drop2 pin != expected_pin or not receipt or rp != expected_receipt_pin | SURVIT
+filter-lab/ads_pages_publish.py | 30 drop1 len(entries) != len(limits) or {e.filename for e in entries} != set(limits) | SURVIT
+filter-lab/ads_pages_publish.py | 33 drop3 e.compress_type != zipfile.ZIP_STORED or e.flag_bits & 1 or (not 0 < e.file_size <= limits[e.filename]) or (e.compress_size != e.file_size) | SURVIT
+filter-lab/ads_pages_publish.py | 33 drop2 e.compress_type != zipfile.ZIP_STORED or e.flag_bits & 1 or (not 0 < e.file_size <= limits[e.filename]) or (e.compress_size != e.file_size) | SURVIT
+filter-lab/ads_pages_worker.py | 175 cmp0 os.name != 'nt' | SURVIT
+filter-lab/ads_pages_worker.py | 66 drop0 raw != trust.canonical(record) or record_identity(record) != record_pin | SURVIT
+filter-lab/ads_pages_worker.py | 233 drop8 type(receipt) is not dict or set(receipt) != fields or receipt['schema'] != 'pepouz.filterlab.ads-pages-worker-handoff.v1' or (receipt['status'] != 'S | SURVIT
+filter-lab/ads_pages_worker.py | 233 drop2 type(receipt) is not dict or set(receipt) != fields or receipt['schema'] != 'pepouz.filterlab.ads-pages-worker-handoff.v1' or (receipt['status'] != 'S | SURVIT
+filter-lab/ads_pages_worker.py | 54 drop4 type(record) is not dict or set(record) != FIELDS or record['schema'] != SCHEMA or (not trust.number(record['policy_epoch'], 1)) or (not trust.number( | SURVIT
+filter-lab/ads_pages_worker.py | 257 drop0 not prior_expiry < expiry == expected or clock() >= expiry | SURVIT
+filter-lab/ads_pages_worker.py | 233 drop5 type(receipt) is not dict or set(receipt) != fields or receipt['schema'] != 'pepouz.filterlab.ads-pages-worker-handoff.v1' or (receipt['status'] != 'S | SURVIT
+filter-lab/ads_pages_worker.py | 152 drop1 len(entries) != len(limits) or {i.filename for i in entries} != set(limits) | SURVIT
+filter-lab/ads_pages_worker.py | 245 drop0 set(target) != set(prior_pins) or any((target[n] != prior_pins[n] for n in set(target) - {layout.MANIFEST, layout.NOTICE})) or any((target[n] == prior | SURVIT
+filter-lab/ads_pages_worker.py | 97 bool0 trust.digest(public[layout.BODY]) != auth['body_sha256'] or trust.digest(public[layout.ATTR]) != auth['attribution_sha256'] or inputs['psl_hash'] != a | SURVIT
+filter-lab/ads_pages_worker.py | 155 drop1 i.compress_type != zipfile.ZIP_STORED or i.flag_bits & 1 or (not 0 < i.file_size <= limits[i.filename]) or (i.compress_size != i.file_size) or (z.read | SURVIT
+filter-lab/ads_pages_worker.py | 155 drop2 i.compress_type != zipfile.ZIP_STORED or i.flag_bits & 1 or (not 0 < i.file_size <= limits[i.filename]) or (i.compress_size != i.file_size) or (z.read | SURVIT
+filter-lab/ads_pages_worker.py | 233 drop9 type(receipt) is not dict or set(receipt) != fields or receipt['schema'] != 'pepouz.filterlab.ads-pages-worker-handoff.v1' or (receipt['status'] != 'S | SURVIT
+filter-lab/ads_pages_worker.py | 245 bool0 set(target) != set(prior_pins) or any((target[n] != prior_pins[n] for n in set(target) - {layout.MANIFEST, layout.NOTICE})) or any((target[n] == prior | SURVIT
+filter-lab/ads_pages_worker.py | 54 bool0 type(record) is not dict or set(record) != FIELDS or record['schema'] != SCHEMA or (not trust.number(record['policy_epoch'], 1)) or (not trust.number( | SURVIT
+filter-lab/ads_pages_worker.py | 97 drop1 trust.digest(public[layout.BODY]) != auth['body_sha256'] or trust.digest(public[layout.ATTR]) != auth['attribution_sha256'] or inputs['psl_hash'] != a | SURVIT
+filter-lab/ads_pages_worker.py | 148 drop2 p.is_symlink() or not p.is_file() or (not 0 < p.stat().st_size <= ARCHIVE_LIMIT) | SURVIT
+filter-lab/ads_pages_worker.py | 155 drop4 i.compress_type != zipfile.ZIP_STORED or i.flag_bits & 1 or (not 0 < i.file_size <= limits[i.filename]) or (i.compress_size != i.file_size) or (z.read | SURVIT
+filter-lab/ads_pages_worker.py | 74 noraise0 if trust.digest(files[n]) != record[k]: | SURVIT
+filter-lab/ads_pages_worker.py | 215 cmp0 clock() >= pre['expires_ms'] | SURVIT
+filter-lab/ads_pages_worker.py | 155 bool0 i.compress_type != zipfile.ZIP_STORED or i.flag_bits & 1 or (not 0 < i.file_size <= limits[i.filename]) or (i.compress_size != i.file_size) or (z.read | SURVIT
+filter-lab/ads_pages_worker.py | 148 drop0 p.is_symlink() or not p.is_file() or (not 0 < p.stat().st_size <= ARCHIVE_LIMIT) | SURVIT
+filter-lab/ads_pages_worker.py | 152 noraise0 if len(entries) != len(limits) or {i.filename for i in entries} != set(limits): | SURVIT
+filter-lab/ads_pages_worker.py | 152 drop0 len(entries) != len(limits) or {i.filename for i in entries} != set(limits) | SURVIT
+filter-lab/ads_pages_worker.py | 257 drop1 not prior_expiry < expiry == expected or clock() >= expiry | SURVIT
+filter-lab/ads_pages_worker.py | 257 noraise0 if not prior_expiry < expiry == expected or clock() >= expiry: | SURVIT
+filter-lab/ads_pages_worker.py | 89 bool0 record['accepted_sequence'] != seq or layout.identity(public) != record['snapshot_sha256'] | SURVIT
+filter-lab/ads_pages_worker.py | 284 cmp0 x is not None | SURVIT
+filter-lab/ads_pages_worker.py | 89 noraise0 if record['accepted_sequence'] != seq or layout.identity(public) != record['snapshot_sha256']: | SURVIT
+filter-lab/ads_pages_worker.py | 115 noraise0 if not trust.number(now): | SURVIT
+filter-lab/ads_pages_worker.py | 69 drop0 review_dir.is_symlink() or not review_dir.is_dir() or {p.name for p in review_dir.iterdir()} != set(PUBLIC_INPUTS) | SURVIT
+filter-lab/ads_pages_worker.py | 54 drop5 type(record) is not dict or set(record) != FIELDS or record['schema'] != SCHEMA or (not trust.number(record['policy_epoch'], 1)) or (not trust.number( | SURVIT
+filter-lab/ads_pages_worker.py | 245 drop1 set(target) != set(prior_pins) or any((target[n] != prior_pins[n] for n in set(target) - {layout.MANIFEST, layout.NOTICE})) or any((target[n] == prior | SURVIT
+filter-lab/ads_pages_worker.py | 233 drop7 type(receipt) is not dict or set(receipt) != fields or receipt['schema'] != 'pepouz.filterlab.ads-pages-worker-handoff.v1' or (receipt['status'] != 'S | SURVIT
+filter-lab/ads_pages_worker.py | 233 drop12 type(receipt) is not dict or set(receipt) != fields or receipt['schema'] != 'pepouz.filterlab.ads-pages-worker-handoff.v1' or (receipt['status'] != 'S | SURVIT
+filter-lab/ads_pages_worker.py | 233 drop3 type(receipt) is not dict or set(receipt) != fields or receipt['schema'] != 'pepouz.filterlab.ads-pages-worker-handoff.v1' or (receipt['status'] != 'S | SURVIT
+filter-lab/ads_pages_worker.py | 233 drop1 type(receipt) is not dict or set(receipt) != fields or receipt['schema'] != 'pepouz.filterlab.ads-pages-worker-handoff.v1' or (receipt['status'] != 'S | SURVIT
+filter-lab/ads_pages_worker.py | 97 drop0 trust.digest(public[layout.BODY]) != auth['body_sha256'] or trust.digest(public[layout.ATTR]) != auth['attribution_sha256'] or inputs['psl_hash'] != a | SURVIT
+filter-lab/ads_pages_worker.py | 54 noraise0 if type(record) is not dict or set(record) != FIELDS or record['schema'] != SCHEMA or (not trust.number(record['policy_epoch'], 1)) or (not trust.numb | SURVIT
+filter-lab/ads_pages_worker.py | 97 drop2 trust.digest(public[layout.BODY]) != auth['body_sha256'] or trust.digest(public[layout.ATTR]) != auth['attribution_sha256'] or inputs['psl_hash'] != a | SURVIT
+filter-lab/ads_pages_worker.py | 245 drop2 set(target) != set(prior_pins) or any((target[n] != prior_pins[n] for n in set(target) - {layout.MANIFEST, layout.NOTICE})) or any((target[n] == prior | SURVIT
+filter-lab/ads_pages_worker.py | 316 noraise0 if __name__ == '__main__': | SURVIT
+filter-lab/ads_pages_worker.py | 257 bool0 not prior_expiry < expiry == expected or clock() >= expiry | SURVIT
+filter-lab/ads_pages_worker.py | 233 drop6 type(receipt) is not dict or set(receipt) != fields or receipt['schema'] != 'pepouz.filterlab.ads-pages-worker-handoff.v1' or (receipt['status'] != 'S | SURVIT
+filter-lab/sequence_journal.py | 120 cmp0 floor <= max(high, old) | SURVIT
+filter-lab/sequence_journal.py | 61 noraise0 if not db.in_transaction: | SURVIT
+filter-lab/sequence_journal.py | 144 drop1 not legacy_security and now_ms < renewal['expires_ms'] | SURVIT
+filter-lab/sequence_journal.py | 32 drop8 type(value) is not dict or r.canonical(value).encode('ascii') != encoded or value.get('schema') != 'pepouz.filterlab.unchanged-renewal.plan.v1' or (va | SURVIT
+filter-lab/sequence_journal.py | 142 drop1 family == 'security' and (not manual) | SURVIT
+filter-lab/sequence_journal.py | 144 drop0 floor < sequence and (manual or (not legacy_security and now_ms < renewal['expires_ms'])) | SURVIT
+filter-lab/sequence_journal.py | 135 noraise0 if floor < retirement_floor(db, family): | SURVIT
+filter-lab/sequence_journal.py | 32 drop11 type(value) is not dict or r.canonical(value).encode('ascii') != encoded or value.get('schema') != 'pepouz.filterlab.unchanged-renewal.plan.v1' or (va | SURVIT
+filter-lab/sequence_journal.py | 144 cmp0 floor < sequence | SURVIT
+filter-lab/sequence_journal.py | 148 bool0 expected or floor < a[0] or now_ms < int(r.stamp(auto['prepared_at']).timestamp()) * 1000 or (floor < sequence and now_ms < int(r.stamp(auto['expires_ | SURVIT
+filter-lab/sequence_journal.py | 16 cmp0 tables <= TABLES | SURVIT
+filter-lab/sequence_journal.py | 50 drop7 type(value) is not dict or not number(sequence) or (not number(floor)) or (floor >= sequence) or (type(value.get('sequence')) is not int) or (value['s | SURVIT
+filter-lab/sequence_journal.py | 144 bool0 floor < sequence and (manual or (not legacy_security and now_ms < renewal['expires_ms'])) | SURVIT
+filter-lab/sequence_journal.py | 149 bool0 floor < sequence and now_ms < int(r.stamp(auto['expires_at']).timestamp()) * 1000 | SURVIT
+filter-lab/sequence_journal.py | 50 drop0 type(value) is not dict or not number(sequence) or (not number(floor)) or (floor >= sequence) or (type(value.get('sequence')) is not int) or (value['s | SURVIT
+filter-lab/sequence_journal.py | 118 cmp0 high == floor | SURVIT
+filter-lab/sequence_journal.py | 88 drop1 renewal and renewal['sequence'] != sequence or (automatic and renewal) | SURVIT
+filter-lab/sequence_journal.py | 32 noraise0 if type(value) is not dict or r.canonical(value).encode('ascii') != encoded or value.get('schema') != 'pepouz.filterlab.unchanged-renewal.plan.v1' or  | SURVIT
+filter-lab/sequence_journal.py | 109 noraise0 if db.in_transaction or family != 'security' or (not number(floor)) or (floor >= MAX) or (not r.valid_hash(authorization_sha256)): | SURVIT
+filter-lab/sequence_journal.py | 50 drop3 type(value) is not dict or not number(sequence) or (not number(floor)) or (floor >= sequence) or (type(value.get('sequence')) is not int) or (value['s | SURVIT
+filter-lab/sequence_journal.py | 109 not0 not number(floor) | SURVIT
+filter-lab/sequence_journal.py | 148 drop2 expected or floor < a[0] or now_ms < int(r.stamp(auto['prepared_at']).timestamp()) * 1000 or (floor < sequence and now_ms < int(r.stamp(auto['expires_ | SURVIT
+filter-lab/sequence_journal.py | 118 drop1 old == floor and row[0] == authorization_sha256 and (high == floor) | SURVIT
+filter-lab/sequence_journal.py | 78 drop0 not db.in_transaction or family not in FAMILIES | SURVIT
+filter-lab/sequence_journal.py | 109 drop1 db.in_transaction or family != 'security' or (not number(floor)) or (floor >= MAX) or (not r.valid_hash(authorization_sha256)) | SURVIT
+filter-lab/sequence_journal.py | 144 drop0 manual or (not legacy_security and now_ms < renewal['expires_ms']) | SURVIT
+filter-lab/sequence_journal.py | 78 drop1 not db.in_transaction or family not in FAMILIES | SURVIT
+filter-lab/sequence_journal.py | 32 drop6 type(value) is not dict or r.canonical(value).encode('ascii') != encoded or value.get('schema') != 'pepouz.filterlab.unchanged-renewal.plan.v1' or (va | SURVIT
+filter-lab/sequence_journal.py | 149 drop1 floor < sequence and now_ms < int(r.stamp(auto['expires_at']).timestamp()) * 1000 | SURVIT
+filter-lab/sequence_journal.py | 32 drop4 type(value) is not dict or r.canonical(value).encode('ascii') != encoded or value.get('schema') != 'pepouz.filterlab.unchanged-renewal.plan.v1' or (va | SURVIT
+filter-lab/sequence_journal.py | 143 bool0 expected or floor < other_floor or (floor < sequence and (manual or (not legacy_security and now_ms < renewal['expires_ms']))) | SURVIT
+filter-lab/sequence_journal.py | 22 cmp1 0 <= x <= MAX | SURVIT
+filter-lab/sequence_journal.py | 109 drop0 db.in_transaction or family != 'security' or (not number(floor)) or (floor >= MAX) or (not r.valid_hash(authorization_sha256)) | SURVIT
+filter-lab/sequence_journal.py | 29 noraise0 if type(encoded) is not bytes: | SURVIT
+filter-lab/sequence_journal.py | 148 drop3 expected or floor < a[0] or now_ms < int(r.stamp(auto['prepared_at']).timestamp()) * 1000 or (floor < sequence and now_ms < int(r.stamp(auto['expires_ | SURVIT
+filter-lab/sequence_journal.py | 98 not0 not number(row[0]) | SURVIT
+filter-lab/sequence_journal.py | 32 drop5 type(value) is not dict or r.canonical(value).encode('ascii') != encoded or value.get('schema') != 'pepouz.filterlab.unchanged-renewal.plan.v1' or (va | SURVIT
+filter-lab/sequence_journal.py | 50 drop4 type(value) is not dict or not number(sequence) or (not number(floor)) or (floor >= sequence) or (type(value.get('sequence')) is not int) or (value['s | SURVIT
+filter-lab/sequence_journal.py | 148 cmp0 now_ms < int(r.stamp(auto['prepared_at']).timestamp()) * 1000 | SURVIT
+filter-lab/sequence_journal.py | 144 cmp0 now_ms < renewal['expires_ms'] | SURVIT
+filter-lab/sequence_journal.py | 88 noraise0 if renewal and renewal['sequence'] != sequence or (automatic and renewal): | SURVIT
+filter-lab/sequence_journal.py | 22 drop0 type(x) is int and 0 <= x <= MAX | SURVIT
+filter-lab/sequence_journal.py | 88 bool0 renewal and renewal['sequence'] != sequence or (automatic and renewal) | SURVIT
+filter-lab/sequence_journal.py | 32 drop10 type(value) is not dict or r.canonical(value).encode('ascii') != encoded or value.get('schema') != 'pepouz.filterlab.unchanged-renewal.plan.v1' or (va | SURVIT
+filter-lab/sequence_journal.py | 98 noraise0 if not number(row[0]) or not row[0] or (not r.valid_hash(row[1])): | SURVIT
+filter-lab/sequence_journal.py | 98 not0 not r.valid_hash(row[1]) | SURVIT
+filter-lab/sequence_journal.py | 32 bool0 type(value) is not dict or r.canonical(value).encode('ascii') != encoded or value.get('schema') != 'pepouz.filterlab.unchanged-renewal.plan.v1' or (va | SURVIT
+filter-lab/sequence_journal.py | 148 drop1 expected or floor < a[0] or now_ms < int(r.stamp(auto['prepared_at']).timestamp()) * 1000 or (floor < sequence and now_ms < int(r.stamp(auto['expires_ | SURVIT
+filter-lab/sequence_journal.py | 98 bool0 not number(row[0]) or not row[0] or (not r.valid_hash(row[1])) | SURVIT
+filter-lab/sequence_journal.py | 143 drop2 expected or floor < other_floor or (floor < sequence and (manual or (not legacy_security and now_ms < renewal['expires_ms']))) | SURVIT
+filter-lab/sequence_journal.py | 109 cmp0 family != 'security' | SURVIT
+filter-lab/sequence_journal.py | 148 noraise0 if expected or floor < a[0] or now_ms < int(r.stamp(auto['prepared_at']).timestamp()) * 1000 or (floor < sequence and now_ms < int(r.stamp(auto['expir | SURVIT
+filter-lab/sequence_journal.py | 50 drop11 type(value) is not dict or not number(sequence) or (not number(floor)) or (floor >= sequence) or (type(value.get('sequence')) is not int) or (value['s | SURVIT
+filter-lab/sequence_journal.py | 109 cmp0 floor >= MAX | SURVIT
+filter-lab/sequence_journal.py | 32 drop1 type(value) is not dict or r.canonical(value).encode('ascii') != encoded or value.get('schema') != 'pepouz.filterlab.unchanged-renewal.plan.v1' or (va | SURVIT
+filter-lab/sequence_journal.py | 143 drop0 expected or floor < other_floor or (floor < sequence and (manual or (not legacy_security and now_ms < renewal['expires_ms']))) | SURVIT
+filter-lab/sequence_journal.py | 78 bool0 not db.in_transaction or family not in FAMILIES | SURVIT
+filter-lab/sequence_journal.py | 143 cmp0 floor < other_floor | SURVIT
+filter-lab/sequence_journal.py | 142 not0 not manual | SURVIT
+filter-lab/sequence_journal.py | 109 drop4 db.in_transaction or family != 'security' or (not number(floor)) or (floor >= MAX) or (not r.valid_hash(authorization_sha256)) | SURVIT
+filter-lab/sequence_journal.py | 149 drop0 floor < sequence and now_ms < int(r.stamp(auto['expires_at']).timestamp()) * 1000 | SURVIT
+filter-lab/sequence_journal.py | 144 not0 not legacy_security | SURVIT
+filter-lab/sequence_journal.py | 149 cmp0 now_ms < int(r.stamp(auto['expires_at']).timestamp()) * 1000 | SURVIT
+filter-lab/sequence_journal.py | 32 drop12 type(value) is not dict or r.canonical(value).encode('ascii') != encoded or value.get('schema') != 'pepouz.filterlab.unchanged-renewal.plan.v1' or (va | SURVIT
+filter-lab/sequence_journal.py | 32 drop7 type(value) is not dict or r.canonical(value).encode('ascii') != encoded or value.get('schema') != 'pepouz.filterlab.unchanged-renewal.plan.v1' or (va | SURVIT
+filter-lab/sequence_journal.py | 50 drop9 type(value) is not dict or not number(sequence) or (not number(floor)) or (floor >= sequence) or (type(value.get('sequence')) is not int) or (value['s | SURVIT
+filter-lab/sequence_journal.py | 36 cmp0 value['predecessor_sequence'] >= sequence | SURVIT
+filter-lab/sequence_journal.py | 144 bool0 not legacy_security and now_ms < renewal['expires_ms'] | SURVIT
+filter-lab/sequence_journal.py | 109 drop3 db.in_transaction or family != 'security' or (not number(floor)) or (floor >= MAX) or (not r.valid_hash(authorization_sha256)) | SURVIT
+filter-lab/sequence_journal.py | 32 drop14 type(value) is not dict or r.canonical(value).encode('ascii') != encoded or value.get('schema') != 'pepouz.filterlab.unchanged-renewal.plan.v1' or (va | SURVIT
+filter-lab/sequence_journal.py | 78 noraise0 if not db.in_transaction or family not in FAMILIES: | SURVIT
+filter-lab/sequence_journal.py | 118 drop2 old == floor and row[0] == authorization_sha256 and (high == floor) | SURVIT
+filter-lab/sequence_journal.py | 148 cmp0 floor < a[0] | SURVIT
+filter-lab/sequence_journal.py | 98 drop0 not number(row[0]) or not row[0] or (not r.valid_hash(row[1])) | SURVIT
+filter-lab/sequence_journal.py | 50 drop2 type(value) is not dict or not number(sequence) or (not number(floor)) or (floor >= sequence) or (type(value.get('sequence')) is not int) or (value['s | SURVIT
+filter-lab/sequence_journal.py | 118 drop0 old == floor and row[0] == authorization_sha256 and (high == floor) | SURVIT
+filter-lab/sequence_journal.py | 50 drop1 type(value) is not dict or not number(sequence) or (not number(floor)) or (floor >= sequence) or (type(value.get('sequence')) is not int) or (value['s | SURVIT
+filter-lab/sequence_journal.py | 144 drop0 not legacy_security and now_ms < renewal['expires_ms'] | SURVIT
+filter-lab/sequence_journal.py | 109 bool0 db.in_transaction or family != 'security' or (not number(floor)) or (floor >= MAX) or (not r.valid_hash(authorization_sha256)) | SURVIT
+filter-lab/sequence_journal.py | 142 drop0 family == 'security' and (not manual) | SURVIT
+filter-lab/sequence_journal.py | 118 cmp0 old == floor | SURVIT
+filter-lab/sequence_journal.py | 32 drop13 type(value) is not dict or r.canonical(value).encode('ascii') != encoded or value.get('schema') != 'pepouz.filterlab.unchanged-renewal.plan.v1' or (va | SURVIT
+filter-lab/sequence_journal.py | 32 drop9 type(value) is not dict or r.canonical(value).encode('ascii') != encoded or value.get('schema') != 'pepouz.filterlab.unchanged-renewal.plan.v1' or (va | SURVIT
+filter-lab/sequence_journal.py | 142 bool0 family == 'security' and (not manual) | SURVIT
+filter-lab/sequence_journal.py | 88 drop0 renewal and renewal['sequence'] != sequence or (automatic and renewal) | SURVIT
+filter-lab/sequence_journal.py | 16 drop1 not tables <= TABLES or (bool({'automatic_signing_plans', 'retirement_fence'} & tables) and 'rehearsal_sequences' not in tables) | SURVIT
+filter-lab/sequence_journal.py | 144 drop1 manual or (not legacy_security and now_ms < renewal['expires_ms']) | SURVIT
+filter-lab/sequence_journal.py | 50 drop8 type(value) is not dict or not number(sequence) or (not number(floor)) or (floor >= sequence) or (type(value.get('sequence')) is not int) or (value['s | SURVIT
+filter-lab/sequence_journal.py | 109 not0 not r.valid_hash(authorization_sha256) | SURVIT
+filter-lab/sequence_journal.py | 143 drop1 expected or floor < other_floor or (floor < sequence and (manual or (not legacy_security and now_ms < renewal['expires_ms']))) | SURVIT
+filter-lab/sequence_journal.py | 98 not0 not row[0] | SURVIT
+filter-lab/sequence_journal.py | 120 noraise0 if floor <= max(high, old): | SURVIT
+filter-lab/sequence_journal.py | 55 cmp0 r.stamp(value['prepared_at']) < r.stamp(value['expires_at']) <= r.stamp(cap) | SURVIT
+filter-lab/sequence_journal.py | 118 cmp0 row[0] == authorization_sha256 | SURVIT
+filter-lab/sequence_journal.py | 144 bool0 manual or (not legacy_security and now_ms < renewal['expires_ms']) | SURVIT
+filter-lab/sequence_journal.py | 50 drop10 type(value) is not dict or not number(sequence) or (not number(floor)) or (floor >= sequence) or (type(value.get('sequence')) is not int) or (value['s | SURVIT
+filter-lab/sequence_journal.py | 118 bool0 old == floor and row[0] == authorization_sha256 and (high == floor) | SURVIT
+filter-lab/sequence_journal.py | 71 noraise0 if family not in FAMILIES: | SURVIT
+filter-lab/sequence_journal.py | 50 drop12 type(value) is not dict or not number(sequence) or (not number(floor)) or (floor >= sequence) or (type(value.get('sequence')) is not int) or (value['s | SURVIT
+filter-lab/sequence_journal.py | 109 drop2 db.in_transaction or family != 'security' or (not number(floor)) or (floor >= MAX) or (not r.valid_hash(authorization_sha256)) | SURVIT
+filter-lab/sequence_journal.py | 50 drop14 type(value) is not dict or not number(sequence) or (not number(floor)) or (floor >= sequence) or (type(value.get('sequence')) is not int) or (value['s | SURVIT
+filter-lab/sequence_journal.py | 142 cmp0 family == 'security' | SURVIT
+filter-lab/sequence_journal.py | 50 drop13 type(value) is not dict or not number(sequence) or (not number(floor)) or (floor >= sequence) or (type(value.get('sequence')) is not int) or (value['s | SURVIT
+filter-lab/sequence_journal.py | 97 cmp0 row is None | SURVIT
+filter-lab/sequence_journal.py | 32 drop3 type(value) is not dict or r.canonical(value).encode('ascii') != encoded or value.get('schema') != 'pepouz.filterlab.unchanged-renewal.plan.v1' or (va | SURVIT
+filter-lab/sequence_journal.py | 50 cmp0 floor >= sequence | SURVIT
+filter-lab/sequence_journal.py | 144 drop1 floor < sequence and (manual or (not legacy_security and now_ms < renewal['expires_ms'])) | SURVIT
+filter-lab/sequence_journal.py | 98 drop1 not number(row[0]) or not row[0] or (not r.valid_hash(row[1])) | SURVIT
+filter-lab/sequence_journal.py | 71 cmp0 family not in FAMILIES | SURVIT
+filter-lab/sequence_journal.py | 32 drop0 type(value) is not dict or r.canonical(value).encode('ascii') != encoded or value.get('schema') != 'pepouz.filterlab.unchanged-renewal.plan.v1' or (va | SURVIT
+filter-lab/sequence_journal.py | 148 drop0 expected or floor < a[0] or now_ms < int(r.stamp(auto['prepared_at']).timestamp()) * 1000 or (floor < sequence and now_ms < int(r.stamp(auto['expires_ | SURVIT
+filter-lab/sequence_journal.py | 149 cmp0 floor < sequence | SURVIT
+filter-lab/sequence_journal.py | 143 noraise0 if expected or floor < other_floor or (floor < sequence and (manual or (not legacy_security and now_ms < renewal['expires_ms']))): | SURVIT
+filter-lab/sequence_journal.py | 50 drop6 type(value) is not dict or not number(sequence) or (not number(floor)) or (floor >= sequence) or (type(value.get('sequence')) is not int) or (value['s | SURVIT
+filter-lab/sequence_journal.py | 98 drop2 not number(row[0]) or not row[0] or (not r.valid_hash(row[1])) | SURVIT
+filter-lab/sequence_journal.py | 32 drop2 type(value) is not dict or r.canonical(value).encode('ascii') != encoded or value.get('schema') != 'pepouz.filterlab.unchanged-renewal.plan.v1' or (va | SURVIT
+filter-lab/ads_remote_state.py | 241 noraise0 if type(consent) is not bool: | SURVIT
+filter-lab/ads_remote_state.py | 187 cmp1 0 < len(p) <= DB_LIMIT | SURVIT
+filter-lab/ads_remote_state.py | 179 drop1 security or (pending and high != pending['sequence']) or (not pending and high > record['accepted_sequence']) | SURVIT
+filter-lab/ads_remote_state.py | 67 cmp0 body is None | SURVIT
+filter-lab/ads_remote_state.py | 196 bool0 record['accepted_sequence'] < seed['accepted_sequence'] or (record['accepted_sequence'] == seed['accepted_sequence'] and record != seed) | SURVIT
+filter-lab/ads_remote_state.py | 109 noraise0 if self.head() != head: | SURVIT
+filter-lab/ads_remote_state.py | 194 noraise0 if any((record[k] != seed[k] for k in seed if k not in ('accepted_sequence', 'snapshot_sha256'))): | SURVIT
+filter-lab/ads_remote_state.py | 143 drop1 value.get('ref') != ref or value.get('object', {}).get('type') != 'commit' or value['object'].get('sha') != head | SURVIT
+filter-lab/ads_remote_state.py | 107 drop2 b.get('encoding') != 'base64' or b.get('sha') != pin or b.get('size') != len(raw) or (blob_id(raw) != pin) | SURVIT
+filter-lab/ads_remote_state.py | 156 noraise0 if b.get('sha') != blob_id(raw): | SURVIT
+filter-lab/ads_remote_state.py | 98 bool0 listing.get('sha') != tree or listing.get('truncated') is not False or (not isinstance(entries, list)) or (len(entries) != 1) | SURVIT
+filter-lab/ads_remote_state.py | 203 drop0 type(obj) is not dict or set(obj) != {'schema', 'seed_sha256', 'checkpoint', 'journal', 'pages'} or trust.canonical(obj) != raw or (obj['schema'] != S | SURVIT
+filter-lab/ads_remote_state.py | 50 drop1 not isinstance(value, str) or len(value) > 4 * ((limit + 2) // 3) | SURVIT
+filter-lab/ads_remote_state.py | 98 drop2 listing.get('sha') != tree or listing.get('truncated') is not False or (not isinstance(entries, list)) or (len(entries) != 1) | SURVIT
+filter-lab/ads_remote_state.py | 36 drop1 not isinstance(value, str) or not SHA.fullmatch(value) | SURVIT
+filter-lab/ads_remote_state.py | 214 noraise0 if obj['pages'] is not None: | SURVIT
+filter-lab/ads_remote_state.py | 94 noraise0 if commit.get('sha') != head: | SURVIT
+filter-lab/ads_remote_state.py | 136 bool0 not trust.number(sequence, 1) or suffix not in ('',) + RETRIES | SURVIT
+filter-lab/ads_remote_state.py | 161 noraise0 if [x.get('sha') for x in c.get('parents', [])] != [expected] or c.get('tree', {}).get('sha') != tree: | SURVIT
+filter-lab/ads_remote_state.py | 161 drop0 [x.get('sha') for x in c.get('parents', [])] != [expected] or c.get('tree', {}).get('sha') != tree | SURVIT
+filter-lab/ads_remote_state.py | 36 bool0 not isinstance(value, str) or not SHA.fullmatch(value) | SURVIT
+filter-lab/ads_remote_state.py | 152 drop0 not isinstance(raw, bytes) or not 0 < len(raw) <= LIMIT | SURVIT
+filter-lab/ads_remote_state.py | 143 noraise0 if value.get('ref') != ref or value.get('object', {}).get('type') != 'commit' or value['object'].get('sha') != head: | SURVIT
+filter-lab/ads_remote_state.py | 107 drop0 b.get('encoding') != 'base64' or b.get('sha') != pin or b.get('size') != len(raw) or (blob_id(raw) != pin) | SURVIT
+filter-lab/ads_remote_state.py | 283 drop1 transport_options or {} | SURVIT
+filter-lab/ads_remote_state.py | 86 drop1 r.get('ref') != 'refs/heads/' + BRANCH or r.get('object', {}).get('type') != 'commit' | SURVIT
+filter-lab/ads_remote_state.py | 179 drop2 security or (pending and high != pending['sequence']) or (not pending and high > record['accepted_sequence']) | SURVIT
+filter-lab/ads_pages_publish.py | 24 bool0 path.is_symlink() or not path.is_file() or (not 0 < path.stat().st_size <= worker.ARCHIVE_LIMIT) | SURVIT
+filter-lab/ads_pages_publish.py | 55 bool0 pin != expected_pin or not receipt or rp != expected_receipt_pin | SURVIT
+filter-lab/ads_pages_publish.py | 24 drop2 path.is_symlink() or not path.is_file() or (not 0 < path.stat().st_size <= worker.ARCHIVE_LIMIT) | SURVIT
+filter-lab/ads_pages_publish.py | 24 noraise0 if path.is_symlink() or not path.is_file() or (not 0 < path.stat().st_size <= worker.ARCHIVE_LIMIT): | SURVIT
+filter-lab/ads_pages_publish.py | 91 drop1 not trust.number(now) or not expiry - renewal.WINDOW['advertising'] <= now < expiry | SURVIT
+filter-lab/ads_pages_publish.py | 24 cmp0 0 < path.stat().st_size <= worker.ARCHIVE_LIMIT | SURVIT
+filter-lab/ads_pages_publish.py | 24 drop0 path.is_symlink() or not path.is_file() or (not 0 < path.stat().st_size <= worker.ARCHIVE_LIMIT) | SURVIT
+filter-lab/ads_pages_publish.py | 91 cmp1 expiry - renewal.WINDOW['advertising'] <= now < expiry | SURVIT
+filter-lab/ads_pages_worker.py | 233 drop11 type(receipt) is not dict or set(receipt) != fields or receipt['schema'] != 'pepouz.filterlab.ads-pages-worker-handoff.v1' or (receipt['status'] != 'S | SURVIT
+filter-lab/ads_pages_worker.py | 106 noraise0 if (verified['sequence'], verified['expires_ms']) != (seq, expiry): | SURVIT
+filter-lab/ads_pages_worker.py | 206 noraise0 if clock() >= pre['expires_ms']: | SURVIT
+filter-lab/ads_pages_worker.py | 300 drop0 not stat.S_ISREG(mode) or (os.name != 'nt' and mode & 63) | SURVIT
+filter-lab/ads_pages_worker.py | 257 cmp0 clock() >= expiry | SURVIT
+filter-lab/ads_pages_worker.py | 284 bool0 any((x is not None for x in paths)) or not a.receipt_sha256 | SURVIT
+filter-lab/ads_pages_worker.py | 257 cmp0 prior_expiry < expiry == expected | SURVIT
+filter-lab/ads_pages_worker.py | 300 drop0 os.name != 'nt' and mode & 63 | SURVIT
+filter-lab/ads_pages_worker.py | 152 bool0 len(entries) != len(limits) or {i.filename for i in entries} != set(limits) | SURVIT
+filter-lab/ads_pages_worker.py | 143 drop1 path.suffix != '.zip' or not path.parent.is_dir() | SURVIT
+filter-lab/ads_pages_worker.py | 143 drop0 path.suffix != '.zip' or not path.parent.is_dir() | SURVIT
+filter-lab/ads_pages_worker.py | 155 drop3 i.compress_type != zipfile.ZIP_STORED or i.flag_bits & 1 or (not 0 < i.file_size <= limits[i.filename]) or (i.compress_size != i.file_size) or (z.read | SURVIT
+filter-lab/ads_pages_worker.py | 284 noraise0 if any((x is not None for x in paths)) or not a.receipt_sha256: | SURVIT
+filter-lab/ads_pages_worker.py | 148 cmp0 0 < p.stat().st_size <= ARCHIVE_LIMIT | SURVIT
+filter-lab/ads_pages_worker.py | 288 cmp0 raw != trust.canonical(receipt) | SURVIT
+filter-lab/ads_pages_worker.py | 148 bool0 p.is_symlink() or not p.is_file() or (not 0 < p.stat().st_size <= ARCHIVE_LIMIT) | SURVIT
+filter-lab/ads_pages_worker.py | 233 drop0 type(receipt) is not dict or set(receipt) != fields or receipt['schema'] != 'pepouz.filterlab.ads-pages-worker-handoff.v1' or (receipt['status'] != 'S | SURVIT
+filter-lab/ads_pages_worker.py | 54 drop0 type(record) is not dict or set(record) != FIELDS or record['schema'] != SCHEMA or (not trust.number(record['policy_epoch'], 1)) or (not trust.number( | SURVIT
+filter-lab/ads_pages_worker.py | 284 drop0 any((x is not None for x in paths)) or not a.receipt_sha256 | SURVIT
+filter-lab/ads_pages_worker.py | 54 drop3 type(record) is not dict or set(record) != FIELDS or record['schema'] != SCHEMA or (not trust.number(record['policy_epoch'], 1)) or (not trust.number( | SURVIT
+filter-lab/ads_pages_worker.py | 148 cmp1 0 < p.stat().st_size <= ARCHIVE_LIMIT | SURVIT
+filter-lab/ads_pages_worker.py | 288 noraise0 if raw != trust.canonical(receipt): | SURVIT
+filter-lab/ads_pages_worker.py | 91 noraise0 if public.get(layout.MANDATE) != (mandate if record['policy_epoch'] > 1 else None): | SURVIT
+filter-lab/ads_pages_worker.py | 194 noraise0 if Path(private_package).resolve() == Path(pages_package).resolve(): | SURVIT
+filter-lab/ads_pages_worker.py | 54 drop2 type(record) is not dict or set(record) != FIELDS or record['schema'] != SCHEMA or (not trust.number(record['policy_epoch'], 1)) or (not trust.number( | SURVIT
+filter-lab/ads_pages_worker.py | 97 noraise0 if trust.digest(public[layout.BODY]) != auth['body_sha256'] or trust.digest(public[layout.ATTR]) != auth['attribution_sha256'] or inputs['psl_hash'] ! | SURVIT
+filter-lab/ads_pages_worker.py | 155 drop0 i.compress_type != zipfile.ZIP_STORED or i.flag_bits & 1 or (not 0 < i.file_size <= limits[i.filename]) or (i.compress_size != i.file_size) or (z.read | SURVIT
+filter-lab/ads_pages_worker.py | 191 noraise0 if journal.in_transaction: | SURVIT
+filter-lab/ads_pages_worker.py | 69 drop1 review_dir.is_symlink() or not review_dir.is_dir() or {p.name for p in review_dir.iterdir()} != set(PUBLIC_INPUTS) | SURVIT
+filter-lab/ads_pages_worker.py | 89 drop1 record['accepted_sequence'] != seq or layout.identity(public) != record['snapshot_sha256'] | SURVIT
+filter-lab/ads_pages_worker.py | 206 cmp0 clock() >= pre['expires_ms'] | SURVIT
+filter-lab/ads_pages_worker.py | 297 drop1 a.journal.is_symlink() or not a.journal.is_file() | SURVIT
+filter-lab/ads_pages_worker.py | 233 drop4 type(receipt) is not dict or set(receipt) != fields or receipt['schema'] != 'pepouz.filterlab.ads-pages-worker-handoff.v1' or (receipt['status'] != 'S | SURVIT
+filter-lab/ads_pages_worker.py | 54 drop1 type(record) is not dict or set(record) != FIELDS or record['schema'] != SCHEMA or (not trust.number(record['policy_epoch'], 1)) or (not trust.number( | SURVIT
+filter-lab/ads_pages_worker.py | 143 bool0 path.suffix != '.zip' or not path.parent.is_dir() | SURVIT
+filter-lab/ads_pages_worker.py | 143 noraise0 if path.suffix != '.zip' or not path.parent.is_dir(): | SURVIT
+filter-lab/ads_pages_worker.py | 148 drop1 p.is_symlink() or not p.is_file() or (not 0 < p.stat().st_size <= ARCHIVE_LIMIT) | SURVIT
+filter-lab/ads_pages_worker.py | 215 noraise0 if clock() >= pre['expires_ms']: | SURVIT
+filter-lab/ads_pages_worker.py | 155 noraise0 if i.compress_type != zipfile.ZIP_STORED or i.flag_bits & 1 or (not 0 < i.file_size <= limits[i.filename]) or (i.compress_size != i.file_size) or (z.r | SURVIT
+filter-lab/ads_pages_worker.py | 284 not0 not a.receipt_sha256 | SURVIT
+filter-lab/ads_pages_worker.py | 148 noraise0 if p.is_symlink() or not p.is_file() or (not 0 < p.stat().st_size <= ARCHIVE_LIMIT): | SURVIT
+filter-lab/ads_pages_worker.py | 284 drop1 any((x is not None for x in paths)) or not a.receipt_sha256 | SURVIT
+filter-lab/ads_pages_worker.py | 245 noraise0 if set(target) != set(prior_pins) or any((target[n] != prior_pins[n] for n in set(target) - {layout.MANIFEST, layout.NOTICE})) or any((target[n] == pr | SURVIT
+filter-lab/ads_pages_worker.py | 156 cmp0 0 < i.file_size <= limits[i.filename] | SURVIT
+filter-lab/ads_pages_worker.py | 89 drop0 record['accepted_sequence'] != seq or layout.identity(public) != record['snapshot_sha256'] | SURVIT
+filter-lab/ads_delegate_scope.py | 38 noraise0 if not 0 < len(der) <= 1024: | SURVIT
+filter-lab/ads_delegate_scope.py | 90 noraise0 if type(message) is not bytes or not 0 < len(message) <= 1024 or (not message.endswith(b'\n')) or (type(signature) is not bytes) or (not 256 <= len(si | SURVIT
+filter-lab/ads_delegate_scope.py | 75 cmp0 0 < len(root_der) <= 1024 | SURVIT
+filter-lab/ads_delegate_scope.py | 45 cmp1 issued <= now_ms < expires | SURVIT
+filter-lab/ads_delegate_scope.py | 91 cmp1 256 <= len(signature) <= 512 | SURVIT
+filter-lab/ads_delegate_scope.py | 75 noraise0 if not 0 < len(root_der) <= 1024: | SURVIT
+filter-lab/ads_delegate_scope.py | 45 cmp0 expires - issued > MAX_SCOPE_MS | SURVIT
+filter-lab/ads_delegate_scope.py | 44 drop0 not trust.number(first, 1) or not first <= last or last - first + 1 > MAX_GENERATIONS or (not issued <= now_ms < expires) or (expires - issued > MAX_S | SURVIT
+filter-lab/ads_delegate_scope.py | 90 drop0 type(message) is not bytes or not 0 < len(message) <= 1024 or (not message.endswith(b'\n')) or (type(signature) is not bytes) or (not 256 <= len(signa | SURVIT
+filter-lab/ads_delegate_scope.py | 103 cmp1 report['issued_ms'] <= now_ms < expires_ms <= report['expires_ms'] | SURVIT
+filter-lab/ads_delegate_scope.py | 28 noraise0 if approval['family'] != FAMILY or approval['source'] != 'adaway': | SURVIT
+filter-lab/ads_delegate_scope.py | 102 cmp1 report['minimum_sequence'] <= sequence <= report['maximum_sequence'] | SURVIT
+filter-lab/ads_delegate_scope.py | 63 drop3 not trust.hexhash(independent_scope_pin) or trust.digest(message) != independent_scope_pin or type(signature) is not bytes or (not 256 <= len(signatur | SURVIT
+filter-lab/ads_delegated_monitor.py | 60 noraise0 if any((record['snapshot_sha256'][n] != seed['snapshot_sha256'][n] for n in set(seed['snapshot_sha256']) - {layout.MANIFEST, layout.NOTICE})): | SURVIT
+filter-lab/ads_delegated_monitor.py | 106 cmp0 remaining <= 0 | SURVIT
+filter-lab/ads_delegated_monitor.py | 58 noraise0 if sequence == seed['accepted_sequence'] and record != seed: | SURVIT
+filter-lab/ads_delegated_monitor.py | 123 drop1 result['hosting_status'] == 'VERIFIED' or result['failure_category'] == 'HOST_UNREACHABLE' | SURVIT
+filter-lab/ads_delegated_monitor.py | 89 noraise0 if not trust.number(now): | SURVIT
+filter-lab/ads_delegated_monitor.py | 51 bool0 type(data) is not bytes or not 0 < len(data) <= layout.ALL_LIMITS[name] | SURVIT
+filter-lab/ads_delegated_monitor.py | 51 cmp1 0 < len(data) <= layout.ALL_LIMITS[name] | SURVIT
+filter-lab/ads_delegated_monitor.py | 123 cmp0 result['hosting_status'] == 'VERIFIED' | SURVIT
+filter-lab/ads_delegated_monitor.py | 51 drop0 type(data) is not bytes or not 0 < len(data) <= layout.ALL_LIMITS[name] | SURVIT
+filter-lab/ads_delegated_monitor.py | 125 cmp0 epoch is not chain[-1] | SURVIT
+filter-lab/ads_delegated_monitor.py | 51 drop1 type(data) is not bytes or not 0 < len(data) <= layout.ALL_LIMITS[name] | SURVIT
+filter-lab/ads_delegated_monitor.py | 51 cmp0 0 < len(data) <= layout.ALL_LIMITS[name] | SURVIT
+filter-lab/ads_delegated_monitor.py | 123 bool0 result['hosting_status'] == 'VERIFIED' or result['failure_category'] == 'HOST_UNREACHABLE' | SURVIT
+filter-lab/ads_delegated_monitor.py | 123 drop0 result['hosting_status'] == 'VERIFIED' or result['failure_category'] == 'HOST_UNREACHABLE' | SURVIT
+filter-lab/ads_delegated_monitor.py | 114 cmp0 left <= MANDATE_NOTICE_MS | SURVIT
+filter-lab/ads_delegated_monitor.py | 51 noraise0 if type(data) is not bytes or not 0 < len(data) <= layout.ALL_LIMITS[name]: | SURVIT
+filter-lab/ads_delegated_monitor.py | 123 cmp0 result['failure_category'] == 'HOST_UNREACHABLE' | SURVIT
+filter-lab/ads_delegated_monitor.py | 56 noraise0 if sequence < seed['accepted_sequence']: | SURVIT
+filter-lab/ads_delegated_monitor.py | 114 drop1 final or left <= MANDATE_NOTICE_MS | SURVIT
+filter-lab/ads_mandate_succession.py | 78 noraise0 if hosting.is_symlink() or not hosting.is_dir(): | SURVIT
+filter-lab/ads_mandate_succession.py | 63 drop0 new.seed['root_sha256'] != old.seed['root_sha256'] or new.inputs['family_keys']['security'] != old.inputs['family_keys']['security'] or (new.inputs['f | SURVIT
+filter-lab/ads_mandate_succession.py | 112 noraise0 if not trust.number(now_ms) or now_ms < prior['issued_ms'] or type(days) is not int or (not 30 < days <= 90) or (type(generations) is not int) or (not | SURVIT
+filter-lab/ads_mandate_succession.py | 112 bool0 not trust.number(now_ms) or now_ms < prior['issued_ms'] or type(days) is not int or (not 30 < days <= 90) or (type(generations) is not int) or (not 2  | SURVIT
+filter-lab/ads_mandate_succession.py | 112 drop2 not trust.number(now_ms) or now_ms < prior['issued_ms'] or type(days) is not int or (not 30 < days <= 90) or (type(generations) is not int) or (not 2  | SURVIT
+filter-lab/ads_mandate_succession.py | 93 noraise0 if str(number) not in names: | SURVIT
+filter-lab/ads_mandate_succession.py | 112 drop3 not trust.number(now_ms) or now_ms < prior['issued_ms'] or type(days) is not int or (not 30 < days <= 90) or (type(generations) is not int) or (not 2  | SURVIT
+filter-lab/ads_mandate_succession.py | 78 drop1 hosting.is_symlink() or not hosting.is_dir() | SURVIT
+filter-lab/ads_mandate_succession.py | 63 drop4 new.seed['root_sha256'] != old.seed['root_sha256'] or new.inputs['family_keys']['security'] != old.inputs['family_keys']['security'] or (new.inputs['f | SURVIT
+filter-lab/ads_mandate_succession.py | 123 noraise0 if modulus == families['advertising']['modulus_id']: | SURVIT
+filter-lab/ads_mandate_succession.py | 112 drop1 not trust.number(now_ms) or now_ms < prior['issued_ms'] or type(days) is not int or (not 30 < days <= 90) or (type(generations) is not int) or (not 2  | SURVIT
+filter-lab/ads_mandate_succession.py | 112 cmp0 now_ms < prior['issued_ms'] | SURVIT
+filter-lab/ads_mandate_succession.py | 63 drop5 new.seed['root_sha256'] != old.seed['root_sha256'] or new.inputs['family_keys']['security'] != old.inputs['family_keys']['security'] or (new.inputs['f | SURVIT
+filter-lab/ads_mandate_succession.py | 112 cmp0 30 < days <= 90 | SURVIT
+filter-lab/ads_mandate_succession.py | 112 drop0 not trust.number(now_ms) or now_ms < prior['issued_ms'] or type(days) is not int or (not 30 < days <= 90) or (type(generations) is not int) or (not 2  | SURVIT
+filter-lab/ads_mandate_succession.py | 63 drop1 new.seed['root_sha256'] != old.seed['root_sha256'] or new.inputs['family_keys']['security'] != old.inputs['family_keys']['security'] or (new.inputs['f | SURVIT
+filter-lab/ads_mandate_succession.py | 273 drop1 transport_options or {} | SURVIT
+filter-lab/ads_mandate_succession.py | 78 bool0 hosting.is_symlink() or not hosting.is_dir() | SURVIT
+filter-lab/ads_mandate_succession.py | 112 drop5 not trust.number(now_ms) or now_ms < prior['issued_ms'] or type(days) is not int or (not 30 < days <= 90) or (type(generations) is not int) or (not 2  | SURVIT
+filter-lab/ads_mandate_succession.py | 113 cmp0 2 <= generations <= scoped.MAX_GENERATIONS | SURVIT
+filter-lab/ads_mandate_succession.py | 112 cmp1 30 < days <= 90 | SURVIT
+filter-lab/ads_mandate_succession.py | 63 drop2 new.seed['root_sha256'] != old.seed['root_sha256'] or new.inputs['family_keys']['security'] != old.inputs['family_keys']['security'] or (new.inputs['f | SURVIT
+filter-lab/ads_mandate_succession.py | 78 drop0 hosting.is_symlink() or not hosting.is_dir() | SURVIT
+filter-lab/ads_mandate_succession.py | 112 drop4 not trust.number(now_ms) or now_ms < prior['issued_ms'] or type(days) is not int or (not 30 < days <= 90) or (type(generations) is not int) or (not 2  | SURVIT
+filter-lab/ads_delegate_scope.py | 44 drop1 not trust.number(first, 1) or not first <= last or last - first + 1 > MAX_GENERATIONS or (not issued <= now_ms < expires) or (expires - issued > MAX_S | SURVIT
+filter-lab/ads_delegate_scope.py | 90 bool0 type(message) is not bytes or not 0 < len(message) <= 1024 or (not message.endswith(b'\n')) or (type(signature) is not bytes) or (not 256 <= len(signa | SURVIT
+filter-lab/ads_delegate_scope.py | 90 drop1 type(message) is not bytes or not 0 < len(message) <= 1024 or (not message.endswith(b'\n')) or (type(signature) is not bytes) or (not 256 <= len(signa | SURVIT
+filter-lab/ads_delegate_scope.py | 63 drop2 not trust.hexhash(independent_scope_pin) or trust.digest(message) != independent_scope_pin or type(signature) is not bytes or (not 256 <= len(signatur | SURVIT
+filter-lab/ads_delegate_scope.py | 38 cmp1 0 < len(der) <= 1024 | SURVIT
+filter-lab/ads_delegate_scope.py | 90 drop2 type(message) is not bytes or not 0 < len(message) <= 1024 or (not message.endswith(b'\n')) or (type(signature) is not bytes) or (not 256 <= len(signa | SURVIT
+filter-lab/ads_delegate_scope.py | 28 drop0 approval['family'] != FAMILY or approval['source'] != 'adaway' | SURVIT
+filter-lab/ads_delegate_scope.py | 38 cmp0 0 < len(der) <= 1024 | SURVIT
+filter-lab/ads_delegate_scope.py | 28 drop1 approval['family'] != FAMILY or approval['source'] != 'adaway' | SURVIT
+filter-lab/ads_delegate_scope.py | 28 bool0 approval['family'] != FAMILY or approval['source'] != 'adaway' | SURVIT
+filter-lab/ads_delegate_scope.py | 90 cmp0 0 < len(message) <= 1024 | SURVIT
+filter-lab/ads_delegate_scope.py | 104 cmp0 expires_ms - now_ms > renewal.MAX_DURATION[FAMILY] | SURVIT
+filter-lab/ads_delegate_scope.py | 63 drop0 not trust.hexhash(independent_scope_pin) or trust.digest(message) != independent_scope_pin or type(signature) is not bytes or (not 256 <= len(signatur | SURVIT
+filter-lab/ads_delegate_scope.py | 44 drop3 not trust.number(first, 1) or not first <= last or last - first + 1 > MAX_GENERATIONS or (not issued <= now_ms < expires) or (expires - issued > MAX_S | SURVIT
+filter-lab/ads_delegate_scope.py | 44 cmp0 first <= last | SURVIT
+filter-lab/ads_delegate_scope.py | 64 cmp1 256 <= len(signature) <= 512 | SURVIT
+filter-lab/ads_delegate_scope.py | 90 drop4 type(message) is not bytes or not 0 < len(message) <= 1024 or (not message.endswith(b'\n')) or (type(signature) is not bytes) or (not 256 <= len(signa | SURVIT
+filter-lab/ads_delegate_scope.py | 90 drop3 type(message) is not bytes or not 0 < len(message) <= 1024 or (not message.endswith(b'\n')) or (type(signature) is not bytes) or (not 256 <= len(signa | SURVIT
+filter-lab/ads_delegate_scope.py | 90 cmp1 0 < len(message) <= 1024 | SURVIT
+filter-lab/ads_delegate_scope.py | 98 drop0 report.get('schema') != 'pepouz.filterlab.ads-delegate-scope-verified.v1' or report.get('root_signature_verified') is not True or (not all((trust.numb | SURVIT
+filter-lab/ads_delegate_scope.py | 75 cmp1 0 < len(root_der) <= 1024 | SURVIT
+filter-lab/ads_delegate_scope.py | 98 drop1 report.get('schema') != 'pepouz.filterlab.ads-delegate-scope-verified.v1' or report.get('root_signature_verified') is not True or (not all((trust.numb | SURVIT
+filter-lab/ads_delegate_scope.py | 98 drop2 report.get('schema') != 'pepouz.filterlab.ads-delegate-scope-verified.v1' or report.get('root_signature_verified') is not True or (not all((trust.numb | SURVIT

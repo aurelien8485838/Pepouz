@@ -1,18 +1,9 @@
 # Operator/constant mutation of production modules, run against their own tests, two at a time.
 import ast,random,subprocess,sys,shutil,os,tempfile,concurrent.futures as cf
 SRC=os.getcwd()
-T={
-'filter-lab/ads_remote_state.py':['test_ads_remote_state','test_publication_guards','test_ads_mandate_succession'],
-'filter-lab/ads_pages_worker.py':['test_ads_pages_worker','test_publication_guards','test_ads_pages_checkpoint'],
-'filter-lab/ads_pages_publish.py':['test_ads_pages_checkpoint','test_publication_guards','test_ads_remote_state','test_ads_mandate_succession'],
-'filter-lab/ads_pages_checkpoint.py':['test_ads_pages_checkpoint','test_ads_remote_state'],
-'filter-lab/trust_policy.py':['test_trust_policy','test_renewal_authorization','test_ads_delegate_scope'],
-'filter-lab/renewal_authorization.py':['test_renewal_authorization','test_ads_pages_worker'],
-'filter-lab/ads_delegate_scope.py':['test_ads_delegate_scope','test_ads_mandate_succession'],
-'filter-lab/ads_mandate_succession.py':['test_ads_mandate_succession'],
-'filter-lab/ads_delegated_monitor.py':['test_ads_delegated_monitor'],
-'filter-lab/sequence_journal.py':['test_ads_remote_state','test_renewal_process','test_recovery','test_signing_plan'],
-}
+M=['ads_remote_state','ads_pages_worker','ads_pages_publish','ads_pages_checkpoint','ads_delegate_scope','ads_mandate_succession','ads_delegated_monitor','sequence_journal']
+ALL=['test_publication_guards','test_ads_delegate_scope','test_renewal_process','test_signing_plan','test_recovery','test_trust_policy','test_ads_pages_checkpoint','test_ads_pages_worker','test_ads_pages_layout','test_publication_refusals','test_ads_remote_state','test_renewal_authorization','test_ads_delegated_monitor','test_ads_mandate_succession']
+T={'filter-lab/'+m+'.py':ALL for m in M}
 C={ast.Lt:ast.LtE,ast.LtE:ast.Lt,ast.Gt:ast.GtE,ast.GtE:ast.Gt,ast.Eq:ast.NotEq,ast.NotEq:ast.Eq,ast.Is:ast.IsNot,ast.IsNot:ast.Is,ast.In:ast.NotIn,ast.NotIn:ast.In}
 def sites(tree):
     o=[]
@@ -41,18 +32,19 @@ def run(a):
     d=wd.pop()
     try:
         open(f'{d}/{f}','w').write(new)
-        try:r=subprocess.run([sys.executable,'-B','-m','unittest','-f']+T[f],cwd=d+'/filter-lab/tests',capture_output=True,timeout=300,env=dict(os.environ,PYTHONPATH=d+'/filter-lab'))
+        try:r=subprocess.run([sys.executable,'-B','-m','unittest','-f']+T[f],cwd=d+'/filter-lab/tests',capture_output=True,timeout=900,env=dict(os.environ,PYTHONPATH=d+'/filter-lab'))
         except subprocess.TimeoutExpired:return f,desc,'tue'
         return f,desc,'SURVIT' if r.returncode==0 else 'tue'
     finally:open(f'{d}/{f}','w').write(src);wd.append(d)
 if __name__=='__main__':
-    only=[sys.argv[1]];part,parts=int(sys.argv[2]),int(sys.argv[3])
-    wd=[]
+    part,parts=int(sys.argv[1]),int(sys.argv[2]);wd=[]
     for i in range(4):
         d=tempfile.mkdtemp(prefix='mut');shutil.copytree(SRC,d+'/r',ignore=shutil.ignore_patterns('.git','app','native','node_modules'));wd.append(d+'/r')
-    jobs=[];rng=random.Random(20261225)
+    want=set(tuple(l.rstrip('\n').split(' | ')[:2]) for l in open('outils/survivants.txt'));jobs=[]
+    want={(a,b.strip()) for a,b in want}
     for f in T:
-        if not f.endswith('/'+only[0]+'.py'):continue
-        n=len(sites(ast.parse(open(f'{SRC}/{f}').read())));ks=list(range(n));rng.shuffle(ks);jobs+=[(f,k,wd) for k in ks[part::parts]];print('SITES',f,n,flush=True)
+        src=open(f).read()
+        jobs+=[(f,k,wd) for k in range(len(sites(ast.parse(src)))) if (f,mutate(src,k)[1].strip()) in want]
+    random.Random(1).shuffle(jobs);print('TOTAL',len(jobs),flush=True)
     with cf.ThreadPoolExecutor(4) as p:
-        for r in p.map(run,jobs):print(*r,sep=' | ',flush=True)
+        for r in p.map(run,jobs[part::parts]):print(*r,sep=' | ',flush=True)
