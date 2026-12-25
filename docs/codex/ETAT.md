@@ -1,11 +1,13 @@
 ## 25 décembre 2026 — nouvelle liste et mandat n° 3 prêts à signer
 
-- Relevé réel : 191 sites et services français, accueil et article, consentement accepté, depuis des machines aux États-Unis ; environ 25 répondent « accès refusé » à un robot. Outil et résultats : branche `codex/mesure-publicites`.
-- Avant : 5 081 demandes de publicité ou de mesure passaient encore, sur 84 sites. Avec la liste candidate : 0 parmi les noms retenus. Aucun site cassé par les règles (texte, formulaires, vidéos comparés au même moment).
+- Relevé réel : 180 sites et services français, accueil et article, consentement accepté, depuis des machines aux États-Unis. 31 n’ont pas été lus normalement (accès refusé à un robot, délai dépassé). Outil et résultats : branche `codex/mesure-publicites`.
+- Avec la liste en service : 6 856 demandes de publicité ou de mesure, visées par les nouvelles règles, passaient encore sur 103 sites. Avec la liste candidate : 0. Les deux listes ont été jouées au même moment.
+- Neuf écarts de page examinés : refus de robots ou délais des sites, vus aussi avec l’ancienne liste, ou pages revenues normales au rejeu (Air France, Magicmaman). Aucun attribué aux règles retenues.
 - Écartés après essai : `first-id.fr` (une vingtaine de sites ne s’ouvraient plus), `non.li` (liens courts des journaux), `eulerian.net` (liens de newsletters), `cj.dotomi.com` (affiliation). Ces noms sont figés par un test.
 - Restent volontairement permis : gestionnaires de balises, fenêtres de consentement, lecteurs vidéo, abonnements, essais A/B. Applications non mesurées : leurs règles viennent des adresses publiques des régies.
 - Liste candidate : 5 466 règles (243 ajoutées, 105 devenues inutiles), SHA-256 `e6ffe5a64e175b2b854f31c3160d3ab466dde1a79c5934600a3d6dfa2498ef01`, exécution 51829067938.
 - Mandat n° 3 : même clé déléguée. Les téléphones en 0.9.1 et plus le reçoivent sans mise à jour de l’application (`AdsMandateRenewalTest`). La commande exacte du propriétaire est répétée avec des clés factices.
+- Qualification 51832429111 réussie, Linux et Windows. Modules : 33 utilisés en production, 17 dormants et non utilisés, dont la relecture est partielle.
 - Reste : signature du propriétaire, puis installation, qualification et accord pour `main`. Le mandat dure 80 jours : une signature tous les deux mois et demi environ.
 
 ## 23 décembre 2026 — surveillance réparée, rotation de la clé déléguée, Pépouz’ Filter Lab complet
