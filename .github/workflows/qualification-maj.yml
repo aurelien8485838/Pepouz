@@ -17,7 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {essai: ecrans, api: '35'}
+          - {essai: ecrans, api: '29'}
+          - {essai: ecrans, api: '36'}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with: {persist-credentials: false, fetch-depth: 0}
