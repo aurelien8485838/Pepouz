@@ -4,9 +4,10 @@
 - Pages lourdes : 48 adresses sur 48, contre 40 à 44 avec la 0.9.2 (8 demandes à la fois, 256 en attente, 4 s de patience).
 - Changement de réseau : l’écoute par défaut suivait le tunnel de l’application, jamais le Wi-Fi ni le mobile. Elle suit maintenant les vrais réseaux. Une demande prise dans la bascule est reposée une fois ; repos de 1 s, et non 5, quand le téléphone n’a plus de réseau.
 - Refus mémorisables 10 s par le téléphone (RFC 2308). La sonde Android attendait l’ancien format : première livraison refusée (51698134671), sonde corrigée, application inchangée.
-- Essais : mise à jour 0.9.1 → 0.9.3, 59 sur 59 ; parcours réussi ; Android 8, 10, 13, 16, 17 sans échec ; endurance de 3 h (Android 15) en cours à la remise.
+- Essais : mise à jour 0.9.1 → 0.9.3, 59 sur 59 ; parcours réussi ; Android 8, 10, 13, 16, 17 sans échec.
 - Pépouz’ Filter Lab : la surveillance 51683003609 a échoué sur une source muette un instant, relance 51693652078 réussie, diffusion intacte. Seconde tentative et nom de l’étape ajoutés, commit `c97f96a3`, exécution 51696530545.
-- Aucun texte visible nouveau. PR n° 7 et publication de la 0.9.3 : accords requis.
+- **Signée par le propriétaire le 25 décembre**, contrôlée bonne : SHA-256 `de320038141485ba10ca01fa5482efcc3dce122bc9147959236c866f8213534e`, 2 498 439 octets, certificat officiel. Endurance de 3 h réussie : 90 240 demandes, 0 échec, 0 fuite. PR n° 7 fusionnée avec accord (`b63240ae`). Publication par le propriétaire.
+- Aucun texte visible nouveau.
 
 ## 24 décembre 2026 — audit V2 et 0.9.2, à signer
 
