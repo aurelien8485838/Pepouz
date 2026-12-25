@@ -1,3 +1,8 @@
+## 25 décembre 2026 — après la 0.9.3 (dans aucune version publiée)
+
+- Forfaits bridés (128, 64, 32 kbit/s, Android 10) : 805 adresses sur 864 contre 736 avec la 0.9.3 (deux essais chacun, 51767991520 et 51767994964). Après une attente dépassée, moins de demandes partent ensemble, puis la voie se rouvre. Réseau rapide : 48 sur 48, inchangé.
+- Publication 0.9.3 : premier fichier joint par erreur (celui de la 0.9.2, refusé par l’application), puis bon fichier sous un mauvais nom ; correction demandée au propriétaire.
+
 ## 25 décembre 2026 — 0.9.3 remise à signer, remplace la 0.9.2 jamais publiée
 
 - Candidat **non signé** 0.9.3 / code 52 : 2 493 027 octets, SHA-256 `ad1ae05189a77b5a5e11832cc4b896c7c4149fe7791c90a235c61be3f2ae406b`, commit `c7300c89`, exécution 51699271519, octets identiques à ceux des essais 51693571827. Clé de transport détruite.
