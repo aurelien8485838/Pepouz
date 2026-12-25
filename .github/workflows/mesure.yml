@@ -13,4 +13,5 @@ jobs:
           npm init -y >/dev/null; npm i puppeteer-core@24 >/dev/null 2>&1
           export NODE_PATH="$PWD/node_modules"
           liste=""; [ -f mesure/liste.txt ] && liste=mesure/liste.txt
+          [ "${{ matrix.n }}" = 0 ] && python3 mesure/noms.py mesure/jet.txt
           echo DEBUT; node mesure/releve.js ${{ matrix.n }} 8 $liste; echo FIN

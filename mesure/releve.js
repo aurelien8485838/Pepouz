@@ -18,7 +18,7 @@ for(const [cat,site] of mine){const seen=new Map();let ctx;const t0=Date.now();
  await page.setRequestInterception(true);let nb=0,errs=0;page.on('pageerror',()=>errs++);
  page.on('request',async r=>{let h;try{h=new URL(r.url()).hostname.toLowerCase();}catch(e){}if(!h||!/^https?:/.test(r.url()))return r.continue().catch(()=>{});
   let hit=blocked(h);if(!hit&&rules){for(const x of await chain(h))if(blocked(x)){hit=true;break;}}
-  const k=seen.get(h)||{n:0,t:new Set(),b:hit};k.n++;k.t.add(r.resourceType());seen.set(h,k);if(hit){nb++;r.abort('namenotresolved').catch(()=>{});}else r.continue().catch(()=>{});});
+  const k=seen.get(h)||{n:0,t:new Set(),b:hit,p:[]};if(k.p.length<3){const w=new URL(r.url()).pathname.slice(0,70);if(!k.p.includes(w))k.p.push(w);}k.n++;k.t.add(r.resourceType());seen.set(h,k);if(hit){nb++;r.abort('namenotresolved').catch(()=>{});}else r.continue().catch(()=>{});});
  page.on('dialog',d=>d.dismiss().catch(()=>{}));
  let status='?';for(const u of ['https://www.'+site+'/','https://'+site+'/']){try{const r=await page.goto(u,{waitUntil:'domcontentloaded',timeout:30000});status=r?r.status():'?';break;}catch(e){status='ERR '+String(e.message).split('\n')[0].slice(0,60);}}
  await wait(5000);const c=await consent(page);await wait(5000);for(let i=0;i<6;i++){await page.evaluate(()=>window.scrollBy(0,900)).catch(()=>{});await wait(900);}
@@ -27,6 +27,6 @@ for(const [cat,site] of mine){const seen=new Map();let ctx;const t0=Date.now();
  if(!['banque','public','sante','video','service'].includes(cat)){u=await page.evaluate(()=>{const root=h=>h.replace(/^www\./,'').split('.').slice(-2).join('.');let best=null,m=0;for(const x of document.links){const t=(x.innerText||'').trim().length;if(root(x.hostname)===root(location.hostname)&&x.pathname.length>25&&t>m&&t<200){m=t;best=x.href;}}return best;}).catch(()=>null);
   if(u){await page.goto(u,{waitUntil:'domcontentloaded',timeout:25000}).catch(()=>{});await wait(3000);await consent(page);for(let i=0;i<8;i++){await page.evaluate(()=>window.scrollBy(0,900)).catch(()=>{});await wait(800);}}}
  const z=u?await info():null;console.log('PAGE '+JSON.stringify({cat,site,status,consent:c,a,z,errs,bloques:nb,s:Math.round((Date.now()-t0)/1000)}));
- for(const [h,k] of seen){const own=h===site||h.endsWith('.'+site);const ch=own?await chain(h):[];console.log('H '+[cat,site,h,k.n,[...k.t].join('+'),k.b?'B':'-',own?'own':'tiers',ch.join('>')].join('\t'));}
+ for(const [h,k] of seen){const own=h===site||h.endsWith('.'+site);const ch=own?await chain(h):[];console.log('H '+[cat,site,h,k.n,[...k.t].join('+'),k.b?'B':'-',own?'own':'tiers',ch.join('>'),k.p.join(' ')].join('\t'));}
  }catch(e){console.log('PAGE '+JSON.stringify({cat,site,erreur:String(e.message).slice(0,90)}));}finally{if(ctx)await ctx.close().catch(()=>{});}
 }await b.close();})();
