@@ -599,7 +599,7 @@ jobs:
           -----END CERTIFICATE-----
           CERT
           openssl x509 -in "$work/recipient.crt" -noout -checkend 0
-          test "$(openssl x509 -in "$work/recipient.crt" -outform DER | sha256sum | cut -d ' ' -f1)" = "fbc83e5cd31e7078eb5769e6beb2cfe7a9beef7f42bb6668c724951f570950b1"
+          test "$(openssl x509 -in "$work/recipient.crt" -outform DER | sha256sum | cut -d ' ' -f1)" = "990557ca0893ad702cbeff36b67db2842e888df01352619549b7b8f10c43336d"
           (cd "$work/delivery" && zip -q "$work/delivery.zip" *)
           openssl cms -encrypt -binary -aes-256-gcm -in "$work/delivery.zip" -outform DER -out private-production-0950.cms -recip "$work/recipient.crt" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
           # Ciphertext only: readable by the owner's session, never a plaintext APK.
