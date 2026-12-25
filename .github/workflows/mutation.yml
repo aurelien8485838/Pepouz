@@ -1,0 +1,32 @@
+name: Erreurs volontaires
+on: {push: {branches: [codex/audit-mutation]}}
+permissions: {contents: read}
+jobs:
+  m:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{m: ads_remote_state, p: 0, n: 3},
+          {m: ads_remote_state, p: 1, n: 3},
+          {m: ads_remote_state, p: 2, n: 3},
+          {m: ads_pages_worker, p: 0, n: 2},
+          {m: ads_pages_worker, p: 1, n: 2},
+          {m: ads_pages_publish, p: 0, n: 3},
+          {m: ads_pages_publish, p: 1, n: 3},
+          {m: ads_pages_publish, p: 2, n: 3},
+          {m: ads_pages_checkpoint, p: 0, n: 1},
+          {m: trust_policy, p: 0, n: 1},
+          {m: renewal_authorization, p: 0, n: 1},
+          {m: ads_delegate_scope, p: 0, n: 2},
+          {m: ads_delegate_scope, p: 1, n: 2},
+          {m: ads_mandate_succession, p: 0, n: 2},
+          {m: ads_mandate_succession, p: 1, n: 2},
+          {m: ads_delegated_monitor, p: 0, n: 2},
+          {m: ads_delegated_monitor, p: 1, n: 2},
+          {m: sequence_journal, p: 0, n: 1}]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: {persist-credentials: false}
+      - run: python3 outils/mutpy.py ${{ matrix.m }} ${{ matrix.p }} ${{ matrix.n }}
