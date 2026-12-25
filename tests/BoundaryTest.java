@@ -51,6 +51,15 @@ public final class BoundaryTest {
             t.addAndGet(5000);mode[0]=kind;try{x.resolve(q);ok(false);}catch(InterruptedIOException cancelled){ok(true);}
             Thread.interrupted();mode[0]=0;ok(Arrays.equals(x.resolve(q),good)&&x.isHealthy());
         }
+        // However long the outage, the return of the network is noticed within five seconds, and one attempt at a time is enough.
+        for(int outage:new int[]{3,4,5,6,12,200}){
+            x.networkChanged();mode[0]=1;int asked=0;
+            while(asked<outage){long before=t.get();try{x.resolve(q);}catch(IOException e){}asked++;
+                if(asked>=3){int pause=0;while(true){try{x.resolve(q);}catch(IOException e){if(!"Résolveurs temporairement indisponibles".equals(e.getMessage())){asked++;break;}}t.addAndGet(500);pause+=500;if(pause>5000)throw new AssertionError("pause "+pause);}ok(pause>=1000&&pause<=5000);}
+                ok(t.get()>=before);}
+            mode[0]=0;int waited=0;while(true){try{ok(Arrays.equals(x.resolve(q),good));break;}catch(IOException e){t.addAndGet(500);waited+=500;ok(waited<=5000);}}
+            ok(x.isHealthy());
+        }
         // "Prolonged" is thirty seconds exactly, and needs three failures.
         x.networkChanged();mode[0]=1;t.set(100000);for(int i=0;i<2;i++)try{x.resolve(q);}catch(IOException e){}
         t.addAndGet(60000);ok(!x.prolongedOutage());try{x.resolve(q);}catch(IOException e){}ok(x.prolongedOutage());
