@@ -163,40 +163,12 @@ final class Net {
         synchronized boolean weakened(){return misses>=MISSES&&lastMiss-down>=WEAK_NANOS;}
         synchronized void reset(){misses=0;}
     }
-    /** Each connection starts with a few kilobytes of certificates. On a throttled plan, eight at once starve each other until
-     * all of them time out: after a timeout fewer questions travel together, and each full round of answers allows one more. */
-    static final class Lanes {
-        static final int MOST=8,LEAST=2;static final long WAIT_NANOS=4_000_000_000L,SAME_ROUND_NANOS=1_000_000_000L;
-        private final LongSupplier clock;private int limit=MOST,active,answers;private long reduced;
-        Lanes(LongSupplier clock){this.clock=clock;}
-        synchronized void enter()throws IOException{
-            long start=clock.getAsLong();
-            while(active>=limit){
-                long left=WAIT_NANOS-(clock.getAsLong()-start);if(left<=0)throw new InterruptedIOException("Réseau trop lent");
-                try{wait(left/1_000_000L+1);}catch(InterruptedException e){Thread.currentThread().interrupt();throw new InterruptedIOException();}
-            }
-            active++;
-        }
-        synchronized void leave(){active--;notifyAll();}
-        synchronized void answered(){if(limit<MOST&&++answers>=limit){answers=0;limit++;notifyAll();}}
-        synchronized void timedOut(){long now=clock.getAsLong();answers=0;if(limit==MOST||now-reduced>=SAME_ROUND_NANOS){limit=Math.max(LEAST,limit/2);reduced=now;}}
-        synchronized void reset(){limit=MOST;answers=0;notifyAll();}
-        synchronized int limit(){return limit;}
-    }
     /** One fixed profile with its own memory, forgotten whenever the network changes. */
     private static final class Route implements Resolver.Upstream {
         private final DnsProfile profile;private final DnsExchange exchange;private final RouteHealth health=new RouteHealth(System::nanoTime);
         Route(DnsProfile profile,DnsExchange exchange){this.profile=profile;this.exchange=java.util.Objects.requireNonNull(exchange);}
-        private final Lanes lanes=new Lanes(System::nanoTime);
-        @Override public byte[] resolve(byte[] q)throws IOException{
-            lanes.enter();
-            try{return resolveProfile(q,profile,new Budget(DNS_TOTAL_MS),(url,query,budget)->{
-                try{byte[] r=exchange.exchange(url,query,budget);lanes.answered();return r;}
-                catch(SocketTimeoutException e){lanes.timedOut();throw e;}
-            },health);}
-            finally{lanes.leave();}
-        }
-        @Override public void networkChanged(){health.reset();lanes.reset();}
+        @Override public byte[] resolve(byte[] q)throws IOException{return resolveProfile(q,profile,new Budget(DNS_TOTAL_MS),exchange,health);}
+        @Override public void networkChanged(){health.reset();}
         @Override public boolean weakened(){return health.weakened();}
     }
     static Resolver.Upstream standardUpstream(){return new Route(DnsProfile.STANDARD,Net::exchangeDns);}
