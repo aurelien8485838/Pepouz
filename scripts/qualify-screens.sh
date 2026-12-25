@@ -40,9 +40,11 @@ page=[n for n in nodes if (n.get('resource-id') or '').endswith('ui_scroll')]
 welcome=not page
 if welcome:page=[n for n in nodes if (n.get('class') or '').endswith('ScrollView')]
 bad=[]
-if root.get('rotation')!='0':bad.append('tourne '+str(root.get('rotation')))
 if len(page)!=1:print('ECRAN_ABSENT',name,len(nodes),[n.get('text') for n in root.iter('node') if n.get('text')][:4]);sys.exit(2)
 page=page[0];l,t,r,b=box(page)
+# A large screen may turn with the hand; the application must stay a portrait window on it.
+root_box=[box(n) for n in nodes if n.get('bounds')];W=max(x[2] for x in root_box)-min(x[0] for x in root_box);H=max(x[3] for x in root_box)-min(x[1] for x in root_box)
+if W>=H:bad.append('paysage')
 if page.get('scrollable')=='true':bad.append('defile')
 words=[n for n in page.iter('node') if n.get('text')]
 for n in words:
@@ -53,7 +55,7 @@ buttons=[n for n in nodes if n.get('clickable')=='true' and (welcome or n not in
 low=[n for n in buttons if (box(n)[3]-box(n)[1])/density<47]
 if len(buttons)<(1 if welcome else 4) or low:bad.append('boutons %d dont petits %s'%(len(buttons),[n.get('text') for n in low]))
 face=box(words[1])[1]-box(words[0])[3] if len(words)>1 else 0
-print('ECRAN_'+('FAUX' if bad else 'BON'),name,'page',round((b-t)/density),'dp visage',round(face/density),'dp texte-bas',round((b-box(words[-1])[3])/density) if words else '-',bad)
+print('ECRAN_'+('FAUX' if bad else 'BON'),name,'ecran-tourne',root.get('rotation'),'fenetre %dx%d'%(W,H),'page',round((b-t)/density),'dp visage',round(face/density),'dp texte-bas',round((b-box(words[-1])[3])/density) if words else '-',bad)
 sys.exit(1 if bad else 0)
 PY
 fails=0; seen=0
@@ -79,7 +81,7 @@ turned=no
 adb shell settings put system accelerometer_rotation 0
 for s in 1080x2340@420 720x1280@320 1768x2208@420 1600x2560@320; do adb shell wm size "${s%@*}"; adb shell wm density "${s#*@}"; sleep 3
   for r in 1 2 3; do adb shell settings put system user_rotation $r; sleep 1; adb shell am start -n $pkg/.MainActivity > /dev/null 2>&1; sleep 4; dump
-    python3 /tmp/home.py "$RUNNER_TEMP/s.xml" "couche-$r $s" "${s#*@}" || turned=yes; adb shell input keyevent 3; sleep 1; done; adb shell settings put system user_rotation 0; done
+    python3 /tmp/home.py "$RUNNER_TEMP/s.xml" "couche-$r $s" "${s#*@}" || turned=yes; adb exec-out screencap -p > "$RUNNER_TEMP/vues/zcouche-$r-$s.png"; adb shell input keyevent 3; sleep 1; done; adb shell settings put system user_rotation 0; done
 fact portrait-uniquement "$([ "$turned" = no ] && echo yes || echo no)"
 fact application-vivante "$([ -n "$(adb shell pidof $pkg)" ] && echo yes || echo no)"; adb logcat -d | grep -c 'FATAL EXCEPTION' | sed 's/^/PLANTAGES /'
 cd "$RUNNER_TEMP/vues" && ls | wc -l && montage -label '%t' -geometry 220x460+6+6 -tile 15x *.png -quality 60 /tmp/vues.jpg 2>/dev/null || { sudo apt-get install -y imagemagick > /dev/null 2>&1; montage -label '%t' -geometry 220x460+6+6 -tile 15x *.png -quality 60 /tmp/vues.jpg; }
