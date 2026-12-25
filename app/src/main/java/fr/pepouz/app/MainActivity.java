@@ -970,7 +970,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         row(page,R.string.ui_stop_durable,this::stopDurably);
         if(BuildConfig.DEBUG)row(page,R.string.ui_test_center,this::openTests);
         note(page,R.string.support_privacy);
-        TextView mail=words(SUPPORT_EMAIL,16);mail.setTextColor(getColor(R.color.pepouz_onsurfacevariant));mail.setTextIsSelectable(true);page.addView(mail);
+        TextView mail=words(SUPPORT_EMAIL,16);mail.setTextColor(getColor(R.color.pepouz_onsurfacevariant));mail.setTextIsSelectable(true);mail.setMinHeight(dp(48));mail.setGravity(Gravity.CENTER_VERTICAL);page.addView(mail);
     }
     private void openTests(){
         if(!BuildConfig.DEBUG)return;

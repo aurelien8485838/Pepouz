@@ -68,6 +68,11 @@ public final class RefreshJob extends JobService {
         }
         catch(RuntimeException unavailable){return false;}
     }
+    /** Android answers with no network when there is none, and also when it forbids it to this application for now. */
+    private boolean online(){
+        try{android.net.ConnectivityManager cm=getSystemService(android.net.ConnectivityManager.class);return cm==null||cm.getActiveNetwork()!=null;}
+        catch(RuntimeException unavailable){return true;}
+    }
     private static void record(Context c,String key,String value){
         try{c.getSharedPreferences("bp",0).edit().putString(key,value).apply();}
         catch(RuntimeException unavailable){/* no success claim */}
@@ -97,6 +102,8 @@ public final class RefreshJob extends JobService {
         executor.cancel(running.remove(id));
         final java.util.concurrent.FutureTask<Void> task=new java.util.concurrent.FutureTask<Void>(()->{
             boolean fail=false;
+            // Measured on Android 15: without a network, each search waited for its own time limit and kept the phone awake for a minute.
+            if(id!=MANUAL&&!online())throw new java.io.IOException("Aucun réseau");
             // Signed mode must never fall back to the unsigned historical download.
             if(id==SECURITY){
                 try{

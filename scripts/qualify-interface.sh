@@ -49,6 +49,7 @@ except Exception: print('PAGE',page,'illisible'); sys.exit(1)
 nodes=[n for n in root.iter('node') if n.get('package')=='fr.pepouz.app']
 box=lambda n:list(map(int,re.findall(r'\d+',n.get('bounds'))))
 W=max((box(n)[2] for n in nodes),default=0);H=max((box(n)[3] for n in nodes),default=0)
+edges=[(box(n)[1],box(n)[3]) for n in nodes if n.get('scrollable')=='true' or 'ScrollView' in (n.get('class') or '')]+[(0,H)]
 def words(n): return ' '.join(filter(None,[n.get('text'),n.get('content-desc')]+[words(c) for c in n])).strip()
 bad=0;seen=0
 for n in nodes:
@@ -58,7 +59,7 @@ for n in nodes:
     seen+=1;said=words(n)
     if not said: bad+=1;print('SANS_NOM',page,n.get('class'),n.get('bounds'))
     # A row cut by the edge of the scrolling area is measured when it is whole.
-    if b<=H*0.04 or d>=H*0.90: continue
+    if any(abs(b-t)<=2 or abs(d-u)<=2 for t,u in edges): continue
     if (c-a)/density<47.5 or (d-b)/density<47.5: bad+=1;print('TROP_PETIT',page,repr(said[:50]),round((c-a)/density),'x',round((d-b)/density),'dp')
 print('PAGE',page,'actions',seen,'defauts',bad);sys.exit(1 if bad else 0)
 PY
@@ -78,12 +79,14 @@ tour() { # suffix
 tour ""; adb shell settings put system font_scale 2.0; sleep 3; tour "-texte-double"; adb shell settings put system font_scale 1.0; sleep 2
 fact accessibilite-chaque-action-nommee-et-assez-grande "$([ "$fails" = 0 ] && echo yes || echo no)"
 echo "LECTEUR $(adb shell pm list packages | tr -d '\r' | grep -iE 'talkback|accessibility' | tr '\n' ' ')"
-reader="$(adb shell pm list packages | tr -d '\r' | sed -n 's/^package://p' | grep -m1 -i 'marvin.talkback')"
+reader="$(adb shell pm list packages | tr -d '\r' | sed -n 's/^package://p' | grep -m1 -x 'com.google.android.marvin.talkback')"
 if [ -n "$reader" ]; then
   adb shell settings put secure enabled_accessibility_services "$reader/com.google.android.marvin.talkback.TalkBackService"; adb shell settings put secure accessibility_enabled 1; sleep 12
-  open; mkdir -p "$RUNNER_TEMP/reader"
-  for i in 1 2 3 4 5 6 7 8; do adb shell input keycombination 57 22 2>/dev/null || adb shell input keyevent 61; sleep 1; adb exec-out screencap -p > "$RUNNER_TEMP/reader/$i.png"; done
-  adb shell dumpsys accessibility | tr -d '\r' | grep -iE 'touchExploration|Enabled services' | head -4; fact lecteur-application-vivante "$([ -n "$(adb shell pidof $pkg)" ] && echo yes || echo no)"
+  adb logcat -c; open; mkdir -p "$RUNNER_TEMP/reader"; adb exec-out screencap -p > "$RUNNER_TEMP/reader/0.png"
+  # TalkBack's own keyboard: Alt and right arrow go to the next element.
+  for i in $(seq 1 9); do adb shell input keycombination 57 22; sleep 2; adb exec-out screencap -p > "$RUNNER_TEMP/reader/$i.png"; done
+  adb logcat -d | tr -d '\r' | grep -iE 'talkback' | grep -iE 'speak|utter|text=' | cut -c1-260 | tail -40 | sed 's/^/LU /'
+  adb shell dumpsys accessibility | tr -d '\r' | grep -iE 'touchExploration|Enabled services|Bound services' | cut -c1-200 | head -6; fact lecteur-application-vivante "$([ -n "$(adb shell pidof $pkg)" ] && echo yes || echo no)"
   adb shell settings delete secure enabled_accessibility_services > /dev/null; adb shell settings put secure accessibility_enabled 0; sleep 3
 else echo "INTERFACE_SANS_PREUVE lecteur d ecran absent de cette image"; fi
 echo "== au repos, ecran eteint"
@@ -92,4 +95,12 @@ state() { adb shell "cat /proc/$pid/stat | cut -d' ' -f14,15; ls /proc/$pid/task
 adb shell input keyevent 223; sleep 60; adb shell dumpsys batterystats --reset > /dev/null; echo "REPOS debut $(state)"; sleep 900; echo "REPOS fin-15-min $(state)"
 uid="$(adb shell dumpsys package $pkg | tr -d '\r' | grep -m1 -oE '(userId|appId)=[0-9]+' | cut -d= -f2)"; adb shell dumpsys batterystats $pkg | tr -d '\r' | grep -iE "u0a$((uid-10000))|wake lock|Total cpu|Mobile network|Wi-Fi network|Foreground services" | head -14 | sed 's/^/REPOS_ANDROID /'
 adb shell dumpsys meminfo $pkg | tr -d '\r' | grep -E 'TOTAL PSS|TOTAL:|Java Heap|Native Heap:' | head -4 | sed 's/^/REPOS_MEMOIRE /'
+echo "== taches de mise a jour : duree reelle"
+jobs() { adb shell dumpsys jobscheduler $pkg | tr -d '\r' | grep -E "(START|STOP)[^:]*: .*RefreshJob" | tail -"$2" | sed "s/^ */REPOS_TACHE $1 /"; }
+job() { adb shell cmd jobscheduler run -f $pkg "$1" > /dev/null; }
+jobs pendant-la-veille 12
+for id in 11 12; do job $id; sleep 25; done; jobs reseau-present 4
+adb shell cmd connectivity airplane-mode enable 2>/dev/null || { adb shell svc wifi disable; adb shell svc data disable; }; sleep 5
+for id in 11 12; do job $id; sleep 75; done; jobs sans-reseau 6
+adb shell cmd connectivity airplane-mode disable 2>/dev/null; adb shell svc wifi enable; adb shell svc data enable
 adb shell dumpsys battery reset; adb shell input keyevent 224; fact repos-meme-processus "$([ "$(adb shell pidof $pkg | tr -d '\r')" = "$pid" ] && echo yes || echo no)"
