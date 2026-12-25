@@ -2,7 +2,7 @@ name: Du Wi-Fi au réseau mobile
 # Rehearsal only: throwaway signer, stand-in release host, no release and no exported APK.
 on:
   push:
-    branches: [codex/diagnostic-tache]
+    branches: [codex/diagnostic-tache2]
 permissions:
   contents: read
 jobs:
