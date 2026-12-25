@@ -1,8 +1,8 @@
 # Operator/constant mutation of production modules, run against their own tests, two at a time.
 import ast,random,subprocess,sys,shutil,os,tempfile,concurrent.futures as cf
 SRC=os.getcwd()
-M=['ads_remote_state','ads_pages_worker','ads_pages_publish','ads_pages_checkpoint','ads_delegate_scope','ads_mandate_succession','ads_delegated_monitor','sequence_journal']
-ALL=['test_publication_guards','test_ads_delegate_scope','test_renewal_process','test_signing_plan','test_recovery','test_trust_policy','test_ads_pages_checkpoint','test_ads_pages_worker','test_ads_pages_layout','test_publication_refusals','test_ads_remote_state','test_renewal_authorization','test_ads_delegated_monitor','test_ads_mandate_succession']
+M=['trust_policy','renewal_authorization']
+ALL=['test_trust_refusals','test_trust_policy','test_renewal_authorization','test_renewal_process','test_ads_delegate_scope','test_recovery','test_publication_refusals','test_ads_pages_worker','test_ads_mandate_succession']
 T={'filter-lab/'+m+'.py':ALL for m in M}
 C={ast.Lt:ast.LtE,ast.LtE:ast.Lt,ast.Gt:ast.GtE,ast.GtE:ast.Gt,ast.Eq:ast.NotEq,ast.NotEq:ast.Eq,ast.Is:ast.IsNot,ast.IsNot:ast.Is,ast.In:ast.NotIn,ast.NotIn:ast.In}
 def sites(tree):
