@@ -126,5 +126,21 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(result["failure_category"], "HOST_UNREACHABLE")
         self.assertTrue(self.path.is_file())
 
+class DeadlineTest(unittest.TestCase):
+    def test_only_the_weekly_check_fails_for_a_mandate_to_sign_again(self):
+        """A warning nobody reads once stood alone: the first real message would have come five days before the filter stopped."""
+        import contextlib, io, sys
+        from unittest.mock import patch
+        for status, healthy, flag, code in (("VALID", True, True, 0), ("RENEWAL_REQUIRED", True, True, 1), ("UNKNOWN", False, True, 1),
+                                            ("VALID", False, True, 1), ("RENEWAL_REQUIRED", True, False, 0)):
+            result = {"hosting_status": "VERIFIED", "renewal_status": "NOT_DUE", "mandate_status": status, "failure_category": None}
+            argv = ["qualify", "--monitor", "--report", "unused", "--allow-network"] + ["--mandate-deadline"]*flag
+            with patch.object(sys, "argv", argv), patch.object(m, "monitor", return_value=(result, healthy)), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(m.main(), code, (status, healthy, flag))
+        with patch.object(sys, "argv", ["qualify", "--report", "unused", "--allow-network", "--mandate-deadline"]), \
+             contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            m.main()
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

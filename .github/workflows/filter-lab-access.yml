@@ -1,0 +1,45 @@
+name: Pépouz’ Filter Lab — échéances des accès et du mandat
+# Once a week, and only by failing, this job writes to the owner in time: an access token or the offline mandate is
+# about to expire. Without it the filter of every phone would stop with no earlier message. Read-only from end to end.
+on:
+  schedule:
+    - cron: '47 9 * * 2'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: filter-lab-access
+  cancel-in-progress: false
+jobs:
+  publication:
+    if: ${{ github.repository_owner == 'aurelien8485838' && github.ref == 'refs/heads/main' }}
+    environment: filter-lab-ads
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: PIN
+          persist-credentials: false
+      - name: Access tokens of the publication
+        env:
+          PEPOUZ_ADS_STATE_TOKEN: ${{ secrets.PEPOUZ_ADS_STATE_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python3 scripts/check-access-expiry.py
+      - name: Offline mandate of the owner
+        if: ${{ !cancelled() }}
+        run: python3 scripts/qualify-official-ads-host.py --monitor --mandate-deadline --report "$RUNNER_TEMP/mandate.json" --allow-network
+  surveillance:
+    if: ${{ github.repository_owner == 'aurelien8485838' && github.ref == 'refs/heads/main' }}
+    environment: filter-lab-state
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: PIN
+          persist-credentials: false
+      - name: Access token of the private history
+        env:
+          PEPOUZ_STATE_TOKEN: ${{ secrets.PEPOUZ_STATE_TOKEN }}
+        run: python3 scripts/check-access-expiry.py
