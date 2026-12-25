@@ -1,0 +1,16 @@
+name: Reception de la liste en ligne par la version publiee
+on: {push: {branches: [codex/reception-3]}}
+permissions: {contents: read}
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: {fail-fast: false, matrix: {api: ['29','35']}}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: {persist-credentials: false}
+      - uses: android-actions/setup-android@138b5fb1cf087fdb4c5f3c621466fe304d0cf2e3
+      - run: |
+          curl -sfL https://github.com/aurelien8485838/Pepouz/releases/download/v0.9.4/Pepouz.apk -o "$RUNNER_TEMP/p.apk"
+          echo "090e898a38098c0091884133fa3af879688cfa2eff5231ba76a690ab8db399fe  $RUNNER_TEMP/p.apk" | sha256sum -c
+          PEPOUZ_QUALIFY_PACKAGE=fr.pepouz.app bash scripts/reception.sh "$RUNNER_TEMP/p.apk" ${{ matrix.api }} "$RUNNER_TEMP/e"
