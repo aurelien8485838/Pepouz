@@ -1,8 +1,8 @@
-name: Qualification finale — mise à jour de bout en bout
+name: Du Wi-Fi au réseau mobile
 # Rehearsal only: throwaway signer, stand-in release host, no release and no exported APK.
 on:
   push:
-    branches: [codex/version-1]
+    branches: [codex/diagnostic-interface]
 permissions:
   contents: read
 jobs:
@@ -17,14 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {essai: maj}
-          - {essai: parcours}
-          - {essai: android, api: '26', soak: '0'}
-          - {essai: android, api: '29', soak: '0'}
-          - {essai: android, api: '33', soak: '0'}
-          - {essai: android, api: '35', soak: '180'}
-          - {essai: android, api: '36', soak: '0'}
-          - {essai: android, api: '37.0', soak: '0'}
+          - {essai: android, api: '35', image: google_apis}
+          - {essai: android, api: '29', image: google_apis}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with: {persist-credentials: false, fetch-depth: 0}
@@ -89,5 +83,7 @@ jobs:
           tools="$ANDROID_HOME/build-tools/35.0.0"; work="$(mktemp -d)"
           keytool -genkeypair -keystore "$work/t.p12" -storetype PKCS12 -storepass throwaway -alias t -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Disposable runtime check' 2>/dev/null
           "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/0.9.3.apk" "$work/a.apk"; "$tools/apksigner" sign --ks "$work/t.p12" --ks-pass pass:throwaway --out "$work/runtime.apk" "$work/a.apk"
-          PEPOUZ_QUALIFY_PACKAGE=fr.pepouz.app bash scripts/qualify-android.sh "$work/runtime.apk" "$API" "$RUNNER_TEMP/evidence" "$SOAK" | tee "$RUNNER_TEMP/facts.log"
-          if grep -a '^QUALIFICATION_FAILED' "$RUNNER_TEMP/facts.log"; then exit 1; fi
+          PEPOUZ_IMAGE="${{ matrix.image }}" timeout 5400 bash scripts/qualify-interface.sh - "$API" "$RUNNER_TEMP/0.9.3.apk"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with: {name: 'lecteur-${{ matrix.api }}', path: '${{ runner.temp }}/reader', if-no-files-found: ignore}
