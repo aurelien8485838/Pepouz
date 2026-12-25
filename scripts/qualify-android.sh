@@ -129,6 +129,19 @@ hosts="lemonde.fr lefigaro.fr leparisien.fr ouest-france.fr sudouest.fr ladepech
 burst() { timeout 150 adb shell "for h in $1; do ping -c1 -W1 \$h 2>&1 & done; wait" | tr -d '\r' | grep -E '^PING .*\([0-9a-f.:]+\)' | awk '{print $2}' | sort -u | wc -l; }
 first="$(burst "$hosts")"; echo "PAGE_LOURDE obtenues=$first/48"; fact page-lourde-complete "$(if [ "$first" -ge 47 ]; then echo yes; else echo no; fi)"; sleep 5
 twice="$(for h in $hosts; do echo "www.$h $h"; done | tr '\n' ' ')"; second="$(burst "$twice")"; echo "PAGE_TRES_LOURDE obtenues=$second/96"; fact page-tres-lourde-complete "$(if [ "$second" -ge 94 ]; then echo yes; else echo no; fi)"
+echo "== du Wi-Fi au reseau mobile"
+# Measured on 2026-12-25: five to eleven seconds without any address, because the protection never heard of the change.
+# Android itself may wait five seconds for a question lost on the way: the best of three tells the protection apart.
+best=99999; lost=0; proved=0
+for turn in 1 2 3; do
+  adb shell svc wifi disable; for i in $(seq 1 40); do adb shell dumpsys connectivity | tr -d '\r' | grep -E 'NetworkAgentInfo' | grep -q 'WIFI' || break; sleep 0.2; done
+  from=$(date +%s%3N); got=no; for i in $(seq 1 60); do [ "$(resolves "bascule$RANDOM$RANDOM.github.io")" = yes ] && { got=yes; break; }; sleep 0.2; done; ms=$(( $(date +%s%3N) - from ))
+  mobile="$(if adb shell dumpsys connectivity | tr -d '\r' | grep -E 'NetworkAgentInfo' | grep -qE 'CELLULAR|MOBILE'; then echo yes; else echo no; fi)"; echo "BASCULE reseau-mobile=$mobile adresse=$got ms=$ms"
+  if [ "$mobile" = yes ]; then proved=$((proved+1)); if [ "$got" = yes ]; then [ "$ms" -lt "$best" ] && best=$ms; else lost=$((lost+1)); fi; fi
+  adb shell svc wifi enable; sleep 12
+done
+if [ "$proved" = 0 ]; then echo "QUALIFICATION_SANS_PREUVE api=$api bascule (aucun reseau mobile dans l emulateur)"; else fact bascule-vers-le-mobile "$(if [ "$lost" = 0 ] && [ "$best" -lt 8000 ]; then echo yes; else echo no; fi)"; fi
+retry example.com 30 > /dev/null; fact bloque-apres-bascule "$(no "$(resolves ad.doubleclick.net)")"
 echo "== mille requetes simultanees"
 timeout 400 adb shell 'for b in $(seq 1 50); do for i in $(seq 1 20); do ping -c1 -W1 c$b-$i.example.com > /dev/null 2>&1 & done; wait; done'
 fact site-normal-apres-charge "$(retry www.python.org 10)"; fact bloque-apres-charge "$(no "$(resolves ad.doubleclick.net)")"; state apres-charge
