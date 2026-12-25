@@ -232,7 +232,10 @@ def main():
     p.add_argument("--allow-network", action="store_true", required=True)
     p.add_argument("--monitor", action="store_true", help="Authenticate the delegated production generation and report its deadlines")
     p.add_argument("--candidate-report",type=Path,help="Optional same-cycle aggregate report for corpus continuity")
+    p.add_argument("--mandate-deadline",action="store_true",help="Also fail from 30 days before the offline mandate must be signed again")
     args = p.parse_args()
+    if args.mandate_deadline and not args.monitor:
+        p.error("the mandate deadline requires monitoring mode")
     if args.monitor:
         result, healthy = monitor(args.report,candidate_report=args.candidate_report)
         if args.candidate_report is not None:
@@ -241,6 +244,9 @@ def main():
               "Renewal:", result["renewal_status"], "Mandate:", result["mandate_status"])
         if result["failure_category"]:
             print("Failure:", result["failure_category"])
+        if args.mandate_deadline and result["mandate_status"] != "VALID":
+            print("::error::A new list mandate must be signed offline by the owner")
+            return 1
         return 0 if healthy else 1
     if args.candidate_report is not None:
         p.error("candidate report requires monitoring mode")
