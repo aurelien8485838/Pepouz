@@ -25,7 +25,8 @@ final class AdaptiveCounterView extends TextView {
         setTextSize(sizes[0]);
     }
     void show(long value){
-        java.util.Locale locale=getResources().getConfiguration().getLocales().get(0);
+        // The interface is French on every phone, figures included.
+        java.util.Locale locale=java.util.Locale.FRENCH;
         exact=value<0?getContext().getString(R.string.ui_count_missing):CounterDisplay.exact(value,locale);
         compact=value<0?exact:CounterDisplay.compact(value,locale);
         setContentDescription(exact);

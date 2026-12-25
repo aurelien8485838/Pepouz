@@ -15,6 +15,8 @@ public final class TcpVpnWorker implements AutoCloseable {
     public interface Resolve {byte[] resolve(byte[] query)throws IOException;}
     public interface Send {void packet(byte[] packet)throws IOException;}
     private static final int PACKETS=16, REPLIES=8;
+    /** The same patience as questions asked over UDP: both wait for the same resolver pool. */
+    static final long PATIENCE_MS=4000;
     static long pollDelay(boolean busy,int quiet){return busy?20L:quiet<3?1000L:quiet<5?5000L:15000L;}
     private static final class Reply {
         final long connection,request;final byte[] data;
@@ -65,7 +67,7 @@ public final class TcpVpnWorker implements AutoCloseable {
         long queued=clock.getAsLong();
         Runnable task=()->{
             if(!alive())return;byte[] response;
-            try{if(clock.getAsLong()-queued>2000){stats.rejected(channel);throw new IOException("Expired queue");}response=resolve.resolve(query);if(response==null||response.length>65535||!Dns.validResponse(query,response))throw new IOException("Invalid response");}
+            try{if(clock.getAsLong()-queued>PATIENCE_MS){stats.rejected(channel);throw new IOException("Expired queue");}response=resolve.resolve(query);if(response==null||response.length>65535||!Dns.validResponse(query,response))throw new IOException("Invalid response");}
             catch(IOException|RuntimeException e){response=Dns.error(query,Dns.question(query),2);}
             if(alive())enqueueReply(new Reply(c,r,response)); // bounded; a lost reply expires safely
         };

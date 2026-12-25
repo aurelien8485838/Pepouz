@@ -170,7 +170,13 @@ class SecurityEvolutionTest(unittest.TestCase):
         now["sources"]["cert-polska"]["publication_clock"].update(
             state="UNKNOWN",published_utc=None,age_seconds=None)
         result=m.compare(now,old)
-        self.assertIn("CLOCK_UNKNOWN",self.alerts(result))
+        # Still reported as unknown, but no permanent alert: the dated register answers for this source only.
+        self.assertEqual(result["sources"]["cert-polska"]["clock_state"],"UNKNOWN")
+        self.assertNotIn("CLOCK_UNKNOWN",self.alerts(result))
+        silent=dict(now);silent["cert_history"]={"status":"REFUSED","admissible":False,"publication_authorized":False}
+        self.assertIn("CLOCK_UNKNOWN",self.alerts(m.compare(silent,old)))
+        undated=dict(now,cert_history=dict(now["cert_history"]));del undated["cert_history"]["observed_utc"]
+        self.assertIn("CLOCK_UNKNOWN",self.alerts(m.compare(undated,old)))
         observed=result["research"]["cert_history"]
         self.assertEqual(observed["latest_event_age_seconds"],0)
         self.assertEqual(observed["event_clock_state"],"RECENT_EVENT")

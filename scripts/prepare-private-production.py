@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CI664 = '3af6e42c82eb5c097312fbf2c69b1b030dc945784bbf526db5ed4518c0789d2e'
 # 0.8.98 and 0.8.99 only exist in tests: the former profile without a scoped handoff. Every real version needs one.
 VERSION, CODE = '0.8.98', 39
-CANDIDATES = {'0.8.98':39,'0.8.99':40,'0.9.4':41,'0.9.5':42,'0.9.6':43,'0.9.7':44,'0.9.8':45,'0.9.9':46,'0.9.10':47,'0.9.11':48,'0.9.0':49,'0.9.1':50,'0.9.2':51,'0.9.3':52}
+CANDIDATES = {'0.8.98':39,'0.8.99':40,'0.9.5':42,'0.9.6':43,'0.9.7':44,'0.9.8':45,'0.9.9':46,'0.9.10':47,'0.9.11':48,'0.9.0':49,'0.9.1':50,'0.9.2':51,'0.9.3':52,'0.9.4':53}
 JAVA = Path('app/src/main/java/fr/pepouz/app')
 ASSETS = Path('app/src/main/assets')
 NATIVE = ('arm64-v8a','armeabi-v7a','x86','x86_64')

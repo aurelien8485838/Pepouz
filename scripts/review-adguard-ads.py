@@ -219,13 +219,15 @@ def exception_review(exact, dns, mobile, allow_dns, allow_mobile,
     }
 
 
-def compare(base, dns, mobile, psl, pin, *, popular=None, public_services_fetch=None):
+def compare(base, dns, mobile, psl, pin, *, popular=None, public_services_fetch=None, served=None):
+    """The projections start from the exact AdAway names; the two safety screens judge the corpus really served."""
     if not base.startswith(HEADER):
         raise ValueError("expected scoped baseline")
     _, typed = converter.qualify.parse_feed(base, "advertising")
     if any(scope != b"e" for scope, _ in typed):
         raise ValueError("expected exact AdAway baseline")
     exact = {q for _, q in typed}
+    screened = {scope: {q for s, q in converter.qualify.parse_feed(served or base, "advertising")[1] if s == scope} for scope in (b"e", b"s")}
     suffixes = converter.suffixes.load(psl, pin)
     audit_dns, audit_mobile = {}, {}
     d, a, off_dns, u, x = parse_rules(dns, audit=audit_dns)
@@ -293,16 +295,16 @@ def compare(base, dns, mobile, psl, pin, *, popular=None, public_services_fetch=
         proposed=shared|historical
         if len(proposed)!=selective["proposed_additions"]:
             raise ValueError("public-service cohort mismatch")
-        public_screen=controls.screen(exact,proposed if selective["status"]=="REVIEW_ONLY" else None,
+        public_screen=controls.screen(screened[b"e"],proposed if selective["status"]=="REVIEW_ONLY" else None,
             roots if report["within_signed_limits"] else None,remaining if report["within_signed_limits"] else None,
-            public_services_fetch)
-        public_screen["baseline_sha256"]=report["baseline_sha256"]
+            public_services_fetch,base_roots=screened[b"s"])
+        public_screen["baseline_sha256"]=hashlib.sha256(served or base).hexdigest()
         public_screen["selective_exact_sha256"]=selective["projected_sha256"]
         report["public_services_screen"]=public_screen
-        report["documented_ad_screen"]=controls.documented_ad_screen(exact,
+        report["documented_ad_screen"]=controls.documented_ad_screen(screened[b"e"],
             proposed if selective["status"]=="REVIEW_ONLY" else None,
             roots if report["within_signed_limits"] else None,
-            remaining if report["within_signed_limits"] else None)
+            remaining if report["within_signed_limits"] else None,base_roots=screened[b"s"])
     if popular is not None:
         mod = importlib.util.spec_from_file_location("popular", Path(__file__).with_name("review-popular-domains.py"))
         screen = importlib.util.module_from_spec(mod)

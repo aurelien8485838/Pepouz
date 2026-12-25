@@ -7,7 +7,10 @@ final class LocalNames {
     private LocalNames() {}
     // Reserved by RFC 6761, 6762, 8375 or by ICANN for private use, or never delegated in the public root.
     private static final String[] SUFFIXES = {"home.arpa", "home", "lan", "local", "localdomain", "internal", "intranet", "private", "corp",
-            "10.in-addr.arpa", "168.192.in-addr.arpa"};
+            "10.in-addr.arpa", "168.192.in-addr.arpa", "254.169.in-addr.arpa", "c.f.ip6.arpa", "d.f.ip6.arpa", "8.e.f.ip6.arpa",
+            "16.172.in-addr.arpa", "17.172.in-addr.arpa", "18.172.in-addr.arpa", "19.172.in-addr.arpa", "20.172.in-addr.arpa", "21.172.in-addr.arpa",
+            "22.172.in-addr.arpa", "23.172.in-addr.arpa", "24.172.in-addr.arpa", "25.172.in-addr.arpa", "26.172.in-addr.arpa", "27.172.in-addr.arpa",
+            "28.172.in-addr.arpa", "29.172.in-addr.arpa", "30.172.in-addr.arpa", "31.172.in-addr.arpa"};
     static boolean contains(String name) {
         if (name == null || name.isEmpty()) return false;
         String n = name.endsWith(".") ? name.substring(0, name.length() - 1) : name;
