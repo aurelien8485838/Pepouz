@@ -67,7 +67,10 @@ final class BrandUi {
         int ground;
         /** Home fits its height: it never scrolls, whatever the phone, the text size or the message. */
         final boolean still;
-        Page(Context c, boolean still) { super(c); this.still = still; ground = c.getColor(R.color.pepouz_background); setVerticalFadingEdgeEnabled(true); setFadingEdgeLength(dp(c, 28)); }
+        Page(Context c, boolean still) {
+            super(c); this.still = still; ground = c.getColor(R.color.pepouz_background); setVerticalFadingEdgeEnabled(true); setFadingEdgeLength(dp(c, 28));
+            if (still) { setVerticalScrollBarEnabled(false); setOverScrollMode(View.OVER_SCROLL_NEVER); }
+        }
         @Override protected float getTopFadingEdgeStrength() { return 0f; }
         @Override protected float getBottomFadingEdgeStrength() { return still ? 0f : super.getBottomFadingEdgeStrength(); }
         @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e) { return !still && super.onInterceptTouchEvent(e); }
@@ -85,7 +88,6 @@ final class BrandUi {
         scroll.setId(R.id.ui_scroll);
         scroll.setBackgroundColor(c.getColor(R.color.pepouz_background));
         boolean still = scroll instanceof Page && ((Page) scroll).still;
-        if (still) { scroll.setVerticalScrollBarEnabled(false); scroll.setOverScrollMode(View.OVER_SCROLL_NEVER); }
         LinearLayout l = still ? new HomeColumn(c) : new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
         int pad = margin(c), side = side(c);

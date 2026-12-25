@@ -37,6 +37,8 @@ except Exception as x: print('ECRAN_ILLISIBLE',name);sys.exit(2)
 box=lambda n:tuple(map(int,re.findall(r'-?\d+',n.get('bounds'))))
 nodes=[n for n in root.iter('node') if n.get('package')=='fr.pepouz.app']
 page=[n for n in nodes if (n.get('resource-id') or '').endswith('ui_scroll')]
+welcome=not page
+if welcome:page=[n for n in nodes if (n.get('class') or '').endswith('ScrollView')]
 bad=[]
 if root.get('rotation')!='0':bad.append('tourne '+str(root.get('rotation')))
 if len(page)!=1:print('ECRAN_ABSENT',name,len(nodes),[n.get('text') for n in root.iter('node') if n.get('text')][:4]);sys.exit(2)
@@ -47,9 +49,9 @@ for n in words:
     x=box(n)
     if x[3]>b-1 or x[1]<t or x[2]>r or x[3]-x[1]<10*density:bad.append('coupe '+n.get('text')[:30]+str(x)+str((l,t,r,b)))
 if len(words)<2:bad.append('mots absents')
-buttons=[n for n in nodes if n.get('clickable')=='true' and n not in list(page.iter('node'))]
+buttons=[n for n in nodes if n.get('clickable')=='true' and (welcome or n not in list(page.iter('node')))]
 low=[n for n in buttons if (box(n)[3]-box(n)[1])/density<47]
-if len(buttons)<4 or low:bad.append('boutons %d dont petits %s'%(len(buttons),[n.get('text') for n in low]))
+if len(buttons)<(1 if welcome else 4) or low:bad.append('boutons %d dont petits %s'%(len(buttons),[n.get('text') for n in low]))
 face=box(words[1])[1]-box(words[0])[3] if len(words)>1 else 0
 print('ECRAN_'+('FAUX' if bad else 'BON'),name,'page',round((b-t)/density),'dp visage',round(face/density),'dp texte-bas',round((b-box(words[-1])[3])/density) if words else '-',bad)
 sys.exit(1 if bad else 0)
@@ -57,7 +59,7 @@ PY
 fails=0; seen=0
 screens="480x800@240 720x1280@360 1080x1920@480 1080x2340@420 1768x2208@420"
 round() { # state
-  for font in 1.0 2.0; do adb shell settings put system font_scale $font
+  for font in 1.0 $([ "$1" = actif ] && echo 1.3) 2.0; do adb shell settings put system font_scale $font
     for s in $screens; do dpi="${s#*@}"; adb shell wm size "${s%@*}"; adb shell wm density "$dpi"; sleep 3
       adb shell am start -n $pkg/.MainActivity > /dev/null 2>&1; sleep 3; code=2
       for again in 1 2 3; do dump; python3 /tmp/home.py "$RUNNER_TEMP/s.xml" "$1 $s texte=$font" "$dpi" > /tmp/home.txt; code=$?; [ $code = 0 ] && break; sleep 3; done
@@ -67,7 +69,7 @@ round() { # state
   adb shell settings put system font_scale 1.0; adb shell wm size reset; adb shell wm density reset; sleep 4; }
 fact() { if [ "$2" = yes ]; then echo "ECRANS_OK $1"; else echo "ECRANS_FAILED $1"; fi; }
 adb shell am start -W -n $pkg/.MainActivity > /dev/null; sleep 5
-round arret
+round bienvenue
 tap 'Activer ma protection'; sleep 25; round actif
 
 tap 'Mettre en pause'; sleep 2; tap '1 heure' || tap 'heure'; sleep 5; round pause

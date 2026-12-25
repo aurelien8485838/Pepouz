@@ -177,7 +177,7 @@ class ScopedCandidate(Candidate):
             self.assertIn(v.declaration(r),(root/m.JAVA/'SignedFeedBootstrap.java').read_text())
             self.assertEqual({p.name for p in (root/m.ASSETS).iterdir()},set(v.LIMITS)|{'domains.txt','RUST-NOTICES.txt'})
             self.assertEqual(self.final.scoped_report('0.9.4',53,(handoff/'handoff.json',pin)),r)
-            self.assertEqual(self.final.scoped_report('0.9.5',42,(handoff/'handoff.json',pin)),r)
+            self.assertEqual(self.final.scoped_report('0.9.5',54,(handoff/'handoff.json',pin)),r)
             self.assertEqual(self.final.scoped_report('0.9.6',43,(handoff/'handoff.json',pin)),r)
             self.assertEqual(self.final.scoped_report('0.9.7',44,(handoff/'handoff.json',pin)),r)
             self.assertEqual(self.final.scoped_report('0.9.8',45,(handoff/'handoff.json',pin)),r)
@@ -188,7 +188,7 @@ class ScopedCandidate(Candidate):
             self.assertEqual(self.final.scoped_report('0.9.1',50,(handoff/'handoff.json',pin)),r)
             self.assertEqual(self.final.scoped_report('0.9.2',51,(handoff/'handoff.json',pin)),r)
             self.assertEqual(self.final.scoped_report('0.9.3',52,(handoff/'handoff.json',pin)),r)
-            for version,code,scoped in [('0.9.3',52,None),('0.9.3',40,(handoff/'handoff.json',pin)),('0.9.2',51,None),('0.9.2',39,(handoff/'handoff.json',pin)),('0.9.1',50,None),('0.9.1',38,(handoff/'handoff.json',pin)),('0.9.0',49,None),('0.9.0',37,(handoff/'handoff.json',pin)),('0.9.11',48,None),('0.9.11',47,(handoff/'handoff.json',pin)),('0.9.10',47,None),('0.9.10',46,(handoff/'handoff.json',pin)),('0.9.9',46,None),('0.9.9',45,(handoff/'handoff.json',pin)),('0.9.8',45,None),('0.9.8',44,(handoff/'handoff.json',pin)),('0.9.4',53,None),('0.9.4',41,(handoff/'handoff.json',pin)),('0.9.5',42,None),('0.9.6',43,None),('0.9.7',44,None),('0.9.7',43,(handoff/'handoff.json',pin)),('0.9.6',42,(handoff/'handoff.json',pin)),('0.9.5',41,(handoff/'handoff.json',pin)),('0.9.4',42,(handoff/'handoff.json',pin)),('0.8.99',40,(handoff/'handoff.json',pin))]:
+            for version,code,scoped in [('0.9.3',52,None),('0.9.3',40,(handoff/'handoff.json',pin)),('0.9.2',51,None),('0.9.2',39,(handoff/'handoff.json',pin)),('0.9.1',50,None),('0.9.1',38,(handoff/'handoff.json',pin)),('0.9.0',49,None),('0.9.0',37,(handoff/'handoff.json',pin)),('0.9.11',48,None),('0.9.11',47,(handoff/'handoff.json',pin)),('0.9.10',47,None),('0.9.10',46,(handoff/'handoff.json',pin)),('0.9.9',46,None),('0.9.9',45,(handoff/'handoff.json',pin)),('0.9.8',45,None),('0.9.8',44,(handoff/'handoff.json',pin)),('0.9.4',53,None),('0.9.4',41,(handoff/'handoff.json',pin)),('0.9.5',54,None),('0.9.6',43,None),('0.9.7',44,None),('0.9.7',43,(handoff/'handoff.json',pin)),('0.9.6',42,(handoff/'handoff.json',pin)),('0.9.5',42,(handoff/'handoff.json',pin)),('0.9.4',42,(handoff/'handoff.json',pin)),('0.8.99',40,(handoff/'handoff.json',pin))]:
                 with self.assertRaises(ValueError):self.final.scoped_report(version,code,scoped)
         def binary(pins=True,extra=False):
             blob=io.BytesIO()

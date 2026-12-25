@@ -449,6 +449,24 @@ class UiPolicy(unittest.TestCase):
         for forbidden in ('setOnDismissListener','setOnCancelListener'):self.assertNotIn(forbidden,s)
         self.assertIn('new ScrollView(a)',s) # enlarged text stays reachable
 
+    def test_home_never_scrolls_and_never_turns(self):
+        """Asked by the owner on 2026-12-25: seen on real phones, a page taller than the screen."""
+        s=source('MainActivity');b=source('BrandUi');h=source('HomeColumn')
+        self.assertIn('new BrandUi.Page(this,tab==MainTab.HOME)',s)
+        for guard in ('return !still && super.onInterceptTouchEvent(e)','return !still && super.onTouchEvent(e)','setVerticalScrollBarEnabled(false)','still ? new HomeColumn(c)'):self.assertIn(guard,b)
+        # Everything written on Home takes part in the fit; a word added later must join the list.
+        home=self.main('private void buildHome(LinearLayout l)')
+        self.assertIn('fit(face,homeAdvertisingCount,brand,status,statusDetail,homeCountLabel,exceptionStatus)',home)
+        self.assertEqual(home.count('l.addView('),6)
+        self.assertIn('HomeFit.of(',h)
+        welcome=self.main('private void showWelcome(boolean first)')
+        self.assertIn('new BrandUi.Page(this,true)',welcome);self.assertIn('l.fit(smile,null,title,message,free,go,vpn)',welcome)
+        m=(ROOT/'app/src/main/AndroidManifest.xml').read_text(encoding='utf-8')
+        self.assertEqual(m.count('<activity '),1);self.assertEqual(m.count('android:screenOrientation="portrait"'),1)
+        # Refusing to be resized would put black bars around the page when a foldable opens: seen on 2026-12-25.
+        self.assertNotIn('resizeableActivity',m);self.assertIn('PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERRIDE" android:value="false"',m)
+        for f in (ROOT/'app/src/main/java').rglob('*.java'):self.assertNotIn('setRequestedOrientation',f.read_text(encoding='utf-8'),f.name)
+
     def test_pages_are_lazy_and_drafts_never_survive(self):
         s=source('MainActivity');create=self.main('public void onCreate(Bundle b)')
         self.assertIn('buildHome(page(MainTab.HOME))',create)

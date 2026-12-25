@@ -1205,12 +1205,12 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(isFinishing()||isDestroyed()||welcomeDialog!=null&&welcomeDialog.isShowing())return;
         if(first&&welcomeSeen())return;
         Dialog dialog=new Dialog(this,R.style.PepouzWelcome);
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(getColor(R.color.visage_active_bg));
-        LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(dp(24),dp(24),dp(24),dp(20));l.setClipToPadding(false);l.setClipChildren(false);scroll.addView(l,new FrameLayout.LayoutParams(-1,-2));
+        ScrollView scroll=new BrandUi.Page(this,true);scroll.setFillViewport(true);scroll.setBackgroundColor(getColor(R.color.visage_active_bg));
+        HomeColumn l=new HomeColumn(this);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(dp(24),dp(24),dp(24),dp(20));l.setClipToPadding(false);l.setClipChildren(false);scroll.addView(l,new FrameLayout.LayoutParams(-1,-2));
         FaceView smile=new FaceView(this,false);smile.show(VisageLook.ACTIVE,false);
         LinearLayout.LayoutParams wide=new LinearLayout.LayoutParams(-1,-2);wide.setMargins(-dp(24),0,-dp(24),dp(8));l.addView(smile,wide);
         TextView title=words(getText(R.string.welcome_title),40);title.setIncludeFontPadding(false);BrandUi.heading(title);BrandUi.fit(title,40,dp(getResources().getConfiguration().screenWidthDp-48));l.addView(title);
-        paragraph(l,R.string.welcome_message);paragraph(l,R.string.welcome_free);
+        TextView message=paragraph(l,R.string.welcome_message),free=paragraph(l,R.string.welcome_free);
         l.addView(new Space(this),new LinearLayout.LayoutParams(1,0,1f));
         Button go=primary(l,first?R.string.welcome_activate:R.string.welcome_done,()->{
             dialog.dismiss();
@@ -1219,7 +1219,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
             }
         });
         BrandUi.paint(go,getColor(R.color.pepouz_primary),getColor(R.color.visage_active_bg));
-        if(first){TextView vpn=BrandUi.text(this,getText(R.string.welcome_vpn),15,Gravity.CENTER);l.addView(vpn,spaced(8));}
+        if(first){TextView vpn=BrandUi.text(this,getText(R.string.welcome_vpn),15,Gravity.CENTER);l.addView(vpn,spaced(8));l.fit(smile,null,title,message,free,go,vpn);}
+        else l.fit(smile,null,title,message,free,go);
         dialog.setOnDismissListener(d->{if(welcomeDialog==dialog)welcomeDialog=null;});
         dialog.setContentView(scroll);
         Window window=dialog.getWindow();
