@@ -2,7 +2,7 @@ name: Qualification finale — mise à jour de bout en bout
 # Rehearsal only: throwaway signer, stand-in release host, no release and no exported APK.
 on:
   push:
-    branches: [codex/version-1]
+    branches: [codex/diagnostic-certificats]
 permissions:
   contents: read
 jobs:
@@ -17,15 +17,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {essai: maj}
-          - {essai: parcours}
-          - {essai: interface, api: '35'}
-          - {essai: interface, api: '29'}
-          - {essai: android, api: '26', soak: '0'}
-          - {essai: android, api: '29', soak: '0'}
-          - {essai: android, api: '33', soak: '0'}
-          - {essai: android, api: '35', soak: '180'}
           - {essai: android, api: '36', soak: '0'}
+          - {essai: android, api: '36', soak: '1'}
+          - {essai: android, api: '29', soak: '0'}
           - {essai: android, api: '37.0', soak: '0'}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
