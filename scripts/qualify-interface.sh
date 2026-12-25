@@ -89,6 +89,10 @@ if [ -n "$reader" ]; then
   adb shell dumpsys accessibility | tr -d '\r' | grep -iE 'touchExploration|Enabled services|Bound services' | cut -c1-200 | head -6; fact lecteur-application-vivante "$([ -n "$(adb shell pidof $pkg)" ] && echo yes || echo no)"
   adb shell settings delete secure enabled_accessibility_services > /dev/null; adb shell settings put secure accessibility_enabled 0; sleep 3
 else echo "INTERFACE_SANS_PREUVE lecteur d ecran absent de cette image"; fi
+echo "== taches terminees apres un demarrage"
+# Seen on Android 15: a job replaced while the protection starts never said that it had ended.
+for turn in 1 2 3; do adb shell am force-stop $pkg; adb shell am start -W -n $pkg/.MainActivity > /dev/null; sleep 45; echo "REPOS_TACHES_ACTIVES tour=$turn $(adb shell dumpsys jobscheduler | tr -d '\r' | sed -n '/Active jobs:/,/^$/p' | grep -c 'fr.pepouz.app/.RefreshJob')"; done | tee /tmp/actives.txt
+fact taches-de-fond-terminees "$(grep -q 'tour=3' /tmp/actives.txt && ! grep -qE 'tour=[123] [1-9]' /tmp/actives.txt && echo yes || echo no)"
 echo "== au repos, ecran eteint"
 open; adb shell input keyevent 3; adb shell svc power stayon false; adb shell dumpsys battery unplug; pid="$(adb shell pidof $pkg | tr -d '\r')"
 state() { adb shell "cat /proc/$pid/stat | cut -d' ' -f14,15; ls /proc/$pid/task | wc -l; grep -E 'VmRSS' /proc/$pid/status; grep -h ctxt /proc/$pid/task/*/status | awk '{n+=\$2} END {print \"reveils\",n}'" | tr -d '\r' | tr '\n' ' '; }

@@ -193,18 +193,20 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
     def test_refresh_completion_preserves_retry_and_cancel_semantics(self):
         job=(policy.JAVA/'RefreshJob.java').read_text()
         done=job.split('@Override protected void done(){',1)[1].split('if(id==MANUAL)record(this,',1)[0]
-        ordered=('if(running.get(id)!=this)return;', 'running.remove(id);',
-                 'if(isCancelled())return;', 'boolean retry=false;',
-                 'try{get();}', 'catch(InterruptedException interrupted){Thread.currentThread().interrupt();retry=true;}',
-                 'catch(ExecutionException failed){retry=true;}',
-                 'if(id==MANUAL)record(RefreshJob.this,', 'jobFinished(p,retry);')
+        # Every execution must end with jobFinished, cancelled and replaced ones included: until 2026-12-25 a replaced
+        # job said nothing and Android 15 kept the phone awake. Only the latest one may speak to the user.
+        ordered=('boolean latest=running.ended(id,this),retry=true;','if(!isCancelled())try{get();retry=false;}',
+                 'catch(InterruptedException interrupted){Thread.currentThread().interrupt();}','catch(ExecutionException failed)',
+                 'if(id==MANUAL&&latest&&!isCancelled())','if(!destroyed)jobFinished(p,retry);')
+        self.assertNotIn('return;',done.split('if(!destroyed)jobFinished(p,retry);')[0])
         offsets=[done.index(marker) for marker in ordered]
         self.assertEqual(offsets,sorted(offsets))
         self.assertEqual(job.count('jobFinished('),1)
         record=job.split('private static void record(',1)[1].split('static boolean manual(',1)[0]
         self.assertIn('catch(RuntimeException unavailable)',record)
         self.assertIn('if(fail)throw new java.io.IOException(',job)
-        self.assertIn('executor.cancel(running.remove(p.getJobId()))',job)
+        self.assertIn('executor.cancel(running.oldest(p.getJobId()))',job)
+        self.assertNotIn('executor.cancel(running.ended',job)
         self.assertNotIn('getSharedPreferences',done)
         self.assertIn('catch(RuntimeException unavailable){fail=true;}',job)
 
