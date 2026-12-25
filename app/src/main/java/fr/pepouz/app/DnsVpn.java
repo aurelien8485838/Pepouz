@@ -182,16 +182,21 @@ public final class DnsVpn extends VpnService {
         connectivity=getSystemService(ConnectivityManager.class);
         if(connectivity==null)return;
         callback=new ConnectivityManager.NetworkCallback(){
-            private Network current; private int state=-1;
-            @Override public void onAvailable(Network n){if(!n.equals(current)){current=n;state=-1;changed();}}
-            @Override public void onLost(Network n){if(n.equals(current)){current=null;state=-1;changed();}}
+            private final java.util.Map<Network,Integer> known=new java.util.HashMap<>();
+            @Override public void onAvailable(Network n){if(!known.containsKey(n)){known.put(n,-1);changed();}}
+            @Override public void onLost(Network n){if(known.remove(n)!=null)changed();}
             @Override public void onLinkPropertiesChanged(Network n,android.net.LinkProperties link){
                 if(callback==this&&!stopping&&active&&strictPrivateDns(link))waitForAutomaticDns();
             }
-            @Override public void onCapabilitiesChanged(Network n,NetworkCapabilities caps){if(n.equals(current)){int next=(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)?1:0)|(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)?2:0);if(state!=next){state=next;changed();}}}
+            @Override public void onCapabilitiesChanged(Network n,NetworkCapabilities caps){
+                int next=(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)?1:0)|(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)?2:0);
+                Integer before=known.put(n,next);if(before==null||before!=next)changed();
+            }
             private void changed(){if(callback!=this||stopping)return;Resolver r=resolver;if(r!=null)r.networkChanged();}
         };
-        try{connectivity.registerDefaultNetworkCallback(callback,MAIN);}catch(RuntimeException e){callback=null;}
+        // To the application that owns a VPN, Android gives its own tunnel as the default network: a default callback
+        // never hears about Wi-Fi or mobile data. A request excludes VPNs unless told otherwise: these are the real networks.
+        try{connectivity.registerNetworkCallback(new android.net.NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(),callback,MAIN);}catch(RuntimeException e){callback=null;}
     }
     /** Router, printer or office server: ask the resolver given by the network itself, as Android would.
      * Reached only for names that do not exist on the Internet. This application is outside its own tunnel. */
@@ -217,7 +222,7 @@ public final class DnsVpn extends VpnService {
             catch(IOException unavailable){if(Thread.currentThread().isInterrupted())throw unavailable;}
         }
         // Nobody here knows this name, and it exists nowhere else.
-        return Dns.error(q,question,3);
+        return Dns.denied(q,question);
     }
     private void unwatchNetwork(){if(callback!=null){try{connectivity.unregisterNetworkCallback(callback);}catch(RuntimeException ignored){}callback=null;}}
 
@@ -403,6 +408,9 @@ public final class DnsVpn extends VpnService {
         // Security exceptions no longer exist; an old saved list must never suspend resolution.
         return 1;
     }
+    // A heavy page asks for dozens of names at once, twice each (IPv4 and IPv6). On a slow mobile network a short queue or
+    // an early surrender leaves holes in the page. Android itself waits five seconds before giving up on a name.
+    private static final int WORKERS=8,WAITING=256;private static final long PATIENCE_MS=4000;
     private int startTunnel(boolean retry){
         try{
             enterForeground(R.string.tcp_starting);Notifications.clearProtectionEvent(this);
@@ -429,7 +437,7 @@ public final class DnsVpn extends VpnService {
             final Resolver localResolver=new Resolver(H4Admission.tunnelUpstream(
                     route!=0,false,(BuildConfig.DEBUG || BuildConfig.LEAN_QUALIFICATION) && BuildConfig.VPN_RECIPE_ROUTE),
                     SystemClock::elapsedRealtime,()->Rules.current().generation());publishResolver(localResolver,route);watchNetwork();
-            workers=new ThreadPoolExecutor(4,4,30,TimeUnit.SECONDS,new ArrayBlockingQueue<>(32));workers.allowCoreThreadTimeOut(true);
+            workers=new ThreadPoolExecutor(WORKERS,WORKERS,30,TimeUnit.SECONDS,new ArrayBlockingQueue<>(WAITING));workers.allowCoreThreadTimeOut(true);
             tcpWorkers=new ThreadPoolExecutor(2,2,30,TimeUnit.SECONDS,new ArrayBlockingQueue<>(8));tcpWorkers.allowCoreThreadTimeOut(true);
             final NetworkDiagnostics stats=NetworkDiagnostics.forTunnel(((PepouzApp)getApplication()).advertisingCounter());diagnostics=stats;localResolver.diagnostics(stats);
             final TcpHealth health=new TcpHealth();tcpHealth=health;
@@ -488,7 +496,7 @@ public final class DnsVpn extends VpnService {
                 Packet p=Packet.parse(buf,n);if(p==null){stats.invalidPacket(PacketReason.classify(buf,n));continue;}Dns.Question q=Dns.question(p.query);if(q==null){stats.invalidPacket(PacketReason.DNS_INVALID);continue;}
                 final int channel=NetworkDiagnostics.channel(false,p.ipv6?6:4);
                 long queued=SystemClock.elapsedRealtime();
-                Runnable task=()->{if(generation!=token||Thread.currentThread().isInterrupted())return;byte[] r;try{if(SystemClock.elapsedRealtime()-queued>2000){stats.rejected(channel);throw new IOException("Requête expirée");}r=resolveDns(p.query,token,stats,channel,q);}catch(Exception e){r=Dns.error(p.query,q,2);}send(out,p,r,q,token);};
+                Runnable task=()->{if(generation!=token||Thread.currentThread().isInterrupted())return;byte[] r;try{if(SystemClock.elapsedRealtime()-queued>PATIENCE_MS){stats.rejected(channel);throw new IOException("Requête expirée");}r=resolveDns(p.query,token,stats,channel,q);}catch(Exception e){r=Dns.error(p.query,q,2);}send(out,p,r,q,token);};
                 try{pool.execute(task);}catch(RejectedExecutionException e){stats.rejected(channel);send(out,p,Dns.error(p.query,q,2),q,token);}
             }
         }catch(Exception | LinkageError e){if(BuildConfig.DEBUG && BuildConfig.VPN_RECIPE_ROUTE)android.util.Log.e("PepouzVpnLifecycle","Tunnel worker failed phase="+phase+" type="+e.getClass().getSimpleName(),e);/* Recovery and error publication are serialized by tunnelFailed on MAIN. */}finally{closeQuietly(wakeRead);if(tcp4!=null)tcp4.close();if(tcp6!=null)tcp6.close();MAIN.post(()->tunnelFailed(token,"Tunnel interrompu"));}

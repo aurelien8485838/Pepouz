@@ -9,7 +9,10 @@ public final class PepouzApp extends Application implements Application.Activity
     private MemoryProbe memoryProbe;
     private EnduranceProbe enduranceProbe;
     private AdvertisingCounter advertisingCounter;
-    @Override public void onCreate(){super.onCreate();advertisingCounter=LocalAdvertisingCounter.open(this);if(BuildConfig.DEBUG){memoryProbe=new MemoryProbe();enduranceProbe=new EnduranceProbe(this);registerActivityLifecycleCallbacks(this);}}
+    @Override public void onCreate(){super.onCreate();
+        // As many reusable connections as simultaneous questions (Android keeps five otherwise): no new handshake after each burst.
+        System.setProperty("http.maxConnections","8");
+        advertisingCounter=LocalAdvertisingCounter.open(this);if(BuildConfig.DEBUG){memoryProbe=new MemoryProbe();enduranceProbe=new EnduranceProbe(this);registerActivityLifecycleCallbacks(this);}}
     AdvertisingCounter advertisingCounter(){return advertisingCounter;}
     EnduranceProbe enduranceProbe(){return enduranceProbe;}
     MemoryProbe memoryProbe(){return memoryProbe;}

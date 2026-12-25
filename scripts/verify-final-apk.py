@@ -150,7 +150,7 @@ def contents(z, pins=G3):
     return data
 
 def scoped_report(version,code,scoped):
-    v2=(("0.9.4",41),("0.9.5",42),("0.9.6",43),("0.9.7",44),("0.9.8",45),("0.9.9",46),("0.9.10",47),("0.9.11",48),("0.9.0",49),("0.9.1",50),("0.9.2",51))
+    v2=(("0.9.4",41),("0.9.5",42),("0.9.6",43),("0.9.7",44),("0.9.8",45),("0.9.9",46),("0.9.10",47),("0.9.11",48),("0.9.0",49),("0.9.1",50),("0.9.2",51),("0.9.3",52))
     if (version in dict(v2) or code in dict(v2).values() or scoped is not None):
         if (version,code) not in v2 or scoped is None:
             raise ValueError("V2 candidate requires independent scoped handoff")

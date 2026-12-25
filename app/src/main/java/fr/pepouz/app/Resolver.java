@@ -20,6 +20,9 @@ public final class Resolver {
     private Object cachedGeneration;
     private int failures;
     private long lastCacheSweep;
+    // Not even the address of a service can be found: the phone is without a network, the services are not at fault.
+    // Android remembers that failure for two seconds, past the return of the network: look again soon.
+    private static final long NOWHERE_MS=1000;
     private static long retryDelay(int failures){return 5000L << Math.min(3,Math.max(0,failures-3));}
     private Object probe; // identity of the current recovery attempt, under monitor
     public Resolver(Upstream upstream,LongSupplier clock){this(upstream,clock,()->null);}
@@ -61,7 +64,15 @@ public final class Resolver {
     public byte[] resolve(byte[] q)throws IOException{return resolve(q,null,false);}
     /** Bind the network/cache operation to the exact snapshot used for the initial policy decision. */
     byte[] resolve(byte[] q,Object expectedGeneration)throws IOException{return resolve(q,expectedGeneration,true);}
+    private static final long REPLAY_MS=4000;
+    /** The question failed on a network the phone has left meanwhile. */
+    private static final class NetworkLeftException extends IOException {NetworkLeftException(Throwable e){super("Réseau modifié",e);}}
+    /** A question caught by a change of network is asked once more, on the new one. */
     private byte[] resolve(byte[] q,Object expectedGeneration,boolean bound)throws IOException{
+        try{return resolveOnce(q,expectedGeneration,bound);}
+        catch(NetworkLeftException again){return resolveOnce(q,expectedGeneration,bound);}
+    }
+    private byte[] resolveOnce(byte[] q,Object expectedGeneration,boolean bound)throws IOException{
         if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
         Upstream own=nearby;
         if(own!=null){Dns.Question question=Dns.question(q);if(question!=null&&LocalNames.contains(question.name))return resolveNearby(own,q,question,expectedGeneration,bound);}
@@ -82,11 +93,17 @@ public final class Resolver {
             // Explicit I/O cancellation can arrive without a surviving interrupt flag.
             // A socket timeout, by contrast, is evidence of transport failure.
             boolean cancelled=Thread.currentThread().isInterrupted()||e instanceof InterruptedIOException&&!(e instanceof SocketTimeoutException);
-            synchronized(this){if(current==epoch){if(attempt!=null&&probe==attempt)probe=null;if(!cancelled){long now=clock.getAsLong();if(failures==0)firstFailure=now;failures=Math.min(100,failures+1);if(failures>=3)retryAt=now+retryDelay(failures);}}}
+            boolean left=false;
+            synchronized(this){if(current==epoch){if(attempt!=null&&probe==attempt)probe=null;if(!cancelled){long now=clock.getAsLong();if(failures==0)firstFailure=now;failures=Math.min(100,failures+1);if(failures>=3)retryAt=now+(e instanceof java.net.UnknownHostException?NOWHERE_MS:retryDelay(failures));}}
+                else left=!cancelled&&clock.getAsLong()-started<=REPLAY_MS;}
             if(cancelled){if(e instanceof InterruptedIOException)throw (InterruptedIOException)e;throw new InterruptedIOException("Résolution annulée");}
+            if(left)throw new NetworkLeftException(e);
             throw new IOException("Échec de résolution",e);
         }
         finally{if(observed!=null)observed.upstream(valid,Math.max(0,clock.getAsLong()-started));}
-        synchronized(this){if(current!=epoch)throw new IOException("Réseau modifié");if(Thread.currentThread().isInterrupted()){if(attempt!=null&&probe==attempt)probe=null;throw new InterruptedIOException();}reset();requireCurrentRules(policy);cache.putValidated(q,r,validated);cache.reportOccupancy(diagnostics);requireCurrentRules(policy);}return r;
+        synchronized(this){requireCurrentRules(policy);
+            // Authenticated and complete, but obtained on the network just left: it serves this question only.
+            if(current!=epoch){if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();return r;}
+            if(Thread.currentThread().isInterrupted()){if(attempt!=null&&probe==attempt)probe=null;throw new InterruptedIOException();}reset();requireCurrentRules(policy);cache.putValidated(q,r,validated);cache.reportOccupancy(diagnostics);requireCurrentRules(policy);}return r;
     }
 }

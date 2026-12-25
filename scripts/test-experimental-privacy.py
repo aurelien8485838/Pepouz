@@ -463,6 +463,9 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertNotIn('Net.DnsProfile.PROTECTIVE_CONTROLD_CANDIDATE',admission)
         self.assertIn('static Resolver.Upstream standardUpstream(){return new Route(DnsProfile.STANDARD,Net::exchangeDns);}',net)
         # Plain DNS exists in one place only, for the closed list of names that do not exist on the Internet.
+        # A heavy page must not be cut short: measured on 2026-12-24, 40 addresses out of 48 with 4 workers, 32 places and 2 seconds.
+        self.assertIn('WORKERS=8,WAITING=256;private static final long PATIENCE_MS=4000;',(policy.JAVA/'DnsVpn.java').read_text())
+        self.assertIn('System.setProperty("http.maxConnections","8");',(policy.JAVA/'PepouzApp.java').read_text())
         senders=[p.name for p in policy.JAVA.glob('*.java') if 'DatagramSocket' in p.read_text()]
         self.assertEqual(senders,['DnsVpn.java'])
         resolver=(policy.JAVA/'Resolver.java').read_text()
@@ -501,6 +504,11 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         teardown=vpn.split('private void closeTunnel()',1)[1].split('public void onDestroy()',1)[0]
         self.assertIn('unwatchNetwork();',teardown)
         self.assertIn('publishResolver(localResolver,route);watchNetwork();',vpn)
+        # The owner of a VPN is given its own tunnel as the default network: measured on 2026-12-25, a default callback never heard of a real change.
+        watch=vpn.split('private void watchNetwork()',1)[1].split('private byte[] askOwnNetwork',1)[0]
+        self.assertIn('connectivity.registerNetworkCallback(new android.net.NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(),callback,MAIN)',watch)
+        self.assertNotIn('registerDefaultNetworkCallback',watch)
+        self.assertNotIn('removeCapability',watch)
         self.assertLess(teardown.index('generation++'),teardown.index('closeQuietly(readerStop)'))
         self.assertLess(teardown.index('closeQuietly(readerStop)'),teardown.index('tun.close()'))
         for p in policy.JAVA.rglob('*.java'):
