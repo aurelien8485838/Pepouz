@@ -40,6 +40,32 @@ class CycleTest(unittest.TestCase):
             m.public_cycle(self.psl, self.report, pin=self.pin, fetch=fetch)
         self.assertEqual(self.report.read_bytes(), previous)
 
+    def test_one_silent_source_gets_a_second_attempt_only(self):
+        for failure in (OSError("sensitive.example.com"), ValueError("HTTP status refused; no redirection")):
+            calls, pauses = [], []
+            def download(url, **bounds):
+                calls.append(bounds)
+                if len(calls) == 1: raise failure
+                return b"ok"
+            self.assertEqual(m.patient(download, "https://adaway.org/hosts.txt", pause=pauses.append, max_bytes=5), b"ok")
+            self.assertEqual(calls, [{"max_bytes": 5}]*2)
+            self.assertEqual(pauses, [m.RETRY_SECONDS])
+        attempts = []
+        def dead(url, **bounds):
+            attempts.append(url); raise OSError("sensitive.example.com")
+        with patch.object(m.time, "sleep"), self.assertRaises(m.SourceUnavailable) as seen:
+            m.patient(dead, "https://adaway.org/hosts.txt", pause=lambda seconds: None)
+        self.assertEqual((len(attempts), str(seen.exception), seen.exception.__cause__), (2, "ADAWAY", None))
+
+    def test_the_refused_step_is_named_without_its_address(self):
+        real = m.load
+        def broken():
+            module = real(); module.download = lambda url, **bounds: (_ for _ in ()).throw(OSError("sensitive.example.com")); return module
+        with patch.object(m, "load", broken), patch.object(m, "RETRY_SECONDS", 0):
+            r = m.public_cycle(self.psl, self.report, pin=self.pin)
+        self.assertEqual((r["status"], r["failed_step"]), ("REFUSED", "ADAWAY"))
+        self.assertNotIn("example.com", self.report.read_text())
+
     def test_changed(self):
         r = self.run_cycle()
         self.assertTrue(r["review_required"])

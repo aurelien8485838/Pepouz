@@ -11,6 +11,8 @@ import re
 from pathlib import Path
 import tempfile
 import subprocess
+import time
+import urllib.parse
 import zipfile
 
 PSL = "16b42002aa6f83a7763c4cdbd399ecf738460377d447e362884495545afd60a3"
@@ -55,6 +57,28 @@ def load():
     spec.loader.exec_module(module)
     return module
 
+RETRY_SECONDS = 20
+SOURCES = {"adaway.org": "ADAWAY", "adguardteam.github.io": "ADGUARD_DNS", "raw.githubusercontent.com": "ADGUARD_MOBILE"}
+
+class SourceUnavailable(ValueError):
+    """Carries a fixed label only: never an address, an answer or an exception message."""
+    def __init__(self, step):
+        super().__init__(step)
+        self.step = step
+
+def patient(download, url, *, pause=time.sleep, **bounds):
+    """One public source silent for a moment must not lose the whole cycle: a second attempt, never a third.
+
+    Bounds, TLS and content checks are those of the downloader, unchanged, on both attempts.
+    """
+    for last in (False, True):
+        try:
+            return download(url, **bounds)
+        except (ValueError, OSError, http.client.HTTPException):
+            if last:
+                raise SourceUnavailable(SOURCES.get(urllib.parse.urlsplit(url).hostname, "OTHER_SOURCE")) from None
+            pause(RETRY_SECONDS)
+
 def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heuristic=False, public_services=False, local_review=None, local_history=None, remote_history=None):
     """Report only hashes and counts; raw candidate stays in temporary workspace."""
     if heuristic and not (adguard and popular):
@@ -77,7 +101,7 @@ def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heu
     m = load()
     with tempfile.TemporaryDirectory(prefix="pepouz-filter-lab-") as tmp:
         candidate = Path(tmp) / "candidate"
-        kwargs = {} if fetch is None else {"fetch": fetch}
+        kwargs = {"fetch": (lambda url: patient(m.download, url)) if fetch is None else fetch}
         acquired = m.acquire(psl, pin, candidate, **kwargs)
         verified = m.verify_acquired(candidate, psl, pin, require_recent=True)
         source_changed = verified["source_sha256"] != SOURCE_BASELINE
@@ -106,7 +130,7 @@ def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heu
             spec = importlib.util.spec_from_file_location("adguard", Path(__file__).with_name("review-adguard-ads.py"))
             extension = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(extension)
-            get = (lambda url: m.download(url, max_bytes=extension.RAW_LIMIT, seconds=60)) if fetch is None else fetch
+            get = (lambda url: patient(m.download, url, max_bytes=extension.RAW_LIMIT, seconds=60)) if fetch is None else fetch
             ranking = None
             ranking_failure = None
             if popular:
@@ -136,7 +160,7 @@ def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heu
                 try:
                     if ranking is None:
                         raise ValueError("popularity unavailable")
-                    cert = m.download(h.CERT, max_bytes=4194304, seconds=60) if fetch is None else fetch(h.CERT)
+                    cert = patient(m.download, h.CERT, max_bytes=4194304, seconds=60) if fetch is None else fetch(h.CERT)
                     # UT1 was refused twice in real CI; use the documented
                     # online URLhaus derivative, without silently relabelling it.
                     urlhaus = None
@@ -182,9 +206,10 @@ def public_cycle(psl, output, **kwargs):
         raise ValueError("report already exists")
     try:
         return cycle(psl, output, **kwargs)
-    except (ValueError, OSError, http.client.HTTPException):
+    except (ValueError, OSError, http.client.HTTPException) as refused:
         report = {"schema": "pepouz-filter-lab-cycle-v1",
                   "status": "REFUSED", "failure_category": "ACQUISITION_OR_RECONSTRUCTION_REFUSED",
+                  "failed_step": refused.step if isinstance(refused, SourceUnavailable) else "RECONSTRUCTION",
                   "review_required": True, "signing_performed": False,
                   "publication_authorized": False}
         # Never reproduce source data or exception messages in public CI.
@@ -251,7 +276,7 @@ def main():
         p.error("state options require --remote-state")
     report = public_cycle(args.psl, args.report, adguard=args.adguard_review, popular=args.popular_screen, heuristic=args.heuristic_review, public_services=args.public_services_screen, local_review=args.local_review, local_history=args.local_history, remote_history=remote_history)
     if report.get("status") == "REFUSED":
-        print("Pépouz’ Filter Lab acquisition or reconstruction refused; sanitized report retained.")
+        print("Pépouz’ Filter Lab acquisition or reconstruction refused; sanitized report retained. Step: "+report["failed_step"])
         return 1
     if args.popular_screen and report["adguard"]["popular_screen"]["status"] != "SCREENED":
         print("Popularity screen unavailable or projection refused; report retained, no admission.")
