@@ -1,3 +1,39 @@
+## 25 décembre 2026 — 0.9.3 remise à signer, remplace la 0.9.2 jamais publiée
+
+- Candidat **non signé** 0.9.3 / code 52 : 2 493 027 octets, SHA-256 `ad1ae05189a77b5a5e11832cc4b896c7c4149fe7791c90a235c61be3f2ae406b`, commit `c7300c89`, exécution 51699271519, octets identiques à ceux des essais 51693571827. Clé de transport détruite.
+- Pages lourdes : 48 adresses sur 48, contre 40 à 44 avec la 0.9.2 (8 demandes à la fois, 256 en attente, 4 s de patience).
+- Changement de réseau : l’écoute par défaut suivait le tunnel de l’application, jamais le Wi-Fi ni le mobile. Elle suit maintenant les vrais réseaux. Une demande prise dans la bascule est reposée une fois ; repos de 1 s, et non 5, quand le téléphone n’a plus de réseau.
+- Refus mémorisables 10 s par le téléphone (RFC 2308). La sonde Android attendait l’ancien format : première livraison refusée (51698134671), sonde corrigée, application inchangée.
+- Essais : mise à jour 0.9.1 → 0.9.3, 59 sur 59 ; parcours réussi ; Android 8, 10, 13, 16, 17 sans échec ; endurance de 3 h (Android 15) en cours à la remise.
+- Pépouz’ Filter Lab : la surveillance 51683003609 a échoué sur une source muette un instant, relance 51693652078 réussie, diffusion intacte. Seconde tentative et nom de l’étape ajoutés, commit `c97f96a3`, exécution 51696530545.
+- Aucun texte visible nouveau. PR n° 7 et publication de la 0.9.3 : accords requis.
+
+## 24 décembre 2026 — audit V2 et 0.9.2, à signer
+
+- Mandat d’audit complet accepté par le propriétaire (20 h 59), apparence actuelle conservée. Compte rendu : `AUDIT-V2-20261224.md`.
+- Textes validés sur carte : « Les menaces sont moins bien bloquées pour le moment. » et « Moins bien bloquées ». Texte de la double panne : inchangé, par son choix.
+- Candidat **non signé** 0.9.2 / code 51 : 2 493 027 octets, SHA-256 `06766362e5425cd6fc1a819fb438c6dbf00196e0ec946fe38e41d492397f288e`, commit `97cdd49a`, exécution 51667369058, octets identiques à ceux des essais 51663791785. Clé de transport détruite.
+- Essais : mise à jour 0.9.1 → 0.9.2, 59 sur 59 ; parcours de production, 52 constats ; Android 8, 13, 16, 17 sans échec ; Android 10 et endurance de 3 h en cours à la remise.
+- PR n° 7 (brouillon) : mise à niveau de `main`, accord requis. Publication de la 0.9.2 : accord requis.
+
+## 24 décembre 2026 — 0.9.1 publiée, installée sur le téléphone du propriétaire
+
+- APK signée par le propriétaire, contrôlée : certificat `86e64eee…`, signatures v2 et v3 valides, contenu identique au candidat. SHA-256 `2c6875a2c35077468b339a2dcaaf341f6f10e1deff6b3af623aa25146650d54c`, 2 498 439 octets.
+- Publiée par le propriétaire (`v0.9.1`, commit `3848142c`) : la session de l’agent n’a pas le droit de créer une version GitHub. Fichier public retéléchargé, empreinte identique.
+- Téléphone réel : capture 0.9.0 à 19 h 25, puis 0.9.1 bêta à 19 h 55, VPN actif, filtres version 8. Le chemin exact d’installation n’est pas visible sur la capture.
+- Endurance 0.9.0, Android 15 : deux fois 180 min, 89 880 et 90 000 requêtes, 0 échec, 0 fuite, même processus.
+- Reste : 24 h d’usage réel, batterie, TalkBack, autres téléphones, renouvellement des filtres dès le 15 janvier 2027.
+
+## 24 décembre 2026 — 0.9.1 : première mise à jour réelle, à signer
+
+- Accord du propriétaire (17 h 38) : fusion de la PR n° 6, faite (`64acaa91`) ; préparation de la 0.9.1, qu’il signe et que l’agent publie. Sa 0.9.0 est signée (sa déclaration).
+- Tâches de `main` vérifiées après fusion : accès Ads 51626612725 (génération 8, `NOT_DUE`), surveillance 51626618153, réussies.
+- Candidat **non signé** 0.9.1 / code 50 : 2 492 843 octets, SHA-256 `a7039155fcbb7a0c54ebb05e69a97f5814aa17a06747d8b52e6c13d7c5c4253b`, commit `3848142c`, exécution 51635310401. Clé de transport détruite.
+- Seul changement de code : sous Android 10, la touche Menu ouvrait un menu vide et invisible qui retenait les gestes. Séries de gestes : 0/6 avant, 6/6 après. L’explication « fenêtre du système » notée plus bas était fausse.
+- Mise à jour réelle 0.9.0 → 0.9.1 sur émulateur : 56 sur 56 (51635310597). Un essai précédent, 51626840965, avait 0 site ouvert sur 12 pendant la panne simulée de Cloudflare : le secours CleanBrowsing ne répondait pas, cause exacte non établie.
+- L’ancienne 0.9.1 interne (code 38, jamais publiée) n’est plus un numéro accepté.
+- Publication : autorisée pour la 0.9.1 seulement, après contrôle du fichier signé.
+
 ## 24 décembre 2026 — 0.9.0 bêta construite, kit de signature remis
 
 - Candidat **non signé** 0.9.0 / code 49, paquet `fr.pepouz.app` : 2 492 843 octets, SHA-256 `ebea1175973ff6776833cb1d49ba69dece7d686f99e5b1f8b6c2f80fa38e6794`, commit `9cf269ac`, exécution 51610582695. Octets identiques à ceux des essais 51605991523 et 51610582551. Parcours de production : 52 constats, 0 plantage. Clé de transport détruite après remise.

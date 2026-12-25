@@ -17,17 +17,18 @@ class Tests(unittest.TestCase):
                 r.write_text(json.dumps(dict(review,**{k:v})))
                 with self.subTest(k=k),self.assertRaises(m.Refused):m.verify_local(args,verifier,lambda p:{'same':'hash'})
             # The next candidate requires an independent version selection;
-            # a valid old signed report must never satisfy code 39.
-            args.candidate_version='0.9.2'
+            # a valid old signed report must never satisfy code 40.
+            args.candidate_version='0.8.99'
             r.write_text(json.dumps(review))
             with self.assertRaises(m.Refused):m.verify_local(args,verifier,lambda p:{'same':'hash'})
-            final.update(version='0.9.2',version_code=39)
-            r.write_text(json.dumps(dict(review,version='0.9.2',version_code=39)))
+            args.candidate_version='0.8.98'
+            final.update(version='0.8.98',version_code=39)
+            r.write_text(json.dumps(dict(review,version='0.8.98',version_code=39)))
             self.assertEqual(m.verify_local(args,verifier,lambda p:{'same':'hash'})['version_code'],39)
-            args.candidate_version='0.9.3'
+            args.candidate_version='0.8.99'
             with self.assertRaises(m.Refused):m.verify_local(args,verifier,lambda p:{'same':'hash'})
-            final.update(version='0.9.3',version_code=40)
-            r.write_text(json.dumps(dict(review,version='0.9.3',version_code=40)))
+            final.update(version='0.8.99',version_code=40)
+            r.write_text(json.dumps(dict(review,version='0.8.99',version_code=40)))
             self.assertEqual(m.verify_local(args,verifier,lambda p:{'same':'hash'})['version_code'],40)
             args.candidate_version='0.9.4'
             with self.assertRaisesRegex(m.Refused,'SCOPED_HANDOFF'):m.verify_local(args,verifier,lambda p:{'same':'hash'})
@@ -42,12 +43,12 @@ class Tests(unittest.TestCase):
             r.write_text(json.dumps(dict(review,version='0.9.4',version_code=41,scoped_handoff_sha256='0'*64)))
             with self.assertRaisesRegex(m.Refused,'SCOPED_HANDOFF'):m.verify_local(args,scoped_verifier,lambda p:{'same':'hash'})
             del final['scoped_handoff_sha256'];del args.scoped_handoff;del args.scoped_handoff_sha256
-            args.candidate_version='0.9.3'
+            args.candidate_version='0.8.99'
             # Neither a different version/code pair nor a locally altered candidate is accepted.
-            r.write_text(json.dumps(dict(review,version='0.9.3',version_code=39)))
+            r.write_text(json.dumps(dict(review,version='0.8.99',version_code=39)))
             with self.assertRaises(m.Refused):m.verify_local(args,verifier,lambda p:{'same':'hash'})
-            args.candidate_version='0.9.1'
-            final.update(version='0.9.1',version_code=38)
+            args.candidate_version='0.8.98'
+            final.update(version='0.8.98',version_code=39)
             r.write_text(json.dumps(review));
             with self.assertRaisesRegex(m.Refused,'PAYLOAD_CHANGED'):m.verify_local(args,verifier,lambda p:{'different':p.name})
             r.write_text('{"schema":"a","schema":"b"}')
@@ -79,7 +80,7 @@ class Tests(unittest.TestCase):
         d=types.SimpleNamespace(installed_apk_hash=lambda _: '0'*64,adb=lambda *a:self.fail('unexpected ADB mutation'))
         with self.assertRaisesRegex(m.Refused,'PROBE_MISSING_OR_DIFFERENT'):m.smoke(d,lambda:{}, {})
     def test_recipe_aggregate_pass_not_release_approval(self):
-        d=types.SimpleNamespace(adb=lambda *a:'1' if a[-1]=='sys.boot_completed' else '',collect=lambda *a:{'version_code':38,'apk_sha256':PIN,'pss_kib':[40000]*5,'extended':{'process_continuity_at_samples':True}})
+        d=types.SimpleNamespace(adb=lambda *a:'1' if a[-1]=='sys.boot_completed' else '',collect=lambda *a:{'version_code':39,'apk_sha256':PIN,'pss_kib':[40000]*5,'extended':{'process_continuity_at_samples':True}})
         values=iter([1000,1001,1002,1003,1004,1005,1006,1007,1008,1009,60,61,62,63])
         def snap(*a):return {'uptime_seconds':next(values),'vpn_owner_observation':True,'always_on_matches_candidate':True}
         counter=iter(['1'*32,'2'*32,'3'*32])

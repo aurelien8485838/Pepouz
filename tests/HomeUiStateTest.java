@@ -38,6 +38,12 @@ public final class HomeUiStateTest {
                             HomeUiState.Coverage want=!state.full()||!settled||!loaded?HomeUiState.Coverage.UNCONFIRMED:
                                     ads&&cyber?HomeUiState.Coverage.BOTH:ads||cyber?HomeUiState.Coverage.PARTIAL:HomeUiState.Coverage.NONE;
                             check(coverage==want);
+                            // Weaker threats: never green, and never better than what is already said.
+                            HomeUiState.Coverage weak=state.coverage(settled,loaded,ads,cyber,true);
+                            check(weak==(want==HomeUiState.Coverage.BOTH?HomeUiState.Coverage.WEAKENED:want));
+                            check(state.coverage(settled,loaded,ads,cyber,false)==want);
+                            check(state.displayTone(weak)!=HomeUiState.Tone.ACTIVE);
+                            if(weak==HomeUiState.Coverage.WEAKENED)check(state.displayTone(weak)==HomeUiState.Tone.WARNING);
                             HomeUiState.Tone wantTone=!state.full()?state.tone():
                                     want==HomeUiState.Coverage.BOTH?HomeUiState.Tone.ACTIVE:
                                     want==HomeUiState.Coverage.PARTIAL?HomeUiState.Tone.WARNING:

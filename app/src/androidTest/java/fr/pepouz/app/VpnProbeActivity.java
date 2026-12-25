@@ -72,10 +72,13 @@ public final class VpnProbeActivity extends Activity {
     }
     // Local DnsPolicy denial is NXDOMAIN, unlike Cloudflare's zero-address answer.
     private static void verifyLocalBlock(byte[] q,byte[] r)throws IOException{
-        if(r.length!=q.length||u16(r,0)!=0x5271||(u16(r,2)&0x800f)!=0x8003
-                ||u16(r,4)!=1||u16(r,6)!=0||u16(r,8)!=0||u16(r,10)!=0
-                ||!Arrays.equals(Arrays.copyOfRange(q,12,q.length),Arrays.copyOfRange(r,12,r.length)))
-            throw new IOException("expected local NXDOMAIN without resource records");
+        int p=q.length;
+        // Since 0.9.3 the refusal carries one SOA record (RFC 2308), so that the phone may remember it for ten seconds. Never an address.
+        if(r.length!=p+34||u16(r,0)!=0x5271||(u16(r,2)&0x800f)!=0x8003
+                ||u16(r,4)!=1||u16(r,6)!=0||u16(r,8)!=1||u16(r,10)!=0
+                ||!Arrays.equals(Arrays.copyOfRange(q,12,p),Arrays.copyOfRange(r,12,p))
+                ||u16(r,p)!=0xc00c||u16(r,p+2)!=6||u16(r,p+4)!=1||u16(r,p+6)!=0||u16(r,p+8)!=10||u16(r,p+10)!=22)
+            throw new IOException("expected local NXDOMAIN with its SOA record only");
     }
     private static void verify(byte[] q,byte[] r,boolean blocked)throws IOException{
         if(r.length<q.length||u16(r,0)!=0x5271||(u16(r,2)&0x800f)!=0x8000||u16(r,4)!=1||!Arrays.equals(Arrays.copyOfRange(q,12,q.length),Arrays.copyOfRange(r,12,q.length)))throw new IOException("invalid DNS response");

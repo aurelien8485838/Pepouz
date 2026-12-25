@@ -305,7 +305,7 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
 
     def test_two_layer_presentation(self):
         main=(policy.JAVA/'MainActivity.java').read_text();report=(policy.JAVA/'TestCenterActivity.java').read_text()
-        self.assertIn('state.coverage(settled,actualSecurity.loaded,actualSecurity.advertisingActive(),securityCovered)',main)
+        self.assertIn('state.coverage(settled,actualSecurity.loaded,actualSecurity.advertisingActive(),securityCovered,weakened)',main)
         self.assertIn('boolean localSecurity=actualSecurity.protection==SecurityRulePublication.Protection.ACTIVE;',main)
         self.assertIn('boolean remoteSecurity=choiceView.securityRequested&&DnsVpn.protectiveRouteConfigured();',main)
         self.assertIn('case NONE:title=getText(R.string.error_title);description=getText(R.string.experimental_no_filter_detail)',main)
@@ -434,11 +434,13 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertIn('resolveProfile(q,DnsProfile.STANDARD,new Budget(DNS_TOTAL_MS),Net::exchangeDns)',net)
         self.assertIn('DNS_TOTAL_MS=8000, DNS_ATTEMPT_MS=4000',net)
         self.assertIn('Budget attempt=budget.attempt(DNS_ATTEMPT_MS);',net)
-        self.assertIn('profile!=DnsProfile.PROTECTIVE_CANDIDATE && profile!=DnsProfile.PROTECTIVE_QUAD9_CANDIDATE',net)
-        self.assertIn('PROTECTIVE_QUAD9_CANDIDATE("https://security.cloudflare-dns.com/dns-query","tls://dns.quad9.net:853")',net)
+        self.assertIn('ELIGIBLE_FOR_REVIEW || profile!=DnsProfile.PROTECTIVE_CANDIDATE)',net)
+        # Four services in the application, all of them named on the privacy page; retired candidates must not come back.
+        import re
+        self.assertEqual(sorted(re.findall(r'"((?:https|tls)://[^"]+)"',net)),['https://cloudflare-dns.com/dns-query','https://dns.google/dns-query','https://doh.cleanbrowsing.org/doh/security-filter/','https://security.cloudflare-dns.com/dns-query'])
         self.assertIn('return protectiveUpstream(admission,DnsProfile.PROTECTIVE_CANDIDATE,exchange);',net)
         admission=(policy.JAVA/'H4Admission.java').read_text()
-        for flag in ('PRIMARY_ANDROID_QUALIFIED','BACKUP_ANDROID_QUALIFIED','QUAD9_ANDROID_QUALIFIED','ROUTING_QUALIFIED'):
+        for flag in ('PRIMARY_ANDROID_QUALIFIED','BACKUP_ANDROID_QUALIFIED','ROUTING_QUALIFIED'):
             self.assertRegex(admission,r'(?m)^\s*private static final boolean '+flag+r' = true;[ \t]*$')
         self.assertRegex(admission,r'(?m)^\s*private static final boolean POLICY_QUALIFIED = true;[ \t]*$')
         self.assertRegex(admission,r'(?m)^\s*private static final boolean RELEASE_REVIEWED = false;[ \t]*$')
@@ -461,6 +463,9 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertNotIn('Net.DnsProfile.PROTECTIVE_CONTROLD_CANDIDATE',admission)
         self.assertIn('static Resolver.Upstream standardUpstream(){return new Route(DnsProfile.STANDARD,Net::exchangeDns);}',net)
         # Plain DNS exists in one place only, for the closed list of names that do not exist on the Internet.
+        # A heavy page must not be cut short: measured on 2026-12-24, 40 addresses out of 48 with 4 workers, 32 places and 2 seconds.
+        self.assertIn('WORKERS=8,WAITING=256;private static final long PATIENCE_MS=4000;',(policy.JAVA/'DnsVpn.java').read_text())
+        self.assertIn('System.setProperty("http.maxConnections","8");',(policy.JAVA/'PepouzApp.java').read_text())
         senders=[p.name for p in policy.JAVA.glob('*.java') if 'DatagramSocket' in p.read_text()]
         self.assertEqual(senders,['DnsVpn.java'])
         resolver=(policy.JAVA/'Resolver.java').read_text()
@@ -499,6 +504,11 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         teardown=vpn.split('private void closeTunnel()',1)[1].split('public void onDestroy()',1)[0]
         self.assertIn('unwatchNetwork();',teardown)
         self.assertIn('publishResolver(localResolver,route);watchNetwork();',vpn)
+        # The owner of a VPN is given its own tunnel as the default network: measured on 2026-12-25, a default callback never heard of a real change.
+        watch=vpn.split('private void watchNetwork()',1)[1].split('private byte[] askOwnNetwork',1)[0]
+        self.assertIn('connectivity.registerNetworkCallback(new android.net.NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(),callback,MAIN)',watch)
+        self.assertNotIn('registerDefaultNetworkCallback',watch)
+        self.assertNotIn('removeCapability',watch)
         self.assertLess(teardown.index('generation++'),teardown.index('closeQuietly(readerStop)'))
         self.assertLess(teardown.index('closeQuietly(readerStop)'),teardown.index('tun.close()'))
         for p in policy.JAVA.rglob('*.java'):
