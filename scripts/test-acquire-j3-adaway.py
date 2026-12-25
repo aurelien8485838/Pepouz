@@ -85,7 +85,14 @@ class AcquireTest(unittest.TestCase):
         for name in (b"www.googletagmanager.com", b"connect.facebook.net", b"www.facebook.com", b"accounts.google.com",
                      b"imasdk.googleapis.com", b"cmp.quantcast.com", b"cmp.inmobi.com", b"guce.advertising.com",
                      b"www.google.com", b"js.stripe.com", b"fcm.googleapis.com", b"ads.google.com", b"onesignal.com",
-                     b"grs.hicloud.com", b"cj.dotomi.com", b"sdk.privacy-center.org", b"cdn.cookielaw.org"):
+                     b"grs.hicloud.com", b"cj.dotomi.com", b"sdk.privacy-center.org", b"cdn.cookielaw.org",
+                     # Measured on 2026-12-25: twenty news sites never open without the first, press links pass by the second.
+                     b"gate.first-id.fr", b"tls.non.li", b"site.eulerian.net", b"login.dotomi.com",
+                     b"cache.consentframework.com", b"choices.consentframework.com", b"static.fastcmp.com", b"cdn.appconsent.io",
+                     b"cdn.trustcommander.net", b"geo.privacymanager.io", b"assets.poool.fr", b"api.poool.fr", b"static.qiota.com",
+                     b"geo.captcha-delivery.com", b"geo.dailymotion.com", b"dmxleo.dailymotion.com", b"assets.digiteka.com",
+                     b"www.ultimedia.com", b"cdn.viously.com", b"try.abtasty.com", b"static.iadvize.com", b"cdns.eu1.gigya.com",
+                     b"html-load.com", b"s.pinimg.com", b"www.redditstatic.com", b"c.disquscdn.com", b"assets.adobedtm.com"):
             self.assertFalse(covered(name), name)
 
     def test_recent_collection(self):
