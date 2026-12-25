@@ -87,6 +87,48 @@ class CycleTest(unittest.TestCase):
         self.assertFalse(result["review_required"])
         self.assertFalse(result["publication_authorized"])
 
+    def test_the_compared_corpus_is_the_served_one(self):
+        """Without our own rules the comparison with the mandate could never match: a permanent alert hides a real one."""
+        own = self.root / "own.txt"
+        own.write_text("# ours\ns:tracker.com\n")
+        us=b"Domain name\n"+b"".join(f"org{i}.gov\n".encode() for i in range(10000))
+        uk=b"Domain Name\n"+b"".join(f"org{i}.gov.uk\n".encode() for i in range(1000))
+        def fetch(url):
+            if url=="https://adaway.org/hosts.txt":return self.raw+extra
+            if "cisagov" in url:return us
+            if "publishing.service.gov.uk" in url:return uk
+            return b"||shared.example.com^\n"
+        def run():
+            if self.report.exists():self.report.unlink()
+            return m.cycle(self.psl,self.report,pin=self.pin,fetch=fetch,adguard=True,public_services=True,supplement=own)
+        extra=b""
+        first=run()
+        served=b"pepouz:ads:scope:v1\ne:ads.example.com\ns:tracker.com\n"
+        self.assertEqual(first["candidate_sha256"],hashlib.sha256(served).hexdigest())
+        self.assertNotEqual(first["candidate_sha256"],first["adaway_candidate_sha256"])
+        self.assertEqual((first["candidate_domains"],first["supplement_rules"]),(2,1))
+        self.assertEqual(first["adguard"]["public_services_screen"]["baseline_sha256"],first["candidate_sha256"])
+        with patch.object(m,"BASELINE",first["candidate_sha256"]),patch.object(m,"ATTRIBUTION",first["attribution_sha256"]):
+            self.assertFalse(run()["body_changed"])
+            extra=b"127.0.0.1 new.example.com\n"
+            self.assertTrue(run()["body_changed"])
+        # A whole-domain rule of ours that would catch a public service is seen.
+        extra=b"";own.write_text("s:com\n")
+        with self.assertRaises(ValueError):run()
+        us=us.replace(b"org0.gov",b"www.gov");own.write_text("s:tracker.com\n")
+        controls=importlib.util.spec_from_file_location("controls",Path(__file__).with_name("review-public-services.py"))
+        c=importlib.util.module_from_spec(controls);controls.loader.exec_module(c)
+        seen=c.screen(set(),None,None,None,lambda url,limit:us if "cisagov" in url else uk,base_roots={b"www.gov"})
+        self.assertEqual((seen["baseline_matches"],seen["baseline_screen_passed"]),(1,False))
+        self.assertEqual(c.documented_ad_screen(set(),None,None,None,base_roots={b"googlesyndication.com"})["baseline_matches"],1)
+
+    def test_the_production_command_uses_the_committed_supplement(self):
+        import sys
+        with patch.object(sys,"argv",["prepare","--psl",str(self.psl),"--report",str(self.report),"--allow-network"]), patch.object(m,"public_cycle",return_value={"status":"REFUSED","failed_step":"ADAWAY"}) as run:
+            self.assertEqual(m.main(),1)
+        self.assertEqual(run.call_args.kwargs["supplement"],m.load().SUPPLEMENT)
+        self.assertTrue(run.call_args.kwargs["supplement"].is_file())
+
     def test_changed_raw_source_with_same_body_and_notice(self):
         initial = self.run_cycle()
         self.report.unlink()

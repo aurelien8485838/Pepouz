@@ -79,8 +79,11 @@ def patient(download, url, *, pause=time.sleep, **bounds):
                 raise SourceUnavailable(SOURCES.get(urllib.parse.urlsplit(url).hostname, "OTHER_SOURCE")) from None
             pause(RETRY_SECONDS)
 
-def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heuristic=False, public_services=False, local_review=None, local_history=None, remote_history=None):
-    """Report only hashes and counts; raw candidate stays in temporary workspace."""
+def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heuristic=False, public_services=False, local_review=None, local_history=None, remote_history=None, supplement=None):
+    """Report only hashes and counts; raw candidate stays in temporary workspace.
+
+    With the project supplement, the corpus compared and screened is the one really served: AdAway plus our own rules.
+    """
     if heuristic and not (adguard and popular):
         raise ValueError("discovery requires AdGuard and independent popularity review")
     if (local_review is not None or local_history is not None or remote_history is not None) and not heuristic:
@@ -104,6 +107,14 @@ def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heu
         kwargs = {"fetch": (lambda url: patient(m.download, url)) if fetch is None else fetch}
         acquired = m.acquire(psl, pin, candidate, **kwargs)
         verified = m.verify_acquired(candidate, psl, pin, require_recent=True)
+        served, adaway_only = None, {}
+        if supplement is not None:
+            own = Path(supplement).read_bytes()
+            extra = m.supplement_rules(own, psl, pin)
+            served = m.merge((candidate / "candidate.txt").read_bytes(), extra)
+            notice = (candidate / "ATTRIBUTION.txt").read_bytes() + m.SUPPLEMENT_NOTICE.format(len(extra)).encode("utf-8")
+            adaway_only = {"adaway_candidate_sha256": verified["candidate_sha256"], "supplement_sha256": m.sha(own), "supplement_rules": len(extra)}
+            verified.update(candidate_sha256=m.sha(served), attribution_sha256=m.sha(notice), candidate_domains=served.count(b"\n") - 1)
         source_changed = verified["source_sha256"] != SOURCE_BASELINE
         changed = verified["candidate_sha256"] != BASELINE
         attribution_changed = verified["attribution_sha256"] != ATTRIBUTION
@@ -116,6 +127,7 @@ def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heu
             "candidate_sha256": verified["candidate_sha256"],
             "attribution_sha256": verified["attribution_sha256"],
             "candidate_domains": verified["candidate_domains"],
+            **adaway_only,
             "baseline_sha256": BASELINE,
             "psl_sha256": pin,
             "source_changed": source_changed,
@@ -153,7 +165,7 @@ def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heu
             if public_services:
                 public_fetch=(lambda url,limit:m.download(url,max_bytes=limit,seconds=30)) if fetch is None else (lambda url,limit:fetch(url))
             report["adguard"] = extension.compare(base_body, dns_body, mobile_body, psl, pin,
-                popular=ranking,public_services_fetch=public_fetch)
+                popular=ranking,public_services_fetch=public_fetch,served=served)
             if heuristic:
                 hs = importlib.util.spec_from_file_location("heuristic", Path(__file__).with_name("review-heuristic-candidates.py"))
                 h = importlib.util.module_from_spec(hs); hs.loader.exec_module(h)
@@ -274,7 +286,7 @@ def main():
             p.exit(2,"Private remote state configuration refused.\n")
     elif args.state_bootstrap or args.state_minimum_slot is not None or args.state_auto_anchor or args.state_checkpoint_sha256 is not None:
         p.error("state options require --remote-state")
-    report = public_cycle(args.psl, args.report, adguard=args.adguard_review, popular=args.popular_screen, heuristic=args.heuristic_review, public_services=args.public_services_screen, local_review=args.local_review, local_history=args.local_history, remote_history=remote_history)
+    report = public_cycle(args.psl, args.report, adguard=args.adguard_review, popular=args.popular_screen, heuristic=args.heuristic_review, public_services=args.public_services_screen, local_review=args.local_review, local_history=args.local_history, remote_history=remote_history, supplement=load().SUPPLEMENT)
     if report.get("status") == "REFUSED":
         print("Pépouz’ Filter Lab acquisition or reconstruction refused; sanitized report retained. Step: "+report["failed_step"])
         return 1
