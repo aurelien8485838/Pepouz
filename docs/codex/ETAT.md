@@ -1,7 +1,7 @@
 ## 25 décembre 2026 — 0.9.4, audit poursuivi
 
 - Candidat **non signé** 0.9.4 / code 53 : 2 466 115 octets, SHA-256 `615a1ad9699f2859fe925b2aa075a6c8ddd9eefa4ca46d63530cef5862f781cd`, commit `6e4964d1`, exécution 51792518603, octets identiques à ceux des essais 51788142979. Clé de transport détruite. À signer par le propriétaire.
-- Essais 51788142979 : mise à jour 0.9.3 → 0.9.4, 59 sur 59 ; parcours, Android 8, 10, 13, 16, 17 et contrôle des pages réussis. Endurance de 3 h : en cours à la remise.
+- Essais 51788142979 : mise à jour 0.9.3 → 0.9.4, 59 sur 59 ; parcours, Android 8, 10, 13, 16, 17 et contrôle des pages réussis. Endurance de 3 h, Android 15 : 90 000 demandes, 0 échec, 0 fuite, même processus.
 - **Défaut de batterie, présent dans la 0.9.3** : une tâche de fond remplacée ne se déclarait jamais finie et tenait le téléphone éveillé jusqu’à une dizaine de minutes après chaque démarrage de la protection. Avant : 51779097055. Après : 0 tâche active, 3 démarrages sur 3 (51780411343), Android 15 et 10 (51788142979).
 - **Retour du réseau** : après une panne (tunnel, ascenseur), la pause entre deux essais montait à 40 s. Elle s’arrête à 5 s. `BoundaryTest`, `RecoveryTest`.
 - Date du téléphone en avance de plusieurs semaines : aucun site, 6 fois sur 63. Cause établie : Android refuse lui-même les services sécurisés (preuve de validité de 7 jours périmée, certificat du secours périmé). Aucune application ne peut l’ignorer. L’essai demande maintenant l’avertissement et le retour dès la date rétablie. Un message propre à ce cas reste à proposer au propriétaire.
