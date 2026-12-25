@@ -19,6 +19,9 @@ jobs:
         include:
           - {essai: maj}
           - {essai: parcours}
+          - {essai: ecrans, api: '29'}
+          - {essai: ecrans, api: '35'}
+          - {essai: ecrans, api: '36'}
           - {essai: interface, api: '35'}
           - {essai: interface, api: '29'}
           - {essai: android, api: '26', soak: '0'}
@@ -62,8 +65,8 @@ jobs:
             (cd "$work/source" && gradle --no-daemon --dependency-verification strict --no-configuration-cache --console=plain :app:assembleRelease -PpepouzPrivateProduction=true)
             cp "$work/source/app/build/outputs/apk/release/app-release-unsigned.apk" "$RUNNER_TEMP/$2.apk"; sha256sum "$RUNNER_TEMP/$2.apk"
           }
-          if [ "${{ matrix.essai }}" = maj ]; then build c7300c89 0.9.3 docs/codex/qualification-ads-g8 6465f5c16976ea989a81d3b35e8592c5d5ceb3e1bf85a1d1025a34c35abec0a7 native-out; fi
-          build HEAD 0.9.4 docs/codex/qualification-ads-g8 6465f5c16976ea989a81d3b35e8592c5d5ceb3e1bf85a1d1025a34c35abec0a7 native-out
+          if [ "${{ matrix.essai }}" = maj ]; then build 6e4964d1 0.9.4 docs/codex/qualification-ads-g8 6465f5c16976ea989a81d3b35e8592c5d5ceb3e1bf85a1d1025a34c35abec0a7 native-out; fi
+          build HEAD 0.9.5 docs/codex/qualification-ads-g8 6465f5c16976ea989a81d3b35e8592c5d5ceb3e1bf85a1d1025a34c35abec0a7 native-out
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         if: matrix.essai == 'parcours'
         with: {name: Pepouz-phone-preview, path: other, run-id: 51604109979, github-token: '${{ github.token }}'}
@@ -73,13 +76,13 @@ jobs:
           set -euo pipefail
           tools="$ANDROID_HOME/build-tools/35.0.0"; work="$(mktemp -d)"
           keytool -genkeypair -keystore "$work/t.p12" -storetype PKCS12 -storepass throwaway -alias t -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Disposable runtime check' 2>/dev/null
-          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/0.9.4.apk" "$work/a.apk"; "$tools/apksigner" sign --ks "$work/t.p12" --ks-pass pass:throwaway --out "$work/runtime.apk" "$work/a.apk"
+          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/0.9.5.apk" "$work/a.apk"; "$tools/apksigner" sign --ks "$work/t.p12" --ks-pass pass:throwaway --out "$work/runtime.apk" "$work/a.apk"
           PEPOUZ_CAPTURE_PACKAGE=fr.pepouz.app PEPOUZ_OTHER_APK="$(find "$PWD/other" -name '*.apk' | head -1)" timeout 3600s bash scripts/capture-ui.sh "$work/runtime.apk" "$work/captures"
       - name: Rehearse the whole update
         if: matrix.essai == 'maj'
         run: |
           set -euo pipefail
-          bash scripts/qualify-update.sh "$RUNNER_TEMP/0.9.3.apk" 0.9.3 "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/0.9.4.apk" 0.9.4 53 | tee "$RUNNER_TEMP/facts.log"
+          bash scripts/qualify-update.sh "$RUNNER_TEMP/0.9.4.apk" 0.9.4 "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/0.9.5.apk" 0.9.5 54 | tee "$RUNNER_TEMP/facts.log"
           if grep -a '^UPDATE_FAILED' "$RUNNER_TEMP/facts.log"; then exit 1; fi
       - name: Qualify the production build on one Android version
         if: matrix.essai == 'android'
@@ -90,7 +93,7 @@ jobs:
           set -euo pipefail
           tools="$ANDROID_HOME/build-tools/35.0.0"; work="$(mktemp -d)"
           keytool -genkeypair -keystore "$work/t.p12" -storetype PKCS12 -storepass throwaway -alias t -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Disposable runtime check' 2>/dev/null
-          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/0.9.4.apk" "$work/a.apk"; "$tools/apksigner" sign --ks "$work/t.p12" --ks-pass pass:throwaway --out "$work/runtime.apk" "$work/a.apk"
+          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/0.9.5.apk" "$work/a.apk"; "$tools/apksigner" sign --ks "$work/t.p12" --ks-pass pass:throwaway --out "$work/runtime.apk" "$work/a.apk"
           PEPOUZ_QUALIFY_PACKAGE=fr.pepouz.app bash scripts/qualify-android.sh "$work/runtime.apk" "$API" "$RUNNER_TEMP/evidence" "$SOAK" | tee "$RUNNER_TEMP/facts.log"
           if grep -a '^QUALIFICATION_FAILED' "$RUNNER_TEMP/facts.log"; then exit 1; fi
       - name: Every page as a screen reader sees it, background jobs, and the cost of doing nothing
@@ -99,5 +102,11 @@ jobs:
           API: ${{ matrix.api }}
         run: |
           set -euo pipefail
-          bash scripts/qualify-interface.sh - "$API" "$RUNNER_TEMP/0.9.4.apk" | tee "$RUNNER_TEMP/facts.log"
+          bash scripts/qualify-interface.sh - "$API" "$RUNNER_TEMP/0.9.5.apk" | tee "$RUNNER_TEMP/facts.log"
           if grep -a '^INTERFACE_FAILED' "$RUNNER_TEMP/facts.log" || ! grep -aq '^INTERFACE_OK repos-meme-processus' "$RUNNER_TEMP/facts.log"; then exit 1; fi
+      - name: Home on every screen size, always upright
+        if: matrix.essai == 'ecrans'
+        run: |
+          set -euo pipefail
+          bash scripts/qualify-screens.sh ${{ matrix.api }} "$RUNNER_TEMP/0.9.5.apk" | tee "$RUNNER_TEMP/facts.log"
+          if grep -a '^ECRANS_FAILED' "$RUNNER_TEMP/facts.log" || ! grep -aq '^ECRANS_OK portrait' "$RUNNER_TEMP/facts.log"; then exit 1; fi
