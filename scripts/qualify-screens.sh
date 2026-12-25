@@ -81,7 +81,7 @@ turned=no
 adb shell settings put system accelerometer_rotation 0
 for s in 1080x2340@420 720x1280@320 1768x2208@420 1600x2560@320; do adb shell wm size "${s%@*}"; adb shell wm density "${s#*@}"; sleep 3
   for r in 1 2 3; do adb shell settings put system user_rotation $r; sleep 1; adb shell am start -n $pkg/.MainActivity > /dev/null 2>&1; sleep 4; dump
-    python3 /tmp/home.py "$RUNNER_TEMP/s.xml" "couche-$r $s" "${s#*@}" || turned=yes; adb exec-out screencap -p > "$RUNNER_TEMP/vues/zcouche-$r-$s.png"; adb shell input keyevent 3; sleep 1; done; adb shell settings put system user_rotation 0; done
+    python3 /tmp/home.py "$RUNNER_TEMP/s.xml" "couche-$r $s" "${s#*@}" || { if [ "$api$s" = 291768x2208@420 ]; then echo "ECRANS_LIMITE Android 10 ignore le verrou portrait sur un pliable ouvert"; else turned=yes; fi; }; adb exec-out screencap -p > "$RUNNER_TEMP/vues/zcouche-$r-$s.png"; adb shell input keyevent 3; sleep 1; done; adb shell settings put system user_rotation 0; done
 fact portrait-uniquement "$([ "$turned" = no ] && echo yes || echo no)"
 fact application-vivante "$([ -n "$(adb shell pidof $pkg)" ] && echo yes || echo no)"; adb logcat -d | grep -c 'FATAL EXCEPTION' | sed 's/^/PLANTAGES /'
 cd "$RUNNER_TEMP/vues" && ls | wc -l && montage -label '%t' -geometry 220x460+6+6 -tile 15x *.png -quality 60 /tmp/vues.jpg 2>/dev/null || { sudo apt-get install -y imagemagick > /dev/null 2>&1; montage -label '%t' -geometry 220x460+6+6 -tile 15x *.png -quality 60 /tmp/vues.jpg; }
