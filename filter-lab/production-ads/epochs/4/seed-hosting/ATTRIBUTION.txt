@@ -1,0 +1,26 @@
+# AdAway default blocklist
+# Blocking mobile ad providers and some analytics providers
+#
+# Project home page:
+# https://github.com/AdAway/adaway.github.io/
+#
+# Fetch the latest version of this file:
+# https://raw.githubusercontent.com/AdAway/adaway.github.io/master/hosts.txt
+#
+# License:
+# CC Attribution 3.0 (http://creativecommons.org/licenses/by/3.0/)
+#
+# Contributions by:
+# Kicelo, Dominik Schuermann.
+# Further changes and contributors maintained in the commit history at
+# https://github.com/AdAway/adaway.github.io/commits/master
+#
+# Contribute:
+# Create an issue at https://github.com/AdAway/adaway.github.io/issues
+#
+
+
+Pépouz’ supplement: 523 rules written by Le Dépanneur Numérique for Pépouz’ were added to the
+rules derived from the AdAway list. They are not part of AdAway and are offered under the same
+CC BY 3.0 license. Errors in them are ours: pepouz.app@gmail.com
+113 names listed by AdAway were left out because sites or applications need them.

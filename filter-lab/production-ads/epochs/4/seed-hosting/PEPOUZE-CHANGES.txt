@@ -1,0 +1,9 @@
+Pépouz’ — Advertising filter, generation 24
+Derived from the AdAway default blocklist by Kicelo, Dominik Schuermann and upstream contributors.
+Source: https://adaway.org/hosts.txt
+Contributor history: https://github.com/AdAway/adaway.github.io/commits/master
+License: CC BY 3.0 Unported, https://creativecommons.org/licenses/by/3.0/
+Changes by Pépouz’: hostname extraction, normalization, deduplication, exclusion of local entries and conversion into exact-domain rules without suffix expansion.
+Adapted list under CC BY 3.0; no additional restrictions on licensed reuse. Signature authenticates distribution, not endorsement.
+Original attribution retained in ATTRIBUTION.txt.
+Adapted list SHA-256: 20c02603a8f58071088a67ba348453d7cc18d1e399d4eec26333eb9e20b181ad
