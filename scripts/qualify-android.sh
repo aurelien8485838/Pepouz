@@ -119,9 +119,14 @@ echo "== horloge et langue"
 now="$(adb shell date +%s | tr -dc 0-9)"
 if [ "$(adb shell id | grep -c 'uid=0')" -gt 0 ]; then
   adb shell settings put global auto_time 0
-  adb shell date -u @"$((now+40*86400))" > /dev/null; sleep 8; open; shot 08-dans-40-jours; fact site-normal-dans-40-jours "$(retry example.com 5)"
+  adb shell date -u @"$((now+2*86400))" > /dev/null; sleep 8; open; fact site-normal-dans-2-jours "$(retry example.com 5)"
+  # Measured on 2026-12-25 (run of codex/diagnostic-certificats): with a date weeks ahead, Android itself refuses the secure services,
+  # because their proof of validity lasts seven days and one certificate thirty. No application may ignore that: a site is then
+  # observed, not required. What is required: say that the protection is limited, and come back as soon as the date is right.
+  adb shell date -u @"$((now+40*86400))" > /dev/null; sleep 8; open; shot 08-dans-40-jours; echo "CONSTAT site-normal-dans-40-jours=$(retry example.com 5)"
+  fact filtres-perimes-annonces "$(no "$(sees 'vous protège')")"
   adb shell date -u @"$((now-400*86400))" > /dev/null; sleep 6; open; fact ouverture-date-passee "$(if [ -n "$(pid)" ]; then echo yes; else echo no; fi)"
-  adb shell date -u @"$((now+60))" > /dev/null; adb shell settings put global auto_time 1; sleep 75; fact bloque-apres-date-retablie "$(no "$(resolves ad.doubleclick.net)")"
+  adb shell date -u @"$((now+60))" > /dev/null; adb shell settings put global auto_time 1; sleep 75; fact site-normal-apres-date-retablie "$(retry example.com 5)"; fact bloque-apres-date-retablie "$(no "$(resolves ad.doubleclick.net)")"
 fi
 echo "== page lourde"
 # Forty-eight real addresses, then ninety-six, asked at the same moment: none may be given up.
