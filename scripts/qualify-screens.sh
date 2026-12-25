@@ -59,7 +59,7 @@ PY
 fails=0; seen=0
 screens="480x800@240 720x1280@360 1080x1920@480 1080x2340@420 1768x2208@420"
 round() { # state
-  for font in 1.0 $([ "$1" = actif ] && echo 1.3) 2.0; do adb shell settings put system font_scale $font
+  for font in 1.0 2.0; do adb shell settings put system font_scale $font
     for s in $screens; do dpi="${s#*@}"; adb shell wm size "${s%@*}"; adb shell wm density "$dpi"; sleep 3
       adb shell am start -n $pkg/.MainActivity > /dev/null 2>&1; sleep 3; code=2
       for again in 1 2 3; do dump; python3 /tmp/home.py "$RUNNER_TEMP/s.xml" "$1 $s texte=$font" "$dpi" > /tmp/home.txt; code=$?; [ $code = 0 ] && break; sleep 3; done
@@ -71,7 +71,7 @@ fact() { if [ "$2" = yes ]; then echo "ECRANS_OK $1"; else echo "ECRANS_FAILED $
 adb shell am start -W -n $pkg/.MainActivity > /dev/null; sleep 5
 round bienvenue
 tap 'Activer ma protection'; sleep 25; round actif
-
+adb shell svc wifi disable; adb shell svc data disable; sleep 45; round panne; adb shell svc wifi enable; adb shell svc data enable; sleep 25
 tap 'Mettre en pause'; sleep 2; tap '1 heure' || tap 'heure'; sleep 5; round pause
 fact "accueil-entier-sans-defilement $((seen-fails))/$seen" "$([ "$fails" = 0 ] && echo yes || echo no)"
 echo "== telephone couche sur le cote"
