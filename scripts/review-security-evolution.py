@@ -195,7 +195,11 @@ def compare(current, previous=None, history_status="NO_PREVIOUS_SUCCESS", run=No
         else:
             digest, count, state, published = obs
             entry["clock_state"] = state
-            if state in ("FUTURE", "STALE_DECLARATION", "INVALID", "UNKNOWN"):
+            # CERT Polska publishes no date with its list, by design. Its dated register answers the same
+            # question below (NO_RECENT_EVENT, EVENT_CLOCK_ROLLBACK): alerting forever would hide a real alert.
+            register = research.get("cert_history") if name == "cert-polska" else None
+            dated_elsewhere = state == "UNKNOWN" and register is not None and register[2] is not None and register[2][1] is not None
+            if state in ("FUTURE", "STALE_DECLARATION", "INVALID", "UNKNOWN") and not dated_elsewhere:
                 alerts.append("CLOCK_"+state)
             if name in before and old is None:
                 alerts.append("SOURCE_RECOVERED")

@@ -27,12 +27,13 @@ public final class NetworkTest {
  AtomicInteger late=new AtomicInteger();AtomicReference<Resolver> slow=new AtomicReference<>();
  slow.set(new Resolver(x->{late.incrementAndGet();now.addAndGet(4001);slow.get().networkChanged();throw new java.io.IOException("lent");},now::get));
  try{slow.get().resolve(q);ok(false);}catch(java.io.IOException e){ok(late.get()==1);}
- // Without any network the services are not at fault: one second of rest, against five for services that do not answer.
+ // One second of rest at first; it grows for services that do not answer, not for a phone without any network.
  for(boolean nowhere:new boolean[]{true,false}){AtomicInteger tries=new AtomicInteger();Resolver rest=new Resolver(x->{tries.incrementAndGet();throw nowhere?new java.net.UnknownHostException("dns"):new java.net.SocketTimeoutException("dns");},now::get);
   for(int i=0;i<5;i++)try{rest.resolve(q);ok(false);}catch(java.io.IOException e){}ok(tries.get()==3);
   now.addAndGet(999);try{rest.resolve(q);}catch(java.io.IOException e){}ok(tries.get()==3);
-  now.addAndGet(1);try{rest.resolve(q);}catch(java.io.IOException e){}ok(tries.get()==(nowhere?4:3));
-  now.addAndGet(29000);try{rest.resolve(q);}catch(java.io.IOException e){}ok(rest.prolongedOutage());}
+  now.addAndGet(1);try{rest.resolve(q);}catch(java.io.IOException e){}ok(tries.get()==4);
+  now.addAndGet(1000);try{rest.resolve(q);}catch(java.io.IOException e){}ok(tries.get()==(nowhere?5:4));
+  now.addAndGet(28000);try{rest.resolve(q);}catch(java.io.IOException e){}ok(rest.prolongedOutage());}
  AtomicInteger same=new AtomicInteger();Resolver still=new Resolver(x->{same.incrementAndGet();throw new java.io.IOException("panne");},now::get);
  try{still.resolve(q);ok(false);}catch(java.io.IOException e){ok(same.get()==1);}
  // Two upstream requests can overlap on a cache miss. The last completed

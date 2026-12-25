@@ -5,7 +5,8 @@ import java.util.concurrent.*;
 import static fr.pepouz.app.RefreshPlan.*;
 public final class RefreshJob extends JobService {
     private final RefreshQueue executor=new RefreshQueue();
-    private final java.util.Map<Integer,FutureTask<?>> running=new java.util.HashMap<>();
+    private final JobRuns<FutureTask<?>> running=new JobRuns<>();
+    private boolean destroyed;
     private final android.os.Handler main=new android.os.Handler(android.os.Looper.getMainLooper());
     /** This application is excluded from its own tunnel. While that tunnel is up, Android 15 compares the job with it,
      * finds no usable network and never starts the job: filters would no longer be renewed. During the protection
@@ -68,6 +69,11 @@ public final class RefreshJob extends JobService {
         }
         catch(RuntimeException unavailable){return false;}
     }
+    /** Android answers with no network when there is none, and also when it forbids it to this application for now. */
+    private boolean online(){
+        try{android.net.ConnectivityManager cm=getSystemService(android.net.ConnectivityManager.class);return cm==null||cm.getActiveNetwork()!=null;}
+        catch(RuntimeException unavailable){return true;}
+    }
     private static void record(Context c,String key,String value){
         try{c.getSharedPreferences("bp",0).edit().putString(key,value).apply();}
         catch(RuntimeException unavailable){/* no success claim */}
@@ -94,9 +100,10 @@ public final class RefreshJob extends JobService {
         int id=p.getJobId();if(id==GUARD){AutoStart.restore(this);return false;}if(!known(id))return false;
         // Some phones end background services to save battery: put back a protection that was left on.
         if(id==FILTER)AutoStart.restore(this);
-        executor.cancel(running.remove(id));
         final java.util.concurrent.FutureTask<Void> task=new java.util.concurrent.FutureTask<Void>(()->{
             boolean fail=false;
+            // Measured on Android 15: without a network, each search waited for its own time limit and kept the phone awake for a minute.
+            if(id!=MANUAL&&!online())throw new java.io.IOException("Aucun réseau");
             // Signed mode must never fall back to the unsigned historical download.
             if(id==SECURITY){
                 try{
@@ -143,23 +150,20 @@ public final class RefreshJob extends JobService {
             return null;
         }){
             @Override protected void done(){
-                // Completion must refer to this exact execution, not a rescheduled job with the same id.
                 main.post(()->{
-                    if(running.get(id)!=this)return;
-                    running.remove(id);
-                    if(isCancelled())return;
-                    boolean retry=false;
-                    try{get();}catch(InterruptedException interrupted){Thread.currentThread().interrupt();retry=true;}
-                    catch(ExecutionException failed){retry=true;}
-                    if(id==MANUAL)searching=false;
-                    if(id==MANUAL)record(RefreshJob.this,"refresh_status",retry?UpdateText.RETRY:UpdateText.DONE);
-                    jobFinished(p,retry);
+                    boolean latest=running.ended(id,this),retry=true;
+                    if(!isCancelled())try{get();retry=false;}catch(InterruptedException interrupted){Thread.currentThread().interrupt();}
+                    catch(ExecutionException failed){/* asked again by Android */}
+                    if(id==MANUAL&&latest&&!isCancelled()){searching=false;record(RefreshJob.this,"refresh_status",retry?UpdateText.RETRY:UpdateText.DONE);}
+                    // Every execution says that it has ended, even a cancelled or replaced one: Android ignores a word too many,
+                    // but without it the phone is kept awake until the time limit of the job. Seen on Android 15 at each start.
+                    if(!destroyed)jobFinished(p,retry);
                 });
             }
         };
         if(id==MANUAL){searching=true;record(this,"refresh_status",UpdateText.SEARCHING);}
-        running.put(id,task);executor.execute(task);return true;
+        running.started(id,task);executor.execute(task);return true;
     }
-    @Override public boolean onStopJob(JobParameters p){executor.cancel(running.remove(p.getJobId()));if(p.getJobId()==MANUAL){searching=false;record(this,"refresh_status",UpdateText.RETRY);}return true;}
-    @Override public void onDestroy(){for(FutureTask<?> f:running.values())executor.cancel(f);running.clear();executor.shutdownNow();searching=false;super.onDestroy();}
+    @Override public boolean onStopJob(JobParameters p){executor.cancel(running.oldest(p.getJobId()));if(p.getJobId()==MANUAL&&!running.replaced(MANUAL)){searching=false;record(this,"refresh_status",UpdateText.RETRY);}return true;}
+    @Override public void onDestroy(){destroyed=true;for(FutureTask<?> f:running.clear())executor.cancel(f);executor.shutdownNow();searching=false;super.onDestroy();}
 }

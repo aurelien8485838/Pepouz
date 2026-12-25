@@ -49,13 +49,13 @@ DOCUMENTED_AD_ENDPOINTS={
 }
 
 
-def documented_ad_screen(base, additions, roots, remaining):
+def documented_ad_screen(base, additions, roots, remaining, *, base_roots=frozenset()):
     """Fixed, independently sourced spot checks; no endpoint contacted."""
     results={}
     for group,(reference,items) in DOCUMENTED_AD_ENDPOINTS.items():
         names=set(items)
-        baseline=names & base
-        overlay=names & (base|additions) if additions is not None else None
+        baseline={n for n in names if n in base or covered(n,base_roots)}
+        overlay=baseline | (names & additions) if additions is not None else None
         suffix={n for n in names if n in remaining or covered(n,roots)} if roots is not None else None
         results[group]={"reference":reference,"controls":len(names),"baseline_matches":len(baseline),
                         "selective_exact_matches":None if overlay is None else len(overlay),
@@ -118,14 +118,14 @@ def covered(name, roots):
     return any(b".".join(labels[i:]) in roots for i in range(len(labels)))
 
 
-def screen(base, additions, roots, remaining, fetch, *, minimum=None):
-    """Exact baseline, exact overlay and hypothetical suffix projection separately."""
+def screen(base, additions, roots, remaining, fetch, *, minimum=None, base_roots=frozenset()):
+    """Baseline (exact names, and whole domains when the corpus has some), exact overlay and hypothetical projection."""
     results={}
     for source,cfg in SOURCES.items():
         identity={k:cfg[k] for k in ("url","reference","license","snapshot")}
         try:
             names,stats=parse(fetch(cfg["url"],MAX_RAW),source,minimum=minimum)
-            base_hits=names & base
+            base_hits={name for name in names if name in base or covered(name,base_roots)}
             added_hits=names & additions if additions is not None else None
             hypothetical={name for name in names if name in remaining or covered(name,roots)} if roots is not None else None
             results[source]={**identity,**stats,"status":"SCREENED",

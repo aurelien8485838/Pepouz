@@ -190,7 +190,7 @@ class UiPolicy(unittest.TestCase):
             self.assertIn(marker,s)
         # Only the approved open-licence family, byte for byte, with its licence.
         import hashlib
-        pins={'gabarito_400.ttf': '1a6e4b5d7c1931d6f8c830176609580cc272c30ae6b575bc3014c12779cd2d4d', 'gabarito_600.ttf': 'c21ba6c8e0c21d54dbdbd7c99f8910df2df32024e4180361410dd49e1b04cc9d', 'gabarito_700.ttf': 'b243d42d60ac7279160cff0ed7fe5771946d2851fc8e95a9af1c15aaa9d8e2cb'}
+        pins={'gabarito_400.ttf': '1a6e4b5d7c1931d6f8c830176609580cc272c30ae6b575bc3014c12779cd2d4d', 'gabarito_700.ttf': 'b243d42d60ac7279160cff0ed7fe5771946d2851fc8e95a9af1c15aaa9d8e2cb'}
         self.assertEqual({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in RES.rglob('*.ttf')},pins)
         self.assertIn('SIL OPEN FONT LICENSE Version 1.1',(RES/'raw/gabarito_ofl.txt').read_text())
         self.assertIn('R.raw.gabarito_ofl',source('MainActivity'))

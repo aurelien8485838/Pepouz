@@ -23,7 +23,9 @@ public final class Resolver {
     // Not even the address of a service can be found: the phone is without a network, the services are not at fault.
     // Android remembers that failure for two seconds, past the return of the network: look again soon.
     private static final long NOWHERE_MS=1000;
-    private static long retryDelay(int failures){return 5000L << Math.min(3,Math.max(0,failures-3));}
+    // One attempt at a time, itself up to eight seconds long. The pause between two of them used to grow to forty seconds:
+    // after a tunnel or a lift, the phone had its network back and still no name for all that time. Never more than five now.
+    private static long retryDelay(int failures){return Math.min(5000L,1000L << Math.min(3,Math.max(0,failures-3)));}
     private Object probe; // identity of the current recovery attempt, under monitor
     public Resolver(Upstream upstream,LongSupplier clock){this(upstream,clock,()->null);}
     Resolver(Upstream upstream,LongSupplier clock,Supplier<Object> rulesGeneration){this.upstream=upstream;this.clock=clock;this.rulesGeneration=java.util.Objects.requireNonNull(rulesGeneration);cache=new DnsCache(256,512*1024,clock);}

@@ -1,12 +1,31 @@
+## 25 décembre 2026 — 0.9.4, audit poursuivi
+
+- Candidat **non signé** 0.9.4 / code 53 : 2 466 115 octets, SHA-256 `615a1ad9699f2859fe925b2aa075a6c8ddd9eefa4ca46d63530cef5862f781cd`, commit `6e4964d1`, exécution 51792518603, octets identiques à ceux des essais 51788142979. Clé de transport détruite. À signer par le propriétaire.
+- Essais 51788142979 : mise à jour 0.9.3 → 0.9.4, 59 sur 59 ; parcours, Android 8, 10, 13, 16, 17 et contrôle des pages réussis. Endurance de 3 h : en cours à la remise.
+- **Défaut de batterie, présent dans la 0.9.3** : une tâche de fond remplacée ne se déclarait jamais finie et tenait le téléphone éveillé jusqu’à une dizaine de minutes après chaque démarrage de la protection. Avant : 51779097055. Après : 0 tâche active, 3 démarrages sur 3 (51780411343), Android 15 et 10 (51788142979).
+- **Retour du réseau** : après une panne (tunnel, ascenseur), la pause entre deux essais montait à 40 s. Elle s’arrête à 5 s. `BoundaryTest`, `RecoveryTest`.
+- Date du téléphone en avance de plusieurs semaines : aucun site, 6 fois sur 63. Cause établie : Android refuse lui-même les services sécurisés (preuve de validité de 7 jours périmée, certificat du secours périmé). Aucune application ne peut l’ignorer. L’essai demande maintenant l’avertissement et le retour dès la date rétablie. Un message propre à ce cas reste à proposer au propriétaire.
+- Forfaits bridés : moins de demandes simultanées après une attente dépassée (voir plus bas).
+- Mineurs : nombres toujours écrits à la française, adresses privées 172.16–31 et 169.254 gardées sur le réseau local, pas de recherche automatique sans réseau, 4 s de patience aussi en TCP, adresse de contact plus facile à toucher, refus d’Android d’ouvrir la demande de VPN signalé, police inutilisée retirée (27 Ko).
+- Tout le code Java embarqué a été relu. Pépouz’ Filter Lab : chaîne de production, surveillance et état privé relus ; modules de recherche hors production non relus ligne à ligne.
+- Pépouz’ Filter Lab, deux alertes permanentes et fausses, corrigées : la comparaison oubliait nos 236 règles (vrai résultat : `CORPUS_UNCHANGED`, témoins 9 sur 9, 0 service public touché sur 25 221), et l’absence de date chez CERT Polska alertait à chaque passage alors que son registre daté répond. Commit `e910f24d`, exécutions 51781879935 et 51782808202. Sur `main` : accord requis.
+- Aucun texte visible nouveau.
+
+## 25 décembre 2026 — après la 0.9.3 (dans aucune version publiée)
+
+- Forfaits bridés (128, 64, 32 kbit/s, Android 10) : 805 adresses sur 864 contre 736 avec la 0.9.3 (deux essais chacun, 51767991520 et 51767994964). Après une attente dépassée, moins de demandes partent ensemble, puis la voie se rouvre. Réseau rapide : 48 sur 48, inchangé.
+- **0.9.3 publiée par le propriétaire le 25 décembre 2026** (`v0.9.3`, commit `c7300c89`), fichier en ligne contrôlé identique au fichier signé. Mise à jour depuis la 0.9.1 effectuée sur son téléphone, selon lui (11 h 26). Deux erreurs de dépôt corrigées avant : fichier de la 0.9.2, puis mauvais nom.
+
 ## 25 décembre 2026 — 0.9.3 remise à signer, remplace la 0.9.2 jamais publiée
 
 - Candidat **non signé** 0.9.3 / code 52 : 2 493 027 octets, SHA-256 `ad1ae05189a77b5a5e11832cc4b896c7c4149fe7791c90a235c61be3f2ae406b`, commit `c7300c89`, exécution 51699271519, octets identiques à ceux des essais 51693571827. Clé de transport détruite.
 - Pages lourdes : 48 adresses sur 48, contre 40 à 44 avec la 0.9.2 (8 demandes à la fois, 256 en attente, 4 s de patience).
 - Changement de réseau : l’écoute par défaut suivait le tunnel de l’application, jamais le Wi-Fi ni le mobile. Elle suit maintenant les vrais réseaux. Une demande prise dans la bascule est reposée une fois ; repos de 1 s, et non 5, quand le téléphone n’a plus de réseau.
 - Refus mémorisables 10 s par le téléphone (RFC 2308). La sonde Android attendait l’ancien format : première livraison refusée (51698134671), sonde corrigée, application inchangée.
-- Essais : mise à jour 0.9.1 → 0.9.3, 59 sur 59 ; parcours réussi ; Android 8, 10, 13, 16, 17 sans échec ; endurance de 3 h (Android 15) en cours à la remise.
+- Essais : mise à jour 0.9.1 → 0.9.3, 59 sur 59 ; parcours réussi ; Android 8, 10, 13, 16, 17 sans échec.
 - Pépouz’ Filter Lab : la surveillance 51683003609 a échoué sur une source muette un instant, relance 51693652078 réussie, diffusion intacte. Seconde tentative et nom de l’étape ajoutés, commit `c97f96a3`, exécution 51696530545.
-- Aucun texte visible nouveau. PR n° 7 et publication de la 0.9.3 : accords requis.
+- **Signée par le propriétaire le 25 décembre**, contrôlée bonne : SHA-256 `de320038141485ba10ca01fa5482efcc3dce122bc9147959236c866f8213534e`, 2 498 439 octets, certificat officiel. Endurance de 3 h réussie : 90 240 demandes, 0 échec, 0 fuite. PR n° 7 fusionnée avec accord (`b63240ae`). Publication par le propriétaire.
+- Aucun texte visible nouveau.
 
 ## 24 décembre 2026 — audit V2 et 0.9.2, à signer
 

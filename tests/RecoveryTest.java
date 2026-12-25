@@ -52,7 +52,7 @@ public final class RecoveryTest {
  AtomicBoolean reachable=new AtomicBoolean(false);
  Resolver backoff=new Resolver(x->{backoffCalls.incrementAndGet();if(!reachable.get())throw new IOException();return NetworkTest.answer(x,5);},backoffTime::get);
  for(int i=0;i<3;i++)fails(backoff,q);
- for(long delay:new long[]{5000,10000,20000,40000,40000}){
+ for(long delay:new long[]{1000,2000,4000,5000,5000,5000}){
      int oldCalls=backoffCalls.get();
      backoffTime.addAndGet(delay-1);
      for(int i=0;i<20;i++)fails(backoff,q);

@@ -65,8 +65,8 @@ public final class ContinuityTest {
         ok(Net.resolveProfile(q,Net.DnsProfile.PROTECTIVE_CANDIDATE,new Net.Budget(8000,time::get),(u,b,c)->{asked.add(u);return refusal;},h)==refusal);
         ok(asked.size()==1&&asked.get(0).contains("cleanbrowsing"));
 
-        for(String n:new String[]{"livebox","livebox.home","nas.lan","imprimante.local","routeur.home.arpa","home.arpa","srv.internal","a.b.corp","1.1.168.192.in-addr.arpa","4.3.2.10.in-addr.arpa","pc.localdomain"})ok(LocalNames.contains(n));
-        for(String n:new String[]{"","example.com","home.com","myhome","x.myhome.fr","local.fr","corp.example","lan.example.org","internal.google.com","googlehome.fr","1.1.1.1.in-addr.arpa","evilhome.arpa.com","notlan.xlan","a.router.box"})ok(!LocalNames.contains(n)||n.indexOf('.')<0&&!n.isEmpty());
+        for(String n:new String[]{"livebox","livebox.home","nas.lan","imprimante.local","routeur.home.arpa","home.arpa","srv.internal","a.b.corp","1.1.168.192.in-addr.arpa","4.3.2.10.in-addr.arpa","pc.localdomain","1.0.16.172.in-addr.arpa","9.9.31.172.in-addr.arpa","1.1.254.169.in-addr.arpa","1.0.0.d.f.ip6.arpa","1.0.8.e.f.ip6.arpa"})ok(LocalNames.contains(n));
+        for(String n:new String[]{"","example.com","home.com","myhome","x.myhome.fr","local.fr","corp.example","lan.example.org","internal.google.com","googlehome.fr","1.1.1.1.in-addr.arpa","1.0.15.172.in-addr.arpa","1.0.32.172.in-addr.arpa","8.8.0.2.ip6.arpa","evilhome.arpa.com","notlan.xlan","a.router.box"})ok(!LocalNames.contains(n)||n.indexOf('.')<0&&!n.isEmpty());
         ok(!LocalNames.contains(null));
 
         // A name of the home network never reaches the public services, is not cached and proves nothing about their health.

@@ -490,12 +490,16 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(!protectionActionAvailable())return;
         if(DnsVpn.active||DnsVpn.recovering)choosePause();
         else{
-            Intent permission=android.net.VpnService.prepare(this);
+            Intent permission;
+            // A few devices come without Android's VPN dialog, or refuse the question: say so instead of closing.
+            try{permission=android.net.VpnService.prepare(this);}catch(RuntimeException unavailable){toast(R.string.ui_vpn_start_failed);return;}
             if(permission==null){startVpn();return;}
             ask(R.string.ui_protection_permission_title,getText(R.string.ui_protection_permission_detail),null,R.string.ui_protection_continue,()->{
                 if(!protectionActionAvailable()||DnsVpn.active||DnsVpn.recovering)return;
-                Intent current=android.net.VpnService.prepare(this);
-                if(current!=null)startActivityForResult(current,10);else startVpn();
+                try{
+                    Intent current=android.net.VpnService.prepare(this);
+                    if(current!=null)startActivityForResult(current,10);else startVpn();
+                }catch(RuntimeException unavailable){toast(R.string.ui_vpn_start_failed);}
             },R.string.later,null);
         }
         refreshSoon();
@@ -966,7 +970,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         row(page,R.string.ui_stop_durable,this::stopDurably);
         if(BuildConfig.DEBUG)row(page,R.string.ui_test_center,this::openTests);
         note(page,R.string.support_privacy);
-        TextView mail=words(SUPPORT_EMAIL,16);mail.setTextColor(getColor(R.color.pepouz_onsurfacevariant));mail.setTextIsSelectable(true);page.addView(mail);
+        TextView mail=words(SUPPORT_EMAIL,16);mail.setTextColor(getColor(R.color.pepouz_onsurfacevariant));mail.setTextIsSelectable(true);mail.setMinHeight(dp(48));mail.setGravity(Gravity.CENTER_VERTICAL);page.addView(mail);
     }
     private void openTests(){
         if(!BuildConfig.DEBUG)return;
