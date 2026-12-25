@@ -1,3 +1,10 @@
+## 25 décembre 2026 — 0.9.3 en construction, remplace la 0.9.2 jamais publiée
+
+- Pages lourdes : 48 adresses sur 48 obtenues, contre 40 à 44 avec la 0.9.2 (8 demandes à la fois, 256 en attente, 4 s de patience).
+- Changement de réseau : l’écoute posée par défaut suivait le tunnel de l’application, jamais le Wi-Fi ni le mobile. Elle suit maintenant les vrais réseaux. Une demande prise dans la bascule est reposée une fois ; repos de 1 s, et non 5, quand le téléphone n’a plus de réseau.
+- Refus mémorisables 10 s par le téléphone (RFC 2308). La sonde Android attendait l’ancien format : première livraison refusée (51698134671), sonde corrigée, application inchangée.
+- Aucun texte visible nouveau.
+
 ## 24 décembre 2026 — audit V2 et 0.9.2, à signer
 
 - Mandat d’audit complet accepté par le propriétaire (20 h 59), apparence actuelle conservée. Compte rendu : `AUDIT-V2-20261224.md`.
