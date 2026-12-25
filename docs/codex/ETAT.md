@@ -1,3 +1,14 @@
+## 25 décembre 2026 — 0.9.4, audit poursuivi
+
+- **Défaut de batterie, présent dans la 0.9.3** : une tâche de fond remplacée ne se déclarait jamais finie et tenait le téléphone éveillé jusqu’à une dizaine de minutes après chaque démarrage de la protection. Avant : 51779097055. Après : 0 tâche active, 3 démarrages sur 3 (51780411343), Android 15 et 10 (51788142979).
+- **Retour du réseau** : après une panne (tunnel, ascenseur), la pause entre deux essais montait à 40 s. Elle s’arrête à 5 s. `BoundaryTest`, `RecoveryTest`.
+- Date du téléphone en avance de plusieurs semaines : aucun site, 6 fois sur 63. Cause établie : Android refuse lui-même les services sécurisés (preuve de validité de 7 jours périmée, certificat du secours périmé). Aucune application ne peut l’ignorer. L’essai demande maintenant l’avertissement et le retour dès la date rétablie. Un message propre à ce cas reste à proposer au propriétaire.
+- Forfaits bridés : moins de demandes simultanées après une attente dépassée (voir plus bas).
+- Mineurs : nombres toujours écrits à la française, adresses privées 172.16–31 et 169.254 gardées sur le réseau local, pas de recherche automatique sans réseau, 4 s de patience aussi en TCP, adresse de contact plus facile à toucher, refus d’Android d’ouvrir la demande de VPN signalé, police inutilisée retirée (27 Ko).
+- Tout le code Java embarqué a été relu. Pépouz’ Filter Lab : chaîne de production, surveillance et état privé relus ; modules de recherche hors production non relus ligne à ligne.
+- Pépouz’ Filter Lab, deux alertes permanentes et fausses, corrigées : la comparaison oubliait nos 236 règles (vrai résultat : `CORPUS_UNCHANGED`, témoins 9 sur 9, 0 service public touché sur 25 221), et l’absence de date chez CERT Polska alertait à chaque passage alors que son registre daté répond. Commit `e910f24d`, exécutions 51781879935 et 51782808202. Sur `main` : accord requis.
+- Aucun texte visible nouveau.
+
 ## 25 décembre 2026 — après la 0.9.3 (dans aucune version publiée)
 
 - Forfaits bridés (128, 64, 32 kbit/s, Android 10) : 805 adresses sur 864 contre 736 avec la 0.9.3 (deux essais chacun, 51767991520 et 51767994964). Après une attente dépassée, moins de demandes partent ensemble, puis la voie se rouvre. Réseau rapide : 48 sur 48, inchangé.
