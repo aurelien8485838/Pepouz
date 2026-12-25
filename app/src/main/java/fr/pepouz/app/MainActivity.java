@@ -490,12 +490,16 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(!protectionActionAvailable())return;
         if(DnsVpn.active||DnsVpn.recovering)choosePause();
         else{
-            Intent permission=android.net.VpnService.prepare(this);
+            Intent permission;
+            // A few devices come without Android's VPN dialog, or refuse the question: say so instead of closing.
+            try{permission=android.net.VpnService.prepare(this);}catch(RuntimeException unavailable){toast(R.string.ui_vpn_start_failed);return;}
             if(permission==null){startVpn();return;}
             ask(R.string.ui_protection_permission_title,getText(R.string.ui_protection_permission_detail),null,R.string.ui_protection_continue,()->{
                 if(!protectionActionAvailable()||DnsVpn.active||DnsVpn.recovering)return;
-                Intent current=android.net.VpnService.prepare(this);
-                if(current!=null)startActivityForResult(current,10);else startVpn();
+                try{
+                    Intent current=android.net.VpnService.prepare(this);
+                    if(current!=null)startActivityForResult(current,10);else startVpn();
+                }catch(RuntimeException unavailable){toast(R.string.ui_vpn_start_failed);}
             },R.string.later,null);
         }
         refreshSoon();
