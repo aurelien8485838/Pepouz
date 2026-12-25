@@ -54,7 +54,6 @@ e:3gl.net
 e:3m.mediav.com
 e:3p-geo.yahoo.com
 e:3p-udc.yahoo.com
-e:3p3x.adj.st
 e:3ppa.jp.cinarra.com
 e:3s-smart-rtb-cdn.mobvista.com
 e:3s-smart-rtb.mobvista.com
@@ -69,7 +68,6 @@ e:4422.api.swrve.com
 e:4422.content.swrve.com
 e:4445.api.swrve.com
 e:4445.content.swrve.com
-e:4495.adj.st
 e:4698.api.swrve.com
 e:4699.api.swrve.com
 e:4700.api.swrve.com
@@ -100,8 +98,6 @@ e:79423.analytics.edgekey.net
 e:7f077.v.fwmrm.net
 e:87a6b28bc7823e67a5bb2a0a6728c702afcae78d.cws.conviva.com
 e:943.engine.mobileapptracking.com
-e:94vs.adj.st
-e:9e97cf8b099a.cdn4.forter.com
 e:9ed5f5b4.api.splkmobile.com
 e:a-fds.youborafds01.com
 e:a-reporting.nytimes.com
@@ -137,10 +133,7 @@ e:a.vertamedia.com
 e:a.vidora.com
 e:a.zdbb.net
 e:a1.api.bbc.co.uk
-e:a1843.g.akamai.net
-e:a50.g2.akamai.net
 e:a8.net
-e:aa.online-metrix.net
 e:aamapi.com
 e:aamcf.aamsitecertifier.com
 e:aamt.nbcnews.com
@@ -255,7 +248,6 @@ e:adi.admicro.vn
 e:adimg.daumcdn.net
 e:adimg.rekmob.com
 e:adingo.jp
-e:adj.st
 e:adjar.gotrackier.com
 e:adjust.com
 e:adjust.net.in
@@ -271,7 +263,6 @@ e:adlog.ifood.tv
 e:adlog.vivo.com.cn
 e:adlogs.ad2iction.com
 e:adm.fwmrm.net
-e:adm3.autoimg.cn
 e:admarvel.com
 e:admarvel.s3.amazonaws.com
 e:admaster.com.cn
@@ -357,7 +348,6 @@ e:ads.creative-serving.com
 e:ads.dofunapps.com
 e:ads.easy-ads.com
 e:ads.flurry.com
-e:ads.google.com
 e:ads.heyzap.com
 e:ads.icloseli.com
 e:ads.indeed.com
@@ -402,7 +392,6 @@ e:ads.tapdaq.com
 e:ads.themoneytizer.com
 e:ads.traffichunt.com
 e:ads.trafficjunky.net
-e:ads.twitter.com
 e:ads.uberads.com
 e:ads.use1.prod.vidible.tv
 e:ads.vcnc.co.kr
@@ -545,7 +534,6 @@ e:aerserv.com
 e:aetv.tt.omtrdc.net
 e:aexception.bugly.qq.com
 e:af.monetate.net
-e:af4a.adj.st
 e:affilsoft.gotrackier.com
 e:affiz.net
 e:afiles.webengage.com
@@ -603,7 +591,6 @@ e:amp-error-reporting.appspot.com
 e:amp.admarvel.com
 e:amp.adpushup.com
 e:amp.rd.linksynergy.com
-e:amplify-com-mktg.imgix.net
 e:amplitude.com
 e:ampmetrics.techcrunch.com
 e:amprtc.media.net
@@ -684,7 +671,6 @@ e:analytics.tdameritrade.com
 e:analytics.tiktok.com
 e:analytics.tout.com
 e:analytics.tresensa.com
-e:analytics.twitter.com
 e:analytics.vendemore.com
 e:analytics.webads.eu
 e:analytics.wildtangent.com
@@ -720,7 +706,6 @@ e:ap.tnkfactory.com
 e:apac-sg-ad-track.aralego.com
 e:apc.socdm.com
 e:apdc3n.adpushup.com
-e:api-2-0.spot.im
 e:api-a.op-mobile.opera.com
 e:api-ad-callback.mobiuspace.net
 e:api-analytics-bootstrap.metaps.com
@@ -734,11 +719,9 @@ e:api-js.mixpanel.com
 e:api-live.outgrow.co
 e:api-n.outgrow.co
 e:api-proxy.bee7.com
-e:api-sdk.datadome.co
 e:api-ssp.spot.im
 e:api-telemetry.servers.getgo.com
 e:api-usent.kampyle.com
-e:api-v3.tinypass.com
 e:api.247-inc.net
 e:api.53.localytics.com
 e:api.ad-locus.com
@@ -805,7 +788,6 @@ e:api.hdtv.letv.com
 e:api.huq.io
 e:api.huqindustries.co.uk
 e:api.idio.co
-e:api.immomo.com
 e:api.indicative.com
 e:api.infinario.com
 e:api.intellimize.co
@@ -841,7 +823,6 @@ e:api.monedata.io
 e:api.monetate.net
 e:api.myendpoint.io
 e:api.nanigans.com
-e:api.nextgen.guardianapps.co.uk
 e:api.ning.com
 e:api.omnilocal.ai
 e:api.omniture.com
@@ -863,7 +844,6 @@ e:api.prooffactor.com
 e:api.pushnami.com
 e:api.pushwoosh.com
 e:api.quantumgraph.com
-e:api.radar.io
 e:api.reftagger.com
 e:api.rqmob.com
 e:api.rudderlabs.com
@@ -920,7 +900,6 @@ e:api2.branch.io
 e:api2.okanjo.com
 e:api2.poperblocker.com
 e:api2.restartad.com
-e:api3.siftscience.com
 e:api4.1mobile.com
 e:api6.agilone.com
 e:api8.agilone.com
@@ -1135,7 +1114,6 @@ e:asia.seadform.net
 e:ask.log.kuyun.com
 e:asset.pagefair.com
 e:asset.pagefair.net
-e:assets-secure.applicaster.com
 e:assets-v2.yieldify-production.com
 e:assets-v2.yieldify.com
 e:assets.abbi.io
@@ -1151,13 +1129,10 @@ e:assets.kochava.com
 e:assets.locuslabs.com
 e:assets.mantisadnetwork.com
 e:assets.micpn.com
-e:assets.minutemediacdn.com
-e:assets.narvar.com
 e:assets.netizen.co
 e:assets.privy.com
 e:assets.prod.leanplum.com
 e:assets.purch.com
-e:assets.rbl.ms
 e:assets.soom.la
 e:assets.vidora.com
 e:assetscdn.jivox.com
@@ -1197,7 +1172,6 @@ e:audience.zeustechnology.com
 e:augur.io
 e:austin.logs.roku.com
 e:auth.follow-apps.com
-e:auth.split.io
 e:autoads.asia
 e:autocomplete.demandbase.com
 e:aux.fqtag.com
@@ -1282,7 +1256,6 @@ e:beacon.lynx.cognitivlabs.com
 e:beacon.my.salesforce.com
 e:beacon.qq.com
 e:beacon.rallydev.com
-e:beacon.riskified.com
 e:beacon.s-onetag.com
 e:beacon.shazam.com
 e:beacon.sina.com.cn
@@ -1301,7 +1274,6 @@ e:bepolite.eu
 e:bestbuy.demdex.net
 e:betrad.com.edgekey.net
 e:bf20578xco.bf.dynatrace.com
-e:bhpz.adj.st
 e:bi.yeshen.com
 e:bid.adview.cn
 e:bid.adview.com
@@ -1373,7 +1345,6 @@ e:bugsense.com
 e:burstnet.com
 e:business-api.tiktok.com
 e:buttons-config.sharethis.com
-e:buy.tinypass.com
 e:bx.optimix.asia
 e:bx01.optimix.asia
 e:bypass.ad-stir.com
@@ -1385,7 +1356,6 @@ e:c.cintnetworks.com
 e:c.clicktale.net
 e:c.data.mob.com
 e:c.deployads.com
-e:c.evidon.com
 e:c.fqtag.com
 e:c.ftstats.com
 e:c.go-mpulse.net
@@ -1396,7 +1366,6 @@ e:c.l.qq.com
 e:c.lytics.io
 e:c.oracleinfinity.io.edgekey.net
 e:c.pub.network
-e:c.riskified.com
 e:c.socialannex.com
 e:c.steelhousemedia.com
 e:c.tpbid.com
@@ -1458,7 +1427,6 @@ e:cdn-cbc-v3.conductrics.com
 e:cdn-cf.postitial.com
 e:cdn-channels-pixel.ex.co
 e:cdn-engagement.inmarket.com
-e:cdn-eu.dynamicyield.com
 e:cdn-image.com
 e:cdn-inner-active.edgekey.net
 e:cdn-lb.vungle.akadns.net
@@ -1507,7 +1475,6 @@ e:cdn.boomtrain.com
 e:cdn.branch.io
 e:cdn.brandmetrics.com
 e:cdn.braze.eu
-e:cdn.brid.tv
 e:cdn.caprofitx.com
 e:cdn.civicscience.com
 e:cdn.clinch.co
@@ -1522,7 +1489,6 @@ e:cdn.destinilocators.com
 e:cdn.dimml.io
 e:cdn.districtm.ca
 e:cdn.districtm.io
-e:cdn.dynamicyield.com
 e:cdn.firstimpression.io
 e:cdn.flashtalking.com.edgekey.net
 e:cdn.flurry.com
@@ -1530,7 +1496,6 @@ e:cdn.fqtag.com
 e:cdn.g5e.com
 e:cdn.geodns.tubemogul.com
 e:cdn.gimbal.tech
-e:cdn.gladly.com
 e:cdn.gmossp-sp.jp
 e:cdn.gotraffic.net
 e:cdn.heapanalytics.com
@@ -1557,7 +1522,6 @@ e:cdn.logrocket.com
 e:cdn.logrocket.io
 e:cdn.madkudu.com
 e:cdn.maropost.com
-e:cdn.metalocator.com
 e:cdn.microad.jp
 e:cdn.ml314.com
 e:cdn.mmtro.com
@@ -1572,7 +1536,6 @@ e:cdn.natpal.com
 e:cdn.o333o.com
 e:cdn.okanjo.com
 e:cdn.onthe.io
-e:cdn.optimizely.com
 e:cdn.orangeclickmedia.com
 e:cdn.otherlevels.com
 e:cdn.p-n.io
@@ -1593,13 +1556,11 @@ e:cdn.segment.com
 e:cdn.segment.io
 e:cdn.segmentify.com
 e:cdn.selectablemedia.com
-e:cdn.siftscience.com
 e:cdn.simpleanalytics.io
 e:cdn.smartnews-ads.com
 e:cdn.socialannex.com
 e:cdn.speedcurve.com
 e:cdn.speedshiftmedia.com
-e:cdn.split.io
 e:cdn.spotxcdn.com
 e:cdn.spotxcdn.com.edgekey.net
 e:cdn.springserve.com
@@ -1607,11 +1568,9 @@ e:cdn.stackadapt.com
 e:cdn.steepto.com
 e:cdn.stickyadstv.com
 e:cdn.stickyadstv.com.akadns.net
-e:cdn.tagcommander.com
 e:cdn.tagular.com
 e:cdn.targetspot.com
 e:cdn.teads.tv.edgekey.net
-e:cdn.tinypass.com
 e:cdn.tpdads.com
 e:cdn.tsyndicate.com
 e:cdn.tt.omtrdc.net
@@ -1622,7 +1581,6 @@ e:cdn.unityads.unity3d.com
 e:cdn.uprivaladserver.net
 e:cdn.usebutton.com
 e:cdn.usefathom.com
-e:cdn.vidible.tv
 e:cdn.viewdeos.com
 e:cdn.viglink.com
 e:cdn.watchingthat.net
@@ -1682,8 +1640,6 @@ e:chartboost-imp.aarki.net
 e:chartboosts.com
 e:check.rayjump.com
 e:chidc2.outbrain.org
-e:choices.trustarc.com
-e:choices.truste.com
 e:ci.iasds01.com
 e:ciq.dmpxs.com
 e:cj.mplxtms.com
@@ -1748,8 +1704,6 @@ e:cmp-lb-ap-southeast.tubemogul.com
 e:cmp.advertising.com
 e:cmp.geodns.tubemogul.com
 e:cmp.optad360.io
-e:cmp.quantcast.com
-e:cmp.uniconsent.com
 e:cmplay.did.ijinshan.com
 e:cms.analytics.yahoo.com
 e:cnn.bounceexchange.com
@@ -1766,7 +1720,6 @@ e:co.vaicore.site
 e:co.vaicore.xyz
 e:code.directadvert.ru
 e:code.hot-mob.com
-e:code.metalocator.com
 e:code3.adtlgc.com
 e:coinzillatag.com
 e:col.eum-appdynamics.com
@@ -1794,7 +1747,6 @@ e:collector-12255.tvsquared.com
 e:collector-6651.tvsquared.com
 e:collector-9306.us.tvsquared.com
 e:collector-main.trafficmanager.net
-e:collector-px8fcgygk4.px-cloud.net
 e:collector.bughd.com
 e:collector.capturly.com
 e:collector.cdp.cnn.com
@@ -1891,7 +1843,6 @@ e:conversions.appsflyer.com
 e:conversions.clickmeter.com
 e:convertexperiments.com.edgekey.net
 e:conviva.com
-e:cookie-cdn.cookiepro.com
 e:cookie-matching.mediarithmics.com
 e:cookie-sync-service-prod.steelhousemedia.com
 e:cookie.vrtzads.com
@@ -1950,7 +1901,6 @@ e:ctv.truex.com
 e:cuebiq.com
 e:currency.prebid.org
 e:custom.yieldify.com
-e:customer.cludo.com
 e:customer.iad-03.braze.com
 e:customtraffic.impactradius.com
 e:cvt.mydas.mobi
@@ -1971,7 +1921,6 @@ e:d.adx.io
 e:d.ants.vn
 e:d.appsdt.com
 e:d.impactradius-event.com
-e:d.la1-c2-iad.salesforceliveagent.com
 e:d.mob.com
 e:d.monetate.net
 e:d.pub.network
@@ -1984,7 +1933,6 @@ e:dacdn.pushcrew.com
 e:dailymotion-cs.vpadn.com
 e:daraz-by.accengage.net
 e:dashapi.chartbeat.com
-e:dashboard.tinypass.com
 e:dat.funheroic.com
 e:data-beacons.s-onetag.com
 e:data-id.ads.oppomobile.com
@@ -2149,13 +2097,10 @@ e:e.apsalar.com
 e:e.cn.miaozhen.com
 e:e.de.inmobi.com
 e:e.deployads.com
-e:e.imguol.com
 e:e.qq.com
 e:e.serverbid.com
 e:e.zg-api.com
 e:e1345286.api.splkmobile.com
-e:e44177b6b805.cdn4.forter.com
-e:e7876.dscg.akamaiedge.net
 e:eacdn.com
 e:east.srv.stackadapt.com
 e:eastus-ssp.appgwv2.inmobi.com
@@ -2169,7 +2114,6 @@ e:ecs.mantisadnetwork.com
 e:edge-west.customer.io
 e:edge.safedk.com
 e:edge.sharethis.com
-e:edge.uniconsent.com
 e:edge.yieldify.com
 e:efcad85fded269f462c434c4c5f84654a17d4a77.cws.conviva.com
 e:ei-event-collector.us-east-1.elasticbeanstalk.com
@@ -2201,7 +2145,6 @@ e:engine.sponsorpay.com
 e:engine.spotscenered.info
 e:engine.widespace.com
 e:ensighten.com
-e:entitlements.jwplayer.com
 e:entitlements.kochava.com
 e:entree.igetget.com
 e:epiv.cardlytics.com
@@ -2288,7 +2231,6 @@ e:exc.mob.com
 e:exchange.adtrue.com
 e:execution-use.ci360.sas.com
 e:exp.360in.com
-e:experience.tinypass.com
 e:experiment.appadhoc.com
 e:ext-inv-cdn.prod.cloud.ogury.io
 e:extend.tv
@@ -2312,7 +2254,6 @@ e:fc.yahoo.com
 e:fcanafta.tt.omtrdc.net
 e:fcanr.tracking.miui.com
 e:fcd.autoads.asia
-e:fdfe4ed62699.cdn4.forter.com
 e:featured.perfectionholic.com
 e:fenrir-resolver.aprod.scopely.io
 e:ff1c0cc5.api.splkmobile.com
@@ -2370,7 +2311,6 @@ e:freewheel-match.dotomi.com
 e:freewheeleventsbidder-east.extend.tv
 e:front-logs.voodoo-ads.io
 e:frtn.socdm.com
-e:ftpcontent.worldnow.com
 e:fuse.forbes.com
 e:fusion-files-cf.pinsightmedia.com
 e:fusion-iad-dev-clogs-eqbrmmvphc.elasticbeanstalk.com
@@ -2431,11 +2371,9 @@ e:geocdn.unityads.unity3d.com
 e:geocode.usefomo.com
 e:geodns.tubemogul.com
 e:geoinfo.intowow.com
-e:geoip.cookieyes.com
 e:geoip.fotoable.net
 e:geoip.goforandroid.com
 e:geolocation.forbes.com
-e:geolocation.onetrust.com
 e:geoplugin.net
 e:geoworker.ayads.co
 e:get.civicscience.com
@@ -2476,9 +2414,7 @@ e:go.mmstat.com
 e:go.mobtrks.com
 e:go.oclasrv.com
 e:go.pub2srv.com
-e:go.redirectingat.com
 e:go.shareaholic.com
-e:go.skimresources.com
 e:go.vrvm.com
 e:go1.aniview.com
 e:go1.viewdeos.com
@@ -2506,7 +2442,6 @@ e:gtm04.nexac.com
 e:gtsdk.batmobi.net
 e:gu.dyntrk.com
 e:guard.mob.com
-e:guardianapps.co.uk
 e:gudja.iad-02.braze.com
 e:guess.mediav.com
 e:gumgum-match.dotomi.com
@@ -2521,7 +2456,6 @@ e:gwiq-v3.globalwebindex.net
 e:gwiqcdn.globalwebindex.net
 e:gxb.mmstat.com
 e:h-adashx.ut.taobao.com
-e:h.online-metrix.net
 e:h.parrable.com
 e:h12-media.com
 e:h30-deploy.hiconversion.com
@@ -2643,7 +2577,6 @@ e:id.api.glance.inmobi.com
 e:id.cxense.com
 e:id.sharedid.org
 e:id.sv.rkdms.com
-e:id.tinypass.com
 e:id1.cn
 e:identity.api.wmcdp.io
 e:identity.mparticle.com
@@ -2676,7 +2609,6 @@ e:images.cardlytics.com
 e:images.informatm.com
 e:images.perf-serving.com
 e:images.viglink.com
-e:images2.minutemediacdn.com
 e:images9.engageya.com
 e:imces.inmobi.com
 e:img-cdn.clinch.co
@@ -2686,7 +2618,6 @@ e:img.connatix.com
 e:img.en25.com
 e:img.macromill.com
 e:img.maropost.com
-e:img.riskified.com
 e:img.ssl.msdk.qq.com
 e:img2.autoimg.cn
 e:imgx.jampp.com
@@ -2842,7 +2773,6 @@ e:juiceadv.com
 e:k.streamrail.com
 e:k.tcp.push.mob.com
 e:kaffnet.com
-e:kake.images.worldnow.com
 e:kampyle.com
 e:karma.mdpcdn.com
 e:kejet.net
@@ -2887,8 +2817,6 @@ e:latam.adspecs.yahoo.com
 e:latency.agoop.net
 e:later-analytics-reports.s3-accelerate.amazonaws.com
 e:launches.appsflyer.com
-e:launchpad-wrapper.privacymanager.io
-e:launchpad.privacymanager.io
 e:lavanetwork.net
 e:lazy.rayjump.com
 e:lb-adsdis.mng-ads.com
@@ -3009,7 +2937,6 @@ e:lookup.qubit.com
 e:lotame-match.dotomi.com
 e:lovelydrum.com
 e:lp4.io
-e:lptag.liveperson.net
 e:ls.skimresources.com
 e:ls.srvcs.tumblr.com
 e:lululemonspna.btttag.com
@@ -3082,7 +3009,6 @@ e:matomy.com
 e:maven.blueconic.net
 e:max-l.mediav.com
 e:maxonclick.com
-e:mb-cdn.stocard.de
 e:mbid.marfeelrev.com
 e:mblapi.ssl2.duapps.com
 e:mboxedge17.tt.omtrdc.net
@@ -3228,7 +3154,6 @@ e:morgdog.springserve.com
 e:most-popular-info.g5e.com
 e:mozbar.moz.com
 e:mp5-wl.mobileposse.com
-e:mparticle.map.fastly.net
 e:mparticle.uc.cn
 e:mplusps.ims.vodafone.com
 e:mpluswf.ims.vodafone.com
@@ -3318,7 +3243,6 @@ e:nexac.com
 e:nexstar.blueconic.net
 e:next.lenzmx.com
 e:nextclick.pl
-e:nextgen.guardianapps.co.uk
 e:nexus.ensighten.com
 e:nginxborder-server.naiadsystems.com
 e:nightswatch-go-collector-y2.yieldify-production.com
@@ -3367,7 +3291,6 @@ e:onelink.appsflyer.com
 e:onepush.query.yahoo.com
 e:onetag-geo.s-onetag.com
 e:onetag.io.edgekey.net
-e:online-metrix.net
 e:online.mobify.net
 e:onrt-stsdk.vivo.com.cn
 e:onrt-stsdk.vivoglobal.com
@@ -3403,7 +3326,6 @@ e:origin.optimost.io
 e:orion.iad.appboy.com
 e:ort-stsdk.vivo.com.cn
 e:ort.stsdk.vivo.com.cn
-e:osimg.nbcuni.com
 e:other.upqzfile.com
 e:otherlevels.com
 e:ouplog.umeng.com
@@ -3604,11 +3526,8 @@ e:prebid.deepintent.com
 e:prebid.districtm.ca
 e:prebid.media.net
 e:prebid.s-onetag.com
-e:preferences.truste.com
 e:premiumsrv.aniview.com
 e:presentationtracking.netflix.com
-e:privacy-policy.truste.com
-e:privacy.commander1.com
 e:privy.com
 e:pro.marinsm.com
 e:prod-ads.aerserv.com
@@ -3636,7 +3555,6 @@ e:prod.pw.analytics.console.aws.a2z.com
 e:prod.sift.co
 e:prod.tahoe-analytics.publishers.advertising.a2z.com
 e:production-adkviewtrackingtagserver.ap-northeast-1.elasticbeanstalk.com
-e:production-cmp.isgprivacy.cbsi.com
 e:production.wootric.com
 e:production.wootric.com.herokudns.com
 e:profile-api-prod-elb.53.localytics.com
@@ -3704,7 +3622,6 @@ e:pythagore.demdex.net
 e:pyxis.iad.appboy.com
 e:q.adrta.com
 e:q.myvisualiq.net
-e:q4mn.adj.st
 e:qccoccocmedia.vn
 e:qps.cint.com
 e:qring-tms.qq.com
@@ -3729,7 +3646,6 @@ e:r0.mradx.net
 e:r1.visualwebsiteoptimizer.com
 e:r2.visualwebsiteoptimizer.com
 e:r3.visualwebsiteoptimizer.com
-e:r8qs.adj.st
 e:rambler.pushwoosh.com
 e:ravm.tv
 e:rayjump.com
@@ -3869,7 +3785,6 @@ e:s.adx.io
 e:s.beop.io
 e:s.btstatic.com
 e:s.c.appier.net
-e:s.click.aliexpress.com
 e:s.d.adup-tech.com
 e:s.dpmsrv.com
 e:s.effectivemeasure.net
@@ -3979,7 +3894,6 @@ e:sdk.appbrain.com
 e:sdk.appsflyer.com
 e:sdk.appsflyer.tk
 e:sdk.apptentive.com
-e:sdk.asapp.com
 e:sdk.batmobi.net
 e:sdk.collabollc.com
 e:sdk.consoliads.com
@@ -4015,7 +3929,6 @@ e:sdk.push.mob.com
 e:sdk.qikify.com
 e:sdk.resu.io
 e:sdk.scopely.io
-e:sdk.split.io
 e:sdk.starbolt.io
 e:sdk.stat.foreign.nearme.com.cn
 e:sdk.streamrail.com
@@ -4030,7 +3943,6 @@ e:sdk6.ibm.xtify.com
 e:sdk8.ibm.xtify.com
 e:sdkapi.kookong.com
 e:sdkapi.netmera.com
-e:sdkapicdn.applanga.com
 e:sdkapp.mobile.sina.cn
 e:sdkconf.msstatic.com
 e:sdkconfig.ad.india.xiaomi.com
@@ -4091,7 +4003,6 @@ e:serve.uberads.com
 e:servebom.com
 e:server.bidstack.com
 e:server.connecto.io
-e:server.iad.liveperson.net
 e:server.idreams.pl
 e:server.seadform.net
 e:server.smartytech.io
@@ -4102,7 +4013,6 @@ e:service.maxymiser.net
 e:service.sponsorpay.com
 e:servicelayer.king.com
 e:servicer.lentainform.com
-e:services.brid.tv
 e:services.brightline.tv
 e:services.cdn.speedshiftmedia.com
 e:services.xg4ken.com
@@ -4191,7 +4101,6 @@ e:slog.trackingio.com
 e:smaato-match.dotomi.com
 e:smaato.com
 e:smadex.com
-e:smart.link
 e:smart.mobvista.com
 e:smetrics.aa.com
 e:smetrics.att.com
@@ -4221,7 +4130,6 @@ e:snippet.omm.crownpeak.com
 e:snowplow.ownlocal.com
 e:snrtp-cdn.marketo.com
 e:snrtp1.marketo.com
-e:snssdk1233.onelink.me
 e:socdm.com
 e:sociaplus.com
 e:sociomantic.com
@@ -4234,7 +4142,6 @@ e:sonata-notifications.taptapnetworks.com
 e:sor-sdk.follow-apps.com
 e:soundpublishing.blueconic.net
 e:source.bidgear.com
-e:sourcepoint.vice.com
 e:southwestairlines.tt.omtrdc.net
 e:sp.advertising.com
 e:sp.analytics.yahoo.com
@@ -4306,7 +4213,6 @@ e:static-ssl.mediav.com
 e:static-tagr.gd1.mookie1.com
 e:static.a-ads.com
 e:static.accesstrade.vn
-e:static.addtoany.com
 e:static.ads-twitter.com
 e:static.adzerk.net
 e:static.adziff.com
@@ -4332,10 +4238,8 @@ e:static.innovid.com
 e:static.intentarget.com
 e:static.iterable.com
 e:static.jampp.com
-e:static.klaviyo.com
 e:static.leaddyno.com
 e:static.leadpages.net
-e:static.locallogic.co
 e:static.masoffer.net
 e:static.media.net
 e:static.mediarithmics.com
@@ -4345,10 +4249,8 @@ e:static.narrativ.com
 e:static.parsely.com
 e:static.polarcdn.com
 e:static.privacytrck.com
-e:static.returngo.ai
 e:static.rqmob.com
 e:static.scroll.com
-e:static.securedtouch.com
 e:static.shareasale.com
 e:static.sojern.com
 e:static.ssacdn.com
@@ -4365,8 +4267,6 @@ e:static.zdbb.net
 e:static.ziffdavis.com
 e:static.ziftsolutions.com
 e:static2.chartbeat.com
-e:statics-marketingsites-eus-ms-com.akamaized.net
-e:statics-marketingsites-neu-ms-com.akamaized.net
 e:stats-5-split-vohnu.s.innovid.com.akadns.net
 e:stats-dev.brid.tv
 e:stats.abbi.io
@@ -4434,7 +4334,6 @@ e:swa.demdex.net
 e:sweb.ulta.com
 e:switchboard.mixpanel.com
 e:swrve.com
-e:sxj8.adj.st
 e:syd-col.eum-appdynamics.com
 e:sygic-api.infinario.com
 e:synacor-match.dotomi.com
@@ -4537,7 +4436,6 @@ e:tagr-gcp-lb1-use1.mookie1.com
 e:tagr-gcp-odr-use1.mookie1.com
 e:tagr-gcp-xs2-use1.mookie1.com
 e:tags-cdn.deployads.com
-e:tags-eu.tiqcdn.com
 e:tags-prod.vrvm.com
 e:tags.acmeaom.com
 e:tags.adsafety.net
@@ -4554,7 +4452,6 @@ e:tags.onscroll.com
 e:tags.premiumads.com.br
 e:tags.srv.stackadapt.com
 e:tags.t.tailtarget.com
-e:tags.tiqcdn.com
 e:tags.us.onscroll.com
 e:tags.viewdeos.com
 e:tajs.qq.com
@@ -4598,7 +4495,6 @@ e:tg.dr.socdm.com
 e:tg1.aniview.com
 e:th-gmtdmp.mookie1.com
 e:theoremreach.com
-e:thetimmedia.site
 e:thetrafficstat.net
 e:thind.unityads.unity3d.com
 e:thinknear-hosted.thinknearhub.com
@@ -4738,7 +4634,6 @@ e:tremormedia.com
 e:trialpay.com
 e:tribez.game-insight.com
 e:triggers.wfxtriggers.com
-e:trinity-player.thetimmedia.site
 e:trinitymirror.grapeshot.co.uk
 e:triplelift-match.dotomi.com
 e:trk-int.addealsnetwork.com
@@ -4749,7 +4644,6 @@ e:trk.games-to-run123.com
 e:trk.hot-mob.com
 e:trk.in25app.com
 e:trk.kissmetrics.com
-e:trk.klclick1.com
 e:trk.pinterest.com
 e:trk.superads.cn
 e:trk.vidible.tv
@@ -4797,7 +4691,6 @@ e:ujm.hansel.io
 e:uk-script.dotmetrics.net
 e:uk.ads.justpremium.com
 e:ul.a.mobimagic.com
-e:ulink.adjust.com
 e:ulogs.umeng.com
 e:ulogs.umengcloud.com
 e:umbel.com
@@ -4829,7 +4722,6 @@ e:ups.analytics.yahoo.com
 e:ups.demdex.net
 e:upsight-api.com
 e:upsnap.com
-e:us-1.gladly.com
 e:us-central1-adaptive-growth.cloudfunctions.net
 e:us-east-1.event.prod.bidr.io
 e:us-east-1.prod.pr.analytics.console.aws.a2z.com
@@ -4952,7 +4844,6 @@ e:visitor-service.tealiumiq.com
 e:visualrevenue.com
 e:vivaki.demdex.net
 e:vm5apis.com
-e:vms.bluebillywig.com
 e:vmweb.net
 e:vn-gmtdmp.mookie1.com
 e:vn-platform.bidgear.com
@@ -5007,14 +4898,12 @@ e:websdk.appsflyer.com
 e:websdk.moengage.com
 e:webtracker.jp
 e:webview.unityads.unity3d.com
-e:weighted.com.akadns.net
 e:wetter.pushwoosh.com
 e:wgo.mmstat.com
 e:whitelabel.media.net
 e:who.nie.easebar.com
 e:whos.amung.us
 e:widespace.com
-e:widget-cdn.rpxnow.com
 e:widget.beop.io
 e:widget.engageya.com
 e:widget.fitanalytics.com
@@ -5038,7 +4927,6 @@ e:wildcard.outbrain.com.edgekey.net
 e:wildcard.outbrainimg.com.edgekey.net
 e:wildcard.owneriq.net.edgekey.net
 e:wildcard46.akstat.io.edgekey.net
-e:wish.securedtouch.com
 e:wl.aniview.com.edgekey.net
 e:wlb1.cdn.stickyadstv.com.akadns.net
 e:wlb2.cdn.stickyadstv.com.akadns.net
@@ -5081,8 +4969,6 @@ e:www.leanplum.com
 e:www.lightboxcdn.com
 e:www.localytics.com
 e:www.mczbf.com
-e:www.newsbreak.com
-e:www.npttech.com
 e:www.sc.pages03.net
 e:www.srmdata-us.com
 e:www.srmdata.com
@@ -5137,7 +5023,6 @@ e:zcoup.com
 e:zeus.ad.intl.xiaomi.com
 e:zeus.ad.xiaomi.com
 e:zgsdk.zhugeio.com
-e:ziffdavis.com
 e:zj.dcys.ijinshan.com
 e:zplayer-trk.zdn.vn
 e:zplayer.trk.zapps.vn

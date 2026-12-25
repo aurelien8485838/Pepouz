@@ -1,8 +1,11 @@
-service airfrance.fr
-pratique magicmaman.com
-public urssaf.fr
-pratique passeportsante.net
-service sncf-connect.com
-service doctolib.fr
-banque lcl.fr
-public impots.gouv.fr
+presse lemonde.fr lefigaro.fr leparisien.fr ouest-france.fr sudouest.fr ladepeche.fr francetvinfo.fr bfmtv.com 20minutes.fr liberation.fr lesechos.fr latribune.fr lepoint.fr lexpress.fr nouvelobs.com marianne.net midilibre.fr laprovence.com nicematin.com lavoixdunord.fr letelegramme.fr dna.fr estrepublicain.fr leprogres.fr ledauphine.com actu.fr europe1.fr rtl.fr rmc.bfmtv.com cnews.fr tf1info.fr radiofrance.fr courrierinternational.com huffingtonpost.fr capital.fr challenges.fr boursorama.com zonebourse.com lindependant.fr charentelibre.fr
+sport lequipe.fr eurosport.fr sofoot.com footmercato.net maxifoot.fr rugbyrama.fr foot01.com
+loisir allocine.fr programme-tv.net telerama.fr telestar.fr voici.fr gala.fr closermag.fr purepeople.com public.fr premiere.fr jeuxvideo.com gamekult.com melty.fr konbini.com topito.com
+pratique marmiton.org 750g.com cuisineaz.com meteofrance.com tameteo.com lachainemeteo.com journaldesfemmes.fr aufeminin.com doctissimo.fr passeportsante.net magicmaman.com commentcamarche.net 01net.com lesnumeriques.com frandroid.com numerama.com clubic.com futura-sciences.com larousse.fr linternaute.com notretemps.com femmeactuelle.fr marieclaire.fr elle.fr cosmopolitan.fr maison-travaux.fr
+achat cdiscount.com fnac.com darty.com boulanger.com leroymerlin.fr castorama.fr manomano.fr ikea.com decathlon.fr carrefour.fr auchan.fr e.leclerc intermarche.com lidl.fr laredoute.fr zalando.fr sephora.fr yves-rocher.fr kiabi.com veepee.fr showroomprive.com rakuten.com backmarket.fr conforama.fr but.fr
+annonce leboncoin.fr seloger.com pap.fr lacentrale.fr autoscout24.fr vinted.fr bienici.com logic-immo.com caradisiac.com largus.fr
+service laposte.fr orange.fr free.fr sfr.fr bouyguestelecom.fr edf.fr engie.fr sncf-connect.com ratp.fr airfrance.fr booking.com blablacar.fr mappy.com pagesjaunes.fr doctolib.fr
+banque credit-agricole.fr labanquepostale.fr boursobank.com bnpparibas.net societegenerale.fr caisse-epargne.fr banquepopulaire.fr creditmutuel.fr cic.fr lcl.fr hellobank.fr fortuneo.fr
+public impots.gouv.fr service-public.fr ameli.fr caf.fr francetravail.fr ants.gouv.fr franceconnect.gouv.fr lassuranceretraite.fr urssaf.fr legifrance.gouv.fr education.gouv.fr sante.fr
+sante mgen.fr harmonie-mutuelle.fr malakoffhumanis.com macif.fr maif.fr matmut.fr axa.fr groupama.fr
+video france.tv tf1.fr m6.fr arte.tv dailymotion.com youtube.com twitch.tv deezer.com spotify.com molotov.tv
