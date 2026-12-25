@@ -5,6 +5,7 @@ public final class TcpHealthTest {
  public static void main(String[] args)throws Exception{
   TcpHealth h=new TcpHealth();ok(h.running());ok(h.state()==TcpHealth.State.STARTING);
   h.ready(4);h.ready(4);ok(h.state()==TcpHealth.State.STARTING);h.ready(6);ok(h.state()==TcpHealth.State.READY);
+  TcpHealth six=new TcpHealth();six.ready(6);six.ready(6);ok(six.state()==TcpHealth.State.STARTING);six.ready(4);ok(six.state()==TcpHealth.State.READY);
   ok(h.fail());ok(!h.running());ok(h.state()==TcpHealth.State.DEGRADED);h.ready(4);h.ready(6);ok(h.state()==TcpHealth.State.DEGRADED);ok(!h.fail());
   h.stop();ok(h.state()==TcpHealth.State.STOPPED);ok(!h.running());ok(!h.fail());h.ready(6);ok(h.state()==TcpHealth.State.STOPPED);
   TcpHealth next=new TcpHealth();ok(next.running());ok(next.fail());next.ready(6);next.ready(4);ok(next.state()==TcpHealth.State.DEGRADED);

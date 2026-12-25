@@ -74,7 +74,7 @@ tour() { # suffix
   tap 'Activité' > /dev/null && look "activite$1"
   for page in 'Exceptions' 'Sécurité du téléphone' "Comment fonctionne Pépouz'" 'Aide et contact' "Soutenir Pépouz'" 'À propos'; do
     adb shell input keyevent 3; adb shell am start -n $pkg/.MainActivity > /dev/null; sleep 1; tap 'Réglages' > /dev/null; sleep 1; look "reglages$1"
-    if tap "$page" > /dev/null; then look "$page$1"; down; look "$page$1-bas"; down; look "$page$1-fin"; adb shell input keyevent 4; else echo "PAGE $page$1 introuvable"; sed 's/\xc2\xa0/ /g' "$RUNNER_TEMP/q.xml" | grep -oE 'text="[^"]{2,60}"' | head -20; fi
+    if tap "$page" > /dev/null || { adb shell input swipe 540 600 540 1800 300; tap "$page" > /dev/null; }; then look "$page$1"; down; look "$page$1-bas"; down; look "$page$1-fin"; adb shell input keyevent 4; else fails=$((fails+1)); echo "PAGE $page$1 introuvable"; sed 's/\xc2\xa0/ /g' "$RUNNER_TEMP/q.xml" | grep -oE 'text="[^"]{2,60}"' | head -20; fi
   done; }
 tour ""; adb shell settings put system font_scale 2.0; sleep 3; tour "-texte-double"; adb shell settings put system font_scale 1.0; sleep 2
 fact accessibilite-chaque-action-nommee-et-assez-grande "$([ "$fails" = 0 ] && echo yes || echo no)"

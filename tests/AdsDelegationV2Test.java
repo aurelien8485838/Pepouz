@@ -49,6 +49,29 @@ public final class AdsDelegationV2Test {
         reject(()->DelegatedFeedTrust.canonicalV2(ADS,"adaway",delegate,1,2,NOW,NOW+DAY,hash(body),3,11));
         reject(()->DelegatedFeedTrust.canonicalV2(SecurityFeedManifest.Family.SECURITY,"adaway",delegate,1,2,NOW,NOW+DAY,hash(body),3,9));
 
+        // A stored feed is served only inside the validity of its mandate, first instant included, last one excluded.
+        var record=trust.verifyFeed(good,2,NOW);
+        trust.requireScope(record,NOW);trust.requireScope(record,record.expires()-1);
+        for(long at:new long[]{NOW-DAY-1,record.expires(),NOW+40*DAY,NOW+400*DAY})reject(()->trust.requireScope(record,at));
+        reject(()->trust.requireScope(null,NOW));reject(()->trust.verifyFeed(null,0,NOW));reject(()->trust.verifyFeed(good,-1,NOW));reject(()->trust.verifyFeed(good,2,NOW-DAY-1));
+        // Each field refused alone: nothing else in these mandates is wrong.
+        for(long[] w:new long[][]{{0,2,NOW,NOW+DAY,3,9},{1,-1,NOW,NOW+DAY,3,9},{1,2,-1,DAY,3,9},{1,2,NOW,NOW,3,9},{1,2,NOW,NOW+DAY,2,9},{1,2,NOW,NOW+DAY,9,3}})
+            reject(()->DelegatedFeedTrust.canonicalV2(ADS,"adaway",delegate,w[0],w[1],w[2],w[3],hash(body),w[4],w[5]));
+        reject(()->DelegatedFeedTrust.canonicalV2(ADS,"other",delegate,1,2,NOW,NOW+DAY,hash(body),3,9));reject(()->DelegatedFeedTrust.canonicalV2(ADS,"adaway",delegate,1,2,NOW,NOW+DAY,null,3,9));reject(()->DelegatedFeedTrust.canonicalV2(ADS,"adaway",delegate,1,2,NOW,NOW+DAY,new byte[31],3,9));
+        for(byte[] bad:new byte[][]{null,new byte[0],new byte[1025]})reject(()->DelegatedFeedTrust.decodeV2(ADS,"adaway",delegate,root,rootPin,checkpoint,bad,sig,NOW));
+        reject(()->DelegatedFeedTrust.decodeV2(ADS,"adaway",root,root,rootPin,checkpoint,message,sig,NOW));reject(()->DelegatedFeedTrust.decodeV2(null,"adaway",delegate,root,rootPin,checkpoint,message,sig,NOW));
+        trust.requireConfiguration(ADS,"adaway",delegate);reject(()->trust.requireConfiguration(ADS,"adaway",root));reject(()->trust.requireConfiguration(ADS,"adaway",null));reject(()->trust.requireConfiguration(ADS,"x",delegate));
+        // Declared by a signature, yet refused for one reason each.
+        reject(()->SecurityFeedManifest.verify(ADS,"adaway",null,2,NOW,good.source,good.sequence,good.expires,good.length,good.digest(),good.signature()));
+        reject(()->SecurityFeedManifest.verify(ADS,"adaway",delegate,-1,NOW,good.source,good.sequence,good.expires,good.length,good.digest(),good.signature()));
+        reject(()->SecurityFeedManifest.verify(ADS,"adaway",delegate,2,-1,good.source,good.sequence,good.expires,good.length,good.digest(),good.signature()));
+        for(byte[] bad:new byte[][]{null,new byte[0],new byte[513]})reject(()->SecurityFeedManifest.verify(ADS,"adaway",delegate,2,NOW,good.source,good.sequence,good.expires,good.length,good.digest(),bad));
+        // Trust keys: 2048 to 4096 bits, never less, never more.
+        for(int bits:new int[]{1024,2048,4096,5120}){
+            var weak=KeyFactory.getInstance("RSA").generatePublic(new java.security.spec.RSAPublicKeySpec(java.math.BigInteger.ONE.shiftLeft(bits-1).setBit(0),java.math.BigInteger.valueOf(65537)));
+            if(bits==2048||bits==4096)new SecurityFeedCoordinator.Trust("adaway","https://example.invalid/body",weak);else reject(()->new SecurityFeedCoordinator.Trust("adaway","https://example.invalid/body",weak));
+        }
+
         Path dir=Files.createTempDirectory("ads-scope-migrate");
         try{
             var old=new SecurityFeedStore(dir,"adaway",direct,ADS);
