@@ -6,7 +6,7 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Home itself: a column given exactly the visible height, which fits its face and its words inside. */
+/** Home and the first page: a column given exactly the visible height, which fits its face and its words inside. */
 final class HomeColumn extends LinearLayout {
     private FaceView face;
     private AdaptiveCounterView counter;
@@ -14,7 +14,7 @@ final class HomeColumn extends LinearLayout {
     private float[] sizes;
     private String fitted="";
     HomeColumn(Context c){super(c);setOrientation(VERTICAL);}
-    /** Called once everything is in place: the sizes found now are the ones wanted when there is room. */
+    /** Without a counter on the first page. Called once everything is in place: the sizes found now are the ones wanted when there is room. */
     void fit(FaceView face,AdaptiveCounterView counter,TextView... words){
         this.face=face;this.counter=counter;this.words=words;sizes=new float[words.length];
         for(int i=0;i<words.length;i++)sizes[i]=words[i].getTextSize();
@@ -23,7 +23,8 @@ final class HomeColumn extends LinearLayout {
         if(words!=null&&MeasureSpec.getMode(heightSpec)!=MeasureSpec.UNSPECIFIED){
             int width=MeasureSpec.getSize(widthSpec),height=MeasureSpec.getSize(heightSpec);
             // The search runs again only when something changed: resizing text asks Android for one more pass.
-            StringBuilder now=new StringBuilder().append(width).append('x').append(height).append(counter.exact());
+            StringBuilder now=new StringBuilder().append(width).append('x').append(height);
+            if(counter!=null)now.append(counter.exact());
             for(TextView v:words)now.append('|').append(v.getVisibility()).append(v.getText());
             if(!now.toString().equals(fitted)){fitted=now.toString();search(width,height);}
         }
@@ -44,6 +45,6 @@ final class HomeColumn extends LinearLayout {
     }
     private void resize(float scale){
         for(int i=0;i<words.length;i++)if(words[i].getTextSize()!=sizes[i]*scale)words[i].setTextSize(TypedValue.COMPLEX_UNIT_PX,sizes[i]*scale);
-        counter.scale(scale);
+        if(counter!=null)counter.scale(scale);
     }
 }

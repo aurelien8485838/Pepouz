@@ -12,7 +12,7 @@
         <property android:name="android.window.PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERRIDE" android:value="false"/>
         <property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESIZEABLE_ACTIVITY_OVERRIDES" android:value="false"/>
         <property android:name="android.window.PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_FULLSCREEN_OVERRIDE" android:value="false"/>
-        <activity android:name=".MainActivity" android:launchMode="singleTop" android:screenOrientation="portrait" android:resizeableActivity="false" android:windowSoftInputMode="stateAlwaysHidden" android:exported="true" android:theme="@style/PepouzLaunchTheme">
+        <activity android:name=".MainActivity" android:launchMode="singleTop" android:screenOrientation="portrait" android:windowSoftInputMode="stateAlwaysHidden" android:exported="true" android:theme="@style/PepouzLaunchTheme">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
         <service android:name=".DnsVpn" android:permission="android.permission.BIND_VPN_SERVICE" android:exported="true" android:foregroundServiceType="specialUse">

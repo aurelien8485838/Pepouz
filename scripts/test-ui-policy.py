@@ -459,9 +459,12 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('fit(face,homeAdvertisingCount,brand,status,statusDetail,homeCountLabel,exceptionStatus)',home)
         self.assertEqual(home.count('l.addView('),6)
         self.assertIn('HomeFit.of(',h)
+        welcome=self.main('private void showWelcome(boolean first)')
+        self.assertIn('new BrandUi.Page(this,true)',welcome);self.assertIn('l.fit(smile,null,title,message,free,go,vpn)',welcome)
         m=(ROOT/'app/src/main/AndroidManifest.xml').read_text(encoding='utf-8')
         self.assertEqual(m.count('<activity '),1);self.assertEqual(m.count('android:screenOrientation="portrait"'),1)
-        self.assertIn('android:resizeableActivity="false"',m);self.assertIn('PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERRIDE" android:value="false"',m)
+        # Refusing to be resized would put black bars around the page when a foldable opens: seen on 2026-12-25.
+        self.assertNotIn('resizeableActivity',m);self.assertIn('PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERRIDE" android:value="false"',m)
         for f in (ROOT/'app/src/main/java').rglob('*.java'):self.assertNotIn('setRequestedOrientation',f.read_text(encoding='utf-8'),f.name)
 
     def test_pages_are_lazy_and_drafts_never_survive(self):
