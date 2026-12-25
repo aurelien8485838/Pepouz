@@ -1,3 +1,22 @@
+## 25 décembre 2026 — audit sévère de Pépouz’ Filter Lab, liste n° 4 prête à signer
+
+| Id | Gravité | Constat | Correction | Preuve |
+| --- | --- | --- | --- | --- |
+| FL-01 | Majeure | La liste « à ne jamais bloquer » ne contrôlait que nos règles, pas celles d’AdAway : 115 noms bloqués en ligne à tort (consentement, liens de boutiques, abonnements de presse, antifraude, assistance), dont `cmp.quantcast.com` et `ads.google.com` | `filter-lab/supplement/exceptions.txt` l’emporte sur toutes les sources ; une règle maison qui contredit la liste fait échouer la fabrication | `test_exempt_names_win_over_every_source` ; comparaison avec sept listes publiques |
+| FL-02 | Majeure | Rien ne prévenait avant l’expiration d’un jeton GitHub ou Cloudflare ; date réelle inconnue de l’agent | Contrôle hebdomadaire en lecture seule, échec dès 35 jours avant | `test-check-access-expiry.py`. **À installer sur `main`** |
+| FL-03 | Majeure | Rappel de signature du mandat : simple avertissement sans message. Premier échec visible 5 jours avant l’arrêt du filtre | `--mandate-deadline`, même contrôle hebdomadaire, 30 jours avant | `DeadlineTest`. **À installer sur `main`** |
+| FL-04 | Moyenne | Publicités et mesureurs français encore permis | 48 règles, reconnues à leurs adresses sur 157 sites relus avec les deux listes | 3 356 → 1 768 demandes, d’après des listes tierces (avant retrait de `dm-event.net`) |
+| FL-05 | Moyenne (essais) | Beaucoup de garde-fous de publication sans test qui les prouve un par un | `test_publication_refusals`, `test_trust_refusals`, `test_state_refusals` | Tous les garde-fous attaqués ont refusé ; aucun défaut du code trouvé |
+| FL-06 | Mineure | 661 règles sur 5 466 désignent des noms disparus (12 %) | Aucune : sans effet sur le téléphone, retirées par AdAway à son rythme | Exécution 51839801949 |
+| FL-07 | Mineure | GitHub saute des passages : 2 à 4 par jour au lieu de 4 | Aucune : la prolongation dispose de 7 jours | Horaires réels du 19 au 25 décembre |
+
+- Erreurs volontaires : 1 568 dans dix modules. Un premier passage avec une partie des tests laissait passer un peu plus de la moitié ; ce chiffre exagérait le trou. Après les nouveaux tests, survivantes : `ads_remote_state` 13 sur 195, `ads_pages_worker` 43 sur 211. Les autres survivantes relues sont des gardes redondantes, des bornes équivalentes ou des fonctions non utilisées en production ; toutes n’ont pas été prouvées équivalentes.
+- Liste candidate : 5 354 règles (48 ajoutées, 160 retirées dont 45 couvertes par une règle plus large), SHA-256 `20c02603a8f58071088a67ba348453d7cc18d1e399d4eec26333eb9e20b181ad`, exécution 51850448819. Qualification 51850448824 réussie, Linux et Windows.
+- Pages relues : écarts dus à une région refusée, un anti-robot ou un autre article. Le Figaro : article identique, seul l’encart Taboola disparaît. Vidéos lues pareil : RTL, BFM, franceinfo. Dailymotion non vérifiable ici : `dm-event.net` laissé permis.
+- Non prouvé : effet réel des 115 noms sur les applications ; aucun essai de paiement ni de connexion.
+- Points uniques qui restent : clés du propriétaire (copie de secours à confirmer), compte Cloudflare, dépôt privé d’état, `main` non protégée. Filtre valable jusqu’au 23 janvier 2027 si tout s’arrête.
+- Reste : signature du mandat n° 4, installation, puis accord pour `main`.
+
 ## 25 décembre 2026 — mandat n° 3 en ligne, génération 16
 
 - Accord du propriétaire (20 h 33), PR n° 9 fusionnée (`78e971be`). Mise en ligne 51837490883 : `MANDATE_SUCCEEDED`, relecture publique vérifiée. Surveillance indépendante 51837645188 réussie.
