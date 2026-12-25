@@ -65,8 +65,17 @@ final class BrandUi {
     /** The list fades out above the navigation instead of being cut; nothing fades under the coloured band. */
     static final class Page extends ScrollView {
         int ground;
-        Page(Context c) { super(c); ground = c.getColor(R.color.pepouz_background); setVerticalFadingEdgeEnabled(true); setFadingEdgeLength(dp(c, 28)); }
+        /** Home fits its height: it never scrolls, whatever the phone, the text size or the message. */
+        final boolean still;
+        Page(Context c, boolean still) { super(c); this.still = still; ground = c.getColor(R.color.pepouz_background); setVerticalFadingEdgeEnabled(true); setFadingEdgeLength(dp(c, 28)); }
         @Override protected float getTopFadingEdgeStrength() { return 0f; }
+        @Override protected float getBottomFadingEdgeStrength() { return still ? 0f : super.getBottomFadingEdgeStrength(); }
+        @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e) { return !still && super.onInterceptTouchEvent(e); }
+        @Override public boolean onTouchEvent(android.view.MotionEvent e) { return !still && super.onTouchEvent(e); }
+        @Override protected void measureChildWithMargins(View child, int width, int usedWidth, int height, int usedHeight) {
+            if (!still) { super.measureChildWithMargins(child, width, usedWidth, height, usedHeight); return; }
+            child.measure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(width), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(height), MeasureSpec.EXACTLY));
+        }
         // A plain colour lets Android draw the fade as one gradient, without an off-screen layer.
         @Override public int getSolidColor() { return ground; }
     }
@@ -75,7 +84,9 @@ final class BrandUi {
         scroll.setFillViewport(true);
         scroll.setId(R.id.ui_scroll);
         scroll.setBackgroundColor(c.getColor(R.color.pepouz_background));
-        LinearLayout l = new LinearLayout(c);
+        boolean still = scroll instanceof Page && ((Page) scroll).still;
+        if (still) { scroll.setVerticalScrollBarEnabled(false); scroll.setOverScrollMode(View.OVER_SCROLL_NEVER); }
+        LinearLayout l = still ? new HomeColumn(c) : new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
         int pad = margin(c), side = side(c);
         l.setPadding(side, pad, side, pad);l.setClipToPadding(false);

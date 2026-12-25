@@ -12,6 +12,7 @@ final class AdaptiveCounterView extends TextView {
     private final boolean allowCompact;
     private final int[] sizes;
     private String exact="",compact="";
+    private float scale=1f;
     AdaptiveCounterView(Context context,boolean allowCompact){
         super(context);
         this.allowCompact=allowCompact;
@@ -32,8 +33,11 @@ final class AdaptiveCounterView extends TextView {
         setContentDescription(exact);
         requestLayout();
     }
+    /** A smaller Home shrinks its figure with its words. */
+    void scale(float value){if(scale!=value){scale=value;requestLayout();}}
+    String exact(){return exact;}
     private float pixels(int sp){
-        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,sp,getResources().getDisplayMetrics());
+        return scale*TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,sp,getResources().getDisplayMetrics());
     }
     private boolean fits(String value,int sp,int width){
         measurement.setTextSize(pixels(sp));
@@ -57,7 +61,7 @@ final class AdaptiveCounterView extends TextView {
         // Never ellipsize. If even the minimum accessible size does not fit,
         // allow the exact number to wrap rather than hide digits.
         if(!android.text.TextUtils.equals(getText(),display))setText(display);
-        if(getTextSize()!=pixels(size))setTextSize(size);
+        if(getTextSize()!=pixels(size))setTextSize(TypedValue.COMPLEX_UNIT_PX,pixels(size));
         super.onMeasure(widthSpec,heightSpec);
     }
 }

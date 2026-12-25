@@ -222,7 +222,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         }
     }
     private LinearLayout page(MainTab tab){
-        ScrollView scroll=new BrandUi.Page(this);
+        ScrollView scroll=new BrandUi.Page(this,tab==MainTab.HOME);
         LinearLayout content=BrandUi.content(scroll);
         scroll.setId(tab==MainTab.HOME?R.id.ui_scroll:tab==MainTab.ACTIVITY?R.id.ui_scroll_activity:tab==MainTab.SETTINGS?R.id.ui_scroll_settings:View.NO_ID);
         if(Build.VERSION.SDK_INT>=28)scroll.setAccessibilityPaneTitle(getText(titleOf(tab)));
@@ -443,7 +443,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
 
     // ---- Home
     private void buildHome(LinearLayout l){
-        l.setClipChildren(false);l.setPadding(l.getPaddingLeft(),BrandUi.shortScreen(this)?dp(4):l.getPaddingTop(),l.getPaddingRight(),dp(BrandUi.shortScreen(this)?0:8));
+        l.setClipChildren(false);l.setPadding(l.getPaddingLeft(),BrandUi.shortScreen(this)?dp(4):l.getPaddingTop(),l.getPaddingRight(),dp(BrandUi.shortScreen(this)?4:8));
         brand=words(getString(R.string.app_name),22);bold(brand);l.addView(brand);
         face=new FaceView(this,false);face.setOnTouchListener((v,e)->{if(e.getActionMasked()==MotionEvent.ACTION_DOWN)face.touched();return false;});
         LinearLayout.LayoutParams faceSize=new LinearLayout.LayoutParams(-1,-2);faceSize.setMargins(-l.getPaddingLeft(),0,-l.getPaddingRight(),dp(4));l.addView(face,faceSize);
@@ -460,6 +460,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         counterRow.addView(homeCountLabel,new LinearLayout.LayoutParams(0,-2,1f));l.addView(counterRow);
         exceptionStatus=words(getText(R.string.ui_exceptions_unapplied),16);bold(exceptionStatus);
         exceptionStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);exceptionStatus.setVisibility(View.GONE);l.addView(exceptionStatus);
+        ((HomeColumn)l).fit(face,homeAdvertisingCount,brand,status,statusDetail,homeCountLabel,exceptionStatus);
         // A ready update stays discoverable without opening Settings.
         install=pill(homeBar,R.string.ui_install,this::installUpdate);install.setVisibility(View.GONE);
         toggle=primary(homeBar,R.string.enable_protection,this::primaryAction);

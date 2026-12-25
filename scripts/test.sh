@@ -9,6 +9,8 @@ java -cp "$out" fr.pepouz.app.ExactAdvertisingIndexTest
 javac --release 17 -encoding UTF-8 -cp "$out" -d "$out" "$src/ScopedAdvertisingFeed.java" tests/ScopedAdvertisingFeedTest.java
 java -cp "$out" fr.pepouz.app.ScopedAdvertisingFeedTest
 javac --release 17 -encoding UTF-8 -d "$out" "tests/retired-crash/CrashReports.java" "tests/retired-crash/CrashReportTransport.java" tests/CrashReportsTest.java tests/CrashReportTransportTest.java -cp "$out"
+javac --release 17 -encoding UTF-8 -d "$out" "$src/HomeFit.java" tests/HomeFitTest.java
+java -cp "$out" fr.pepouz.app.HomeFitTest
 java -cp "$out" fr.pepouz.app.CrashReportsTest
 java -cp "$out" fr.pepouz.app.CrashReportTransportTest
 javac --release 17 -encoding UTF-8 -cp "$out" -d "$out" "tests/retired-crash/CrashExitWindow.java" "tests/retired-crash/CrashRecovery.java" "tests/retired-crash/CrashRecoveryFile.java" "tests/retired-crash/CrashRecoveryLockedStore.java" "tests/retired-crash/CrashRecoveryOwner.java" tests/CrashRecoveryOwnerTest.java tests/CrashRecoveryLockedStoreTest.java tests/CrashExitWindowTest.java tests/CrashRecoveryTest.java tests/CrashRecoveryFileTest.java

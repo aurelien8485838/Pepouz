@@ -156,8 +156,12 @@ final class FaceView extends View {
     private float units(){return peek?26f:74f;}
     @Override protected void onMeasure(int widthSpec,int heightSpec){
         int width=MeasureSpec.getSize(widthSpec);
-        int limit=Math.round(getResources().getDisplayMetrics().heightPixels*(peek?0.15f:BrandUi.shortScreen(getContext())?0.27f:0.42f));
-        setMeasuredDimension(width,Math.min(Math.round(width*units()/WIDTH),limit));
+        // On Home, the column decides the height from the room really left by the words.
+        setMeasuredDimension(width,MeasureSpec.getMode(heightSpec)==MeasureSpec.EXACTLY?MeasureSpec.getSize(heightSpec):wanted(width));
+    }
+    /** The height the face takes when nothing else asks for the room. */
+    int wanted(int width){
+        return Math.min(Math.round(width*units()/WIDTH),Math.round(getResources().getDisplayMetrics().heightPixels*(peek?0.15f:0.42f)));
     }
     @Override protected void onSizeChanged(int width,int height,int oldWidth,int oldHeight){
         if(peek||width==0||height==0)return;
