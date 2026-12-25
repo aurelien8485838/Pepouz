@@ -1,0 +1,18 @@
+name: Cause de l'alerte
+on: {push: {branches: [codex/diagnostic-alerte]}}
+permissions: {contents: read, actions: read}
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with: {distribution: temurin, java-version: '17'}
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          psl="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/lib/security/public_suffix_list.dat"
+          for id in 51837645188 51816798182 51764543533; do mkdir -p a/$id; gh run download $id -R "$GITHUB_REPOSITORY" -n Filter-Lab-review -D a/$id || true; echo "RUN $id"; python3 -c "import json,sys;d=json.load(open('a/$id/security-evolution.json'));print('ALERTES',d['status'],d['alerts'])" || true; done
+          python3 scripts/monitor-security-sources.py --allow-network --psl "$psl" --report s.json || true
+          python3 -c "import json;d=json.load(open('s.json'));print('MAINTENANT',d['status'],{k:v['status'] for k,v in d['sources'].items()},d.get('cert_history',{}).get('status'),d.get('phishdestroy_research',{}).get('status'))"
+          python3 scripts/qualify-official-ads-host.py --monitor --report h.json --allow-network
