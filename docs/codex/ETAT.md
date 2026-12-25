@@ -1,6 +1,7 @@
 ## 25 décembre 2026 — 0.9.4, audit poursuivi
 
-- Candidat **non signé** 0.9.4 / code 53 : 2 466 115 octets, SHA-256 `615a1ad9699f2859fe925b2aa075a6c8ddd9eefa4ca46d63530cef5862f781cd`, commit `6e4964d1`, exécution 51792518603, octets identiques à ceux des essais 51788142979. Clé de transport détruite. À signer par le propriétaire.
+- Candidat **non signé** 0.9.4 / code 53 : 2 466 115 octets, SHA-256 `615a1ad9699f2859fe925b2aa075a6c8ddd9eefa4ca46d63530cef5862f781cd`, commit `6e4964d1`, exécution 51792518603, octets identiques à ceux des essais 51788142979. Clé de transport détruite. **Signée par le propriétaire le 25 décembre**, contrôlée bonne : SHA-256 `090e898a38098c0091884133fa3af879688cfa2eff5231ba76a690ab8db399fe`, 2 473 807 octets, certificat officiel. Publication par le propriétaire.
+- PR n° 8 fusionnée avec accord (`a4cbe107`). Sur `main` : surveillance 51816798182 (`CORPUS_UNCHANGED`, 0 alerte Security) et contrôle d’accès 51816801755, réussis.
 - Essais 51788142979 : mise à jour 0.9.3 → 0.9.4, 59 sur 59 ; parcours, Android 8, 10, 13, 16, 17 et contrôle des pages réussis. Endurance de 3 h, Android 15 : 90 000 demandes, 0 échec, 0 fuite, même processus.
 - **Défaut de batterie, présent dans la 0.9.3** : une tâche de fond remplacée ne se déclarait jamais finie et tenait le téléphone éveillé jusqu’à une dizaine de minutes après chaque démarrage de la protection. Avant : 51779097055. Après : 0 tâche active, 3 démarrages sur 3 (51780411343), Android 15 et 10 (51788142979).
 - **Retour du réseau** : après une panne (tunnel, ascenseur), la pause entre deux essais montait à 40 s. Elle s’arrête à 5 s. `BoundaryTest`, `RecoveryTest`.
@@ -8,7 +9,7 @@
 - Forfaits bridés : moins de demandes simultanées après une attente dépassée (voir plus bas).
 - Mineurs : nombres toujours écrits à la française, adresses privées 172.16–31 et 169.254 gardées sur le réseau local, pas de recherche automatique sans réseau, 4 s de patience aussi en TCP, adresse de contact plus facile à toucher, refus d’Android d’ouvrir la demande de VPN signalé, police inutilisée retirée (27 Ko).
 - Tout le code Java embarqué a été relu. Pépouz’ Filter Lab : chaîne de production, surveillance et état privé relus ; modules de recherche hors production non relus ligne à ligne.
-- Pépouz’ Filter Lab, deux alertes permanentes et fausses, corrigées : la comparaison oubliait nos 236 règles (vrai résultat : `CORPUS_UNCHANGED`, témoins 9 sur 9, 0 service public touché sur 25 221), et l’absence de date chez CERT Polska alertait à chaque passage alors que son registre daté répond. Commit `e910f24d`, exécutions 51781879935 et 51782808202. Sur `main` : accord requis.
+- Pépouz’ Filter Lab, deux alertes permanentes et fausses, corrigées : la comparaison oubliait nos 236 règles (vrai résultat : `CORPUS_UNCHANGED`, témoins 9 sur 9, 0 service public touché sur 25 221), et l’absence de date chez CERT Polska alertait à chaque passage alors que son registre daté répond. Commit `e910f24d`, exécutions 51781879935 et 51782808202. En service sur `main`.
 - Aucun texte visible nouveau.
 
 ## 25 décembre 2026 — après la 0.9.3 (dans aucune version publiée)
