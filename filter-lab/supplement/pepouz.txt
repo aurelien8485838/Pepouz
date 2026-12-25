@@ -111,7 +111,6 @@ s:criteo.net
 s:ctnsnet.com
 s:de17a.com
 s:digitru.st
-s:dm-event.net
 s:doubleclick.net
 s:doubleverify.com
 s:drift-pixel.ai
