@@ -1,3 +1,9 @@
+## 25 décembre 2026 — mandat n° 3 en ligne, génération 16
+
+- Accord du propriétaire (20 h 33), PR n° 9 fusionnée (`78e971be`). Mise en ligne 51837490883 : `MANDATE_SUCCEEDED`, relecture publique vérifiée. Surveillance indépendante 51837645188 réussie.
+- La 0.9.4 publiée, fichier officiel téléchargé, reçoit la liste en ligne sur Android 10 et 15 : `cdn.pbstck.com` et `prebid.smilewanted.com` bloqués, sept sites témoins ouverts, 0 plantage (branche `codex/reception-3`).
+- Prochaine prolongation automatique : à partir du 16 janvier 2027 (filtre valable jusqu’au 23). Prochaine signature du propriétaire : avant le 15 mars 2027.
+
 ## 25 décembre 2026 — nouvelle liste et mandat n° 3 prêts à signer
 
 - Relevé réel : 180 sites et services français, accueil et article, consentement accepté, depuis des machines aux États-Unis. 31 n’ont pas été lus normalement (accès refusé à un robot, délai dépassé). Outil et résultats : branche `codex/mesure-publicites`.
