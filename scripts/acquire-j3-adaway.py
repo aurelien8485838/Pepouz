@@ -24,6 +24,10 @@ SUPPLEMENT_NOTICE = ("\nPépouz’ supplement: {0} rules written by Le Dépanneu
                      "rules derived from the AdAway list. They are not part of AdAway and are offered under the same\n"
                      "CC BY 3.0 license. Errors in them are ours: pepouz.app@gmail.com\n")
 
+# Names a person needs in order to open, sign in, pay, consent or follow a link. They win over every source.
+EXCEPTIONS = ROOT / "filter-lab" / "supplement" / "exceptions.txt"
+EXCEPTION_NOTICE = "{0} names listed by AdAway were left out because sites or applications need them.\n"
+
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -53,7 +57,45 @@ def merge(body, extra):
     return merged
 
 
-def acquire(psl, pin, output, fetch=download, supplement=None):
+def exception_names(raw):
+    """One exact lower-case name per line; comments allowed."""
+    names = [l for l in raw.decode("utf-8").splitlines() if l and not l.startswith("#")]
+    body = converter.qualify.SCOPED_HEADER + "".join("e:" + n + "\n" for n in sorted(names)).encode("ascii")
+    _, typed = converter.qualify.parse_feed(body, "advertising")
+    if not 0 < len(names) == len(typed) <= 2000:
+        raise ValueError("invalid exceptions")
+    return {d for _, d in typed}
+
+
+def spare(body, names):
+    """Remove the exact rules carrying an exempt name. A wider rule catching one is a mistake to fix, never to serve."""
+    _, typed = converter.qualify.parse_feed(body, "advertising")
+    kept = {r for r in typed if r[0] == b"s" or r[1] not in names}
+    roots = {d for scope, d in kept if scope == b"s"}
+    for name in names:
+        labels = name.split(b".")
+        if any(b".".join(labels[i:]) in roots for i in range(len(labels))):
+            raise ValueError("whole-domain rule covers an exempt name: " + name.decode("ascii"))
+    out = converter.qualify.SCOPED_HEADER + b"".join(a + b":" + d + b"\n" for a, d in sorted(kept))
+    converter.qualify.parse_feed(out, "advertising")
+    return out, len(typed) - len(kept)
+
+
+def served(body, psl, pin, supplement, exceptions=None):
+    """The corpus really distributed: AdAway without the exempt names, plus our own rules. Returns its notice too."""
+    exceptions = EXCEPTIONS if exceptions is None else exceptions
+    added, exempt = Path(supplement).read_bytes(), Path(exceptions).read_bytes()
+    names, extra = exception_names(exempt), supplement_rules(added, psl, pin)
+    if any(d in names for _, d in extra):
+        raise ValueError("supplement and exceptions contradict each other")
+    body, spared = spare(body, names)
+    body, _ = spare(merge(body, extra), names)
+    notice = SUPPLEMENT_NOTICE.format(len(extra)) + EXCEPTION_NOTICE.format(spared)
+    return body, notice, {"supplement_sha256": sha(added), "supplement_rules": len(extra),
+                          "exceptions_sha256": sha(exempt), "exceptions_applied": spared}
+
+
+def acquire(psl, pin, output, fetch=download, supplement=None, exceptions=None):
     output = Path(output)
     if output.exists():
         raise ValueError("output already exists")
@@ -82,11 +124,8 @@ def acquire(psl, pin, output, fetch=download, supplement=None):
             raise ValueError("candidate digest mismatch")
         own = {}
         if supplement is not None:
-            added = Path(supplement).read_bytes()
-            extra = supplement_rules(added, psl, pin)
-            body = merge(body, extra)
-            notice += SUPPLEMENT_NOTICE.format(len(extra))
-            own = {"supplement_sha256": sha(added), "supplement_rules": len(extra)}
+            body, own_notice, own = served(body, psl, pin, supplement, exceptions)
+            notice += own_notice
         (stage / "candidate.txt").write_bytes(body)
         # Preserve the reviewed bytes on Windows as well as Linux (no CRLF conversion).
         (stage / "ATTRIBUTION.txt").write_bytes(notice.encode("utf-8"))
@@ -128,7 +167,7 @@ def require_recent_collection(report, now=None):
         raise ValueError("acquisition timestamp outside 24-hour review window")
     return value
 
-def verify_acquired(directory, psl, pin, *, require_recent=False, supplement=None):
+def verify_acquired(directory, psl, pin, *, require_recent=False, supplement=None, exceptions=None):
     """Reconstruct exact candidate and attribution from the original bytes, offline."""
     directory = Path(directory)
     with (directory / "review.json").open("rb") as f:
@@ -163,7 +202,8 @@ def verify_acquired(directory, psl, pin, *, require_recent=False, supplement=Non
     # Re-run the exact same acquisition and conversion using local bytes only.
     with tempfile.TemporaryDirectory() as tmp:
         rebuilt = Path(tmp) / "rebuilt"
-        fresh = acquire(psl, pin, rebuilt, fetch=lambda url: source, supplement=supplement)
+        fresh = acquire(psl, pin, rebuilt, fetch=lambda url: source, supplement=supplement,
+                        exceptions=exceptions)
         if (rebuilt / "candidate.txt").read_bytes() != body or (rebuilt / "ATTRIBUTION.txt").read_bytes() != notice:
             raise ValueError("candidate or attribution differs from original source")
         if fresh["conversion"] != report.get("conversion"):

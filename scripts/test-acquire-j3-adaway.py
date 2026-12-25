@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location("acquire", Path(__file__).with_name("acquire-j3-adaway.py"))
 m = importlib.util.module_from_spec(spec)
@@ -57,6 +58,38 @@ class AcquireTest(unittest.TestCase):
     def test_supplement(self):
         extra = self.root / "extra.txt"
         extra.write_text("# note\ns:example.com\ne:pixel.other.com\n")
+        with patch.object(m, "EXCEPTIONS", self.exempt("unrelated.com")):
+            self.supplement_checks(extra)
+
+    def exempt(self, *names):
+        path = self.root / "exempt.txt"
+        path.write_text("# note\n" + "".join(n + "\n" for n in names))
+        return path
+
+    def test_exempt_names_win_over_every_source(self):
+        """AdAway once blocked a consent window and Google Ads although our own list promised never to."""
+        extra = self.root / "extra.txt"
+        extra.write_text("e:pixel.other.com\ns:tracker.com\n")
+        raw = self.raw + b"127.0.0.1 login.shop.com\n127.0.0.1 x.login.shop.com\n"
+        exempt = self.exempt("login.shop.com", "never.listed.com")
+        r = m.acquire(self.psl, self.pin, self.out, lambda url: raw, extra, exempt)
+        self.assertEqual((self.out / "candidate.txt").read_bytes(),
+                         b"pepouz:ads:scope:v1\ne:ads.example.com\ne:pixel.other.com\ne:x.login.shop.com\ns:tracker.com\n")
+        self.assertEqual((r["exceptions_applied"], r["exceptions_sha256"]), (1, m.sha(exempt.read_bytes())))
+        self.assertIn("\n1 names listed by AdAway were left out", (self.out / "ATTRIBUTION.txt").read_text(encoding="utf-8"))
+        m.verify_acquired(self.out, self.psl, self.pin, supplement=extra, exceptions=exempt)
+        with self.assertRaises(ValueError):
+            m.verify_acquired(self.out, self.psl, self.pin, supplement=extra, exceptions=self.exempt("unrelated.com"))
+        # Our own rules may not contradict the promise, neither by the same name nor by a parent.
+        for i, name in enumerate(("pixel.other.com", "tracker.com", "deep.sign.tracker.com")):
+            with self.assertRaises(ValueError):
+                m.acquire(self.psl, self.pin, self.root / f"no{i}", lambda url: raw, extra, self.exempt(name))
+            self.assertFalse((self.root / f"no{i}").exists())
+        for wrong in ((), ("A.com",), ("a.com", "a.com"), ("e:a.com",), ("a com",)):
+            with self.assertRaises(ValueError):
+                m.exception_names(self.exempt(*wrong).read_bytes())
+
+    def supplement_checks(self, extra):
         r = m.acquire(self.psl, self.pin, self.out, lambda url: self.raw, extra)
         self.assertEqual((self.out / "candidate.txt").read_bytes(),
                          b"pepouz:ads:scope:v1\ne:pixel.other.com\ns:example.com\n")
@@ -81,19 +114,15 @@ class AcquireTest(unittest.TestCase):
                                                  for i in range(name.count(b".")))
         for name in (b"googleads.g.doubleclick.net", b"static.criteo.net", b"ib.adnxs.com"):
             self.assertTrue(covered(name), name)
-        # Blocking any of these breaks sites, sign-in, consent windows, players or a trader's own tools.
-        for name in (b"www.googletagmanager.com", b"connect.facebook.net", b"www.facebook.com", b"accounts.google.com",
-                     b"imasdk.googleapis.com", b"cmp.quantcast.com", b"cmp.inmobi.com", b"guce.advertising.com",
-                     b"www.google.com", b"js.stripe.com", b"fcm.googleapis.com", b"ads.google.com", b"onesignal.com",
-                     b"grs.hicloud.com", b"cj.dotomi.com", b"sdk.privacy-center.org", b"cdn.cookielaw.org",
-                     # Measured on 2026-12-25: twenty news sites never open without the first, press links pass by the second.
-                     b"gate.first-id.fr", b"tls.non.li", b"site.eulerian.net", b"login.dotomi.com",
-                     b"cache.consentframework.com", b"choices.consentframework.com", b"static.fastcmp.com", b"cdn.appconsent.io",
-                     b"cdn.trustcommander.net", b"geo.privacymanager.io", b"assets.poool.fr", b"api.poool.fr", b"static.qiota.com",
-                     b"geo.captcha-delivery.com", b"geo.dailymotion.com", b"dmxleo.dailymotion.com", b"assets.digiteka.com",
-                     b"www.ultimedia.com", b"cdn.viously.com", b"try.abtasty.com", b"static.iadvize.com", b"cdns.eu1.gigya.com",
-                     b"html-load.com", b"s.pinimg.com", b"www.redditstatic.com", b"c.disquscdn.com", b"assets.adobedtm.com"):
-            self.assertFalse(covered(name), name)
+        # Blocking any of these breaks sites, sign-in, consent windows, players or a trader's own tools. The full list is
+        # the exceptions file; these few must never leave it by accident. Twenty news sites never open without the first-id one.
+        exempt = m.exception_names(m.EXCEPTIONS.read_bytes())
+        self.assertGreaterEqual(len(exempt), 150)
+        for name in (b"cmp.quantcast.com", b"ads.google.com", b"gate.first-id.fr", b"tls.non.li", b"js.stripe.com", b"accounts.google.com",
+                     b"www.googletagmanager.com", b"h.online-metrix.net", b"api-sdk.datadome.co", b"buy.tinypass.com",
+                     b"s.click.aliexpress.com", b"sdk.privacy-center.org", b"fcm.googleapis.com", b"imasdk.googleapis.com"):
+            self.assertIn(name, exempt)
+        self.assertEqual([n for n in exempt if covered(n)], [])
 
     def test_recent_collection(self):
         import datetime

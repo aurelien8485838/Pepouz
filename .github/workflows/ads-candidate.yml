@@ -3,7 +3,7 @@ name: Ads list candidate
 on:
   push:
     branches: [codex/filter-lab-final]
-    paths: [.github/workflows/ads-candidate.yml, filter-lab/supplement/pepouz.txt]
+    paths: [.github/workflows/ads-candidate.yml, filter-lab/supplement/*.txt]
 permissions:
   contents: read
 jobs:

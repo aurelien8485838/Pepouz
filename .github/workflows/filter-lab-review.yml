@@ -40,6 +40,9 @@ on:
       - 'scripts/test-review-adguard-ads.py'
       - 'scripts/test-prepare-filter-lab-cycle.py'
       - 'scripts/acquire-j3-adaway.py'
+      - 'scripts/test-acquire-j3-adaway.py'
+      - 'scripts/check-access-expiry.py'
+      - 'scripts/test-check-access-expiry.py'
       - 'scripts/prepare-advertising-candidate.py'
       - 'scripts/route-filter-lab-state.py'
       - 'scripts/preflight-filter-lab-state.py'
@@ -73,6 +76,7 @@ jobs:
           python3 -m unittest discover -s filter-lab/tests
           python3 scripts/test-verify-security-distribution.py
           python3 scripts/test-acquire-j3-adaway.py
+          python3 scripts/test-check-access-expiry.py
           python3 scripts/test-prepare-filter-lab-cycle.py
           python3 scripts/test-review-adguard-ads.py
           python3 scripts/test-review-popular-domains.py

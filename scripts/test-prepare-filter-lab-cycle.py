@@ -91,6 +91,8 @@ class CycleTest(unittest.TestCase):
         """Without our own rules the comparison with the mandate could never match: a permanent alert hides a real one."""
         own = self.root / "own.txt"
         own.write_text("# ours\ns:tracker.com\n")
+        spared = self.root / "spared.txt"
+        spared.write_text("window.example.com\n")
         us=b"Domain name\n"+b"".join(f"org{i}.gov\n".encode() for i in range(10000))
         uk=b"Domain Name\n"+b"".join(f"org{i}.gov.uk\n".encode() for i in range(1000))
         def fetch(url):
@@ -100,7 +102,7 @@ class CycleTest(unittest.TestCase):
             return b"||shared.example.com^\n"
         def run():
             if self.report.exists():self.report.unlink()
-            return m.cycle(self.psl,self.report,pin=self.pin,fetch=fetch,adguard=True,public_services=True,supplement=own)
+            return m.cycle(self.psl,self.report,pin=self.pin,fetch=fetch,adguard=True,public_services=True,supplement=own,exceptions=spared)
         extra=b""
         first=run()
         served=b"pepouz:ads:scope:v1\ne:ads.example.com\ns:tracker.com\n"
@@ -110,6 +112,8 @@ class CycleTest(unittest.TestCase):
         self.assertEqual(first["adguard"]["public_services_screen"]["baseline_sha256"],first["candidate_sha256"])
         with patch.object(m,"BASELINE",first["candidate_sha256"]),patch.object(m,"ATTRIBUTION",first["attribution_sha256"]):
             self.assertFalse(run()["body_changed"])
+            extra=b"127.0.0.1 window.example.com\n"
+            self.assertFalse(run()["body_changed"])  # an exempt name listed upstream never reaches the phones
             extra=b"127.0.0.1 new.example.com\n"
             self.assertTrue(run()["body_changed"])
         # A whole-domain rule of ours that would catch a public service is seen.

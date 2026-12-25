@@ -4,7 +4,7 @@
 # e: ce nom exact seulement, quand le reste du domaine sert à autre chose.
 # Jamais ici : gestionnaires de balises, fenêtres de consentement, connexion, paiement, notifications, lecteurs vidéo,
 # liens d’affiliation, espaces professionnels où l’on gère ses propres publicités.
-# Décembre 2026 : complété d’après un relevé réel de 191 sites et services français, puis rejoué page par page.
+# Décembre 2026 : complété d’après un relevé réel de 180 sites et services français, puis rejoué page par page.
 # Écartés après essai : first-id.fr (les sites ne s’ouvrent plus), non.li (liens courts des journaux), eulerian.net (liens de newsletters).
 s:152media-ssp.com
 s:2mdn.net
@@ -414,8 +414,6 @@ e:krush-match.dotomi.com
 e:kvt.sddan.com
 e:lantern.roeye.com
 e:lantern.roeyecdn.com
-e:launchpad-wrapper.privacymanager.io
-e:launchpad.privacymanager.io
 e:log.byteoversea.com
 e:log.fc.yahoo.com
 e:log.pinterest.com
