@@ -1,7 +1,7 @@
 ## 25 décembre 2026 — après la 0.9.3 (dans aucune version publiée)
 
 - Forfaits bridés (128, 64, 32 kbit/s, Android 10) : 805 adresses sur 864 contre 736 avec la 0.9.3 (deux essais chacun, 51767991520 et 51767994964). Après une attente dépassée, moins de demandes partent ensemble, puis la voie se rouvre. Réseau rapide : 48 sur 48, inchangé.
-- Publication 0.9.3 : premier fichier joint par erreur (celui de la 0.9.2, refusé par l’application), puis bon fichier sous un mauvais nom ; correction demandée au propriétaire.
+- **0.9.3 publiée par le propriétaire le 25 décembre 2026** (`v0.9.3`, commit `c7300c89`), fichier en ligne contrôlé identique au fichier signé. Mise à jour depuis la 0.9.1 effectuée sur son téléphone, selon lui (11 h 26). Deux erreurs de dépôt corrigées avant : fichier de la 0.9.2, puis mauvais nom.
 
 ## 25 décembre 2026 — 0.9.3 remise à signer, remplace la 0.9.2 jamais publiée
 
