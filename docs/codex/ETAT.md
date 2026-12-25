@@ -1,3 +1,11 @@
+## 25 décembre 2026 — 0.9.5 en préparation : accueil toujours entier, portrait uniquement
+
+- Demande du propriétaire (22 h 24) : pas de défilement sur l’accueil, adaptation à toutes les tailles, jamais de paysage.
+- Cause : le visage prenait une part fixe de l’écran et les textes gardaient leur taille. `HomeFit` partage la hauteur réellement libre : le visage cède d’abord, puis les textes. Même règle pour la première page, dont le bouton était coupé en texte agrandi.
+- Portrait : déjà demandé à Android ; les réglages de fabricant qui forcent le contraire sont refusés. `resizeableActivity="false"` essayé puis retiré : bandes noires sur un écran qui change de taille.
+- Essai court 40 sur 40 (Android 15, cinq écrans, texte normal et doublé), portrait 12 sur 12, 0 plantage. Le message de panne, plus long, n’est pas apparu pendant l’essai ; il est couvert par `HomeFitTest`. Essai complet : 17 écrans, Android 10, 15 et 16.
+- Aucun texte visible nouveau.
+
 ## 25 décembre 2026 — 0.9.4, audit poursuivi
 
 - Candidat **non signé** 0.9.4 / code 53 : 2 466 115 octets, SHA-256 `615a1ad9699f2859fe925b2aa075a6c8ddd9eefa4ca46d63530cef5862f781cd`, commit `6e4964d1`, exécution 51792518603, octets identiques à ceux des essais 51788142979. Clé de transport détruite. **Signée par le propriétaire le 25 décembre**, contrôlée bonne : SHA-256 `090e898a38098c0091884133fa3af879688cfa2eff5231ba76a690ab8db399fe`, 2 473 807 octets, certificat officiel. Publication par le propriétaire.
