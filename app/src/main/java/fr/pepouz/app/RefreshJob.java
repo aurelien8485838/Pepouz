@@ -96,12 +96,12 @@ public final class RefreshJob extends JobService {
         return false;
     }
     @Override public boolean onStartJob(JobParameters p){
-        int id=p.getJobId();if(id==GUARD){AutoStart.restore(this);return false;}if(!known(id))return false;
+        int id=p.getJobId();android.util.Log.w("TACHE",this.hashCode()+" debut "+p.getJobId());if(id==GUARD){AutoStart.restore(this);return false;}if(!known(id))return false;
         // Some phones end background services to save battery: put back a protection that was left on.
         if(id==FILTER)AutoStart.restore(this);
         executor.cancel(running.remove(id));
         final java.util.concurrent.FutureTask<Void> task=new java.util.concurrent.FutureTask<Void>(()->{
-            boolean fail=false;
+            boolean fail=false;android.util.Log.w("TACHE","execute "+id);
             // Measured on Android 15: without a network, each search waited for its own time limit and kept the phone awake for a minute.
             if(id!=MANUAL&&!online())throw new java.io.IOException("Aucun réseau");
             // Signed mode must never fall back to the unsigned historical download.
@@ -151,7 +151,8 @@ public final class RefreshJob extends JobService {
         }){
             @Override protected void done(){
                 // Completion must refer to this exact execution, not a rescheduled job with the same id.
-                main.post(()->{
+                android.util.Log.w("TACHE","fini "+id+" annule="+isCancelled());
+                main.post(()->{android.util.Log.w("TACHE","retour "+id+" sien="+(running.get(id)==this));
                     if(running.get(id)!=this)return;
                     running.remove(id);
                     if(isCancelled())return;
@@ -160,13 +161,13 @@ public final class RefreshJob extends JobService {
                     catch(ExecutionException failed){retry=true;}
                     if(id==MANUAL)searching=false;
                     if(id==MANUAL)record(RefreshJob.this,"refresh_status",retry?UpdateText.RETRY:UpdateText.DONE);
-                    jobFinished(p,retry);
+                    android.util.Log.w("TACHE","jobFinished "+id+" "+retry);jobFinished(p,retry);
                 });
             }
         };
         if(id==MANUAL){searching=true;record(this,"refresh_status",UpdateText.SEARCHING);}
         running.put(id,task);executor.execute(task);return true;
     }
-    @Override public boolean onStopJob(JobParameters p){executor.cancel(running.remove(p.getJobId()));if(p.getJobId()==MANUAL){searching=false;record(this,"refresh_status",UpdateText.RETRY);}return true;}
-    @Override public void onDestroy(){for(FutureTask<?> f:running.values())executor.cancel(f);running.clear();executor.shutdownNow();searching=false;super.onDestroy();}
+    @Override public boolean onStopJob(JobParameters p){android.util.Log.w("TACHE",this.hashCode()+" arret "+p.getJobId()+" raison="+(android.os.Build.VERSION.SDK_INT>=31?p.getStopReason():-1));executor.cancel(running.remove(p.getJobId()));if(p.getJobId()==MANUAL){searching=false;record(this,"refresh_status",UpdateText.RETRY);}return true;}
+    @Override public void onDestroy(){android.util.Log.w("TACHE",this.hashCode()+" detruit");for(FutureTask<?> f:running.values())executor.cancel(f);running.clear();executor.shutdownNow();searching=false;super.onDestroy();}
 }
