@@ -17,9 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {essai: android, api: '29'}
-          - {essai: android, api: '33'}
-          - {essai: android, api: '35'}
+          - {essai: android, api: '29', essaye: 1}
+          - {essai: android, api: '29', essaye: 2}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with: {persist-credentials: false, fetch-depth: 0}

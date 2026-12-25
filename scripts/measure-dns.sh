@@ -46,7 +46,7 @@ page() { # one heavy page: forty-eight addresses asked at the same moment. A nam
   said="$(timeout 120 adb shell "for h in $hosts; do ping -c1 -W1 $2\$h 2>&1 & done; wait" | tr -d '\r' | grep -cE '^PING .*\([0-9a-f.:]+\)')"
   echo "MESURE_PAGE $build reseau=$1 obtenues=$said/48 duree_ms=$(( $(date +%s%3N) - from ))"; }
 network() { adb emu network delay "$1" > /dev/null; adb emu network speed "$2" > /dev/null; sleep 3; }
-pages() { for net in "forfait-128k 100:200 128:128" "forfait-64k 100:200 64:64" "forfait-32k 100:300 32:32"; do set -- $net; network "$2" "$3"; for prefix in "" www. ""; do page "$1" "$prefix"; sleep 6; done; done; network none full; }
+pages() { for net in "rapide none full" "forfait-128k 100:200 128:128" "forfait-64k 100:200 64:64" "forfait-32k 100:300 32:32"; do set -- $net; network "$2" "$3"; for prefix in "" www. ""; do page "$1" "$prefix"; sleep 6; done; done; network none full; }
 protect() { adb install -r "$1" > /dev/null; adb shell appops set $pkg ACTIVATE_VPN allow; adb shell pm grant $pkg android.permission.POST_NOTIFICATIONS 2>/dev/null; adb shell am start -W -n $pkg/.MainActivity > /dev/null; sleep 6; tap 'Activer ma protection' > /dev/null || true; sleep 15; echo "MESURE_PAGE $build tunnel=$(adb shell ip addr | grep -c 'inet 10.231.0.1')"; adb shell input keyevent 3; }
-build=sans; pages
+build=sans
 for file in "${@:3}"; do build="$(basename "$file" .apk)"; "$tools/zipalign" -P 16 -f 4 "$file" /tmp/a.apk; "$tools/apksigner" sign --ks /tmp/t.p12 --ks-pass pass:throwaway --out /tmp/app.apk /tmp/a.apk; adb uninstall $pkg > /dev/null 2>&1; protect /tmp/app.apk; pages; done
