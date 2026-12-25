@@ -67,7 +67,7 @@ public final class MultiTcpTest {
         Executor executor=task->{if(!expire)throw new RejectedExecutionException("test");deferred.set(task);queued.countDown();};
         TcpVpnWorker worker=new TcpVpnWorker(family,engine,executor,query->{calls.incrementAndGet();return query;},b->{},()->true,failure::set,now::get,stats);
         try{
-            if(expire){ok(queued.await(3,TimeUnit.SECONDS));now.set(2001);deferred.get().run();}
+            if(expire){ok(queued.await(3,TimeUnit.SECONDS));now.set(TcpVpnWorker.PATIENCE_MS+1);deferred.get().run();}
             ok(written.await(5,TimeUnit.SECONDS));ok(calls.get()==0);
             ok(Arrays.equals(engine.outputs.get(0).toByteArray(),expected));
             NetworkDiagnostics.Snapshot snap=stats.snapshot();ok(snap.rows[channel][5]==1);ok(snap.rows[channel][6]==0);ok(snap.sessions[family==4?0:1]==1);
