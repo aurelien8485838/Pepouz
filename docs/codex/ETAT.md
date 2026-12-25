@@ -1,3 +1,13 @@
+## 25 décembre 2026 — nouvelle liste et mandat n° 3 prêts à signer
+
+- Relevé réel : 191 sites et services français, accueil et article, consentement accepté, depuis des machines aux États-Unis ; environ 25 répondent « accès refusé » à un robot. Outil et résultats : branche `codex/mesure-publicites`.
+- Avant : 5 081 demandes de publicité ou de mesure passaient encore, sur 84 sites. Avec la liste candidate : 0 parmi les noms retenus. Aucun site cassé par les règles (texte, formulaires, vidéos comparés au même moment).
+- Écartés après essai : `first-id.fr` (une vingtaine de sites ne s’ouvraient plus), `non.li` (liens courts des journaux), `eulerian.net` (liens de newsletters), `cj.dotomi.com` (affiliation). Ces noms sont figés par un test.
+- Restent volontairement permis : gestionnaires de balises, fenêtres de consentement, lecteurs vidéo, abonnements, essais A/B. Applications non mesurées : leurs règles viennent des adresses publiques des régies.
+- Liste candidate : 5 466 règles (243 ajoutées, 105 devenues inutiles), SHA-256 `e6ffe5a64e175b2b854f31c3160d3ab466dde1a79c5934600a3d6dfa2498ef01`, exécution 51829067938.
+- Mandat n° 3 : même clé déléguée. Les téléphones en 0.9.1 et plus le reçoivent sans mise à jour de l’application (`AdsMandateRenewalTest`). La commande exacte du propriétaire est répétée avec des clés factices.
+- Reste : signature du propriétaire, puis installation, qualification et accord pour `main`. Le mandat dure 80 jours : une signature tous les deux mois et demi environ.
+
 ## 23 décembre 2026 — surveillance réparée, rotation de la clé déléguée, Pépouz’ Filter Lab complet
 
 - Panne : 51148707010 et 51263627293 en échec, `HISTORY_UNAVAILABLE`. La relance manuelle de 51116528849 avait laissé deux rapports du même nom. Le comparateur retient désormais le rapport créé depuis le début de la dernière tentative ; toute autre ambiguïté reste refusée. Vérifié sur les métadonnées réelles. Filtre, renouvellement et état privé jamais touchés.
