@@ -216,6 +216,33 @@ class SuccessionTest(fixture.WorkerTest):
         self.assertEqual((m.rotations(self.chain()),json.loads(self.chain()[2].inputs["policy_document"])["revoked"]),([2],policy["revoked"]))
         self.key=old
 
+    def test_operator_signs_a_third_mandate_after_a_rotation(self):
+        """The exact command of the signing kit: prompts, encrypted keys, public ZIP, publication, then a renewal."""
+        from unittest.mock import patch
+        ws,_,_,second=self.rotated();self.install(second)
+        self.assertEqual(self.run_cycle()["status"],"MANDATE_SUCCEEDED")
+        root=ws/"private/root/ads-private.pem";root.parent.mkdir()
+        subprocess.run(["openssl","pkcs8","-topk8","-v2","aes-256-cbc","-in",str(self.fx.private["root"]),"-out",str(root),
+            "-passout","pass:fixture"],check=True,capture_output=True);root.chmod(0o600)
+        body,notice=b"pepouz:ads:scope:v1\ne:ads.example.com\ns:tracker.example\n",b"notice\n"
+        self.now+=DAY
+        def run(answer="OUI",phrases=("fixture","fixture-passphrase-16")):
+            said=iter(phrases)
+            with patch.object(sys,"argv",["renew","sign","--candidate","liste","--workspace",str(ws)]),\
+                 patch.object(tool.monitor,"load_production",lambda:self.chain()),patch.object(tool,"corpus",lambda *_:(body,notice)),\
+                 patch.object(sys.stdin,"isatty",lambda:True,create=True),patch("builtins.input",lambda _:answer),\
+                 patch.object(tool,"signer",lambda path,public,label,_signer=tool.signer:_signer(path,public,label,lambda _:next(said))),\
+                 patch.object(tool.time,"time_ns",lambda:self.now*1000000),patch("sys.stdout",io.StringIO()) as out:
+                return tool.main(),out.getvalue()
+        zips=lambda:list(ws.glob("Mandat-Ads-3-public-*.zip"))
+        self.assertEqual((run("non")[0],zips()),(1,[]))
+        self.assertEqual((run(phrases=("fixture","wrong"))[0],zips()),(1,[]))
+        code,said=run();self.assertEqual((code,len(zips())),(0,1),said)
+        with zipfile.ZipFile(zips()[0]) as z:self.assertFalse(any(b"PRIVATE KEY" in z.read(n) for n in z.namelist()))
+        tool.install(zips()[0],self.production)
+        r=self.run_cycle();self.assertEqual((r["status"],r["policy_epoch"]),("MANDATE_SUCCEEDED",3))
+        self.assertEqual(self.live[layout.BODY],body)
+
     def test_invalid_rotations_refused(self):
         family=self.inputs["family_keys"]
         for key in (family["advertising"],family["security"],self.inputs["root_key"],b"not a key"):

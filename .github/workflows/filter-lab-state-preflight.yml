@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: e910f24dcfc34758fb21f88192694a900b339bd3 # qualified 51782808202 Linux and Windows
+          ref: 009d02ae1e32a3821ff0cdadf5481f7dfb7af423 # qualified 51834815866 Linux and Windows
           persist-credentials: false
       - name: Verify empty private draft without writes
         env:

@@ -1,3 +1,10 @@
+## 25 décembre 2026 — mandat n° 3 signé, prêt à mettre en ligne
+
+- Signé hors ligne par le propriétaire le 25 décembre (18 h 59 UTC) : générations 16 à 23, fin le 15 mars 2027, premier filtre valable jusqu’au 23 janvier. Même clé déléguée. Fichier reçu : `cc7c3b30…a69e`, sans clé privée, liste identique à la candidate testée (`e6ffe5a6…ef01`, 5 466 règles).
+- Reçu par le code Java de la 0.9.4 avec ses propres pièces embarquées : génération 8 puis 16, conservée au redémarrage ; mandat modifié refusé et ancienne liste gardée.
+- Qualification 51834815866, Linux et Windows. L’alerte « source changée » y est normale : l’hébergement sert encore la génération 8.
+- La fusion suffit à mettre la liste en ligne : la tâche planifiée publie la génération 16 à son passage suivant. Accord du propriétaire requis.
+
 ## 25 décembre 2026 — 0.9.4, audit poursuivi
 
 - Candidat **non signé** 0.9.4 / code 53 : 2 466 115 octets, SHA-256 `615a1ad9699f2859fe925b2aa075a6c8ddd9eefa4ca46d63530cef5862f781cd`, commit `6e4964d1`, exécution 51792518603, octets identiques à ceux des essais 51788142979. Clé de transport détruite. À signer par le propriétaire.
