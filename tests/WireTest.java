@@ -69,6 +69,20 @@ public final class WireTest {
         for(int[] bad:new int[][]{{-1,1},{0,-1},{3,1},{0,4}})refused(()->{new TcpDnsFraming(40).feed(new byte[3],bad[0],bad[1],m->{});return null;},IndexOutOfBoundsException.class);
         // TCP packets: too short, or announced longer than what was read.
         ok(TcpIpPacket.family(null,40)==0&&TcpIpPacket.family(new byte[39],39)==0&&TcpIpPacket.family(MultiTcpTest.packet(4),41)==0&&TcpIpPacket.family(MultiTcpTest.packet(4),40)==4);
+        // Aliases written far in a long answer: their compressed names point past byte 256.
+        ByteArrayOutputStream far=new ByteArrayOutputStream();byte[] start=Dns.error(q,name,0);far.write(start,0,name.end);
+        far.write(hex("c00c0010000100000e10012c"));far.write(new byte[300]);
+        far.write(hex("c00c0005000100000e100011"));int at=far.size();far.write(hex("03616473 076578616d706c65 036e657400"));
+        byte[] second=hex("c0000005000100000e100008 05747261636b c000");Dns.put(second,0,0xc000|at);Dns.put(second,18,0xc000|(at+4));far.write(second);
+        byte[] longer=far.toByteArray();Dns.put(longer,6,3);ok(at>256&&Dns.validResponse(q,longer));
+        ok(Dns.reachableAliases(longer,name).equals(List.of("ads.example.net","track.example.net")));
+        // Kept in memory, an answer ages second by second in its own bytes, high ones included; its end is that of its shortest part.
+        long[] now={5000};DnsCache cache=new DnsCache(4,4096,()->now[0]);Dns.put(longer,name.end+6,1);DnsCache.put32(longer,at-6,70000);DnsCache.put32(longer,at+17+6,300);
+        cache.put(q,longer);now[0]+=299000;byte[] kept=cache.get(q);
+        ok(kept!=null&&DnsCache.u32(kept,at-6)==69701&&DnsCache.u32(kept,at+17+6)==1&&DnsCache.u32(kept,name.end+6)==(1L<<16|0x0e10)-299);
+        now[0]+=1000;ok(cache.get(q)==null&&cache.size()==0);
+        // Without a declared size an answer over UDP holds 512 bytes, not one more.
+        ok(Dns.fitUdp(q,name,Arrays.copyOf(longer,512),1500).length==512);byte[] cut=Dns.fitUdp(q,name,Arrays.copyOf(longer,513),1500);ok(cut.length<513&&(cut[2]&2)!=0);
         // An answer to another question never reaches the application, over TCP either.
         byte[] strange=Dns.error(q,name,0);strange[0]^=1;
         for(byte[] wrong:new byte[][]{strange,null,new byte[0],new byte[70000]}){
