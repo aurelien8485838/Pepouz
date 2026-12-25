@@ -24,7 +24,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          for file in filter-lab-ads-renewal.yml filter-lab-scheduled.yml filter-lab-keepalive.yml; do
+          for file in filter-lab-ads-renewal.yml filter-lab-scheduled.yml filter-lab-keepalive.yml filter-lab-access.yml; do
             before="$(gh api "repos/$REPO/actions/workflows/$file" -q .state)"
             # Only an automatic switch-off is undone. A manual one is a decision of the owner.
             if [ "$before" = disabled_manually ]; then echo "::warning::$file was switched off by hand and stays off"; continue; fi

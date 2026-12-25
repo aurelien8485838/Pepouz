@@ -79,7 +79,7 @@ def patient(download, url, *, pause=time.sleep, **bounds):
                 raise SourceUnavailable(SOURCES.get(urllib.parse.urlsplit(url).hostname, "OTHER_SOURCE")) from None
             pause(RETRY_SECONDS)
 
-def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heuristic=False, public_services=False, local_review=None, local_history=None, remote_history=None, supplement=None):
+def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heuristic=False, public_services=False, local_review=None, local_history=None, remote_history=None, supplement=None, exceptions=None):
     """Report only hashes and counts; raw candidate stays in temporary workspace.
 
     With the project supplement, the corpus compared and screened is the one really served: AdAway plus our own rules.
@@ -109,11 +109,9 @@ def cycle(psl, output, *, fetch=None, pin=PSL, adguard=False, popular=False, heu
         verified = m.verify_acquired(candidate, psl, pin, require_recent=True)
         served, adaway_only = None, {}
         if supplement is not None:
-            own = Path(supplement).read_bytes()
-            extra = m.supplement_rules(own, psl, pin)
-            served = m.merge((candidate / "candidate.txt").read_bytes(), extra)
-            notice = (candidate / "ATTRIBUTION.txt").read_bytes() + m.SUPPLEMENT_NOTICE.format(len(extra)).encode("utf-8")
-            adaway_only = {"adaway_candidate_sha256": verified["candidate_sha256"], "supplement_sha256": m.sha(own), "supplement_rules": len(extra)}
+            served, own_notice, own = m.served((candidate / "candidate.txt").read_bytes(), psl, pin, supplement, exceptions)
+            notice = (candidate / "ATTRIBUTION.txt").read_bytes() + own_notice.encode("utf-8")
+            adaway_only = {"adaway_candidate_sha256": verified["candidate_sha256"], **own}
             verified.update(candidate_sha256=m.sha(served), attribution_sha256=m.sha(notice), candidate_domains=served.count(b"\n") - 1)
         source_changed = verified["source_sha256"] != SOURCE_BASELINE
         changed = verified["candidate_sha256"] != BASELINE

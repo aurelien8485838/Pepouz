@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: 009d02ae1e32a3821ff0cdadf5481f7dfb7af423 # qualified 51834815866 Linux and Windows
+          ref: 0aa59a7aabf1e89887b1de3ba4f90b971acf2f1e # qualified 51860206002 Linux and Windows
           persist-credentials: false
       - name: Install and check reviewed runner prerequisites
         run: bash filter-lab/ads-runner-prerequisites.sh
