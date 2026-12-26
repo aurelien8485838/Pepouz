@@ -280,6 +280,12 @@
     <string name="tile_limited">Limité</string>
     <string name="tile_off">Désactivé</string>
     <string name="ui_back_to">Retour à %1$s</string>
+    <string name="reinforced_title">Blocage renforcé</string>
+    <string name="reinforced_off">Désactivé</string>
+    <string name="reinforced_on">Activé. Certains sites peuvent mal s’afficher.</string>
+    <string name="reinforced_ask">Activer le blocage renforcé ?</string>
+    <string name="reinforced_detail">Pépouz’ bloquera davantage de publicités et de suivi. En contrepartie, une vidéo peut ne pas se lancer et une partie d’un site peut disparaître. Vous pourrez le désactiver ici à tout moment.</string>
+    <string name="reinforced_enable">Activer</string>
     <string name="motion_title">Animations et vibrations</string>
     <string name="motion_on">Activées</string>
     <string name="motion_off">Désactivées</string>

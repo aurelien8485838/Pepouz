@@ -427,6 +427,14 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('AutoStart.finishPause(this)',pause);self.assertNotIn('ask(',pause)
         self.assertIn('ms>=MORNING_MIN&&ms<=MORNING_MAX',source('AutoStart'));self.assertIn('MORNING_MAX=28*3_600_000L',source('AutoStart'))
 
+    def test_reinforced_blocking_is_explained_and_off_by_default(self):
+        s=source('MainActivity');r=source('Rules')
+        choose=s.split('private void chooseReinforced(',1)[1].split('private void requestReinforced(',1)[0]
+        self.assertIn('settingsReinforced.setChecked(false);',choose)
+        self.assertIn('ask(R.string.reinforced_ask,getText(R.string.reinforced_detail)',choose)
+        self.assertIn('protectionFile(c,REINFORCED_CHOICE).read("false","false")',r)
+        self.assertIn('on=advertising&&Rules.reinforcedRequested(this)',s)
+
     def test_late_keyboard_word_on_a_closed_page_is_ignored(self):
         s=source('MainActivity')
         self.assertIn('int count){if(siteError!=null)action.run();}',s)

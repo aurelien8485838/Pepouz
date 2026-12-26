@@ -1431,6 +1431,6 @@ Avenant de réorganisation expressément approuvé par le PO. Référentiel acti
 - `Configuration.withThreats` : la clé publique des menaces sera livrée avec l’application. **Aucune clé n’existe : la fonction est inactive** (`security == null`).
 - Une seule tâche de six heures renouvelle toutes les listes ; la tâche horaire Security n’est plus programmée.
 - La liste locale ne compte plus comme couverture : elle ne doit pas cacher une panne du DNS de sécurité.
-- Règles renforcées (`assets/reinforced.txt`) : moteur prêt, désactivé, **sans réglage visible tant que les textes ne sont pas validés**. Mesure sur 120 sites : 32 778 demandes ramenées à 24 882 ; `first-id.fr` vidait trois sites, retiré ; nouvelle mesure en cours.
+- Règles renforcées (`assets/reinforced.txt`) : moteur prêt, désactivé, réglage « Blocage renforcé » ajouté sous « Publicités », éteint au départ, textes validés par le propriétaire le 26 décembre à 11 h 58. Mesure sur 120 sites : 32 778 demandes ramenées à 24 882 ; `first-id.fr` vidait trois sites, retiré ; nouvelle mesure sur 115 sites : 15 % de demandes en moins, contenu intact, Challenges perd deux éléments de formulaire.
 - Plantage trouvé par l’essai au hasard sous Android 8, déjà présent dans la 0.9.5 : le clavier livre un mot après la fermeture de la page des sites autorisés. Corrigé.
 - Reporté à l’étape 3 : mandat anti-pub à contenu libre, avec les mêmes limites ; il dépend des résultats de l’essai à blanc.

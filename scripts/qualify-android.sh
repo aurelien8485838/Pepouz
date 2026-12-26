@@ -89,7 +89,15 @@ open; shot 01-bienvenue; tap 'Activer ma protection'; fact protection-demarree "
 fact site-normal-accessible "$(retry example.com 8)"
 for ad in ad.doubleclick.net googleads.g.doubleclick.net pagead2.googlesyndication.com; do fact "bloque-$ad" "$(no "$(resolves "$ad")")"; done
 for site in www.google.com www.wikipedia.org www.service-public.fr www.ameli.fr www.laposte.fr www.leboncoin.fr; do fact "ouvre-$site" "$(retry "$site" 3)"; done
-tap 'Activité'; sleep 2; shot 03-activite; tap 'Réglages'; sleep 1; shot 04-reglages; tap 'Accueil'
+tap 'Activité'; sleep 2; shot 03-activite; tap 'Réglages'; sleep 1; shot 04-reglages
+echo "== blocage renforce"
+# Each name is asked once: Android keeps an answer for a while, so a second question would prove nothing.
+fact renforce-eteint-au-depart "$(sees 'Désactivé')"; fact renforce-eteint-ouvre "$(retry www.googletagmanager.com 5)"
+tap 'Blocage renforcé'; sleep 2; shot 04-renforce-question; fact renforce-explique "$(sees 'Activer le blocage renforcé')"; tap 'Annuler'; sleep 2; fact renforce-annulable "$(no "$(sees 'Certains sites peuvent mal')")"
+tap 'Blocage renforcé'; sleep 2; tap 'Activer'; sleep 6; shot 04-renforce-actif; fact renforce-annonce "$(sees 'Certains sites peuvent mal')"
+for tag in cdn.tagcommander.com tags.tiqcdn.com; do fact "renforce-bloque-$tag" "$(no "$(resolves "$tag")")"; done; fact renforce-site-normal "$(retry www.gnu.org 5)"
+adb root > /dev/null 2>&1; sleep 4; adb wait-for-device; adb shell kill -9 "$(pid)"; sleep 25; open; sleep 6; fact renforce-garde-apres-redemarrage "$(no "$(resolves cdn.optimizely.com)")"
+tap 'Réglages'; sleep 2; tap 'Blocage renforcé'; sleep 6; fact renforce-coupe "$(no "$(sees 'Certains sites peuvent mal')")"; fact renforce-coupe-ouvre "$(retry assets.adobedtm.com 5)"; tap 'Accueil'
 state depart
 if [ "$api" -ge 28 ]; then private_dns; fi
 if [ "${ONLY:-}" = tue ]; then killed; finish; fi

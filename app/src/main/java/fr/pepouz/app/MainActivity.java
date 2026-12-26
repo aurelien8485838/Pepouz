@@ -17,6 +17,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     // The tip link lives on this site: it can change without a new version of the application.
     private static final String SITE="https://www.ledepanneurnumerique.fr/pepouz/";
     private static final SecurityChoiceCommand SECURITY_COMMAND=new SecurityChoiceCommand();
+    // Its own command: a failure here says nothing about the two main protections.
+    private static final SecurityChoiceCommand REINFORCED_COMMAND=new SecurityChoiceCommand();
     // Life of the face on Home: irregular, and calm again after a minute without a touch.
     private static final long REST_MIN_MS=3000L,REST_SPREAD_MS=5000L,LIVELY_MS=60_000L;
     /** Raised by hand with the sentences of "Quoi de neuf ?". */
@@ -54,8 +56,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private int pickedDay=DayCounts.DAYS-1;
     private long shownDay=Long.MIN_VALUE,lastAdvertisingCount=Long.MIN_VALUE;
     // Settings and its pages
-    private Switch settingsAds,settingsThreats,settingsMotion;
-    private TextView settingsAdsStatus,settingsThreatsStatus,settingsMotionStatus,details,appExclusionStatus;
+    private Switch settingsAds,settingsReinforced,settingsThreats,settingsMotion;
+    private TextView settingsAdsStatus,settingsReinforcedStatus,settingsThreatsStatus,settingsMotionStatus,details,appExclusionStatus;
     private Button updateRow,exceptionsRow;
     private LinearLayout securityRows,permissionRows,noticeRows,allowedRows,excludedRows;
 
@@ -574,6 +576,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private void buildSettings(LinearLayout page){
         group(page,R.string.ui_group_protection,8);
         settingsAds=protectionSwitch(page,R.string.experimental_advertising_heading,settingsAdsStatus=words("",16),on->requestLayer(SecurityChoiceCommand.Layer.ADVERTISING,on));
+        settingsReinforced=protectionSwitch(page,R.string.reinforced_title,settingsReinforcedStatus=words("",16),this::chooseReinforced);
         settingsThreats=protectionSwitch(page,R.string.ui_security_status,settingsThreatsStatus=words("",16),on->requestLayer(SecurityChoiceCommand.Layer.SECURITY,on));
         exceptionsRow=row(page,R.string.ui_exceptions,()->selectTab(MainTab.EXCEPTIONS));exceptionsText="";
         group(page,R.string.ui_group_phone,20);
@@ -607,7 +610,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private Switch protectionSwitch(LinearLayout parent,int title,TextView state,java.util.function.Consumer<Boolean> request){
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,dp(8),0,dp(8));
         LinearLayout words=new LinearLayout(this);words.setOrientation(LinearLayout.VERTICAL);
-        boolean main=title!=R.string.motion_title;
+        boolean main=title!=R.string.motion_title&&title!=R.string.reinforced_title;
         TextView name=words(getText(title),main?22:20);if(main)bold(name);BrandUi.fit(name,main?22:20,BrandUi.column(this)-dp(76));name.setPadding(0,0,0,0);words.addView(name);
         state.setPadding(0,0,dp(12),0);state.setTextColor(getColor(R.color.pepouz_onsurfacevariant));words.addView(state);
         row.addView(words,new LinearLayout.LayoutParams(0,-2,1f));
@@ -624,6 +627,28 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         if(layer==SecurityChoiceCommand.Layer.SECURITY)SECURITY_COMMAND.submit(layer,enabled,value->Rules.setSecurityRequested(app,value),task->new Thread(task,"bp-security-choice").start());
         else SECURITY_COMMAND.submit(layer,enabled,value->Rules.setAdvertisingRequested(app,value),task->new Thread(task,"bp-advertising-choice").start());
         refreshSoon();
+    }
+    /** Turning it on can take something away from a site: the consequence is said first. Turning it off is immediate. */
+    private void chooseReinforced(boolean on){
+        if(!usable()||selectedTab!=MainTab.SETTINGS)return;
+        if(!on){requestReinforced(false);return;}
+        settingsReinforced.setChecked(false);
+        ask(R.string.reinforced_ask,getText(R.string.reinforced_detail),null,R.string.reinforced_enable,()->requestReinforced(true),R.string.cancel,null);
+    }
+    private void requestReinforced(boolean enabled){
+        if(!usable()||selectedTab!=MainTab.SETTINGS)return;
+        Context app=getApplicationContext();
+        REINFORCED_COMMAND.submit(SecurityChoiceCommand.Layer.ADVERTISING,enabled,value->Rules.setReinforcedRequested(app,value),task->new Thread(task,"bp-reinforced-choice").start());
+        refreshSoon();
+    }
+    /** Without the advertising filter this choice has no effect: it is shown off and kept for later. */
+    private void renderReinforced(boolean advertising){
+        SecurityChoiceCommand.Snapshot command=REINFORCED_COMMAND.snapshot();
+        boolean idle=command.busy==null,on=advertising&&Rules.reinforcedRequested(this);
+        settingsReinforced.setEnabled(idle&&advertising);
+        if(idle&&settingsReinforced.isChecked()!=on)settingsReinforced.setChecked(on);
+        setIfChanged(settingsReinforcedStatus,!idle?R.string.experimental_security_pending:command.advertisingFailed?R.string.experimental_security_failed:
+                on?R.string.reinforced_on:R.string.reinforced_off);
     }
     private void renderSettingsChoices(Rules.ChoiceView view,int advertisingMessage,int securityMessage){
         SecurityChoiceCommand.Snapshot command=SECURITY_COMMAND.reconcile(SECURITY_COMMAND.snapshot(),view.available(),
@@ -1313,6 +1338,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
                 layer(choiceView.advertisingRequested,running,actualSecurity.loaded,actualSecurity.advertisingActive(),full&&choiceView.stable),
                 threats(layer(choiceView.securityRequested,running,actualSecurity.loaded,securityCovered,full&&settled),weakened));
         if(selectedTab==MainTab.SETTINGS){
+            renderReinforced(choiceView.advertisingRequested);
             boolean motion=UiMotion.wanted(this);if(settingsMotion.isChecked()!=motion)settingsMotion.setChecked(motion);
             setIfChanged(settingsMotionStatus,!motion?R.string.motion_off:UiMotion.systemAllows(this)?R.string.motion_on:R.string.motion_system);
         }
