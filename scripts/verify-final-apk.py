@@ -125,12 +125,23 @@ def identity(badging, tree, signature, version, code, cert):
     if [p.lower() for p in pins]!=[cert]: raise ValueError("Unexpected APK signer")
     if not re.search(r"(?m)^Verified using v[23](?:\.1)? scheme .*: true\s*$",signature): raise ValueError("APK v2/v3 signature required")
 
+def threats_anchor():
+    """The reviewed public key of the threat list, or None while the owner has not created it."""
+    p=ROOT/'docs/codex/anchors/threats-public.der'
+    if not p.is_file(): return None
+    raw=p.read_bytes()
+    # DER of an RSA-3072 public key: fixed header, 384-byte modulus, exponent 65537.
+    if len(raw)!=422 or raw[:33]!=bytes.fromhex('308201a2300d06092a864886f70d01010105000382018f003082018a0282018100') or raw[-5:]!=bytes.fromhex('0203010001'):
+        raise ValueError("Invalid threat-list public key")
+    return raw
+
 def contents(z, pins=G3):
     names=z.namelist()
     if len(names)!=len(set(names)): raise ValueError("Duplicate APK entries")
     for n in names:
         if n.startswith('assets/'):
             base=n.removeprefix('assets/')
+            if base=='signed-security-public.der' and threats_anchor() is not None and z.read(n)==threats_anchor(): continue
             if base.startswith(('recipe-ads-','experimental-','signed-security-')) or base.lower().endswith(('.pem','.key','.p12','.jks')):
                 raise ValueError("Unapproved or development asset: "+base)
             if base.startswith('signed-') and base not in pins: raise ValueError("Unreviewed advertising asset")

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Offline review of candidate isolation, source transformation and failure paths."""
+import hashlib
 import importlib.util
 import os
 import subprocess
@@ -176,6 +177,17 @@ class ScopedCandidate(Candidate):
             self.assertEqual(result['scoped_handoff_sha256'],pin)
             self.assertIn(v.declaration(r),(root/m.JAVA/'SignedFeedBootstrap.java').read_text())
             self.assertEqual({p.name for p in (root/m.ASSETS).iterdir()},set(v.LIMITS)|{'domains.txt','RUST-NOTICES.txt','never-blocked.txt','reinforced.txt'})
+            # With the owner's public key in place, the same preparation adds the threat list, and only then.
+            anchor=ROOT/'tests/fixtures/threats/public.der';root2=Path(tmp)/'source2';root2.mkdir();self.copy(root2)
+            final=original('verify-final-apk')
+            def with_key(name):
+                return type('Final',(),{'PSL':self.psl_pin,'threats_anchor':staticmethod(anchor.read_bytes)}) if name=='verify-final-apk' else original(name)
+            with patch.object(m,'load',side_effect=with_key),patch.object(m,'THREATS',anchor):
+                m.stage(root2,self.psl,candidate_version='0.9.4',scoped_dir=handoff,scoped_pin=pin)
+            boot=(root2/m.JAVA/'SignedFeedBootstrap.java').read_text()
+            self.assertIn('.withThreats(new Profile("pepouz-menaces",',boot);self.assertIn(hashlib.sha256(anchor.read_bytes()).hexdigest(),boot)
+            self.assertEqual((root2/m.ASSETS/m.THREATS_ASSET).read_bytes(),anchor.read_bytes())
+            self.assertNotIn('withThreats(new',(root/m.JAVA/'SignedFeedBootstrap.java').read_text())
             self.assertEqual(self.final.scoped_report('0.9.4',53,(handoff/'handoff.json',pin)),r)
             self.assertEqual(self.final.scoped_report('0.9.5',54,(handoff/'handoff.json',pin)),r)
             self.assertEqual(self.final.scoped_report('0.9.6',43,(handoff/'handoff.json',pin)),r)

@@ -30,6 +30,18 @@ def load(name):
     spec = importlib.util.spec_from_file_location(name, ROOT/'scripts'/f'{name}.py')
     m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
 
+# The public half of the threat-list key, committed once the owner has created it. Without it the threat list does not exist.
+THREATS = ROOT/'docs/codex/anchors/threats-public.der'
+THREATS_ASSET = 'signed-security-public.der'
+
+def threats_declaration(boot):
+    """Add the independent threat list to the reviewed advertising configuration."""
+    end = '"https://pepouze-filters.pages.dev/signed-advertising-mandate.txt");'
+    return replace_once(boot,end,end[:-1]+'''.withThreats(new Profile("pepouz-menaces",
+            "https://pepouz-menaces.pages.dev/menaces.txt",
+            "https://pepouz-menaces.pages.dev/manifeste.txt",
+            "'''+hashlib.sha256(THREATS.read_bytes()).hexdigest()+'"));')
+
 def replace_once(text, old, new):
     if text.count(old) != 1:
         raise ValueError('reviewed source decision has changed: '+old[:100])
@@ -94,6 +106,7 @@ tasks.matching { it.name == 'preReleaseBuild' }.configureEach { dependsOn verify
     gradle = replace_once(gradle,"versionName '0.9.1'",f"versionName '{candidate_version}'")
     if scoped_report is not None:
         boot=replace_once(bootstrap,'static final Configuration APPROVED = null;',load('scoped-ads-handoff').declaration(scoped_report))
+        if THREATS.is_file(): boot=threats_declaration(boot)
     else:
         boot = replace_once(bootstrap,'static final Configuration APPROVED = null;',
             '''// Private candidate trust only, approved for qualification on 2026-12-18.
@@ -173,6 +186,7 @@ def stage(source, psl, *, lean=None, local_bundle=None, allow_network=False, can
     if reviewed is None:
         with tempfile.TemporaryDirectory(prefix='pepouz-private-g3-') as tmp:
             files,verified=g3_inputs(psl,Path(tmp),lean,local_bundle)
+    if reviewed is not None and THREATS.is_file(): files=dict(files,**{THREATS_ASSET:load('verify-final-apk').threats_anchor()})
     # No automatic publication workflow accompanies the candidate source.
     if (source/'.github').exists(): shutil.rmtree(source/'.github')
     for p in assets.glob('experimental-*'): p.unlink()

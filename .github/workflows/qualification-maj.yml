@@ -18,6 +18,7 @@ jobs:
       matrix:
         include:
           - {essai: maj}
+          - {essai: menaces}
           - {essai: parcours}
           - {essai: ecrans, api: '29'}
           - {essai: ecrans, api: '35'}
@@ -59,6 +60,10 @@ jobs:
           build() { # commit, version, handoff folder, handoff fingerprint, native libraries
             work="$RUNNER_TEMP/$2"; mkdir -p "$work/source"; git archive "$1" | tar -xf - -C "$work/source"
             mkdir -p "$work/tools"; git archive "$1" | tar -xf - -C "$work/tools" # the preparation refuses to edit its own copy
+            if [ "${{ matrix.essai }}" = menaces ]; then # a key that lives for this job only takes the place of the owner's
+              openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$RUNNER_TEMP/threats.pem" 2>/dev/null
+              openssl pkey -in "$RUNNER_TEMP/threats.pem" -pubout -outform DER -out "$work/tools/docs/codex/anchors/threats-public.der"
+            fi
             libraries "$5" "$work/source/app/src/main/jniLibs"
             cp app/src/main/assets/RUST-NOTICES.txt "$work/source/app/src/main/assets/"
             (cd "$work/tools" && python3 scripts/prepare-private-production.py --source "$work/source" --psl "$psl" --scoped-dir "$3" --scoped-handoff-sha256 "$4" --consent-private-candidate --candidate-version "$2")
@@ -84,6 +89,12 @@ jobs:
           set -euo pipefail
           bash scripts/qualify-update.sh "$RUNNER_TEMP/0.9.4.apk" 0.9.4 "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/0.9.5.apk" 0.9.5 54 | tee "$RUNNER_TEMP/facts.log"
           if grep -a '^UPDATE_FAILED' "$RUNNER_TEMP/facts.log"; then exit 1; fi
+      - name: The automatic threat list on a real Android, from a stand-in host
+        if: matrix.essai == 'menaces'
+        run: |
+          set -euo pipefail
+          THREATS_KEY="$RUNNER_TEMP/threats.pem" bash scripts/qualify-update.sh "$RUNNER_TEMP/0.9.5.apk" 0.9.5 "$RUNNER_TEMP/evidence" | tee "$RUNNER_TEMP/facts.log"
+          if grep -a '^UPDATE_FAILED' "$RUNNER_TEMP/facts.log" || ! grep -aq '^UPDATE_OK aucun-plantage' "$RUNNER_TEMP/facts.log"; then exit 1; fi
       - name: Qualify the production build on one Android version
         if: matrix.essai == 'android'
         env:

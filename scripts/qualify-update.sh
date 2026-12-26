@@ -17,7 +17,7 @@ sha() { sha256sum "$1" | cut -d' ' -f1; }
 # One certificate authority, known to the emulator only.
 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -keyout "$work/ca.key" -out "$work/ca.crt" -subj "/CN=Disposable rehearsal authority" -addext basicConstraints=critical,CA:TRUE 2>/dev/null
 openssl req -newkey rsa:2048 -nodes -keyout "$work/h.key" -out "$work/h.csr" -subj "/CN=api.github.com" 2>/dev/null
-printf 'subjectAltName=DNS:api.github.com,DNS:github.com,DNS:release-assets.githubusercontent.com\n' > "$work/ext"
+printf 'subjectAltName=DNS:api.github.com,DNS:github.com,DNS:release-assets.githubusercontent.com,DNS:pepouz-menaces.pages.dev\n' > "$work/ext"
 openssl x509 -req -in "$work/h.csr" -CA "$work/ca.crt" -CAkey "$work/ca.key" -CAcreateserial -days 2 -extfile "$work/ext" -out "$work/h.crt" 2>/dev/null
 echo '{"status":404}' > "$work/state"
 # Some runner images already serve port 443: without our stand-in host, every update check below would fail for no reason.
@@ -27,7 +27,7 @@ sudo python3 scripts/fake-release-host.py "$work/state" "$work/h.crt" "$work/h.k
 sudo apt-get update -qq; sudo apt-get install -y -qq dnsmasq-base imagemagick > /dev/null
 up="$(resolvectl dns 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+){3}' | head -1)"
 sudo dnsmasq --no-daemon --no-resolv --no-hosts --listen-address=127.0.0.1 --bind-interfaces --server="${up:-1.1.1.1}" \
-  --address=/security.cloudflare-dns.com/1.1.1.2 --address=/livebox.home/192.168.1.1 --address=/imprimante/192.168.1.40 --address=/api.github.com/10.0.2.2 --address=/github.com/10.0.2.2 --address=/release-assets.githubusercontent.com/10.0.2.2 > "$out/dns.txt" 2>&1 &
+  --address=/security.cloudflare-dns.com/1.1.1.2 --address=/livebox.home/192.168.1.1 --address=/imprimante/192.168.1.40 --address=/api.github.com/10.0.2.2 --address=/github.com/10.0.2.2 --address=/release-assets.githubusercontent.com/10.0.2.2 --address=/pepouz-menaces.pages.dev/10.0.2.2 > "$out/dns.txt" 2>&1 &
 sleep 2
 pgrep -f fake-release-host.py > /dev/null || { cat "$out/requests.txt"; echo "UPDATE_ENVIRONMENT port 443 unavailable"; exit 1; }
 
@@ -106,6 +106,32 @@ if [ -n "${PEPOUZ_FORMER_APK:-}" ]; then
   new="$pkg"; pkg="$former"; adb shell am start -W -n "$former/$former.MainActivity" > /dev/null; sleep 4; tap 'Activer ma protection'; fact ancienne-application-active "$(tunnel)"; sleep 5; pkg="$new"
 fi
 owner() { adb shell dumpsys connectivity | tr -d '\r' | grep -oE 'VPN:[a-z.]+' | tail -1 | cut -d: -f2; }
+# The automatic threat list, from a stand-in host, with the disposable key built into this candidate only.
+if [ -n "${THREATS_KEY:-}" ]; then
+  mkdir -p "$work/menaces"
+  serve() { # generation, private key, names: a second, independent writing of the signed format
+    local g="$1" k="$2" m="$work/m"; shift 2; printf '%s\n' "$@" | LC_ALL=C sort > "$work/b"
+    printf 'pepouze.security-feed.v1\npepouz-menaces\n%s\n%s\n%s\n%s\n' "$g" "$(( ($(date +%s) + 6*86400) * 1000 ))" "$(stat -c %s "$work/b")" "$(sha256sum "$work/b" | cut -d' ' -f1)" > "$m"
+    openssl dgst -sha256 -sign "$k" "$m" | od -An -v -tx1 | tr -d ' \n' >> "$m"; echo >> "$m"; mv "$work/b" "$work/menaces/menaces.txt"; mv "$m" "$work/menaces/manifeste.txt"; }
+  given() { grep -c 'pepouz-menaces.pages.dev/manifeste' "$out/requests.txt"; }
+  again() { local n; n="$(given)"; open; tap 'Réglages'; sleep 2; tap 'Mises à jour'; for i in $(seq 1 20); do [ "$(given)" -gt "$n" ] && break; sleep 2; done; fact "$1-demandee" "$(if [ "$(given)" -gt "$n" ]; then echo yes; else echo no; fi)"; sleep 8; }
+  openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$work/foreign.pem" 2>/dev/null
+  serve 1 "$THREATS_KEY" debian.org
+  adb install "$work/current.apk" > /dev/null; adb shell appops set "$pkg" ACTIVATE_VPN allow; adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
+  fact menace-ouverte-sans-protection "$(resolves www.debian.org)"
+  open; tap 'Activer ma protection'; fact protection-demarree "$(tunnel)"; for i in $(seq 1 45); do [ "$(given)" -gt 0 ] && break; sleep 2; done; sleep 10
+  fact liste-recue-toute-seule "$(if [ "$(given)" -gt 0 ]; then echo yes; else echo no; fi)"; fact menace-bloquee "$(no "$(resolves packages.debian.org)")"; fact site-normal-ouvert "$(resolves www.gnu.org)"; fact publicite-bloquee "$(no "$(resolves googleads.g.doubleclick.net)")"
+  open; tap 'Accueil'; fact accueil-rassurant "$(await 'Tout fonctionne' 10)"; shot menaces-accueil
+  serve 2 "$THREATS_KEY" debian.org google.com; again liste-dangereuse; fact liste-dangereuse-refusee "$(resolves drive.google.com)"; fact ancienne-liste-gardee "$(no "$(resolves wiki.debian.org)")"; shot menaces-refus
+  serve 3 "$work/foreign.pem" gnu.org; again cle-etrangere; fact cle-etrangere-refusee "$(resolves ftp.gnu.org)"; fact ancienne-liste-toujours-gardee "$(no "$(resolves lists.debian.org)")"
+  serve 4 "$THREATS_KEY" kernel.org; again liste-suivante; fact nom-retire-rouvert "$(resolves bugs.debian.org)"; fact nouveau-nom-bloque "$(no "$(resolves git.kernel.org)")"
+  adb root > /dev/null; sleep 3; adb wait-for-device; adb shell kill -9 "$(adb shell pidof "$pkg" | tr -d '\r')"; sleep 25; open; sleep 5; fact liste-gardee-apres-arret "$(no "$(resolves lore.kernel.org)")"
+  tap 'Réglages'; sleep 2; tap 'Menaces'; sleep 6; fact menaces-coupees-par-l-utilisateur "$(resolves docs.kernel.org)"; tap 'Menaces'; sleep 8; fact menaces-remises "$(no "$(resolves patchwork.kernel.org)")"
+  rm "$work/menaces/"*; again hote-absent; fact hote-absent-protection-intacte "$(no "$(resolves www.kernel.org)")"; tap 'Accueil'; fact accueil-reste-rassurant "$(await 'Tout fonctionne' 10)"; shot menaces-hote-absent
+  fact aucun-plantage "$(same "$(adb logcat -d -b crash | grep -c "$pkg")" 0)"; sort "$out/requests.txt" | uniq -c
+  montage "$out"/*.png -resize 330x -tile 5x -geometry +10+10 -background '#808080' "$RUNNER_TEMP/u.png"; convert "$RUNNER_TEMP/u.png" -quality 84 "$RUNNER_TEMP/u.jpg"
+  echo PEPOUZ_SHEET_BEGIN; base64 -w 1000 "$RUNNER_TEMP/u.jpg"; echo PEPOUZ_SHEET_END; exit 0
+fi
 adb install "$work/current.apk" > /dev/null; before="$(code)"; echo "VERSION avant=$before"
 adb shell appops set "$pkg" ACTIVATE_VPN allow; adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
 open; tap 'Activer ma protection'; fact protection-demarree "$(tunnel)"; sleep 10
