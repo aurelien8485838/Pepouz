@@ -16,7 +16,6 @@ e:track-eu1.hubspot.com
 e:www.googletagmanager.com
 s:abtasty.com
 s:dm-event.net
-s:first-id.fr
 s:fwmrm.net
 s:hs-analytics.net
 s:kameleoon.eu

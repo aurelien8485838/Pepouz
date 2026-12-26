@@ -121,7 +121,7 @@ public final class ThreatListTest {
         ok(shipped.exact.size()+shipped.suffix.size()<=60);
         Set<String> all=new HashSet<>(shipped.exact);all.addAll(shipped.suffix);
         ThreatLimits.read(Files.readAllBytes(Path.of("app/src/main/assets/never-blocked.txt"))).check(null,all,0);
-        for(String forbidden:new String[]{"js.stripe.com","accounts.google.com","geo.captcha-delivery.com","ct.captcha-delivery.com","sdk.privacy-center.org","cdn.cookielaw.org","www.google.com","api.poool.fr"})
+        for(String forbidden:new String[]{"js.stripe.com","accounts.google.com","geo.captcha-delivery.com","ct.captcha-delivery.com","sdk.privacy-center.org","cdn.cookielaw.org","www.google.com","api.poool.fr","gate.first-id.fr"})
             for(String suffix:shipped.suffix)ok(!forbidden.equals(suffix)&&!forbidden.endsWith("."+suffix)&&!shipped.exact.contains(forbidden));
         System.out.println("Threat list and reinforced rules: "+checks+" assertions OK; real signatures, no network");
     }

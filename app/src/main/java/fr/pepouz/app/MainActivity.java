@@ -706,7 +706,8 @@ public final class MainActivity extends SecurityDiagnosticActivity {
     private void onEdit(EditText field,Runnable action){
         field.addTextChangedListener(new android.text.TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
-            public void onTextChanged(CharSequence s,int start,int before,int count){action.run();}
+            // The keyboard may still deliver a word after the page is gone. Seen on Android 8.
+            public void onTextChanged(CharSequence s,int start,int before,int count){if(siteError!=null)action.run();}
             public void afterTextChanged(android.text.Editable s){}
         });
     }
