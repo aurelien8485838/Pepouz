@@ -22,5 +22,5 @@ jobs:
           L=filter-lab/production-ads/epochs/4/seed-hosting/signed-advertising-domains.txt; { head -1 $L; { tail -n +5 $L; echo e:essai-jetable.example.com; } | LC_ALL=C sort; } > essai/ads-sure.txt; echo '{"sites": 140, "cassés": []}' > essai/verdict.json
           now=$(date +%s)000; printf '%s\n' pepouze.feed-delegation.v3 pepouze.advertising-feed.v1 adaway 5 31 $now $((now + 90000000000)) "$(openssl pkey -pubin -in "${k}a.pub" -outform DER | sha256sum | cut -d' ' -f1)" "$(printf '0%.0s' $(seq 64))" 32 4000 00 > mandat
           sign --first; sign; go; wc -c host/*
-          echo '{"sites": 140, "cassés": ["exemple.fr"]}' > essai/verdict.json; if sign; then exit 1; fi; go
+          echo '{"sites": 140, "cassés": ["exemple.fr"]}' > essai/verdict.json; if sign; then exit 1; fi; rm essai/verdict.json; sign; go
           if sign --first; then exit 1; fi

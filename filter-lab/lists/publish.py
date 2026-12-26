@@ -69,10 +69,10 @@ def hosted(folder=None, first=False):
 
 
 def tried(folder):
-    """Today's proposal, only when the same run compared the sites and found none broken."""
+    """Today's proposal; "" when the trial broke a site or saw too few of them; None without any trial."""
     try:
         verdict = json.loads((folder / "verdict.json").read_text()); text = (folder / "ads-sure.txt").read_text()
-        return text if verdict["sites"] >= 100 and verdict["cassés"] == [] else None
+        return text if verdict["sites"] >= 100 and verdict["cassés"] == [] else ""
     except (OSError, ValueError, KeyError, TypeError): return None
 
 

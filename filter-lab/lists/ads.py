@@ -42,13 +42,14 @@ def bounded(previous, chosen, essential):
 
 def step(hosted, former, proposal, essential, now, key_file, public_pem, open_mandate, environment):
     """(files or None, report). former: the list the root signed word for word, start of the automatic one.
-    proposal is None when today's trial failed or broke a site: yesterday's list is then kept and, when needed, signed again."""
+    proposal is None when no trial is recent, "" when it broke a site: yesterday's list is then kept and, when needed, signed again."""
     first, last, end = open_mandate
     if hosted is None: sequence, expires, previous = first - 1, 0, rules(former)
     else:
         sequence, expires = t.authentic(hosted[BODY], hosted[MANIFEST], public_pem, FAMILY); previous = rules(hosted[BODY].decode("ascii"))
     report = {"en ligne": len(previous), "génération": sequence}; chosen = previous
-    if proposal is None: report["refus"] = "essai du jour absent ou négatif"
+    if proposal is None: report["attente"] = "aucun essai récent"      # GitHub skips a night now and then: no alarm for that
+    elif not proposal: report["refus"] = "l'essai du jour a cassé un site"
     else:
         try: chosen = bounded(previous, rules(proposal), essential)
         except t.Refused as refusal: report["refus"] = str(refusal)

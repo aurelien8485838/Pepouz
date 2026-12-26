@@ -90,7 +90,7 @@ class ThreatsTest(unittest.TestCase):
         self.assertEqual(t.authentic(files[ads.BODY], files[ads.MANIFEST], self.pub, ads.FAMILY), (32, NOW + ads.LIFE_MS)); self.assertLess(ads.LIFE_MS, 30 * t.DAY)
         self.assertRaises(t.Refused, t.authentic, files[ads.BODY], files[ads.MANIFEST], self.pub)      # never readable as a threat list
         for bad in (None, make(100, 4100 + ads.MAX_NEW + 1), make(1500, 4100), make(100, 4100, "s:example.org"), make(100, 4100, "e:bank.example.org"), "pepouz:ads:scope:v1\nx:a.com\n", "", make(100, 4100) + "e:ad200.com\n"):
-            same, report = go(files, bad); self.assertIsNone(same); self.assertIn("refus", report)
+            same, report = go(files, bad); self.assertIsNone(same); self.assertIn("refus" if bad is not None else "attente", report)
             again, report = go(files, bad, NOW + 10 * t.DAY); self.assertEqual((again[ads.BODY], report["génération"]), (files[ads.BODY], 33))   # signed again, unchanged
         self.assertIsNone(go(files, make(100, 4100))[0]); self.assertRaises(t.Refused, go, files, make(100, 4101), NOW, (32, 32, NOW + 900 * t.DAY))
         near, _ = go(files, make(100, 4101), NOW, (32, 99, NOW + 3 * t.DAY)); self.assertEqual(t.authentic(near[ads.BODY], near[ads.MANIFEST], self.pub, ads.FAMILY)[1], NOW + 3 * t.DAY)
@@ -129,8 +129,8 @@ class ThreatsTest(unittest.TestCase):
     def test_only_a_tried_list_is_offered(self):
         with tempfile.TemporaryDirectory() as d:
             d = pathlib.Path(d); self.assertIsNone(run.tried(d)); (d / "ads-sure.txt").write_text("x")
-            for verdict, good in (({"sites": 140, "cassés": []}, True), ({"sites": 140, "cassés": ["a.fr"]}, False), ({"sites": 40, "cassés": []}, False), ({}, False), ([], False)):
-                (d / "verdict.json").write_text(json.dumps(verdict)); self.assertEqual(run.tried(d) is not None, good, verdict)
+            for verdict, good in (({"sites": 140, "cassés": []}, True), ({"sites": 140, "cassés": ["a.fr"]}, False), ({"sites": 40, "cassés": []}, False), ({}, None), ([], None)):
+                (d / "verdict.json").write_text(json.dumps(verdict)); self.assertEqual(run.tried(d), {True: "x", False: "", None: None}[good], verdict)
 
     def test_owner_key(self):
         import create_key
