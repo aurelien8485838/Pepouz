@@ -51,9 +51,9 @@ class TrialTest(unittest.TestCase):
 
     def test_change_and_breakage(self):
         self.assertEqual(m.change({"a", "b", "c", "d"}, {"a", "b", "c", "e"}), {"ajouts": 1, "retraits": 1, "part": 0.5})
-        page = lambda site, n, status=200, f=1: 'PAGE {"site":"%s","status":%s,"a":{"n":%d,"f":%d}}' % (site, status, n, f)
-        old = m.pages([page("same", 1000), page("thin", 1000), page("shut", 1000), page("refused", 90, 403), page("form", 900, 200, 4), "PAGE {\"cat\":\"x\"}", "H x"])
-        new = m.pages([page("same", 700), page("thin", 500), page("shut", 1000, 403), page("refused", 10, 403), page("form", 900, 200, 1)])
+        page = lambda site, n, status=200, f=1, b=3: 'PAGE {"site":"%s","status":%s,"bloques":%d,"a":{"n":%d,"f":%d}}' % (site, status, b, n, f)
+        old = m.pages([page("same", 1000), page("thin", 1000), page("shut", 1000), page("refused", 90, 403), page("form", 900, 200, 4), page("robot", 1000), "PAGE {\"cat\":\"x\"}", "H x"])
+        new = m.pages([page("same", 700), page("thin", 500), page("shut", 1000, 403), page("refused", 10, 403), page("form", 900, 200, 1), page("robot", 80, 403, 0, 0)])
         self.assertEqual(m.broken(old, new), ["form", "shut", "thin"])
 
     def test_observations(self):

@@ -157,6 +157,9 @@ def broken(before, after):
         old, new = before[site], after[site]
         if old.get("status") != 200 or size(old, "a") < 400:
             continue
+        # Refused before anything was blocked: the site turned the robot away, our list had no part in it.
+        if new.get("status") in (403, 429) and not new.get("bloques"):
+            continue
         if new.get("status") != 200 or size(new, "a") < size(old, "a") * 0.6 or ((old.get("a") or {}).get("f") or 0) > ((new.get("a") or {}).get("f") or 0) + 1:
             result.append(site)
     return result
