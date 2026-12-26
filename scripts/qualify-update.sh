@@ -20,12 +20,16 @@ openssl req -newkey rsa:2048 -nodes -keyout "$work/h.key" -out "$work/h.csr" -su
 printf 'subjectAltName=DNS:api.github.com,DNS:github.com,DNS:release-assets.githubusercontent.com\n' > "$work/ext"
 openssl x509 -req -in "$work/h.csr" -CA "$work/ca.crt" -CAkey "$work/ca.key" -CAcreateserial -days 2 -extfile "$work/ext" -out "$work/h.crt" 2>/dev/null
 echo '{"status":404}' > "$work/state"
+# Some runner images already serve port 443: without our stand-in host, every update check below would fail for no reason.
+for service in nginx apache2; do sudo systemctl stop "$service" 2>/dev/null || true; done
+sudo ss -ltnp 'sport = :443' || true
 sudo python3 scripts/fake-release-host.py "$work/state" "$work/h.crt" "$work/h.key" > "$out/requests.txt" 2>&1 &
 sudo apt-get update -qq; sudo apt-get install -y -qq dnsmasq-base imagemagick > /dev/null
 up="$(resolvectl dns 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+){3}' | head -1)"
 sudo dnsmasq --no-daemon --no-resolv --no-hosts --listen-address=127.0.0.1 --bind-interfaces --server="${up:-1.1.1.1}" \
   --address=/security.cloudflare-dns.com/1.1.1.2 --address=/livebox.home/192.168.1.1 --address=/imprimante/192.168.1.40 --address=/api.github.com/10.0.2.2 --address=/github.com/10.0.2.2 --address=/release-assets.githubusercontent.com/10.0.2.2 > "$out/dns.txt" 2>&1 &
 sleep 2
+pgrep -f fake-release-host.py > /dev/null || { cat "$out/requests.txt"; echo "UPDATE_ENVIRONMENT port 443 unavailable"; exit 1; }
 
 image="system-images;android-$api;google_apis;x86_64"
 for attempt in 1 2 3; do sdkmanager emulator platform-tools "$image" > /dev/null && break; test "$attempt" -lt 3; sleep 10; done
