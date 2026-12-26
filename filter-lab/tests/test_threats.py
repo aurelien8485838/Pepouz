@@ -107,6 +107,25 @@ class ThreatsTest(unittest.TestCase):
         self.assertRaises(FileExistsError, o.sign, self.dir / "key", "essai-jetable-123", pin, text, out)
         for bad in ((5, 31, 5032, NOW, 9), (5, 31, 31, NOW, 9), (0, 1, 9, NOW, 9), (5, 31, 99, NOW, 1096)): self.assertRaises(ValueError, o.message, der, *bad)
 
+    def test_owner_kit(self):
+        import kit, zipfile
+        root = subprocess.run(["openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:3072", "-aes-256-cbc", "-pass", "stdin"], input="phrase été racine\n".encode(), capture_output=True, check=True).stdout
+        with tempfile.TemporaryDirectory() as d:
+            home = pathlib.Path(d); self.assertRaises(ValueError, kit.main, home)
+            place = home / "Pepouz-Ads-Transition/private/root"; place.mkdir(parents=True); (place / "ads-private.pem").write_bytes(root)
+            der = subprocess.run(["openssl", "pkey", "-in", place / "ads-private.pem", "-passin", "stdin", "-pubout", "-outform", "DER"], input="phrase été racine\n".encode(), capture_output=True, check=True).stdout
+            with mock.patch.object(kit, "ROOT_SHA256", kit.open_mandate.hashlib.sha256(der).hexdigest()), mock.patch("builtins.print"):
+                self.assertRaises(ValueError, kit.main, home, None, lambda _: "non")
+                typed = iter(["mauvaise", "phrase été racine", "trop court", "trop court", "une phrase toute neuve", "autre", "une phrase toute neuve", "une phrase toute neuve"])
+                out = kit.main(home, lambda _: next(typed), lambda _: " oui ")
+                self.assertEqual(kit.main(home, lambda _: self.fail("asked again"), lambda _: self.fail("asked again")), out)      # a second click changes nothing
+            with zipfile.ZipFile(out) as z:
+                self.assertEqual(sorted(z.namelist()), ["Pepouz-menaces-public.der", "pubs-mandat.txt"]); self.assertNotIn(b"PRIVATE", b"".join(z.read(n) for n in z.namelist()))
+                self.assertEqual(ads.mandate(z.read("pubs-mandat.txt"), t.time.time_ns() // 1000000 + 1, kit.DELEGATE_SHA256)[:2], (1001, 6000))
+            # With the real root expected, any other key is refused.
+            (home / "Pepouz-Listes-Automatiques/pubs-mandat.txt").unlink()
+            with mock.patch("builtins.print"): self.assertRaises(ValueError, kit.main, home, lambda _: "phrase été racine", lambda _: "OUI")
+
     def test_only_a_tried_list_is_offered(self):
         with tempfile.TemporaryDirectory() as d:
             d = pathlib.Path(d); self.assertIsNone(run.tried(d)); (d / "ads-sure.txt").write_text("x")
@@ -136,7 +155,8 @@ class ThreatsTest(unittest.TestCase):
                            "/pages/assets/check-missing": ["k" * 32], run.ROUTE + "/deployments": {"id": "1"}}.get(path))
         pages = run.script("deploy-g4-reviewed"); pages.asset_key = lambda b: "k" * 32
         with mock.patch.object(run.urllib.request, "build_opener", return_value=mock.Mock(open=opened)), mock.patch.object(run, "script", return_value=pages):
-            run.upload({"menaces.txt": b"a1.com\n"}, "t" * 20)
+            run.upload({"menaces.txt": b"a1.com\n"}, "t" * 20, True)
+        base = run.ROUTE.rsplit("/", 1)[0]; self.assertEqual(seen.pop(0)[:2], (base, b'{"name": "pepouz-listes", "production_branch": "main"}'))
         self.assertEqual([s[0] for s in seen], [run.ROUTE, run.ROUTE + "/upload-token", "/pages/assets/check-missing", "/pages/assets/upload", "/pages/assets/upsert-hashes", run.ROUTE + "/deployments"])
         self.assertTrue(run.ROUTE.endswith("/pepouz-listes") and all("pepouze-filters" not in s[0] for s in seen))
         self.assertEqual({s[2] for s in seen if s[0].startswith("/pages")}, {"Bearer " + "j" * 20})

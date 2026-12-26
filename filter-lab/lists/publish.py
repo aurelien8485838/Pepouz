@@ -52,9 +52,14 @@ def fetch(name, attempts=3):
     raise t.Refused("host unreachable")
 
 
-def hosted(folder=None):
+def newborn(name):
+    try: return fetch(name, 1)
+    except t.Refused: return None
+
+
+def hosted(folder=None, first=False):
     """What is online; a rehearsal reads the same files from a folder."""
-    read = (lambda n: (folder / n).read_bytes() if (folder / n).is_file() else None) if folder else fetch
+    read = (lambda n: (folder / n).read_bytes() if (folder / n).is_file() else None) if folder else newborn if first else fetch
     def pair(*names):
         files = {n: read(n) for n in names}
         if all(v is None for v in files.values()): return None
@@ -110,16 +115,20 @@ def news(src, now):
 
 # ---- Cloudflare Pages, direct upload. Sending the same list twice changes nothing, so a doubtful answer is simply read back.
 
-def upload(files, token):
+def upload(files, token, create=False):
     pages = script("deploy-g4-reviewed")
     def call(path, bearer, body=None, kind="application/json"):
-        if path not in {ROUTE, ROUTE + "/upload-token", ROUTE + "/deployments"} | pages.ASSETS or not re.fullmatch(r"[A-Za-z0-9._~-]{16,8192}", bearer): raise t.Refused("route")
+        if path not in {ROUTE, ROUTE.rsplit("/", 1)[0], ROUTE + "/upload-token", ROUTE + "/deployments"} | pages.ASSETS or not re.fullmatch(r"[A-Za-z0-9._~-]{16,8192}", bearer): raise t.Refused("route")
         try:
             with urllib.request.build_opener(Straight()).open(urllib.request.Request(pages.API + path, data=body, headers={"Authorization": "Bearer " + bearer, "Content-Type": kind}), timeout=30) as r:
                 said = json.loads(r.read(2097152))
         except (OSError, ValueError): raise t.Refused("Cloudflare request") from None      # no token, header or answer in the log
         if said.get("success") is not True: raise t.Refused("Cloudflare refusal")
         return said.get("result")
+    if create:
+        # Once, with the owner's agreement: the separate free site. Already there is not an error; the check below decides.
+        try: call(ROUTE.rsplit("/", 1)[0], token, json.dumps({"name": PROJECT, "production_branch": "main"}).encode())
+        except t.Refused as e: print("CRÉATION", e)
     project = call(ROUTE, token)
     if project.get("name") != PROJECT or project.get("subdomain") != PROJECT + ".pages.dev" or project.get("source"): raise t.Refused("unexpected project")
     jwt = call(ROUTE + "/upload-token", token)["jwt"]; assets, mapping = {}, {}
@@ -155,7 +164,7 @@ def main():
     p.add_argument("--first", action="store_true"); p.add_argument("--publish", action="store_true"); a = p.parse_args()
     if a.publish and a.rehearsal: raise t.Refused("a rehearsal never publishes")
     now = time.time_ns() // 1000000; public, ads_public = a.public.read_bytes(), a.ads_public.read_bytes(); here = Path(__file__).resolve().parent
-    essential = t.essentials((here / "never-blocked.txt").read_text()); threats, advertising = hosted(a.rehearsal)
+    essential = t.essentials((here / "never-blocked.txt").read_text()); threats, advertising = hosted(a.rehearsal, a.first)
     if a.key is None: watch(threats, advertising, public, ads_public, essential, now); return 0
     found, gone, missing = news(a.sources, now); allowed = references(a.sources)
     if allowed is None: missing.append("références absentes")
@@ -180,14 +189,14 @@ def main():
     if changed:
         a.out.mkdir(parents=True, exist_ok=True)
         for n, data in files.items(): (a.out / n).write_bytes(data)
-        if a.publish: send(files)
+        if a.publish: send(files, a.first)
     # A held step or a missing source is worth a message to the owner, once the protection itself is safe.
     return 1 if worry else 0
 
 
-def send(files):
+def send(files, create=False):
     for tour in range(2):
-        try: upload(files, os.environ["CLOUDFLARE_API_TOKEN"])
+        try: upload(files, os.environ["CLOUDFLARE_API_TOKEN"], create and tour == 0)
         except t.Refused as e: print("ENVOI", e)
         for _ in range(8):
             time.sleep(5)

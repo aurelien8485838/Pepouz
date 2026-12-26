@@ -25,11 +25,12 @@ def create(folder, secret):
     if not private.read_bytes().startswith(b"-----BEGIN ENCRYPTED PRIVATE KEY-----"): raise ValueError("clé non chiffrée")
     run("pkey", "-in", private, "-passin", "env:PEPOUZ_P", "-pubout", "-outform", "DER", "-out", public, secret=secret)
     # The pair really works together, and the passphrase typed is the right one.
-    signed = folder / "essai"
+    signed, half = folder / "essai", folder / "moitie"
     try:
         signed.write_bytes(run("dgst", "-sha256", "-sign", private, "-passin", "env:PEPOUZ_P", secret=secret, data=b"pepouz"))
-        run("dgst", "-sha256", "-verify", public, "-keyform", "DER", "-signature", signed, secret="", data=b"pepouz")
-    finally: signed.unlink(missing_ok=True)
+        half.write_bytes(run("pkey", "-pubin", "-inform", "DER", "-in", public, secret=""))
+        run("dgst", "-sha256", "-verify", half, "-signature", signed, secret="", data=b"pepouz")
+    finally: signed.unlink(missing_ok=True); half.unlink(missing_ok=True)
     if len(public.read_bytes()) != 422: raise ValueError("clé publique inattendue")
     return private, public, hashlib.sha256(public.read_bytes()).hexdigest()
 

@@ -5,17 +5,18 @@ This is the last advertising signature asked of the owner for three years. The r
 import argparse
 import getpass
 import hashlib
-import os
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 DAY = 86400000
 
 
-def openssl(*args, secret="", data=None):
-    done = subprocess.run(["openssl", *map(str, args)], input=data, capture_output=True, timeout=60, env=dict(os.environ, PEPOUZ_P=secret))
+def openssl(*args, secret=""):
+    # Through the standard input, encoded like the tool that created these keys: accents included.
+    done = subprocess.run(["openssl", *map(str, args)], input=(secret + "\n").encode("utf-8"), capture_output=True, timeout=60)
     if done.returncode: raise ValueError("OpenSSL a refusé : " + args[0])
     return done.stdout
 
@@ -28,8 +29,10 @@ def message(delegate_der, epoch, floor, last, now, days):
 
 def sign(root_key, secret, expected_root, text, out):
     """Refuses any other key than the root known to the phones, and an existing result."""
-    if hashlib.sha256(openssl("pkey", "-in", root_key, "-passin", "env:PEPOUZ_P", "-pubout", "-outform", "DER", secret=secret)).hexdigest() != expected_root: raise ValueError("ce n'est pas la clé racine")
-    signature = openssl("dgst", "-sha256", "-sign", root_key, "-passin", "env:PEPOUZ_P", secret=secret, data=text)
+    if hashlib.sha256(openssl("pkey", "-in", root_key, "-passin", "stdin", "-pubout", "-outform", "DER", secret=secret)).hexdigest() != expected_root: raise ValueError("ce n'est pas la clé racine")
+    with tempfile.TemporaryDirectory() as tmp:
+        wanted = Path(tmp) / "mandat"; wanted.write_bytes(text)
+        signature = openssl("dgst", "-sha256", "-sign", root_key, "-passin", "stdin", wanted, secret=secret)
     if not 256 <= len(signature) <= 512: raise ValueError("signature inattendue")
     with open(out, "xb") as f: f.write(text + signature.hex().encode() + b"\n")
 
