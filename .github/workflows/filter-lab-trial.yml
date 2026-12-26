@@ -21,11 +21,11 @@ jobs:
           get psl.dat https://publicsuffix.org/list/public_suffix_list.dat
           id=$(curl -sSfL --max-time 60 https://tranco-list.eu/top-1m-id); [[ "$id" =~ ^[A-Z0-9]{3,16}$ ]]; get tranco.csv "https://tranco-list.eu/download/$id/100000"
           raw=https://raw.githubusercontent.com
-          get phishdestroy.txt $raw/phishdestroy/destroylist/dist/rootlist/active_root_domains.txt
+          get phishdestroy.txt $raw/phishdestroy/destroylist/main/rootlist/formats/primary_active/domains.txt
           get hotlist.json $raw/phishdestroy/destroylist/dist/hotlist.json
           get certpl.txt https://hole.cert.pl/domains/v2/domains.txt || echo "ABSENT certpl"
           get phishingdatabase.txt https://phish.co.za/latest/phishing-domains-ACTIVE.txt || { rm -f phishingdatabase.txt; echo "ABSENT phishingdatabase"; }
-          get witness/hagezi.txt $raw/hagezi/dns-blocklists/main/domains/pro.txt
+          get witness/hagezi.txt $raw/hagezi/dns-blocklists/main/wildcard/pro-onlydomains.txt
           get witness/adguard.txt https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt
           get witness/oisd.txt https://small.oisd.nl/domainswild2 || rm -f witness/oisd.txt
           ls -l . witness; head -5 phishingdatabase.txt || true
