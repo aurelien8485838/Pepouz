@@ -34,10 +34,10 @@ class TrialTest(unittest.TestCase):
 
     def test_advertising_list(self):
         seen = {"rtb.new.com": row(["/bid"], sites=4, signs=["page"]), "covered.own.com": row(["/bid"], sites=4, signs=["page"]), "pay.shop.com": row(["/prebid.js"], sites=9),
-                "known.com": row(["/ads/x", "/beacon"], sites=9), "ads.mix.com": row(["/ads/x", "/player/x"]), "ads.shop.com": row(["/ads/x"])}
-        final, added, mixed, why = m.advertising({"old.com", "gone.com", "cmp.com", "x.own.com"}, {"e.own2.com"}, {"own.com"}, seen, {"cmp.com", "x.pay.shop.com", "pay.shop.com"}, {"gone.com"}, {"known.com"})
+                "known.com": row(["/ads/x", "/beacon"], sites=9), "ads.mix.com": row(["/ads/x", "/player/x"]), "ads.shop.com": row(["/ads/x"]), "www.known.com": row(["/ads/x"], signs=["invisible"]), "rtb.alone.com": row(["/bid"], sites=4, signs=["page"])}
+        final, added, mixed, why = m.advertising({"old.com", "gone.com", "cmp.com", "x.own.com"}, {"e.own2.com"}, {"own.com"}, seen, {"cmp.com", "x.pay.shop.com", "pay.shop.com"}, {"gone.com"}, {"known.com"}, lambda host: host != "rtb.alone.com")
         self.assertEqual(final, {"old.com", "e.own2.com", "rtb.new.com"})
-        self.assertEqual((set(added), set(mixed)), ({"rtb.new.com"}, {"known.com", "ads.mix.com", "ads.shop.com"}))
+        self.assertEqual((set(added), set(mixed)), ({"rtb.new.com"}, {"known.com", "ads.mix.com", "ads.shop.com", "www.known.com", "rtb.alone.com"}))
         self.assertEqual((why["adaway exempte"], why["adaway disparue"], why["adaway déjà couverte"]), (1, 1, 1))
 
     def test_threat_list(self):

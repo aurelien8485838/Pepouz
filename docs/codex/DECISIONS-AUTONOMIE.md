@@ -18,3 +18,16 @@
 - Textes du réglage à soumettre avant codage.
 
 Rien n’est codé ni activé à ce stade.
+
+## Étape 1 — essai à blanc, premiers passages (26 décembre 2026)
+
+Accord « GO étape 1 » du 26 décembre, 2 h 44. Code : `filter-lab/trial/`, branche `codex/essai-autonome`. Aucun secret, aucune signature, aucune publication.
+
+Passage 1 (51880367529) et passage 2 (51886235793, observation enrichie) :
+- Anti-pub : la liste du jour est identique à celle en ligne (5 354 règles). La machine seule propose 7 puis 13 ajouts ; un des 13 était **www.google.fr**, d’autres touchaient des hôtes de X, HubSpot et TF1. Règle ajoutée : aucun hôte d’un site connu, aucun nom qu’aucune liste témoin ne bloque ; le reste attend une personne. Abaisser le seuil ferait tomber YouTube : la visite ne suffit pas à trouver seule les quelque 95 publicités encore manquées. 657 noms d’AdAway ne répondent plus (retrait après trois passages).
+- Casse : 149 sites ouverts deux fois au passage 1, 2 écarts, aucun reproduit de façon stable après deux répétitions.
+- Menaces, grandes listes : les noms présents dans deux sources sont déjà bloqués à 88 % par le DNS Cloudflare Security de l’application. Inutile de les embarquer.
+- Menaces fraîches (60 jours) : 164 noms, 3,4 Ko. Faux sites français (détection maison sur les listes publiques de l’Afnic) : 37 vivants sur 89, dont 91,9 % passent les deux DNS ; menaces de PhishDestroy : 75 % passent les deux.
+- Contrôle sur les noms non vus pendant l’écriture des règles françaises : 33 de nos 36 alertes figurent aussi chez Red Flag Domains (vérifié à la main par son auteur) ; nous trouvons 28 des 82 imitations de services relevées par ce témoin.
+
+Limites : deux passages le même jour ; aucun essai sur téléphone ; un nom fraîchement déposé peut appartenir à la vraie marque.

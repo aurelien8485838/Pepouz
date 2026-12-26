@@ -93,19 +93,19 @@ def build(a):
     gone = {n: dead_before.get(n, 0) + 1 for n, r in listed.items() if r == "gone"}
     dead_file.write_text(json.dumps(gone, sort_keys=True)); dead = {n for n, c in gone.items() if c >= 3}
 
-    final, added, mixed, why = m.advertising(exact - own_exact, own_exact, domains, seen, exempt, dead, known, root)
+    witnesses = {f.stem: witness(f) for f in sorted((src / "witness").glob("*.txt"))}
+    seconded = lambda host: any(p in names for names in witnesses.values() for p in m.parents(host))
+    final, added, mixed, why = m.advertising(exact - own_exact, own_exact, domains, seen, exempt, dead, known, seconded, root)
     # Delay: what was first seen less than two days ago is announced, not applied.
     ripe = {h for h in added if now - memory[h]["first"] >= 2 * DAY}
     current = {"e:" + n for n in exact} | {"s:" + n for n in domains}
     proposal = {"e:" + n for n in final} | {"s:" + n for n in domains}
-    witnesses = {f.stem: witness(f) for f in sorted((src / "witness").glob("*.txt"))}
     agree = {h: [w for w, names in witnesses.items() if any(p in names for p in m.parents(h))] for h in added}
     bad = {h: r for h, r in seen.items() if sum(any(p in w for p in m.parents(h)) for w in witnesses.values()) >= 2}
     missed = sorted((h for h in bad if h not in exempt and h not in added and h not in mixed and not m.covered(h, exact, domains)), key=lambda h: -len(seen[h]["sites"]))
     report["pub"] = {"liste du jour": len(current), "proposition": len(proposal), "changement": m.change(current, proposal), "raisons": why,
                      "vus aujourd'hui": len(today), "en mémoire": len(memory), "disparues aujourd'hui": len(gone), "sans réponse": sum(r == "silent" for r in listed.values()),
                      "assez anciennes": len(ripe), "ajouts confirmés par un témoin": sum(bool(v) for v in agree.values()),
-                     "ajouts qu'aucun témoin ne bloque": sorted(h for h, v in agree.items() if not v),
                      "pub selon deux témoins": len(bad), "dont déjà bloquée": sum(m.covered(h, exact, domains) for h in bad),
                      "dont trouvée seule": sum(h in added for h in bad), "dont mixte": sum(h in mixed for h in bad), "manquées": len(missed)}
     (out / "ads.txt").write_text("FORMAT-ESSAI\n" + "".join(l + "\n" for l in sorted(proposal)))

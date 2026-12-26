@@ -94,7 +94,7 @@ def judge(host, row, family=False, spared=False):
     return ("mixed" if needed else "block"), score, why
 
 
-def advertising(adaway, own_exact, own_domains, seen, exempt, dead, popular, root=lambda n: ".".join(n.split(".")[-2:])):
+def advertising(adaway, own_exact, own_domains, seen, exempt, dead, popular, agreed=lambda host: True, root=lambda n: ".".join(n.split(".")[-2:])):
     """Our list: re-checked AdAway names, our own rules and what the visits prove. Exempt names always win."""
     reasons = Counter()
     exact = set()
@@ -110,9 +110,12 @@ def advertising(adaway, own_exact, own_domains, seen, exempt, dead, popular, roo
         if host in exempt or covered(host, exact, own_domains):
             continue
         verdict, score, why = judge(host, row, root(host) in families, root(host) in spared)
-        # A site people open by itself is never blocked by the machine; one of its technical hosts may be.
-        if verdict != "keep" and host in popular:
+        # First trial, 26 December 2026: the machine alone would have blocked www.google.fr. No host of a known site any more.
+        if verdict != "keep" and (host in popular or root(host) in popular):
             verdict = "mixed"; why = why + ["site connu"]
+        # Nobody else blocks it: maybe we are first, maybe we are wrong. A person decides.
+        if verdict == "block" and not agreed(host):
+            verdict = "mixed"; why = why + ["aucun témoin"]
         if verdict == "block": added[host] = [score, why]
         elif verdict == "mixed": mixed[host] = [score, why]
     reasons["observées"] = len(added); reasons["mixtes"] = len(mixed)
