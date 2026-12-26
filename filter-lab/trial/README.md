@@ -10,6 +10,8 @@ La mémoire des passages (30 jours d’observations) est gardée dans le cache d
 | --- | --- | --- |
 | Nos visites | propose | à nous |
 | AdAway | propose, chaque nom revérifié | CC BY 3.0 |
+| Afnic, nouveaux noms en .fr | propose (faux sites français), notre propre détection | réutilisation libre, source à citer |
+| Red Flag Domains | mesure notre détection française, jamais copiée | CC BY-NC-SA 4.0 |
 | Phishing.Database | propose (menaces) | MIT |
 | PhishDestroy, liste vérifiée | propose (menaces) | MIT |
 | CERT Polska | confirme seulement | publique et gratuite, licence non précisée |

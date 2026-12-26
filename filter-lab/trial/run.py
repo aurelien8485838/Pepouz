@@ -2,6 +2,7 @@
 """One pass of the dry run. Reads files already downloaded by the workflow; writes a proposal and a report, nothing else."""
 import argparse
 import asyncio
+import calendar
 import hashlib
 import importlib.util
 import json
@@ -13,6 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(ROOT / "filter-lab")]
+import france
 import lists as m
 
 OPEN = ("8.8.8.8", "9.9.9.10", "1.1.1.1")          # answer everything
@@ -78,19 +80,20 @@ def build(a):
     memory_file = state / "observations.json"
     memory = json.loads(memory_file.read_text()) if memory_file.exists() else {}
     for host, row in today.items():
-        old = memory.get(host, {"first": now, "passes": 0, "sites": [], "types": [], "paths": []})
+        old = memory.get(host, {"first": now, "passes": 0, "sites": [], "types": [], "paths": [], "signs": [], "cats": []})
         memory[host] = {"first": old["first"], "last": now, "passes": old["passes"] + 1, "sites": sorted(set(old["sites"]) | row["sites"])[:200],
+                        "signs": sorted(set(old.get("signs", [])) | row["signs"]), "cats": sorted(set(old.get("cats", [])) | row["cats"]),
                         "types": sorted(set(old["types"]) | row["types"]), "paths": sorted(set(old["paths"]) | row["paths"])[:40]}
     memory = {h: r for h, r in memory.items() if now - r["last"] <= 30 * DAY}
     memory_file.write_text(json.dumps(memory, sort_keys=True))
-    seen = {h: {"sites": set(r["sites"]), "types": set(r["types"]), "paths": set(r["paths"]), "requests": 1} for h, r in memory.items()}
+    seen = {h: {"sites": set(r["sites"]), "types": set(r["types"]), "paths": set(r["paths"]), "signs": set(r.get("signs", [])), "cats": set(r.get("cats", [])), "requests": 1} for h, r in memory.items()}
     # Dead means absent at each of the last three passes, never after a single failed answer.
     dead_file = state / "dead.json"; dead_before = json.loads(dead_file.read_text()) if dead_file.exists() else {}
     listed = asyncio.run(m.ask_all(exact, OPEN))
     gone = {n: dead_before.get(n, 0) + 1 for n, r in listed.items() if r == "gone"}
     dead_file.write_text(json.dumps(gone, sort_keys=True)); dead = {n for n, c in gone.items() if c >= 3}
 
-    final, added, mixed, why = m.advertising(exact - own_exact, own_exact, domains, seen, exempt, dead, known)
+    final, added, mixed, why = m.advertising(exact - own_exact, own_exact, domains, seen, exempt, dead, known, root)
     # Delay: what was first seen less than two days ago is announced, not applied.
     ripe = {h for h in added if now - memory[h]["first"] >= 2 * DAY}
     current = {"e:" + n for n in exact} | {"s:" + n for n in domains}
@@ -109,6 +112,11 @@ def build(a):
     (out / "ads-current.txt").write_text("FORMAT-ESSAI\n" + "".join(l + "\n" for l in sorted(current)))
     for host in sorted(added): print("AJOUT", host, *added[host][1], "| témoins:", len(agree[host]), "| sites:", len(seen[host]["sites"]), sep="\t")
     for host in sorted(mixed, key=lambda h: -len(seen[h]["sites"])): print("MIXTE", host, *mixed[host][1], len(seen[host]["sites"]), sep="\t")
+    # Everything our list lets through today, for tuning and for a human eye.
+    for host in sorted(seen):
+        if not m.covered(host, exact, domains):
+            r = seen[host]; print("VU", host, len(r["sites"]), "+".join(sorted(r["cats"])), "+".join(sorted(r["types"])), "+".join(sorted(r["signs"])), sum(any(p in w for p in m.parents(host)) for w in witnesses.values()),
+                                  int(root(host) in {root(n) for n in exempt}), int(root(host) in {root(n) for n in exact | domains} - known), int(host in known), " ".join(sorted(r["paths"])[:6]), sep="\t")
     for host in missed[:120]: print("MANQUE", host, len(seen[host]["sites"]), "+".join(sorted(seen[host]["types"])), " ".join(sorted(seen[host]["paths"])[:3]), sep="\t")
 
     sources, unread = {}, {}
@@ -120,20 +128,32 @@ def build(a):
     recent = {m.clean(n) for n in hot["added"]} - {None}
     protected = suffixes.PROTECTED | suffixes.ROOTS
     kept, votes, reasons = m.threats(sources, confirm, recent, exempt, known, root, lambda n: root(n) in protected or suffixes.blocked(n, rules))
+    # The proposal itself: fresh names only, sixty days, because an old phishing site is dead or already blocked elsewhere.
+    fresh_file = state / "fresh.json"; fresh = json.loads(fresh_file.read_text()) if fresh_file.exists() else {}
+    withdrawn = {m.clean(n) for n in hot.get("removed", [])}
+    fit = lambda n: n not in withdrawn and n not in exempt and root(n) and root(n) not in known and root(n) not in exempt and not suffixes.blocked(n, rules)
+    for f in sorted((src / "afnic").glob("*_CREA_fr.txt")):
+        day = int(calendar.timegm(time.strptime(f.name[:8], "%Y%m%d")))
+        for name in france.created(f.read_text(errors="replace")):
+            if name not in fresh and france.suspect(name): fresh[name] = [day, "france"]
+    for name in recent: fresh.setdefault(name, [now, "phishdestroy"])
+    fresh = {n: v for n, v in fresh.items() if now - v[0] <= 60 * DAY and fit(n)}
+    fresh_file.write_text(json.dumps(fresh, sort_keys=True)); final_threats = sorted(fresh)
+    french = {n for n, v in fresh.items() if v[1] == "france"}
     before_file = state / "threats.txt"; before = before_file.read_text().split() if before_file.exists() else []
     random.seed(now // DAY)
-    pools = {"récentes": [n for n in kept if n in recent], "deux sources": [n for n in kept if votes[n] == 2 and n not in recent],
-             "une source": [n for n in set().union(*sources.values()) if n not in votes and n not in recent and root(n) and root(n) not in known]}
+    pools = {"France": sorted(french), "récentes": sorted(set(final_threats) - french), "deux sources": [n for n in kept if votes[n] == 2 and n not in recent]}
     report["menaces"] = {"sources": {k: len(v) for k, v in sources.items()}, "illisibles": unread, "cert.pl": len(confirm), "récentes annoncées": len(recent),
                          "communes aux deux": len(set.intersection(*sources.values())) if len(sources) == 2 else None,
-                         "raisons": reasons, "changement": m.change(before, kept) if before else None, "octets": sum(len(n) + 1 for n in kept), "gain": {}}
+                         "grande liste": reasons, "proposition": len(final_threats), "dont France": len(french), "changement": m.change(before, final_threats) if before else None, "octets": sum(len(n) + 1 for n in final_threats), "gain": {}}
+    for name in final_threats: print("MENACE", name, fresh[name][1], sep="\t")
     for label, pool in pools.items():
         figures, through = protective_gain(sorted(random.sample(sorted(pool), min(600, len(pool)))))
         report["menaces"]["gain"][label] = figures
         print("PASSENT", label, *through[:60], sep="\t")
     names_ = set().union(*sources.values()) if sources else set()
     print("CONNUS", *sorted(n for n in names_ if root(n) in known and n == root(n))[:300], sep="\t")
-    before_file.write_text("\n".join(kept)); (out / "threats.txt").write_text("\n".join(kept) + "\n")
+    before_file.write_text("\n".join(final_threats)); (out / "threats.txt").write_text("\n".join(final_threats) + "\n")
     print("RAPPORT " + json.dumps(report, ensure_ascii=False))
     (out / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
 

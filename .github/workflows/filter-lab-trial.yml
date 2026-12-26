@@ -1,7 +1,7 @@
 name: Filter Lab, essai à blanc
 # Ne signe rien, ne publie rien, n'utilise aucun secret du projet.
 on:
-  push: {branches: [codex/essai-autonome], paths: ['filter-lab/trial/**', '!filter-lab/trial/france*.py', '.github/workflows/filter-lab-trial.yml']}
+  push: {branches: [codex/essai-autonome], paths: ['filter-lab/trial/**', '!filter-lab/trial/france*.py', '!filter-lab/trial/README.md', '.github/workflows/filter-lab-trial.yml']}
   schedule: [{cron: '23 3 * * *'}]
   workflow_dispatch:
 permissions: {contents: read}
@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with: {persist-credentials: false}
-      - run: PYTHONPATH=filter-lab python3 -m unittest filter-lab/tests/test_trial_lists.py
+      - run: PYTHONPATH=filter-lab python3 -m unittest filter-lab/tests/test_trial_lists.py filter-lab/tests/test_trial_france.py
       - name: Télécharger
         run: |
           mkdir -p src/witness; cd src
@@ -28,6 +28,8 @@ jobs:
           get witness/hagezi.txt $raw/hagezi/dns-blocklists/main/wildcard/pro-onlydomains.txt
           get witness/adguard.txt https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt
           get witness/oisd.txt https://small.oisd.nl/domainswild2 || rm -f witness/oisd.txt
+          # Afnic : liste quotidienne des nouveaux noms en .fr, réutilisable avec mention de la source.
+          mkdir afnic; for i in $(seq 1 60); do d=$(date -u -d "-$i day" +%Y%m%d); get afnic/${d}_CREA_fr.txt https://www.afnic.fr/wp-media/ftp/domaineTLD_Afnic/${d}_CREA_fr.txt 2>/dev/null || rm -f afnic/${d}_CREA_fr.txt; sleep 1; done; ls afnic | wc -l
           ls -l . witness; head -5 phishingdatabase.txt || true
           pin=$(sha256sum psl.dat | cut -d' ' -f1); cd ..
           python3 - "$pin" <<'P'

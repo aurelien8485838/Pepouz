@@ -16,7 +16,9 @@ WORDS = frozenset("ad ads adserver adserv advertising bid bidder rtb prebid pixe
 NEEDED_PATH = re.compile(r"consent|cmp|gdpr|tcf|login|signin|oauth|captcha|challenge|player|\.m3u8|\.mpd|checkout|payment|/cart|/search|/font|recaptcha|/config(?:uration)?(?:[/?.]|$)", re.I)
 NEEDED_TYPES = frozenset(("document", "stylesheet", "font", "media", "manifest", "texttrack"))
 PICTURE = re.compile(r"\.(?:jpe?g|png|webp|svg|avif)(?:$|\?)|/image/", re.I)
-ACCEPT = 4
+NEEDED_NAME = re.compile(r"(?:^|[.-])(?:cmp|consent|privacy|login|auth|sso|account|pay|payment|checkout|player|video|captcha|secure|api|cdn\d*|static|assets|images?|img|fonts?)(?:[.-]|$)")
+CAUTIOUS = frozenset(("banque", "public", "sante"))   # a name met only there waits for a person
+ACCEPT = 5
 
 
 def clean(value):
@@ -55,39 +57,44 @@ def observations(lines):
     for line in lines:
         if not line.startswith("H "):
             continue
-        f = (line[2:].rstrip("\n").split("\t") + [""] * 9)[:9]
+        f = (line[2:].rstrip("\n").split("\t") + [""] * 10)[:10]
         host = clean(f[2])
         if host is None or f[6] != "tiers" or not f[3].isdecimal():
             continue
-        row = seen.setdefault(host, {"sites": set(), "requests": 0, "types": set(), "paths": set()})
-        row["sites"].add(f[1]); row["requests"] += int(f[3])
+        row = seen.setdefault(host, {"sites": set(), "requests": 0, "types": set(), "paths": set(), "signs": set(), "cats": set()})
+        row["cats"].add(f[0]); row["signs"].update(x for x in f[9].split("+") if x); row["sites"].add(f[1]); row["requests"] += int(f[3])
         row["types"].update(t for t in f[4].split("+") if t); row["paths"].update(p for p in f[8].split(" ") if p)
     return seen
 
 
-def judge(host, row):
+def judge(host, row, family=False, spared=False):
     """('block' | 'mixed' | 'keep', score, reasons). A reason is something the host was seen doing, never a reputation."""
-    score, why = 0, []
-    if any(SERVES_ADS.search(p) for p in row["paths"]):
-        score += 3; why.append("sert de la publicité")
-    if any(MEASURES.search(p) for p in row["paths"]):
-        score += 2; why.append("mesure")
-    if WORDS & set(re.split(r"[.-]", host.rsplit(".", 1)[0])):
-        score += 2; why.append("nom")
-    if len(row["sites"]) >= 3:
-        score += 1; why.append("plusieurs sites")
-    if len(row["sites"]) >= 10:
-        score += 1; why.append("très répandu")
-    if row["types"] and row["types"] <= {"ping", "other"}:
-        score += 1; why.append("envoie seulement")
-    # Presence alone proves nothing: something seen must say advertising or measuring.
-    if not {"sert de la publicité", "mesure"} & set(why) or score < ACCEPT:
+    score, why, signs = 0, [], row["signs"]
+    def add(points, reason):
+        nonlocal score
+        score += points; why.append(reason)
+    if any(SERVES_ADS.search(p) for p in row["paths"]): add(3, "sert de la publicité")
+    if "enchere" in signs: add(3, "enchère")
+    if any(MEASURES.search(p) for p in row["paths"]): add(2, "mesure")
+    if "invisible" in signs: add(2, "image invisible")
+    if "consentement" in signs: add(2, "reçoit le consentement publicitaire")
+    proven = bool(why)
+    if "page" in signs: add(1, "reçoit l'adresse de la page")
+    if "temoin" in signs: add(1, "dépose un témoin")
+    if "vide" in signs: add(1, "ne répond rien")
+    if WORDS & set(re.split(r"[.-]", host.rsplit(".", 1)[0])): add(2, "nom")
+    if family: add(2, "même société déjà bloquée")
+    if len(row["sites"]) >= 3: add(1, "plusieurs sites")
+    if row["types"] and row["types"] <= {"ping", "other"}: add(1, "envoie seulement")
+    # Presence, fame or a frightening name prove nothing alone.
+    if not proven or score < ACCEPT:
         return "keep", score, why
-    needed = bool(row["types"] & NEEDED_TYPES) or any(NEEDED_PATH.search(p) or PICTURE.search(p) for p in row["paths"])
+    needed = (spared or row["types"] & NEEDED_TYPES or row["cats"] and row["cats"] <= CAUTIOUS or NEEDED_NAME.search(host)
+              or any(NEEDED_PATH.search(p) or PICTURE.search(p) for p in row["paths"]))
     return ("mixed" if needed else "block"), score, why
 
 
-def advertising(adaway, own_exact, own_domains, seen, exempt, dead, popular):
+def advertising(adaway, own_exact, own_domains, seen, exempt, dead, popular, root=lambda n: ".".join(n.split(".")[-2:])):
     """Our list: re-checked AdAway names, our own rules and what the visits prove. Exempt names always win."""
     reasons = Counter()
     exact = set()
@@ -98,10 +105,11 @@ def advertising(adaway, own_exact, own_domains, seen, exempt, dead, popular):
         else: exact.add(name); reasons["adaway gardée"] += 1
     exact |= {n for n in own_exact if n not in exempt}
     added, mixed = {}, {}
+    families, spared = {root(n) for n in exact | own_domains} - popular, {root(n) for n in exempt}
     for host, row in seen.items():
         if host in exempt or covered(host, exact, own_domains):
             continue
-        verdict, score, why = judge(host, row)
+        verdict, score, why = judge(host, row, root(host) in families, root(host) in spared)
         # A site people open by itself is never blocked by the machine; one of its technical hosts may be.
         if verdict != "keep" and host in popular:
             verdict = "mixed"; why = why + ["site connu"]

@@ -6,7 +6,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "trial"))
 import lists as m
 
 
-def row(paths=(), types=("script",), sites=1): return {"paths": set(paths), "types": set(types), "sites": {str(i) for i in range(sites)}, "requests": 1}
+def row(paths=(), types=("script",), sites=1, signs=(), cats=("presse",)): return {"signs": set(signs), "cats": set(cats), "paths": set(paths), "types": set(types), "sites": {str(i) for i in range(sites)}, "requests": 1}
 
 
 class TrialTest(unittest.TestCase):
@@ -16,25 +16,28 @@ class TrialTest(unittest.TestCase):
         for bad in ("com", "a..b", "-a.com", "a-.com", "é.com", "a" * 64 + ".com", "1.2.3.4", ""): self.assertIsNone(m.clean(bad), bad)
 
     def test_only_what_was_seen_convicts(self):
-        self.assertEqual(m.judge("x.example.com", row(["/openrtb2/auction"], sites=3))[0], "block")
+        self.assertEqual(m.judge("x.example.com", row(["/openrtb2/auction"], sites=3, signs=["page"]))[0], "block")
         self.assertEqual(m.judge("tracker.example.com", row(["/beacon"], ["ping"]))[0], "block")
-        # A frightening name, or fame, proves nothing alone.
-        self.assertEqual(m.judge("ads.example.com", row(["/app.js"], sites=50))[0], "keep")
-        self.assertEqual(m.judge("cdn.example.com", row(["/app.js"], sites=50))[0], "keep")
-        self.assertEqual(m.judge("x.example.com", row(["/events"]))[0], "keep")
-        for path in ("/roads/map", "/adsl", "/shadow", "/download/x.js", "/events-list.html", "/collection/1"): self.assertEqual(m.judge("x.example.com", row([path], sites=20))[0], "keep", path)
+        self.assertEqual(m.judge("x.example.com", row(["/p"], ["image"], signs=["invisible", "consentement", "page"]))[0], "block")
+        # A frightening name, fame, a known family or the page address prove nothing alone.
+        self.assertEqual(m.judge("ads.example.com", row(["/app.js"], ["ping"], sites=50, signs=["page", "temoin", "vide"]), family=True)[0], "keep")
+        self.assertEqual(m.judge("x.example.com", row(["/events"], signs=["page"]))[0], "keep")
+        for path in ("/roads/map", "/adsl", "/shadow", "/download/x.js", "/events-list.html", "/collection/1"): self.assertEqual(m.judge("x.example.com", row([path], sites=20, signs=["page", "temoin", "vide"]), family=True)[0], "keep", path)
 
     def test_a_host_also_needed_is_left_to_the_user(self):
         for extra in (dict(types=["script", "stylesheet"]), dict(types=["document"]), dict(paths=["/prebid.js", "/consent/v2"]), dict(paths=["/prebid.js", "/player/embed.js"]),
-                      dict(paths=["/prebid.js", "/a/b.jpg"]), dict(paths=["/prebid.js", "/oauth/token"])):
+                      dict(paths=["/prebid.js", "/a/b.jpg"]), dict(paths=["/prebid.js", "/oauth/token"]), dict(cats=["banque"]), dict(cats=["public", "sante"])):
             self.assertEqual(m.judge("ads.example.com", row(**{"paths": ["/prebid.js"], **extra}))[0], "mixed", extra)
+        self.assertEqual(m.judge("ads.example.com", row(["/prebid.js"]), spared=True)[0], "mixed")
+        for host in ("ads.privacy-center.org", "ads-login.example.com", "cdn1.ads.com", "player.ads.com"): self.assertEqual(m.judge(host, row(["/prebid.js", "/beacon"]))[0], "mixed", host)
+        self.assertEqual(m.judge("ads.recipay.com", row(["/prebid.js"]))[0], "block")
 
     def test_advertising_list(self):
-        seen = {"rtb.new.com": row(["/bid"], sites=4), "covered.own.com": row(["/bid"], sites=4), "pay.shop.com": row(["/prebid.js"], sites=9),
-                "known.com": row(["/ads/x"], sites=9), "ads.mix.com": row(["/ads/x", "/player/x"])}
-        final, added, mixed, why = m.advertising({"old.com", "gone.com", "cmp.com", "x.own.com"}, {"e.own2.com"}, {"own.com"}, seen, {"cmp.com", "pay.shop.com"}, {"gone.com"}, {"known.com"})
+        seen = {"rtb.new.com": row(["/bid"], sites=4, signs=["page"]), "covered.own.com": row(["/bid"], sites=4, signs=["page"]), "pay.shop.com": row(["/prebid.js"], sites=9),
+                "known.com": row(["/ads/x", "/beacon"], sites=9), "ads.mix.com": row(["/ads/x", "/player/x"]), "ads.shop.com": row(["/ads/x"])}
+        final, added, mixed, why = m.advertising({"old.com", "gone.com", "cmp.com", "x.own.com"}, {"e.own2.com"}, {"own.com"}, seen, {"cmp.com", "x.pay.shop.com", "pay.shop.com"}, {"gone.com"}, {"known.com"})
         self.assertEqual(final, {"old.com", "e.own2.com", "rtb.new.com"})
-        self.assertEqual((set(added), set(mixed)), ({"rtb.new.com"}, {"known.com", "ads.mix.com"}))
+        self.assertEqual((set(added), set(mixed)), ({"rtb.new.com"}, {"known.com", "ads.mix.com", "ads.shop.com"}))
         self.assertEqual((why["adaway exempte"], why["adaway disparue"], why["adaway déjà couverte"]), (1, 1, 1))
 
     def test_threat_list(self):
@@ -54,9 +57,9 @@ class TrialTest(unittest.TestCase):
         self.assertEqual(m.broken(old, new), ["form", "shut", "thin"])
 
     def test_observations(self):
-        line = "H " + "\t".join(["presse", "a.fr", "RTB.X.com", "3", "script+ping", "-", "tiers", "", "/bid /x.js"])
+        line = "H " + "\t".join(["presse", "a.fr", "RTB.X.com", "3", "script+ping", "-", "tiers", "", "/bid /x.js", "page+vide"])
         seen = m.observations([line, line.replace("a.fr", "b.fr"), line.replace("tiers", "own"), "PAGE {}", "H broken"])
-        self.assertEqual(seen, {"rtb.x.com": {"sites": {"a.fr", "b.fr"}, "requests": 6, "types": {"script", "ping"}, "paths": {"/bid", "/x.js"}}})
+        self.assertEqual(seen, {"rtb.x.com": {"sites": {"a.fr", "b.fr"}, "requests": 6, "types": {"script", "ping"}, "paths": {"/bid", "/x.js"}, "signs": {"page", "vide"}, "cats": {"presse"}}})
 
     def test_dns_answers(self):
         ident, q = m.question("a.com"); body = q[12:]
