@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-        with: {persist-credentials: false, ref: 1a66aabd8be06c16f2321e0b1e2e911f86dd3574}
+        with: {persist-credentials: false, ref: 0af0ddb0c5c0b0b6c3a43f03af9e81ba95a6162b}
       - run: PYTHONPATH=filter-lab python3 -m unittest filter-lab/tests/test_trial_lists.py filter-lab/tests/test_trial_france.py
       - name: Télécharger
         run: |
@@ -46,7 +46,7 @@ jobs:
     strategy: {fail-fast: false, matrix: {n: [0, 1, 2, 3]}}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-        with: {persist-credentials: false, ref: 1a66aabd8be06c16f2321e0b1e2e911f86dd3574}
+        with: {persist-credentials: false, ref: 0af0ddb0c5c0b0b6c3a43f03af9e81ba95a6162b}
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with: {name: sources, path: src}
       - run: |
@@ -60,7 +60,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-        with: {persist-credentials: false, ref: 1a66aabd8be06c16f2321e0b1e2e911f86dd3574}
+        with: {persist-credentials: false, ref: 0af0ddb0c5c0b0b6c3a43f03af9e81ba95a6162b}
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with: {name: sources, path: src}
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
@@ -77,7 +77,7 @@ jobs:
     strategy: {fail-fast: false, matrix: {n: [0, 1, 2, 3]}}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-        with: {persist-credentials: false, ref: 1a66aabd8be06c16f2321e0b1e2e911f86dd3574}
+        with: {persist-credentials: false, ref: 0af0ddb0c5c0b0b6c3a43f03af9e81ba95a6162b}
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with: {name: proposition, path: out}
       - run: |
@@ -91,7 +91,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-        with: {persist-credentials: false, ref: 1a66aabd8be06c16f2321e0b1e2e911f86dd3574}
+        with: {persist-credentials: false, ref: 0af0ddb0c5c0b0b6c3a43f03af9e81ba95a6162b}
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with: {pattern: 'visite-*', path: avant, merge-multiple: true}
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
@@ -100,9 +100,13 @@ jobs:
         with: {name: proposition, path: out}
       - name: Comparer, puis rejouer deux fois les seuls sites en écart
         run: |
-          python3 filter-lab/trial/run.py compare --before avant --after apres --sites doute.txt
+          python3 filter-lab/trial/run.py compare --before avant --after apres --sites doute.txt --verdict verdict.json
           [ -s doute.txt ] || exit 0
           npm init -y >/dev/null; npm i puppeteer-core@24.34.0 >/dev/null 2>&1; export NODE_PATH="$PWD/node_modules"; cp doute.txt filter-lab/trial/sites.txt
           for tour in 1 2; do mkdir -p a$tour b$tour
             node filter-lab/trial/visit.js 0 1 out/ads-current.txt > a$tour/x.txt; node filter-lab/trial/visit.js 0 1 out/ads.txt > b$tour/x.txt
-            echo "TOUR $tour"; python3 filter-lab/trial/run.py compare --before a$tour --after b$tour; done
+            echo "TOUR $tour"; python3 filter-lab/trial/run.py compare --before a$tour --after b$tour --verdict verdict.json; done
+      - if: ${{ !cancelled() }}
+        run: cp verdict.json out/ && cat verdict.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with: {name: liste-essayee, path: out, retention-days: 7}
