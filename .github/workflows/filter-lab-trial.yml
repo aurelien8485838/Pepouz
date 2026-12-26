@@ -1,7 +1,7 @@
 name: Filter Lab, essai à blanc
 # Ne signe rien, ne publie rien, n'utilise aucun secret du projet.
 on:
-  push: {branches: [codex/essai-autonome], paths: ['filter-lab/trial/**', '.github/workflows/filter-lab-trial.yml']}
+  push: {branches: [codex/essai-autonome], paths: ['filter-lab/trial/**', '!filter-lab/trial/france*.py', '.github/workflows/filter-lab-trial.yml']}
   schedule: [{cron: '23 3 * * *'}]
   workflow_dispatch:
 permissions: {contents: read}

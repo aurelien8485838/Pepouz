@@ -1,0 +1,15 @@
+name: Filter Lab, essai France
+# Ne signe rien, ne publie rien, n'utilise aucun secret.
+on: {push: {branches: [codex/essai-autonome], paths: ['filter-lab/trial/france*.py', '.github/workflows/filter-lab-trial-france.yml']}}
+permissions: {contents: read}
+jobs:
+  france:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: {persist-credentials: false}
+      - run: |
+          mkdir -p f; curl -sSfL --max-time 120 -o f/rfd.txt https://dl.red.flag.domains/red.flag.domains_fr.txt
+          for i in $(seq 1 60); do d=$(date -u -d "-$i day" +%Y%m%d); curl -sfL --max-time 30 --retry 2 -A Pepouz-Filter-Lab/1.0 -o f/${d}_CREA_fr.txt https://www.afnic.fr/wp-media/ftp/domaineTLD_Afnic/${d}_CREA_fr.txt || echo "ABSENT $d"; sleep 1; done
+          ls f | wc -l; python3 filter-lab/trial/france_run.py f
