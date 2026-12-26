@@ -15,7 +15,7 @@ import france
 import lists
 
 HEADER, SOURCE = "pepouze.security-feed.v1", "pepouz-menaces"
-BODY, MANIFEST, DATES, CREDITS = "menaces.txt", "manifeste.txt", "dates.txt", "SOURCES.txt"
+BODY, MANIFEST, DATES, CREDITS = "menaces.txt", "menaces-manifeste.txt", "menaces-dates.txt", "SOURCES.txt"
 DAY = 86400000
 KEEP_DAYS, LIFE_MS = 60, 13 * DAY // 2          # the phone refuses more than seven days
 RENEW_BELOW_MS = 5 * DAY
@@ -34,27 +34,32 @@ def openssl(*args, data=None, env=None):
     return done.stdout
 
 
-def canonical(sequence, expires, body):
-    return f"{HEADER}\n{SOURCE}\n{sequence}\n{expires}\n{len(body)}\n{hashlib.sha256(body).hexdigest()}\n".encode("ascii")
+def canonical(sequence, expires, body, family=(HEADER, SOURCE)):
+    return f"{family[0]}\n{family[1]}\n{sequence}\n{expires}\n{len(body)}\n{hashlib.sha256(body).hexdigest()}\n".encode("ascii")
 
 
-def sign(message, key_file, environment):
+def sign(message, key_file, environment, secret="PEPOUZ_THREATS_KEY_PASSPHRASE"):
     """The passphrase stays in the environment of this single process."""
-    return openssl("dgst", "-sha256", "-sign", key_file, "-passin", "env:PEPOUZ_THREATS_KEY_PASSPHRASE", data=message, env=environment)
+    return openssl("dgst", "-sha256", "-sign", key_file, "-passin", "env:" + secret, data=message, env=environment)
 
 
-def verified(files, public_pem):
-    """(sequence, expiry, names) of a hosted or freshly signed list. Expired is accepted: its sequence still counts."""
-    body, wire = files[BODY], files[MANIFEST]
+def authentic(body, wire, public_pem, family=(HEADER, SOURCE)):
+    """(sequence, expiry) of a signed pair. Expired is accepted: its sequence still counts."""
     fields = wire.decode("ascii").split("\n")
     if len(fields) != 8 or fields[7] or not all(re.fullmatch(r"[1-9][0-9]{0,18}", f) for f in fields[2:5]) or not re.fullmatch(r"[0-9a-f]{512,1024}", fields[6]):
         raise Refused("manifest format")
     sequence, expires = int(fields[2]), int(fields[3])
-    message = canonical(sequence, expires, body)
+    message = canonical(sequence, expires, body, family)
     if ("\n".join(fields[:6]) + "\n").encode() != message: raise Refused("manifest differs from list")
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / "k").write_bytes(public_pem); (Path(tmp) / "s").write_bytes(bytes.fromhex(fields[6]))
         openssl("dgst", "-sha256", "-verify", Path(tmp) / "k", "-signature", Path(tmp) / "s", data=message)
+    return sequence, expires
+
+
+def verified(files, public_pem):
+    """(sequence, expiry, names) of a hosted or freshly signed threat list."""
+    body = files[BODY]; sequence, expires = authentic(body, files[MANIFEST], public_pem)
     names = body.decode("ascii").splitlines()
     if names != sorted(set(names)) or any(lists.clean(n) != n for n in names) or not body.endswith(b"\n"): raise Refused("list format")
     return sequence, expires, set(names)

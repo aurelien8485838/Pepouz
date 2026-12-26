@@ -7,9 +7,10 @@ import tempfile
 import unittest
 from unittest import mock
 HERE = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(HERE / "threats"))
+sys.path.insert(0, str(HERE / "lists"))
 import threats as t
-import threats_run as run
+import ads
+import publish as run
 
 NOW = 1800000000000
 ALL = lambda n: True
@@ -69,7 +70,7 @@ class ThreatsTest(unittest.TestCase):
         found = t.candidates({NOW - t.DAY: {"ameli-remboursement.fr", "boulangerie.fr"}, NOW: {"ameli-remboursement.fr"}}, {"evil.com"}, NOW)
         self.assertEqual(found, {"ameli-remboursement.fr": (NOW - t.DAY, "france"), "evil.com": (NOW, "phishdestroy")})
         self.assertTrue(t.DEFENSIVE.search("ns1.nameshield.net.") and t.DEFENSIVE.search("dns1.cscdns.net.")); self.assertFalse(t.DEFENSIVE.search("dns10.ovh.net.") or t.DEFENSIVE.search("mycscdns.net."))
-        essential = t.essentials((HERE / "threats/never-blocked.txt").read_text()); self.assertGreater(len(essential), 100)
+        essential = t.essentials((HERE / "lists/never-blocked.txt").read_text()); self.assertGreater(len(essential), 100)
         self.assertEqual(t.cuts({"gouv.fr"}, {"impots.gouv.fr", "ameli.fr"}), ["impots.gouv.fr"])
 
     def test_sources_may_fail(self):
@@ -80,6 +81,37 @@ class ThreatsTest(unittest.TestCase):
             for i in range(30): (src / "afnic" / f"202611{i + 1:02d}_CREA_fr.txt").write_text("a.fr\n" if i else "suivi-colissimo.fr\n")
             found, gone, missing = run.news(src, NOW); self.assertEqual((set(found), gone, missing), ({"evil.com", "suivi-colissimo.fr"}, {"ok.com"}, []))
             (src / "psl.dat").write_text("com\n"); (src / "tranco.csv").write_text("1,google.com\n"); self.assertIsNone(run.references(src))
+
+    def test_advertising(self):
+        env = dict(self.env, PEPOUZ_ADS_DELEGATE_PASSPHRASE="essai-jetable-123"); E = {"bank.example.org"}; M = (32, 4000, NOW + 900 * t.DAY)
+        make = lambda a, b, *more: ads.body({f"e:ad{i}.com" for i in range(a, b)} | set(more)).decode()
+        go = lambda host, proposal, now=NOW, m=M: ads.step(host, make(0, 4000), proposal, E, now, self.dir / "key", self.pub, m, env)
+        files, report = go(None, make(100, 4100)); self.assertEqual((report["génération"], report["ajouts"], report["retraits"]), (32, 100, 100))
+        self.assertEqual(t.authentic(files[ads.BODY], files[ads.MANIFEST], self.pub, ads.FAMILY), (32, NOW + ads.LIFE_MS)); self.assertLess(ads.LIFE_MS, 30 * t.DAY)
+        self.assertRaises(t.Refused, t.authentic, files[ads.BODY], files[ads.MANIFEST], self.pub)      # never readable as a threat list
+        for bad in (None, make(100, 4100 + ads.MAX_NEW + 1), make(1500, 4100), make(100, 4100, "s:example.org"), make(100, 4100, "e:bank.example.org"), "pepouz:ads:scope:v1\nx:a.com\n", "", make(100, 4100) + "e:ad200.com\n"):
+            same, report = go(files, bad); self.assertIsNone(same); self.assertIn("refus", report)
+            again, report = go(files, bad, NOW + 10 * t.DAY); self.assertEqual((again[ads.BODY], report["génération"]), (files[ads.BODY], 33))   # signed again, unchanged
+        self.assertIsNone(go(files, make(100, 4100))[0]); self.assertRaises(t.Refused, go, files, make(100, 4101), NOW, (32, 32, NOW + 900 * t.DAY))
+        near, _ = go(files, make(100, 4101), NOW, (32, 99, NOW + 3 * t.DAY)); self.assertEqual(t.authentic(near[ads.BODY], near[ads.MANIFEST], self.pub, ads.FAMILY)[1], NOW + 3 * t.DAY)
+        wire = "\n".join(["pepouze.feed-delegation.v3", *ads.FAMILY, "5", "31", str(NOW - 1), str(NOW + 9), "a" * 64, "0" * 64, "32", "4000", "ff", ""]).encode()
+        self.assertEqual(ads.mandate(wire, NOW, "a" * 64), (32, 4000, NOW + 9))
+        for change, when, pin in ((wire.replace(b".v3", b".v2"), NOW, "a" * 64), (wire, NOW + 9, "a" * 64), (wire, NOW, "b" * 64), (wire.replace(b"0" * 64, b"1" * 64), NOW, "a" * 64)): self.assertRaises(t.Refused, ads.mandate, change, when, pin)
+
+    def test_open_mandate_tool(self):
+        import open_mandate as o
+        der = subprocess.run(["openssl", "pkey", "-pubin", "-outform", "DER"], input=self.pub, capture_output=True, check=True).stdout; pin = o.hashlib.sha256(der).hexdigest()
+        text = o.message(der, 5, 31, 4000, NOW, 1095); out = self.dir / "mandat"
+        self.assertRaises(ValueError, o.sign, self.dir / "other", "essai-jetable-123", pin, text, out); self.assertRaises(ValueError, o.sign, self.dir / "key", "mauvaise phrase 1", pin, text, out); self.assertFalse(out.exists())
+        o.sign(self.dir / "key", "essai-jetable-123", pin, text, out); self.assertEqual(ads.mandate(out.read_bytes(), NOW, pin), (32, 4000, NOW + 1095 * t.DAY)); self.assertLess(len(out.read_bytes()), 2049)
+        self.assertRaises(FileExistsError, o.sign, self.dir / "key", "essai-jetable-123", pin, text, out)
+        for bad in ((5, 31, 5032, NOW, 9), (5, 31, 31, NOW, 9), (0, 1, 9, NOW, 9), (5, 31, 99, NOW, 1096)): self.assertRaises(ValueError, o.message, der, *bad)
+
+    def test_only_a_tried_list_is_offered(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d); self.assertIsNone(run.tried(d)); (d / "ads-sure.txt").write_text("x")
+            for verdict, good in (({"sites": 140, "cassés": []}, True), ({"sites": 140, "cassés": ["a.fr"]}, False), ({"sites": 40, "cassés": []}, False), ({}, False), ([], False)):
+                (d / "verdict.json").write_text(json.dumps(verdict)); self.assertEqual(run.tried(d) is not None, good, verdict)
 
     def test_owner_key(self):
         import create_key
@@ -106,7 +138,7 @@ class ThreatsTest(unittest.TestCase):
         with mock.patch.object(run.urllib.request, "build_opener", return_value=mock.Mock(open=opened)), mock.patch.object(run, "script", return_value=pages):
             run.upload({"menaces.txt": b"a1.com\n"}, "t" * 20)
         self.assertEqual([s[0] for s in seen], [run.ROUTE, run.ROUTE + "/upload-token", "/pages/assets/check-missing", "/pages/assets/upload", "/pages/assets/upsert-hashes", run.ROUTE + "/deployments"])
-        self.assertTrue(run.ROUTE.endswith("/pepouz-menaces") and all("pepouze-filters" not in s[0] for s in seen))
+        self.assertTrue(run.ROUTE.endswith("/pepouz-listes") and all("pepouze-filters" not in s[0] for s in seen))
         self.assertEqual({s[2] for s in seen if s[0].startswith("/pages")}, {"Bearer " + "j" * 20})
         with mock.patch.object(run.urllib.request, "build_opener", return_value=mock.Mock(open=lambda *a, **k: Answer({"name": "pepouze-filters"}))):
             self.assertRaises(t.Refused, run.upload, {}, "t" * 20)

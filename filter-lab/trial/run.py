@@ -109,6 +109,8 @@ def build(a):
                      "pub selon deux témoins": len(bad), "dont déjà bloquée": sum(m.covered(h, exact, domains) for h in bad),
                      "dont trouvée seule": sum(h in added for h in bad), "dont mixte": sum(h in mixed for h in bad), "manquées": len(missed)}
     (out / "ads.txt").write_text("FORMAT-ESSAI\n" + "".join(l + "\n" for l in sorted(proposal)))
+    # The list that could be published: tried with the others, but only what has been seen for two days.
+    (out / "ads-sure.txt").write_text("pepouz:ads:scope:v1\n" + "".join(l + "\n" for l in sorted(proposal - {"e:" + h for h in set(added) - ripe})))
     (out / "ads-current.txt").write_text("FORMAT-ESSAI\n" + "".join(l + "\n" for l in sorted(current)))
     for host in sorted(added): print("AJOUT", host, *added[host][1], "| témoins:", len(agree[host]), "| sites:", len(seen[host]["sites"]), sep="\t")
     for host in sorted(mixed, key=lambda h: -len(seen[h]["sites"])): print("MIXTE", host, *mixed[host][1], len(seen[host]["sites"]), sep="\t")
@@ -165,11 +167,15 @@ def compare(a):
     def count(lines): return Counter({"demandes": sum(int(l.split("\t")[3]) for l in lines if l.startswith("H ")), "bloquées": sum(int(l.split("\t")[3]) for l in lines if l.startswith("H ") and l.split("\t")[5] == "B")})
     print("COMPARAISON " + json.dumps({"sites ouverts les deux fois": common, "écarts": bad, "avant": count(old), "après": count(new)}, ensure_ascii=False))
     for s in bad: print("ECART", s, json.dumps(x[s], ensure_ascii=False), json.dumps(y[s], ensure_ascii=False), sep="\n ")
+    if a.verdict:
+        # First comparison: every site. Later ones: only the doubtful, and broken means different every time.
+        f = Path(a.verdict); old = json.loads(f.read_text()) if f.exists() else {"sites": common, "cassés": bad}
+        f.write_text(json.dumps({"sites": old["sites"], "cassés": [s for s in old["cassés"] if s in bad]}, ensure_ascii=False))
     if a.sites: Path(a.sites).write_text("autre " + " ".join(bad) + "\n" if bad else "")
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); sub = p.add_subparsers(dest="what", required=True)
     b = sub.add_parser("build"); [b.add_argument("--" + n, required=True) for n in ("sources", "visits", "state", "out")]
-    c = sub.add_parser("compare"); [c.add_argument("--" + n, required=True) for n in ("before", "after")]; c.add_argument("--sites")
+    c = sub.add_parser("compare"); [c.add_argument("--" + n, required=True) for n in ("before", "after")]; c.add_argument("--sites"); c.add_argument("--verdict")
     args = p.parse_args(); {"build": build, "compare": compare}[args.what](args)

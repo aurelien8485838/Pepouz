@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One pass of the automatic threat list. Without --publish: everything except the upload."""
+"""One pass of both automatic lists, threats and advertising. Without --publish: everything except the upload."""
 import argparse
 import base64
 import calendar
@@ -19,9 +19,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ads
 import threats as t
 
-PROJECT = "pepouz-menaces"
+PROJECT = "pepouz-listes"
 HOST = f"https://{PROJECT}.pages.dev/"
 ROUTE = "/accounts/81b4e8b5cc7a09489833801fdc27619e/pages/projects/" + PROJECT
 HEADERS = b"/*\n  Cache-Control: no-store\n  X-Content-Type-Options: nosniff\n  Access-Control-Allow-Origin: *\n"
@@ -54,11 +55,20 @@ def fetch(name, attempts=3):
 def hosted(folder=None):
     """What is online; a rehearsal reads the same files from a folder."""
     read = (lambda n: (folder / n).read_bytes() if (folder / n).is_file() else None) if folder else fetch
-    files = {n: read(n) for n in (t.BODY, t.MANIFEST, t.DATES)}
-    if all(v is None for v in files.values()): return None
-    if files[t.BODY] is None or files[t.MANIFEST] is None: raise t.Refused("incomplete host")
-    files[t.DATES] = files[t.DATES] or b""
-    return files
+    def pair(*names):
+        files = {n: read(n) for n in names}
+        if all(v is None for v in files.values()): return None
+        if files[names[0]] is None or files[names[1]] is None: raise t.Refused("incomplete host")
+        return {n: v or b"" for n, v in files.items()}
+    return pair(t.BODY, t.MANIFEST, t.DATES), pair(ads.BODY, ads.MANIFEST)
+
+
+def tried(folder):
+    """Today's proposal, only when the same run compared the sites and found none broken."""
+    try:
+        verdict = json.loads((folder / "verdict.json").read_text()); text = (folder / "ads-sure.txt").read_text()
+        return text if verdict["sites"] >= 100 and verdict["cassés"] == [] else None
+    except (OSError, ValueError, KeyError, TypeError): return None
 
 
 def defensive(names):
@@ -126,44 +136,65 @@ def upload(files, token):
     call(ROUTE + "/deployments", token, payload + f"--{edge}--\r\n".encode(), "multipart/form-data; boundary=" + edge)
 
 
+def watch(threats, advertising, public, ads_public, essential, now):
+    """What a phone will find. Needs no secret: anyone can run it."""
+    if threats is None: raise t.Refused("no threat list online")
+    sequence, expires, names = t.verified(threats, public); said = {"menaces": {"génération": sequence, "noms": len(names), "heures restantes": (expires - now) // 3600000}}
+    if expires - now < 3 * t.DAY or t.cuts(names, essential): raise t.Refused("the threat list online needs attention")
+    if advertising:
+        sequence, expires = t.authentic(advertising[ads.BODY], advertising[ads.MANIFEST], ads_public, ads.FAMILY); found = ads.rules(advertising[ads.BODY].decode("ascii"))
+        said["pubs"] = {"génération": sequence, "règles": len(found), "jours restants": (expires - now) // t.DAY}
+        ads.bounded(found, found, essential)
+        if expires - now < 10 * t.DAY: raise t.Refused("the advertising list online needs attention")
+    print("SURVEILLANCE", json.dumps(said, ensure_ascii=False))
+
+
 def main():
-    p = argparse.ArgumentParser(); [p.add_argument("--" + n, required=True, type=Path) for n in ("sources", "out", "public")]
-    p.add_argument("--key", type=Path); p.add_argument("--first", action="store_true"); p.add_argument("--publish", action="store_true"); p.add_argument("--rehearsal", type=Path); a = p.parse_args()
+    p = argparse.ArgumentParser(); [p.add_argument("--" + n, required=True, type=Path) for n in ("sources", "out", "public", "ads-public")]
+    [p.add_argument("--" + n, type=Path) for n in ("key", "ads-key", "trial", "mandate", "rehearsal")]
+    p.add_argument("--first", action="store_true"); p.add_argument("--publish", action="store_true"); a = p.parse_args()
     if a.publish and a.rehearsal: raise t.Refused("a rehearsal never publishes")
-    now = time.time_ns() // 1000000; public = a.public.read_bytes(); here = Path(__file__).resolve().parent
-    online = hosted(a.rehearsal)
-    if a.key is None:
-        # Watch only: anyone can run this without a secret.
-        if online is None: raise t.Refused("no list online")
-        sequence, expires, names = t.verified(online, public)
-        print("SURVEILLANCE", json.dumps({"génération": sequence, "noms": len(names), "heures restantes": (expires - now) // 3600000}, ensure_ascii=False))
-        if expires - now < 3 * t.DAY or t.cuts(names, t.essentials((here / "never-blocked.txt").read_text())): raise t.Refused("the online list needs attention")
-        return 0
+    now = time.time_ns() // 1000000; public, ads_public = a.public.read_bytes(), a.ads_public.read_bytes(); here = Path(__file__).resolve().parent
+    essential = t.essentials((here / "never-blocked.txt").read_text()); threats, advertising = hosted(a.rehearsal)
+    if a.key is None: watch(threats, advertising, public, ads_public, essential, now); return 0
     found, gone, missing = news(a.sources, now); allowed = references(a.sources)
     if allowed is None: missing.append("références absentes")
     else: found = {n: v for n, v in found.items() if allowed(n)}
     held = defensive({n for n, v in found.items() if v[1] == "france"}); found = {n: v for n, v in found.items() if n not in held}
     withdrawn = gone | held | t.essentials((a.sources / "retirer.txt").read_text())
-    files, report = t.step(online, found, allowed, withdrawn, t.essentials((here / "never-blocked.txt").read_text()), now, a.key, public,
-                           (here / "SOURCES.txt").read_bytes(), os.environ, a.first)
-    print("MENACES", json.dumps(dict(report, défensifs=len(held), manquant=missing), ensure_ascii=False))
-    if files:
+    files, report = t.step(threats, found, allowed, withdrawn, essential, now, a.key, public, (here / "SOURCES.txt").read_bytes(), os.environ, a.first)
+    print("MENACES", json.dumps(dict(report, défensifs=len(held), manquant=missing), ensure_ascii=False)); worry = "refus" in report or bool(missing)
+    changed = files is not None; files = files or dict(threats, **{t.CREDITS: (here / "SOURCES.txt").read_bytes()})
+    # The advertising half exists once the owner's root has signed the open mandate. Its failure never holds the threats back.
+    if a.mandate and a.mandate.is_file():
+        try:
+            wire = a.mandate.read_bytes(); der = t.openssl("pkey", "-pubin", "-outform", "DER", data=ads_public)
+            former = next((ROOT / "filter-lab/production-ads/epochs").glob("4/seed-hosting/signed-advertising-domains.txt")).read_text()
+            new, said = ads.step(advertising, former, tried(a.trial) if a.trial else None, essential, now, a.ads_key, ads_public, ads.mandate(wire, now, hashlib.sha256(der).hexdigest()), os.environ)
+            print("PUBS", json.dumps(said, ensure_ascii=False)); worry |= "refus" in said; changed |= new is not None
+            files.update(new or advertising); files[ads.MANDATE] = wire
+        except (t.Refused, ValueError, IndexError, StopIteration) as e:
+            print("PUBS REFUS", e); worry = True
+            if advertising: files.update(advertising); files[ads.MANDATE] = a.mandate.read_bytes()
+    elif advertising: raise t.Refused("an advertising list is online without its mandate")
+    if changed:
         a.out.mkdir(parents=True, exist_ok=True)
         for n, data in files.items(): (a.out / n).write_bytes(data)
-        if a.publish:
-            for tour in range(2):
-                try: upload(files, os.environ["CLOUDFLARE_API_TOKEN"])
-                except t.Refused as e: print("ENVOI", e)
-                for _ in range(8):
-                    time.sleep(5)
-                    try:
-                        if all(fetch(n, 1) == files[n] for n in (t.BODY, t.MANIFEST)): print("PUBLIÉE ET RELUE"); break
-                    except t.Refused: pass
-                else: continue
-                break
-            else: raise t.Refused("publication not confirmed")
+        if a.publish: send(files)
     # A held step or a missing source is worth a message to the owner, once the protection itself is safe.
-    return 1 if "refus" in report or missing else 0
+    return 1 if worry else 0
+
+
+def send(files):
+    for tour in range(2):
+        try: upload(files, os.environ["CLOUDFLARE_API_TOKEN"])
+        except t.Refused as e: print("ENVOI", e)
+        for _ in range(8):
+            time.sleep(5)
+            try:
+                if all(fetch(n, 1) == data for n, data in files.items()): print("PUBLIÉE ET RELUE"); return
+            except t.Refused: pass
+    raise t.Refused("publication not confirmed")
 
 
 if __name__ == "__main__":

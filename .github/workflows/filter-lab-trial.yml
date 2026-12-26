@@ -101,9 +101,13 @@ jobs:
         with: {name: proposition, path: out}
       - name: Comparer, puis rejouer deux fois les seuls sites en écart
         run: |
-          python3 filter-lab/trial/run.py compare --before avant --after apres --sites doute.txt
+          python3 filter-lab/trial/run.py compare --before avant --after apres --sites doute.txt --verdict verdict.json
           [ -s doute.txt ] || exit 0
           npm init -y >/dev/null; npm i puppeteer-core@24.34.0 >/dev/null 2>&1; export NODE_PATH="$PWD/node_modules"; cp doute.txt filter-lab/trial/sites.txt
           for tour in 1 2; do mkdir -p a$tour b$tour
             node filter-lab/trial/visit.js 0 1 out/ads-current.txt > a$tour/x.txt; node filter-lab/trial/visit.js 0 1 out/ads.txt > b$tour/x.txt
-            echo "TOUR $tour"; python3 filter-lab/trial/run.py compare --before a$tour --after b$tour; done
+            echo "TOUR $tour"; python3 filter-lab/trial/run.py compare --before a$tour --after b$tour --verdict verdict.json; done
+      - if: ${{ !cancelled() }}
+        run: cp verdict.json out/ && cat verdict.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with: {name: liste-essayee, path: out, retention-days: 7}

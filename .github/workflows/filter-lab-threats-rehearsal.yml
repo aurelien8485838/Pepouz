@@ -1,6 +1,6 @@
-name: Filter Lab, répétition des menaces
+name: Filter Lab, répétition des listes automatiques
 # Clé jetable créée pour ce seul passage. Rien n'est publié, aucun secret n'est lu.
-on: {push: {branches: [codex/essai-autonome], paths: ['filter-lab/threats/**', 'filter-lab/tests/test_threats.py', '.github/workflows/filter-lab-threats-rehearsal.yml']}}
+on: {push: {branches: [codex/essai-autonome], paths: ['filter-lab/lists/**', 'filter-lab/tests/test_threats.py', '.github/workflows/filter-lab-threats-rehearsal.yml']}}
 permissions: {contents: read}
 jobs:
   repetition:
@@ -10,11 +10,17 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with: {persist-credentials: false}
       - run: PYTHONPATH=filter-lab python3 -m unittest filter-lab/tests/test_threats.py filter-lab/tests/test_trial_france.py
-      - run: bash filter-lab/threats/sources.sh src
-      - run: cp filter-lab/threats/retirer.txt src/
+      - run: bash filter-lab/lists/sources.sh src
+      - run: cp filter-lab/lists/retirer.txt src/
       - name: Premier passage, puis le même jour, puis surveillance
         run: |
-          export PEPOUZ_THREATS_KEY_PASSPHRASE="$(openssl rand -hex 24)"; umask 077; k="$RUNNER_TEMP/k"
-          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -aes-256-cbc -pass env:PEPOUZ_THREATS_KEY_PASSPHRASE -out "$k" 2>/dev/null; openssl pkey -in "$k" -passin env:PEPOUZ_THREATS_KEY_PASSPHRASE -pubout -out "$k.pub"
-          mkdir host; go() { python3 filter-lab/threats/threats_run.py --sources src --out host --public "$k.pub" --rehearsal host "$@"; }
-          go --key "$k" --first; go --key "$k"; go; wc -c host/*; cat host/dates.txt; if go --key "$k" --first; then exit 1; fi
+          export PEPOUZ_THREATS_KEY_PASSPHRASE="$(openssl rand -hex 24)"; export PEPOUZ_ADS_DELEGATE_PASSPHRASE="$(openssl rand -hex 24)"; umask 077; k="$RUNNER_TEMP/k"
+          for n in THREATS_KEY:t ADS_DELEGATE:a; do v="env:PEPOUZ_${n%:*}_PASSPHRASE"; openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -aes-256-cbc -pass "$v" -out "$k${n#*:}" 2>/dev/null; openssl pkey -in "$k${n#*:}" -passin "$v" -pubout -out "$k${n#*:}.pub"; done
+          mkdir host essai; go() { python3 filter-lab/lists/publish.py --sources src --out host --public "${k}t.pub" --ads-public "${k}a.pub" --rehearsal host "$@"; }
+          sign() { go --key "${k}t" --ads-key "${k}a" --mandate mandat --trial essai "$@"; }
+          # La liste d'essai : celle d'aujourd'hui, trois règles en moins, une en plus.
+          L=filter-lab/production-ads/epochs/4/seed-hosting/signed-advertising-domains.txt; { head -1 $L; { tail -n +5 $L; echo e:essai-jetable.example.com; } | LC_ALL=C sort; } > essai/ads-sure.txt; echo '{"sites": 140, "cassés": []}' > essai/verdict.json
+          now=$(date +%s)000; printf '%s\n' pepouze.feed-delegation.v3 pepouze.advertising-feed.v1 adaway 5 31 $now $((now + 90000000000)) "$(openssl pkey -pubin -in "${k}a.pub" -outform DER | sha256sum | cut -d' ' -f1)" "$(printf '0%.0s' $(seq 64))" 32 4000 00 > mandat
+          sign --first; sign; go; wc -c host/*
+          echo '{"sites": 140, "cassés": ["exemple.fr"]}' > essai/verdict.json; if sign; then exit 1; fi; go
+          if sign --first; then exit 1; fi
