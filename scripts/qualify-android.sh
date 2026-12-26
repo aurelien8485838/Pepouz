@@ -96,7 +96,12 @@ fact renforce-eteint-au-depart "$(sees 'Désactivé')"; fact renforce-eteint-ouv
 tap 'Blocage renforcé'; sleep 2; shot 04-renforce-question; fact renforce-explique "$(sees 'Activer le blocage renforcé')"; tap 'Annuler'; sleep 2; fact renforce-annulable "$(no "$(sees 'Certains sites peuvent mal')")"
 tap 'Blocage renforcé'; sleep 2; tap 'Activer'; sleep 6; shot 04-renforce-actif; fact renforce-annonce "$(sees 'Certains sites peuvent mal')"
 for tag in cdn.tagcommander.com tags.tiqcdn.com; do fact "renforce-bloque-$tag" "$(no "$(resolves "$tag")")"; done; fact renforce-site-normal "$(retry www.gnu.org 5)"
-adb root > /dev/null 2>&1; sleep 4; adb wait-for-device; adb shell kill -9 "$(pid)"; sleep 25; open; sleep 6; fact renforce-garde-apres-redemarrage "$(no "$(resolves cdn.optimizely.com)")"
+adb root > /dev/null 2>&1; sleep 4; adb wait-for-device
+echo "== listes automatiques, depuis le vrai site"
+lists="/data/data/$pkg/files/signed-filters-v1"; held() { adb shell "grep -c '$2' $lists/$1-feed.bin 2>/dev/null" | tr -d '\r'; }
+for i in $(seq 1 30); do [ "$(held security .)" != "" ] && [ "$(held advertising delegation.v3)" = 1 ] && break; sleep 3; done
+fact liste-des-menaces-recue "$(if [ "$(held security .)" != "" ]; then echo yes; else echo no; fi)"; fact liste-anti-pub-automatique-recue "$(if [ "$(held advertising delegation.v3)" = 1 ]; then echo yes; else echo no; fi)"
+adb shell kill -9 "$(pid)"; sleep 25; open; sleep 6; fact renforce-garde-apres-redemarrage "$(no "$(resolves cdn.optimizely.com)")"
 tap 'Réglages'; sleep 2; tap 'Blocage renforcé'; sleep 6; fact renforce-coupe "$(no "$(sees 'Certains sites peuvent mal')")"; fact renforce-coupe-ouvre "$(retry assets.adobedtm.com 5)"; tap 'Accueil'
 state depart
 if [ "$api" -ge 28 ]; then private_dns; fi

@@ -171,7 +171,7 @@ class ScopedCandidate(Candidate):
             original=m.load
             def load_patched(name):
                 return type('Final',(),{'PSL':self.psl_pin}) if name=='verify-final-apk' else original(name)
-            with patch.object(m,'load',side_effect=load_patched):
+            with patch.object(m,'load',side_effect=load_patched),patch.object(m,'THREATS',Path(tmp)/'no-key-yet'):
                 result=m.stage(root,self.psl,candidate_version='0.9.4',scoped_dir=handoff,scoped_pin=pin)
             self.assertEqual((result['version'],result['version_code']),('0.9.4',53))
             self.assertEqual(result['scoped_handoff_sha256'],pin)
