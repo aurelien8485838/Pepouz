@@ -49,6 +49,13 @@ class TrialTest(unittest.TestCase):
         self.assertEqual(m.threats({"a": {"a1.com", "b1.com", "c1.com"}}, {"c1.com"}, set(), set(), set(), root, lambda n: False, limit=1)[0], ["c1.com"])
         self.assertEqual(m.threats({"a": {"a1.com", "b1.com", "c1.com"}}, {"c1.com"}, {"b1.com"}, set(), set(), root, lambda n: False, limit=1)[0], ["b1.com"])
 
+    def test_dead_names_need_three_days(self):
+        state = {}
+        for day in (1, 1, 1, 2): state = m.absent(state, ["a.com", "b.com"], day)
+        self.assertEqual(state, {"a.com": [1, 2], "b.com": [1, 2]})
+        self.assertEqual(m.absent(m.absent(state, ["a.com"], 3), ["a.com", "b.com"], 4), {"a.com": [2, 3, 4], "b.com": [4]})
+        self.assertEqual(m.absent({"a.com": 3}, ["a.com"], 5), {"a.com": [5]})
+
     def test_change_and_breakage(self):
         self.assertEqual(m.change({"a", "b", "c", "d"}, {"a", "b", "c", "e"}), {"ajouts": 1, "retraits": 1, "part": 0.5})
         page = lambda site, n, status=200, f=1, b=3: 'PAGE {"site":"%s","status":%s,"bloques":%d,"a":{"n":%d,"f":%d}}' % (site, status, b, n, f)

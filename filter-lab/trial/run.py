@@ -87,11 +87,11 @@ def build(a):
     memory = {h: r for h, r in memory.items() if now - r["last"] <= 30 * DAY}
     memory_file.write_text(json.dumps(memory, sort_keys=True))
     seen = {h: {"sites": set(r["sites"]), "types": set(r["types"]), "paths": set(r["paths"]), "signs": set(r.get("signs", [])), "cats": set(r.get("cats", [])), "requests": 1} for h, r in memory.items()}
-    # Dead means absent at each of the last three passes, never after a single failed answer.
+    # Dead means absent on each of the last three days tried, never after a single failed answer.
     dead_file = state / "dead.json"; dead_before = json.loads(dead_file.read_text()) if dead_file.exists() else {}
     listed = asyncio.run(m.ask_all(exact, OPEN))
-    gone = {n: dead_before.get(n, 0) + 1 for n, r in listed.items() if r == "gone"}
-    dead_file.write_text(json.dumps(gone, sort_keys=True)); dead = {n for n, c in gone.items() if c >= 3}
+    gone = m.absent(dead_before, [n for n, r in listed.items() if r == "gone"], now // DAY)
+    dead_file.write_text(json.dumps(gone, sort_keys=True)); dead = {n for n, seen_days in gone.items() if len(seen_days) >= 3}
 
     witnesses = {f.stem: witness(f) for f in sorted((src / "witness").glob("*.txt"))}
     seconded = lambda host: any(p in names for names in witnesses.values() for p in m.parents(host))

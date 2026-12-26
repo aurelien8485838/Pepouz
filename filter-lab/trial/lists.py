@@ -138,6 +138,11 @@ def threats(sources, confirm, recent, exempt, popular_roots, registrable, shared
     return [n for _, n in kept[:limit]], {n: -v for v, n in kept[:limit]}, dict(reasons)
 
 
+def absent(before, gone, day):
+    """Names found missing, with the days it happened. Three passes on one day count once; one answer clears the slate."""
+    return {n: sorted(set(before.get(n, []) if isinstance(before.get(n), list) else []) | {day})[-3:] for n in gone}
+
+
 def change(before, after):
     """Share of the served list that one step would replace: the figure the application itself would limit."""
     before, after = set(before), set(after)
