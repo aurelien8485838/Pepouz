@@ -1,3 +1,8 @@
+## 26 décembre 2026 — mandat n° 4 signé et qualifié, accord attendu pour `main`
+
+- Signé par le propriétaire le 25 décembre à 23 h 50 : générations 24 à 31, 5 354 règles, filtre jusqu’au 23 janvier, mandat jusqu’au 15 mars 2027. Contenu identique à la liste préparée. Qualifié 51860206002, Linux et Windows. PR n° 10, brouillon.
+- Échéances lues par le propriétaire : GitHub 19 mars, 22 mars et 22 décembre 2027 ; Cloudflare 22 décembre 2027, 29 décembre 2026 (ancien accès `G4`) et un accès sans date aux droits très larges. Lequel sert réellement n’est pas visible d’ici : le contrôle des échéances le dira après la fusion. Copie de secours des clés confirmée par le propriétaire.
+
 ## 25 décembre 2026 — audit sévère de Pépouz’ Filter Lab, liste n° 4 prête à signer
 
 | Id | Gravité | Constat | Correction | Preuve |
