@@ -44,3 +44,12 @@ Limites : deux passages le même jour ; aucun essai sur téléphone ; un nom fra
 - Un mauvais jour (source absente, trop de nouveautés, service essentiel touché) : la liste de la veille est resignée, le propriétaire est prévenu par GitHub.
 - Retirer un site signalé à tort : une ligne dans `retirer.txt`, moins d’un jour.
 - `workflow.yml.example` : **non installé**. Accords spécifiques requis : clé Security déléguée chiffrée dans GitHub, création du projet, publication automatique.
+
+## Mise en service (26 décembre 2026)
+
+Accord du propriétaire à 15 h 22 : clé des menaces chiffrée dans GitHub, projet Cloudflare gratuit `pepouz-listes`, publication automatique des deux listes. Demande n° 12 fusionnée (`a990cb3`). Secrets ajoutés par lui à 16 h 14.
+
+- Première publication (51966552941) : menaces génération 1, 178 noms ; anti-pub génération 1001, 5 354 règles ; publiées et relues. Exécution marquée en échec pour une seule raison : aucun essai des sites n’était encore terminé.
+- Passage ordinaire suivant (51975506331), après l’essai du jour 51965565024 : réussi, menaces génération 2, 182 noms ; anti-pub inchangée.
+- Correction prête, pas encore dans `main` : une nuit sans essai n’alerte plus ; une casse constatée alerte toujours. Répétition 51967182881 réussie.
+- Aucune version publiée de l’application ne lit encore ces listes.
