@@ -21,7 +21,7 @@ class Candidate(unittest.TestCase):
         for name in ('AGENTS.md','app/build.gradle',str(m.JAVA/'SignedFeedBootstrap.java'),
                      str(m.JAVA/'H4Admission.java'),'app/src/main/res/values/strings.xml'):
             p=root/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes((ROOT/name).read_bytes())
-        for name in ('domains.txt','RUST-NOTICES.txt','experimental-domains.txt','experimental-manifest.txt','experimental-public.der'):
+        for name in ('domains.txt','RUST-NOTICES.txt','never-blocked.txt','reinforced.txt','experimental-domains.txt','experimental-manifest.txt','experimental-public.der'):
             p=root/m.ASSETS/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b'fixture')
         for abi in m.NATIVE:
             p=root/'app/src/main/jniLibs'/abi/'libpepouz_tcp.so';p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b'fixture')
@@ -33,7 +33,7 @@ class Candidate(unittest.TestCase):
                 r=m.stage(root,Path('psl'),allow_network=True)
             self.assertFalse(r['publication_authorized']);self.assertFalse(r['operational_approval'])
             self.assertFalse((root/'.github').exists())
-            self.assertEqual(set(p.name for p in (root/m.ASSETS).iterdir()),set(fake)|{'domains.txt','RUST-NOTICES.txt'})
+            self.assertEqual(set(p.name for p in (root/m.ASSETS).iterdir()),set(fake)|{'domains.txt','RUST-NOTICES.txt','never-blocked.txt','reinforced.txt'})
             gradle=(root/'app/build.gradle').read_text()
             self.assertIn("applicationId 'fr.pepouz.app'",gradle)
             self.assertIn("versionCode 39",gradle)
@@ -175,7 +175,7 @@ class ScopedCandidate(Candidate):
             self.assertEqual((result['version'],result['version_code']),('0.9.4',53))
             self.assertEqual(result['scoped_handoff_sha256'],pin)
             self.assertIn(v.declaration(r),(root/m.JAVA/'SignedFeedBootstrap.java').read_text())
-            self.assertEqual({p.name for p in (root/m.ASSETS).iterdir()},set(v.LIMITS)|{'domains.txt','RUST-NOTICES.txt'})
+            self.assertEqual({p.name for p in (root/m.ASSETS).iterdir()},set(v.LIMITS)|{'domains.txt','RUST-NOTICES.txt','never-blocked.txt','reinforced.txt'})
             self.assertEqual(self.final.scoped_report('0.9.4',53,(handoff/'handoff.json',pin)),r)
             self.assertEqual(self.final.scoped_report('0.9.5',54,(handoff/'handoff.json',pin)),r)
             self.assertEqual(self.final.scoped_report('0.9.6',43,(handoff/'handoff.json',pin)),r)

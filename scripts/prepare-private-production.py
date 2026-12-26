@@ -168,7 +168,7 @@ def stage(source, psl, *, lean=None, local_bundle=None, allow_network=False, can
     if not (assets/'RUST-NOTICES.txt').is_file(): raise ValueError('verified Rust notices required')
     if not all((source/'app/src/main/jniLibs'/abi/'libpepouz_tcp.so').is_file() for abi in NATIVE):
         raise ValueError('all four verified native libraries required')
-    allowed={'domains.txt','RUST-NOTICES.txt','experimental-domains.txt','experimental-manifest.txt','experimental-public.der'}
+    allowed={'domains.txt','RUST-NOTICES.txt','never-blocked.txt','reinforced.txt','experimental-domains.txt','experimental-manifest.txt','experimental-public.der'}
     if {p.name for p in assets.iterdir()}!=allowed: raise ValueError('unexpected source asset inventory')
     if reviewed is None:
         with tempfile.TemporaryDirectory(prefix='pepouz-private-g3-') as tmp:

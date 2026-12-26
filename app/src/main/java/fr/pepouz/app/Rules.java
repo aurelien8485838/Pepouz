@@ -177,6 +177,7 @@ final class Rules {
                 }
             }
             Prepared merged=build(c,downloaded,signed);
+            if(signed)next.prepareReinforced(reinforcedRules(c,reinforcedRequested(c)));
             next.replaceBase(merged.rules.deny,merged.rules.allow,merged.securityAllow,downloaded!=null,()->{},securityRequested(c),advertisingRequested(c));
             runtime=next;experimentalInitialized=true;
             exceptionRevision.published(merged.revision);
@@ -315,6 +316,35 @@ final class Rules {
             try{if(experimentalInitialized)runtime.setAdvertisingEnabled(enabled);}
             catch(IOException|RuntimeException failure){throw new SecurityChoiceCommand.ApplicationFailure(completedPublication,failure);}
         }finally{choiceEpoch++;}
+    }
+    private static final String REINFORCED_CHOICE="reinforced_blocking";
+    private static volatile Boolean confirmedReinforcedChoice;
+    /** Off unless the user asked for it: these rules can remove a part of some sites. */
+    static boolean reinforcedRequested(Context c){
+        Boolean confirmed=confirmedReinforcedChoice;
+        if(confirmed!=null)return confirmed;
+        synchronized(preferenceReadLock){
+            if(confirmedReinforcedChoice==null)confirmedReinforcedChoice="true".equals(protectionFile(c,REINFORCED_CHOICE).read("false","false"));
+            return confirmedReinforcedChoice;
+        }
+    }
+    static synchronized void setReinforcedRequested(Context c,boolean enabled)throws IOException{
+        choiceEpoch++;
+        try{
+            RuleParser.checkInterrupted();
+            boolean previous=reinforcedRequested(c);
+            if(!protectionFile(c,REINFORCED_CHOICE).write(Boolean.toString(enabled)))throw new IOException("Protection preference not saved");
+            try{if(experimentalInitialized)runtime.setReinforced(reinforcedRules(c,enabled));}
+            catch(IOException|RuntimeException failure){
+                // Never show a choice that is not applied.
+                protectionFile(c,REINFORCED_CHOICE).write(Boolean.toString(previous));
+                throw failure;
+            }
+            confirmedReinforcedChoice=enabled;
+        }finally{choiceEpoch++;}
+    }
+    private static ScopedAdvertisingFeed.Parsed reinforcedRules(Context c,boolean wanted)throws IOException{
+        return wanted?ScopedAdvertisingFeed.parse(c.getAssets().open("reinforced.txt")):null;
     }
     private static ProtectionPreferenceFile protectionFile(Context c,String key){
         return new ProtectionPreferenceFile(c.getNoBackupFilesDir().toPath().resolve("protection-"+key));

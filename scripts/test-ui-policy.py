@@ -405,7 +405,7 @@ class UiPolicy(unittest.TestCase):
         self.assertIn('state.coverage(settled,actualSecurity.loaded,actualSecurity.advertisingActive(),securityCovered,weakened)',r)
         self.assertIn('choiceView.stable&&!choiceView.securityMismatch()&&!choiceView.advertisingMismatch()',r)
         self.assertIn('DnsVpn.excludedAppsApplied?R.string.brand_active_detail',r)
-        self.assertIn('return local||(approvedRoute&&observedProtectiveRoute);',source('HomeUiState'))
+        self.assertIn('return approvedRoute?observedProtectiveRoute:local;',source('HomeUiState'))
         self.assertIn('H4Admission.APPROVED_ROUTE,protectiveRouteConfigured()',source('DnsVpn'))
         self.assertIn('!requested?R.string.layer_off:!running?R.string.layer_paused:!loaded||!settled?R.string.layer_wait:covered?R.string.layer_on:R.string.layer_unavailable',source('MainActivity'))
 

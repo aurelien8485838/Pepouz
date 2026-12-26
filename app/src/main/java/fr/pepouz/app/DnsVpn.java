@@ -381,7 +381,7 @@ public final class DnsVpn extends VpnService {
                         &&!Rules.securityExceptionsPending()&&!Rules.securityExceptionsWriteFailed();
                 switch(HomeUiState.ACTIVE.coverage(settled,view.actual.loaded,view.actual.advertisingActive(),
                         HomeUiState.securityCoverage(view.actual.protection==SecurityRulePublication.Protection.ACTIVE,
-                            H4Admission.APPROVED_ROUTE,protectiveRouteConfigured()),view.actual.protection!=SecurityRulePublication.Protection.ACTIVE&&threatsWeakened())){
+                            H4Admission.APPROVED_ROUTE,protectiveRouteConfigured()),threatsWeakened())){
                     case BOTH: message=R.string.ui_filters_active;break;
                     case WEAKENED: message=R.string.ui_weak_threats;break;
                     case PARTIAL: message=view.actual.advertisingActive()?R.string.ui_partial_threats:R.string.ui_partial_ads;break;

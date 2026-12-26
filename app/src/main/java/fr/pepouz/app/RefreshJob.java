@@ -27,15 +27,9 @@ public final class RefreshJob extends JobService {
         ComponentName n=new ComponentName(c,RefreshJob.class);
         record(c,"filter_schedule_status",ensure(j,new JobInfo.Builder(FILTER,n).setRequiredNetworkType(network(false))
                 .setPeriodic(FILTER_PERIOD_MS).setPersisted(true).build())?"":"La mise à jour automatique est arrêtée. Redémarrez Pépouz’.");
-        // Preserve six-hour Ads cadence. An additional job is installed only for a
-        // locally configured signed Security feed; upstream protective DNS is not a feed.
-        if(Rules.hasConfiguredSecurityFeed()){
-            record(c,"security_schedule_status",ensure(j,new JobInfo.Builder(SECURITY,n).setRequiredNetworkType(network(false))
-                    .setPeriodic(SECURITY_PERIOD_MS).setPersisted(true).build())?"":"La mise à jour automatique est arrêtée. Redémarrez Pépouz’.");
-        }else{
-            record(c,"security_schedule_status","");
-            if(j!=null)try{if(j.getPendingJob(SECURITY)!=null)j.cancel(SECURITY);}catch(RuntimeException unavailable){/* no security feed */}
-        }
+        // The six-hour job renews every signed list: a job of its own for threats would only wake the phone more often.
+        record(c,"security_schedule_status","");
+        if(j!=null)try{if(j.getPendingJob(SECURITY)!=null)j.cancel(SECURITY);}catch(RuntimeException unavailable){/* nothing to remove */}
         record(c,"apk_schedule_status",ensure(j,new JobInfo.Builder(APK,n).setRequiredNetworkType(network(true))
                 .setPeriodic(APK_PERIOD_MS).setPersisted(true).build())?"":"La mise à jour automatique est arrêtée. Redémarrez Pépouz’.");
         // Observed on Android 16: once the process has been killed, the system no longer starts the service again.

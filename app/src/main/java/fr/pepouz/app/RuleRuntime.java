@@ -106,6 +106,34 @@ final class RuleRuntime {
         advertisingMandates=Objects.requireNonNull(source);
     }
 
+    /** Before the next full publication: choose the optional rules without publishing anything. */
+    synchronized void prepareReinforced(ScopedAdvertisingFeed.Parsed rules)throws IOException {
+        if(replacing)throw new IOException("Reentrant rule publication");
+        if(advertisingCoordinator!=null)gate.reinforce(rules);
+    }
+    /** Apply or remove the optional rules at once, in one publication. On failure the former choice stays in force. */
+    synchronized void setReinforced(ScopedAdvertisingFeed.Parsed rules)throws IOException {
+        RuleParser.checkInterrupted();
+        if(replacing||advertisingCoordinator==null||installed==null)throw new IOException("Reinforced switch unavailable");
+        ScopedAdvertisingFeed.Parsed before=gate.reinforced();
+        if((before==null)==(rules==null))return;
+        SecurityRulePublication.Inputs previous=installed;
+        gate.requireInstalled(previous);
+        gate.reinforce(rules);
+        // Without advertising filter there is nothing to publish: the choice waits for it.
+        if(!advertisingEnabled)return;
+        replacing=true;
+        try{advertisingCoordinator.useAdvertisingRecord(true,record->setAdvertisingEnabledLocked(true,previous,record));}
+        catch(IOException|RuntimeException failure){if(installed==previous)gate.reinforce(before);throw failure;}
+        finally{replacing=false;}
+    }
+
+    /** Initialization only: what no signed threat list may do on this phone. */
+    synchronized void initializeThreatLimits(ThreatLimits limits)throws IOException {
+        if(coordinator==null||installed!=null||replacing)throw new IOException("Threat limits unavailable");
+        coordinator.limit(limits);
+    }
+
     SecurityRulePublication.State current(){return gate==null?ordinary:gate.current(clock);}
 
     /** All writers pass through this method. The input sets belong exclusively to the caller

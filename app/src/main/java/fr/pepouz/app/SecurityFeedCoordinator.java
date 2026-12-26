@@ -24,6 +24,12 @@ final class SecurityFeedCoordinator {
     private final LongSupplier clock;
     private final Download download;
     private final Set<String> base, exceptions;
+    private ThreatLimits limits;
+    /** Set once at start, from the application itself. */
+    synchronized void limit(ThreatLimits value)throws IOException {
+        if(family!=SecurityFeedManifest.Family.SECURITY||limits!=null||value==null)throw new IOException("Invalid threat limits");
+        limits=value;
+    }
 
     /** Local trust configuration, not metadata supplied by the feed. */
     static final class Trust {
@@ -144,9 +150,15 @@ final class SecurityFeedCoordinator {
             // Final merged capacity is checked by the runtime before any future publication.
             ScopedAdvertisingFeed.Parsed parsed=ScopedAdvertisingFeed.signed(body);
             SecurityDomainFeed.validateCapacity(parsed.suffix,exceptions,Collections.emptySet(),Collections.emptySet(),parsed.exact.size());
-        } else SecurityDomainFeed.validateCapacity(inputs == null ? base : inputs.originalDeny, inputs == null ? exceptions : inputs.allow,
-                SecurityDomainFeed.read(new ByteArrayInputStream(body)),inputs == null ? Collections.emptySet() : inputs.securityAllow,
-                inputs==null?0:inputs.originalExactCount());
+        } else {
+            Set<String> names=SecurityDomainFeed.read(new ByteArrayInputStream(body));
+            SecurityDomainFeed.validateCapacity(inputs == null ? base : inputs.originalDeny, inputs == null ? exceptions : inputs.allow,
+                names,inputs == null ? Collections.emptySet() : inputs.securityAllow,inputs==null?0:inputs.originalExactCount());
+            if(limits!=null){
+                SecurityFeedStore.Last last=store.last();
+                limits.check(last==null?null:last.domains,names,last==null?0:clock.getAsLong()-last.written);
+            }
+        }
         RuleParser.checkInterrupted();
         store.commit(clock.getAsLong(), sequence, expires, hash, sig, body, successor);
     }

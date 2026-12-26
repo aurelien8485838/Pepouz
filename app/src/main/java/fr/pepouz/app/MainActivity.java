@@ -1264,7 +1264,7 @@ public final class MainActivity extends SecurityDiagnosticActivity {
         boolean securityCovered=HomeUiState.securityCoverage(localSecurity,H4Admission.APPROVED_ROUTE,remoteSecurity);
         long pause=!running&&error.isEmpty()?AutoStart.remaining(this):0;
         pauseShare=pause>0?AutoStart.share(this):0f;
-        boolean weakened=!localSecurity&&DnsVpn.threatsWeakened();
+        boolean weakened=DnsVpn.threatsWeakened();
         HomeUiState.Coverage coverage=state.coverage(settled,actualSecurity.loaded,actualSecurity.advertisingActive(),securityCovered,weakened);
         look=VisageLook.of(state,coverage);boolean repaint=look!=shownLook;
         if(repaint)applyLook();else if(look==VisageLook.PAUSED)face.show(look,false,pauseShare);

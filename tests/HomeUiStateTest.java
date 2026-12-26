@@ -55,7 +55,7 @@ public final class HomeUiStateTest {
         for(boolean local:new boolean[]{false,true})
             for(boolean approved:new boolean[]{false,true})
                 for(boolean observed:new boolean[]{false,true})
-                    check(HomeUiState.securityCoverage(local,approved,observed)==(local||(approved&&observed)));
+                    check(HomeUiState.securityCoverage(local,approved,observed)==(approved?observed:local));
         check(!HomeUiState.securityCoverage(false,false,true));
         check(!HomeUiState.securityCoverage(false,true,false));
         check(HomeUiState.securityCoverage(false,true,true));

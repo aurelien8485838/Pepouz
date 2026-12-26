@@ -138,6 +138,15 @@ final class SecurityRulePublication {
         }
     }
 
+    private volatile ScopedAdvertisingFeed.Parsed reinforced;
+    /** Rules shipped with the application, added to the signed advertising list only when the user asks for them. Null: none. */
+    void reinforce(ScopedAdvertisingFeed.Parsed rules){reinforced=rules;}
+    ScopedAdvertisingFeed.Parsed reinforced(){return reinforced;}
+    private static Set<String> with(Set<String> signed,Set<String> added){
+        if(added.isEmpty())return signed;
+        Set<String> all=new HashSet<>(signed);all.addAll(added);return all;
+    }
+
     void requireTrust(SecurityFeedCoordinator.Trust candidate) throws IOException {
         if (trust==null||!trust.matches(candidate)) throw new IOException("Untrusted security publication");
     }
@@ -321,7 +330,9 @@ final class SecurityRulePublication {
             if(record!=null){
                 if(!advertisingEnabled||!advertisingTrust.matches(record.trust)||record.manifest.family()!=SecurityFeedManifest.Family.ADVERTISING)
                     throw new IOException("Untrusted advertising record");
-                deny=record.domains;exact=record.exact;advertisingManifest=record.manifest;
+                ScopedAdvertisingFeed.Parsed extra=reinforced;
+                deny=extra==null?record.domains:with(record.domains,extra.suffix);
+                exact=extra==null?record.exact:with(record.exact,extra.exact);advertisingManifest=record.manifest;
             }
             downloaded=advertisingManifest!=null;
         }else if(record!=null)throw new IOException("Signed advertising not configured");

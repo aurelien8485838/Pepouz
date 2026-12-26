@@ -3,7 +3,7 @@ package fr.pepouz.app;
 /** Stable JobScheduler identifiers and a small policy shared by automatic maintenance. */
 final class RefreshPlan {
     static final int FILTER=11,APK=12,MANUAL=13,FILTER_NOW=14,SECURITY=15,GUARD=16;
-    static final long FILTER_PERIOD_MS=6*3600000L,SECURITY_PERIOD_MS=3600000L,APK_PERIOD_MS=24*3600000L,GUARD_PERIOD_MS=15*60*1000L;
+    static final long FILTER_PERIOD_MS=6*3600000L,SECURITY_PERIOD_MS=FILTER_PERIOD_MS,APK_PERIOD_MS=24*3600000L,GUARD_PERIOD_MS=15*60*1000L;
     // Avoid a duplicate full download when the first-run and periodic jobs overlap.
     static final long COALESCE_MS=15*60*1000L;
     // Do not skip the last periodic opportunity before expiry, including overlap slack.
@@ -11,7 +11,7 @@ final class RefreshPlan {
     private RefreshPlan() {}
     static boolean known(int job){return job==FILTER||job==APK||job==MANUAL||job==FILTER_NOW||job==SECURITY;}
     static boolean checksApp(int job){return job==APK||job==MANUAL;}
-    /** Ads six-hour job and independent hourly Security job when a signed security endpoint is configured.
+    /** One six-hour job for every signed list; the former Security job is only recognised to be removed.
      * Only overlap is suppressed; never suppress recovery of an absent/expired list.
      * Near-expiry checks are not suppressed even by a recent successful check. */
     static boolean checksSigned(int job){return job==FILTER||job==FILTER_NOW||job==MANUAL||job==SECURITY;}

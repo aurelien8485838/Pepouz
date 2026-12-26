@@ -134,6 +134,10 @@ def contents(z, pins=G3):
             if base.startswith(('recipe-ads-','experimental-','signed-security-')) or base.lower().endswith(('.pem','.key','.p12','.jks')):
                 raise ValueError("Unapproved or development asset: "+base)
             if base.startswith('signed-') and base not in pins: raise ValueError("Unreviewed advertising asset")
+    # Rules written by us and shipped as they are: absent from versions up to 0.9.5, never different from the reviewed source.
+    for name in ('never-blocked.txt','reinforced.txt'):
+        if 'assets/'+name in names and z.read('assets/'+name)!=(ROOT/'app/src/main/assets'/name).read_bytes():
+            raise ValueError("Shipped rules differ from source: "+name)
     limits=load('scoped-ads-handoff').LIMITS
     if any(not 0<z.getinfo('assets/'+name).file_size<=limits[name] for name in pins):
         raise ValueError("Reviewed asset size")

@@ -49,9 +49,10 @@ enum HomeUiState {
         return Coverage.NONE;
     }
     /** A configured experimental route is not admitted security coverage.
-     * A production-approved route can supply the security layer without a local list. */
+     * In production the security layer is the protective DNS alone: the local list only adds a few recent names to it,
+     * and must never hide that the DNS protection is missing. */
     static boolean securityCoverage(boolean local,boolean approvedRoute,boolean observedProtectiveRoute) {
-        return local||(approvedRoute&&observedProtectiveRoute);
+        return approvedRoute?observedProtectiveRoute:local;
     }
     Tone displayTone(Coverage coverage) {
         if(!full())return tone();

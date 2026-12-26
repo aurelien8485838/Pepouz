@@ -210,14 +210,14 @@ class ExperimentalPrivacy(policy.PrivacyPolicy):
         self.assertNotIn('getSharedPreferences',done)
         self.assertIn('catch(RuntimeException unavailable){fail=true;}',job)
 
-    def test_hourly_security_isolated_and_legacy_startup_catchup(self):
+    def test_one_job_renews_every_signed_list_and_legacy_startup_catchup(self):
         job=(policy.JAVA/'RefreshJob.java').read_text()
         rules=(policy.JAVA/'Rules.java').read_text()
         plan=(policy.JAVA/'RefreshPlan.java').read_text()
-        for marker in ('Rules.hasConfiguredSecurityFeed()', 'JobInfo.Builder(SECURITY,n)',
-                       '.setPeriodic(SECURITY_PERIOD_MS).setPersisted(true)',
-                       'Rules.maintainSigned(this,false,SecurityFeedManifest.Family.SECURITY)'):
-            self.assertIn(marker,job)
+        # A second periodic job for threats would only wake the phone more often.
+        self.assertNotIn('JobInfo.Builder(SECURITY,n)',job)
+        self.assertIn('j.cancel(SECURITY)',job)
+        self.assertIn('Rules.maintainSigned(this,id==MANUAL)',job)
         self.assertIn('if(only!=null&&only!=family)continue;',rules)
         self.assertIn('RefreshPlan.startupLegacyDue',rules)
         self.assertIn('now-securityLast>=SECURITY_PERIOD_MS',plan)

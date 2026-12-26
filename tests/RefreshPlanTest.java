@@ -6,7 +6,7 @@ public final class RefreshPlanTest {
     private static void ok(boolean v){assertions++;if(!v)throw new AssertionError("refresh plan "+assertions);}
     public static void main(String[] args){
         ok(FILTER==11&&APK==12&&MANUAL==13&&FILTER_NOW==14&&SECURITY==15);
-        ok(FILTER_PERIOD_MS==6*3600000L&&SECURITY_PERIOD_MS==3600000L&&APK_PERIOD_MS==24*3600000L);
+        ok(FILTER_PERIOD_MS==6*3600000L&&SECURITY_PERIOD_MS==FILTER_PERIOD_MS&&APK_PERIOD_MS==24*3600000L);
         for(int id:new int[]{FILTER,APK,MANUAL,FILTER_NOW,SECURITY,0,16,-1}){
             ok(known(id)==(id==FILTER||id==APK||id==MANUAL||id==FILTER_NOW||id==SECURITY));
             ok(checksApp(id)==(id==APK||id==MANUAL));
@@ -30,7 +30,7 @@ public final class RefreshPlanTest {
         ok(startupSignedDue(true,now-FILTER_PERIOD_MS,true,now,now));
         ok(startupSignedDue(true,now-SECURITY_PERIOD_MS,true,now,now));
         ok(!startupSignedDue(true,now-SECURITY_PERIOD_MS+1,true,now,now));
-        ok(!startupSignedDue(false,now-SECURITY_PERIOD_MS,true,now-SECURITY_PERIOD_MS,now));
+        ok(!startupSignedDue(false,now-SECURITY_PERIOD_MS,true,now-FILTER_PERIOD_MS+1,now));
         ok(startupLegacyDue(0,now));
         ok(startupLegacyDue(now+1,now));
         ok(startupLegacyDue(now-FILTER_PERIOD_MS,now));

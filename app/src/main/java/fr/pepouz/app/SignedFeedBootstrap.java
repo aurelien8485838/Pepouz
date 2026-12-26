@@ -128,6 +128,12 @@ final class SignedFeedBootstrap {
                 throw new IllegalArgumentException("Invalid build-pinned Ads scope");
             return new Configuration(null,profile,rootPin,scopePin,previousDirectPin,mandate);
         }
+        /** Adds the independent threat list. Its public key comes with the application and is replaced only by an update of it;
+         * what the list may do is bounded by ThreatLimits, not by the signature alone. */
+        Configuration withThreats(Profile threats){
+            if(security!=null||threats==null||threats.delegation!=null)throw new IllegalArgumentException("Invalid threat profile");
+            return new Configuration(threats,advertising,rootPin,scopePin,previousDirectPin,mandate);
+        }
         private Profile resolveAdvertising(ExperimentalFeedBootstrap.Assets assets,long now)throws IOException{
             if(rootPin==null)return advertising;
             // Keep the signed-only runtime and rollback floor when the scope
@@ -213,6 +219,7 @@ final class SignedFeedBootstrap {
                 s==null?null:s.delegation,a.delegation);
         runtime.initializeSecurityChoice(security);
         runtime.initializeAdvertisingChoice(advertising);
+        if(s!=null&&s.delegation==null)runtime.initializeThreatLimits(ThreatLimits.read(ExperimentalFeedBootstrap.read(assets,"never-blocked.txt",32768)));
         if(mandate!=null)runtime.initializeAdvertisingMandates(()->transport.mandate(mandate));
         // Seed independent empty stores from signed APK assets only. An expired or
         // missing seed is unavailable until authenticated renewal; no historical fallback.

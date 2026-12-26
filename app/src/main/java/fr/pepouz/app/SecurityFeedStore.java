@@ -142,6 +142,16 @@ final class SecurityFeedStore {
         return record==null?null:record.manifest;
     }
 
+    /** Names of the last authenticated list, even expired, and when this phone wrote them. Null without a list. */
+    static final class Last {
+        final Set<String> domains;final long written;
+        private Last(Set<String> domains,long written){this.domains=domains;this.written=written;}
+    }
+    synchronized Last last()throws IOException {
+        Record record=read();
+        return record==null?null:new Last(record.domains,Files.getLastModifiedTime(state,LinkOption.NOFOLLOW_LINKS).toMillis());
+    }
+
     static final class NoFreshFeed extends IOException {
         NoFreshFeed(){super("No fresh security feed");}
     }
