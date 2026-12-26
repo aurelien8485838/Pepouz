@@ -3,7 +3,7 @@
 - Candidat **non signé** 0.9.5 / code 54 : 2 466 255 octets, SHA-256 `b1f1ba38ed9638e38e531d07d3ad0f5dae6184a440b71f11c534de56c5ce4b51`, commit `1427a3f`, exécution 51865048144, octets identiques à ceux des essais 51859143827. Clé de transport détruite. Une première livraison (51863753147) a échoué sur l’empreinte de cette clé, sans effet sur l’application.
 - Essais : accueil entier 153 sur 153 sous Android 10, 15 et 16 (17 écrans, texte jusqu’au double) ; mise à jour 0.9.4 → 0.9.5, parcours, pages, Android 8, 10, 13, 16 et 17 réussis. Endurance de 3 h, Android 15 : en cours à la remise.
 - Portrait : tenu partout, sauf sur un écran presque carré (pliable ouvert) sous Android 10, où le système ignore la demande. Sur grand écran récent tourné, l’application reste une fenêtre portrait au centre.
-- Publication : accord requis.
+- Signée par le propriétaire le 26 décembre, contrôlée bonne : SHA-256 `6fef75813f12df7694852c3133393244b87119049f2574c69bf11dda222838d6`, 2 473 807 octets, certificat officiel, contenu identique au candidat. Publication demandée par lui à 2 h 11 ; il la fait lui-même, la session n’en a pas le droit.
 
 ## 25 décembre 2026 — 0.9.5 en préparation : accueil toujours entier, portrait uniquement
 
