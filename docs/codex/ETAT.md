@@ -1,3 +1,9 @@
+## 26 décembre 2026 — liste n° 4 en ligne, génération 24
+
+- Accord du propriétaire (1 h 34), PR n° 10 fusionnée (`62d2f527`). Accès contrôlés avant publication : 51871631563 et 51871635131. Mise en ligne 51871856963 : `MANDATE_SUCCEEDED`, relecture publique vérifiée.
+- La production utilise les accès valables jusqu’à fin décembre 2027 (361 jours pour Cloudflare, 360 pour l’état Ads) ; historique privé : 83 jours. Les anciens accès ne servent plus à la production.
+- La 0.9.4 publiée reçoit la liste sous Android 10 et 15 (branche `codex/reception-4`) : `api.tblcontent.com` et `notifpush.com` bloqués ; Google Ads, AliExpress, Piano, antifraude, gestionnaires de balises et sept sites témoins ouverts ; 0 plantage. `cmp.quantcast.com` n’a plus d’adresse, même sans Pépouz’.
+
 ## 26 décembre 2026 — mandat n° 4 signé et qualifié, accord attendu pour `main`
 
 - Signé par le propriétaire le 25 décembre à 23 h 50 : générations 24 à 31, 5 354 règles, filtre jusqu’au 23 janvier, mandat jusqu’au 15 mars 2027. Contenu identique à la liste préparée. Qualifié 51860206002, Linux et Windows. PR n° 10, brouillon.
