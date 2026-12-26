@@ -33,3 +33,5 @@ Passage 1 (51880367529) et passage 2 (51886235793, observation enrichie) :
 - Contrôle sur les noms non vus pendant l’écriture des règles françaises : 33 de nos 36 alertes figurent aussi chez Red Flag Domains (vérifié à la main par son auteur) ; nous trouvons 28 des 82 imitations de services relevées par ce témoin.
 
 Limites : deux passages le même jour ; aucun essai sur téléphone ; un nom fraîchement déposé peut appartenir à la vraie marque.
+- Passage 4 (51899548294, code épinglé `1a66aab`) : 1 ajout, 0 retrait, 30 noms en attente ; 148 sites comparés, 2 écarts, aucun reproduit.
+- 26 décembre 2026, 8 h 43 : accord du propriétaire, demande n° 11 fusionnée dans `main` (`f7503bf`). Essai quotidien à 3 h 23 UTC, sans clé ni publication. La mémoire de `main` repart de zéro : premiers retraits de règles mortes au plus tôt après trois jours différents.
