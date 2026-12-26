@@ -1,0 +1,29 @@
+# Pépouz’ — blocage renforcé. Rédigé par Le Dépanneur Numérique, d’après nos visites de sites français.
+# Ces adresses servent à la fois à la publicité ou à la mesure et à un morceau de certains sites.
+# Bloquées seulement si l’utilisateur active le réglage. Jamais ici : paiement, connexion, contrôle antirobot, fenêtre de consentement.
+# Gestionnaires de balises : ils appellent publicité et mesure, parfois aussi une partie de la page
+e:assets.adobedtm.com
+e:cdn.tagcommander.com
+e:tags-eu.tiqcdn.com
+e:tags.tiqcdn.com
+e:www.googletagmanager.com
+# Publicité vidéo : le lecteur attend parfois sa réponse
+e:adproxy.tf1.fr
+e:imasdk.googleapis.com
+s:dm-event.net
+s:fwmrm.net
+# Mesure et suivi, dont une partie sert aussi à afficher ou à régler la page
+e:cdn-eu.dynamicyield.com
+e:cdn.dynamicyield.com
+e:cdn.optimizely.com
+e:connect.facebook.net
+e:region1.analytics.google.com
+e:static.klaviyo.com
+e:syndication.x.com
+e:track-eu1.hubspot.com
+s:abtasty.com
+s:first-id.fr
+s:hs-analytics.net
+s:kameleoon.eu
+s:kameleoon.io
+s:valiuz.com

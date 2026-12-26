@@ -1,0 +1,22 @@
+name: Filter Lab, essai du blocage renforcé
+# Ne signe rien, ne publie rien, n'utilise aucun secret.
+on: {push: {branches: [codex/essai-autonome], paths: ['filter-lab/supplement/renforce.txt', '.github/workflows/filter-lab-renforce.yml']}}
+permissions: {contents: read}
+jobs:
+  visite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: {fail-fast: false, matrix: {n: [0, 1, 2, 3, 4, 5]}}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: {persist-credentials: false}
+      - run: |
+          L=filter-lab/production-ads/epochs/4/seed-hosting/signed-advertising-domains.txt
+          { head -1 $L; { tail -n +2 $L; grep -E '^[es]:' filter-lab/supplement/renforce.txt; } | sort -u; } > plus.txt; wc -l $L plus.txt
+          npm init -y >/dev/null; npm i puppeteer-core@24.34.0 >/dev/null 2>&1; export NODE_PATH="$PWD/node_modules"; mkdir -p avant apres
+          node filter-lab/trial/visit.js ${{ matrix.n }} 6 $L > avant/x.txt; node filter-lab/trial/visit.js ${{ matrix.n }} 6 plus.txt > apres/x.txt
+          python3 filter-lab/trial/run.py compare --before avant --after apres --sites doute.txt
+          [ -s doute.txt ] || exit 0
+          cp doute.txt filter-lab/trial/sites.txt
+          for tour in 1 2; do mkdir -p a$tour b$tour; node filter-lab/trial/visit.js 0 1 $L > a$tour/x.txt; node filter-lab/trial/visit.js 0 1 plus.txt > b$tour/x.txt
+            echo "TOUR $tour"; python3 filter-lab/trial/run.py compare --before a$tour --after b$tour; done
