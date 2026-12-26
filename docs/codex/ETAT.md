@@ -1,3 +1,10 @@
+## 26 décembre 2026 — listes automatiques en service, prochaine version branchée dessus
+
+- Accord « mise en service complète » (15 h 22). Les deux listes sont publiées et relues sur `pepouz-listes.pages.dev`, deux passages par jour. Détails : `DECISIONS-AUTONOMIE.md`, branche `codex/essai-autonome`.
+- `docs/codex/anchors/threats-public.der` est en place : la prochaine version lira ces listes. La 0.9.5 publiée ne les lit pas.
+- Essai 51967172946, vraie adresse : Android 8, 10, 13, 16 et 17 reçoivent les deux listes ; mise à jour, menaces, interface et écrans réussis. Endurance de 3 h, Android 15 : en cours à cette note.
+- Reste avant de livrer : numéro de version, « Quoi de neuf » et mentions des sources (Afnic, PhishDestroy) à valider par le propriétaire.
+
 ## 26 décembre 2026 — 0.9.5 remise à signer
 
 - Candidat **non signé** 0.9.5 / code 54 : 2 466 255 octets, SHA-256 `b1f1ba38ed9638e38e531d07d3ad0f5dae6184a440b71f11c534de56c5ce4b51`, commit `1427a3f`, exécution 51865048144, octets identiques à ceux des essais 51859143827. Clé de transport détruite. Une première livraison (51863753147) a échoué sur l’empreinte de cette clé, sans effet sur l’application.
