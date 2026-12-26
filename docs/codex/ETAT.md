@@ -1443,3 +1443,8 @@ Avenant de réorganisation expressément approuvé par le PO. Référentiel acti
 - Menaces : clé publique livrée avec l’application, limites `ListLimits`. Essai de bout en bout sous Android 13 avec clé jetable et faux hôte (51945450670) : 22 contrôles réussis (liste dangereuse refusée, clé étrangère refusée, retrait, arrêt du processus, coupure par l’utilisateur, hôte absent).
 - Publicité : mandat ouvert `pepouze.feed-delegation.v3` signé une fois par la racine, trois ans au plus. Ancienne route conservée tant que la nouvelle n’a rien livré d’acceptable. Prouvé en JVM avec de vraies signatures, y compris celles du programme de Filter Lab ; **pas sur Android**, car cela demande la vraie racine.
 - Limite assumée : une clé volée ne se révoque que par une mise à jour de l’application ; d’ici là, les limites du téléphone bornent les dégâts.
+
+## 26 décembre 2026 — mise en service des listes automatiques accordée (15 h 22)
+- Mandat ouvert n° 1000 signé par la racine (générations 1001 à 6000, jusqu’au 25/12/2029), accepté par le code de l’application face au mandat embarqué et au mandat n° 4 en ligne.
+- Le « redémarrage au repos » d’Android 10 était une fausse alerte : même processus avant et après (51948828361), une seconde lecture d’adb répondait mal. L’essai ne lit plus qu’une fois.
+- Endurance de 3 heures réussie quatre fois, dont la version avec le blocage renforcé ; celle avec les listes automatiques est en cours.

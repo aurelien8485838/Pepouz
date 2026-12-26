@@ -109,4 +109,4 @@ for id in 11 12; do job $id; sleep 75; done; jobs sans-reseau 6
 adb shell cmd connectivity airplane-mode disable 2>/dev/null; adb shell svc wifi enable; adb shell svc data enable
 now="$(adb shell pidof $pkg | tr -d '\r')"; echo "REPOS_PROCESSUS avant=$pid apres=$now"
 [ "$now" = "$pid" ] || adb logcat -d -b events,crash,system 2>/dev/null | tr -d '\r' | grep -E "am_(kill|proc_died|proc_start|crash|anr|low_memory).*$pkg|FATAL|lowmemorykiller" | tail -20 | sed 's/^/REPOS_FIN_DE_PROCESSUS /'
-adb shell dumpsys battery reset; adb shell input keyevent 224; fact repos-meme-processus "$([ "$(adb shell pidof $pkg | tr -d '\r')" = "$pid" ] && echo yes || echo no)"
+adb shell dumpsys battery reset; adb shell input keyevent 224; fact repos-meme-processus "$([ "$now" = "$pid" ] && echo yes || echo no)"
