@@ -20,7 +20,7 @@ jobs:
     environment: filter-lab-ads
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-        with: {persist-credentials: false, ref: '0af0ddb0c5c0b0b6c3a43f03af9e81ba95a6162b'}
+        with: {persist-credentials: false, ref: '15c54cbc1e6e299796bb2746ce49fd48da968d60'}
       - run: bash filter-lab/ads-runner-prerequisites.sh
       - run: bash filter-lab/lists/sources.sh src
       - name: Noms retirés par le propriétaire
