@@ -1424,4 +1424,4 @@ Avenant de réorganisation expressément approuvé par le PO. Référentiel acti
 
 ## 26 décembre 2026 — 0.9.5 publiée, endurance terminée
 - `v0.9.5` publiée par le propriétaire à 2 h 12 ; fichier en ligne identique au fichier signé vérifié.
-- Endurance (exécution 51859143827) : 180 minutes, 91 080 demandes, 0 échec, 0 fuite, même processus du début à la fin, mémoire entre 25 et 31 Mo environ, sans hausse continue. Émulateur Android 15, pas un vrai téléphone.
+- Endurance (exécution 51859143827) : 180 minutes, 91 080 demandes, 0 échec, 0 fuite, même processus du début à la fin, mémoire entre 23 et 31 Mo pendant la boucle, sans hausse continue. Émulateur Android 15, pas un vrai téléphone.
