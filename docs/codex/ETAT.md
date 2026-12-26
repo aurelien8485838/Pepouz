@@ -1436,3 +1436,10 @@ Avenant de réorganisation expressément approuvé par le PO. Référentiel acti
 - Reporté à l’étape 3 : mandat anti-pub à contenu libre, avec les mêmes limites ; il dépend des résultats de l’essai à blanc.
 - Réglage vérifié sur émulateurs Android 8, 10, 13, 16 et 17 (exécution 51937976841) : éteint au départ, expliqué, annulable, bloque après activation, conservé après l’arrêt du processus, coupé aussitôt. Mise à jour, parcours, interface 10 et 15, repos Android 10 : réussis. En cours à 14 h : écrans Android 16 et endurance de 3 heures.
 - Redémarrage du processus au repos sous Android 10 : vu une fois (51930511015), non reproduit deux fois ensuite, cause inconnue ; l’essai écrit maintenant la raison donnée par Android.
+
+## 26 décembre 2026 — réception des deux listes automatiques, prête et inactive
+- Accord du propriétaire : « Achève Filter Lab avant » (12 h 58). Rien n’est publié ; aucune vraie clé n’existe.
+- Interrupteur unique : `docs/codex/anchors/threats-public.der`. Absent, l’application construite est celle d’aujourd’hui. Présent, elle connaît l’hôte séparé `pepouz-listes.pages.dev`.
+- Menaces : clé publique livrée avec l’application, limites `ListLimits`. Essai de bout en bout sous Android 13 avec clé jetable et faux hôte (51945450670) : 22 contrôles réussis (liste dangereuse refusée, clé étrangère refusée, retrait, arrêt du processus, coupure par l’utilisateur, hôte absent).
+- Publicité : mandat ouvert `pepouze.feed-delegation.v3` signé une fois par la racine, trois ans au plus. Ancienne route conservée tant que la nouvelle n’a rien livré d’acceptable. Prouvé en JVM avec de vraies signatures, y compris celles du programme de Filter Lab ; **pas sur Android**, car cela demande la vraie racine.
+- Limite assumée : une clé volée ne se révoque que par une mise à jour de l’application ; d’ici là, les limites du téléphone bornent les dégâts.
