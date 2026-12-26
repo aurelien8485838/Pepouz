@@ -1,0 +1,107 @@
+name: Filter Lab, essai à blanc
+# Ne signe rien, ne publie rien, n'utilise aucun secret du projet.
+on:
+  push: {branches: [codex/essai-autonome], paths: ['filter-lab/trial/**', '.github/workflows/filter-lab-trial.yml']}
+  schedule: [{cron: '23 3 * * *'}]
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency: {group: filter-lab-trial, cancel-in-progress: false}
+jobs:
+  sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: {persist-credentials: false}
+      - run: PYTHONPATH=filter-lab python3 -m unittest filter-lab/tests/test_trial_lists.py
+      - name: Télécharger
+        run: |
+          mkdir -p src/witness; cd src
+          get() { curl -sSfL --proto '=https' --proto-redir '=https' --retry 3 --max-time 120 --max-filesize 33554432 -A Pepouz-Filter-Lab/1.0 -o "$1" "$2"; }
+          get psl.dat https://publicsuffix.org/list/public_suffix_list.dat
+          id=$(curl -sSfL --max-time 60 https://tranco-list.eu/top-1m-id); [[ "$id" =~ ^[A-Z0-9]{3,16}$ ]]; get tranco.csv "https://tranco-list.eu/download/$id/100000"
+          raw=https://raw.githubusercontent.com
+          get phishdestroy.txt $raw/phishdestroy/destroylist/main/rootlist/formats/primary_active/domains.txt
+          get hotlist.json $raw/phishdestroy/destroylist/dist/hotlist.json
+          get certpl.txt https://hole.cert.pl/domains/v2/domains.txt || echo "ABSENT certpl"
+          get phishingdatabase.txt https://phish.co.za/latest/phishing-domains-ACTIVE.txt || { rm -f phishingdatabase.txt; echo "ABSENT phishingdatabase"; }
+          get witness/hagezi.txt $raw/hagezi/dns-blocklists/main/domains/pro.txt
+          get witness/adguard.txt https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt
+          get witness/oisd.txt https://small.oisd.nl/domainswild2 || rm -f witness/oisd.txt
+          ls -l . witness; head -5 phishingdatabase.txt || true
+          pin=$(sha256sum psl.dat | cut -d' ' -f1); cd ..
+          python3 - "$pin" <<'P'
+          import importlib.util, sys
+          s = importlib.util.spec_from_file_location("a", "scripts/acquire-j3-adaway.py"); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+          r = m.acquire("src/psl.dat", sys.argv[1], "src/adaway", supplement=m.SUPPLEMENT)
+          print("LISTE", r["candidate_sha256"], "identique à la liste en ligne" if r["candidate_sha256"].startswith("20c02603a8f58071") else "AdAway a changé depuis la liste en ligne")
+          P
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with: {name: sources, path: src, retention-days: 3}
+  visite:
+    needs: sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy: {fail-fast: false, matrix: {n: [0, 1, 2, 3]}}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with: {name: sources, path: src}
+      - run: |
+          npm init -y >/dev/null; npm i puppeteer-core@24.34.0 >/dev/null 2>&1; export NODE_PATH="$PWD/node_modules"; mkdir -p v
+          node filter-lab/trial/visit.js ${{ matrix.n }} 4 src/adaway/candidate.txt > v/${{ matrix.n }}.txt; grep -c '^PAGE' v/${{ matrix.n }}.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with: {name: 'visite-${{ matrix.n }}', path: v, retention-days: 3}
+  fabrique:
+    needs: visite
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with: {name: sources, path: src}
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with: {pattern: 'visite-*', path: visits, merge-multiple: true}
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with: {path: state, key: 'essai-${{ github.run_id }}', restore-keys: essai-}
+      - run: python3 filter-lab/trial/run.py build --sources src --visits visits --state state --out out
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with: {name: proposition, path: out, retention-days: 30}
+  revisite:
+    needs: fabrique
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy: {fail-fast: false, matrix: {n: [0, 1, 2, 3]}}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with: {name: proposition, path: out}
+      - run: |
+          npm init -y >/dev/null; npm i puppeteer-core@24.34.0 >/dev/null 2>&1; export NODE_PATH="$PWD/node_modules"; mkdir -p v
+          node filter-lab/trial/visit.js ${{ matrix.n }} 4 out/ads.txt > v/${{ matrix.n }}.txt; grep -c '^PAGE' v/${{ matrix.n }}.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with: {name: 'revisite-${{ matrix.n }}', path: v, retention-days: 3}
+  verdict:
+    needs: revisite
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with: {pattern: 'visite-*', path: avant, merge-multiple: true}
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with: {pattern: 'revisite-*', path: apres, merge-multiple: true}
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with: {name: proposition, path: out}
+      - name: Comparer, puis rejouer deux fois les seuls sites en écart
+        run: |
+          python3 filter-lab/trial/run.py compare --before avant --after apres --sites doute.txt
+          [ -s doute.txt ] || exit 0
+          npm init -y >/dev/null; npm i puppeteer-core@24.34.0 >/dev/null 2>&1; export NODE_PATH="$PWD/node_modules"; cp doute.txt filter-lab/trial/sites.txt
+          for tour in 1 2; do mkdir -p a$tour b$tour
+            node filter-lab/trial/visit.js 0 1 out/ads-current.txt > a$tour/x.txt; node filter-lab/trial/visit.js 0 1 out/ads.txt > b$tour/x.txt
+            echo "TOUR $tour"; python3 filter-lab/trial/run.py compare --before a$tour --after b$tour; done
