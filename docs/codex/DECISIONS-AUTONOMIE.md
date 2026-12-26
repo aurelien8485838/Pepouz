@@ -39,7 +39,8 @@ Limites : deux passages le même jour ; aucun essai sur téléphone ; un nom fra
 ## Étape 4 — préparée sans clé ni publication (26 décembre 2026, « Achève Filter Lab avant »)
 
 - `filter-lab/lists/` : choix, limites, signature, envoi et relecture de la liste de menaces. Répété en CI avec une clé jetable : 168 noms, 3 525 octets.
-- Hébergement prévu : projet Cloudflare Pages séparé et gratuit `pepouz-menaces`, pour qu’une panne ne touche jamais la liste anti-pub.
+- Hébergement prévu : projet Cloudflare Pages séparé et gratuit `pepouz-listes`, pour qu’une panne ne touche jamais la liste anti-pub actuelle.
+- Publicité automatique (étape 3) : même programme. Seule une liste essayée le jour même sur au moins 100 sites, sans casse reproduite, peut être signée ; sinon celle de la veille est gardée. Le propriétaire signe un seul mandat ouvert, trois ans, au lieu d’un tous les 80 jours.
 - Un mauvais jour (source absente, trop de nouveautés, service essentiel touché) : la liste de la veille est resignée, le propriétaire est prévenu par GitHub.
 - Retirer un site signalé à tort : une ligne dans `retirer.txt`, moins d’un jour.
 - `workflow.yml.example` : **non installé**. Accords spécifiques requis : clé Security déléguée chiffrée dans GitHub, création du projet, publication automatique.
