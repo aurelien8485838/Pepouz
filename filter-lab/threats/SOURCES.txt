@@ -1,0 +1,9 @@
+Pépouz’ — liste de menaces récentes
+Le Dépanneur Numérique, https://www.ledepanneurnumerique.fr — pepouz.app@gmail.com
+
+Faux sites français : détection de Pépouz’ d’après les listes quotidiennes des noms créés en .fr.
+Source : Afnic, https://www.afnic.fr
+Menaces récentes : PhishDestroy destroylist, licence MIT, https://github.com/phishdestroy/destroylist
+Copyright des auteurs de PhishDestroy. Fourni sans garantie.
+
+Un site honnête est bloqué par erreur ? Écrivez à pepouz.app@gmail.com.

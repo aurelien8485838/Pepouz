@@ -1,0 +1,20 @@
+name: Filter Lab, répétition des menaces
+# Clé jetable créée pour ce seul passage. Rien n'est publié, aucun secret n'est lu.
+on: {push: {branches: [codex/essai-autonome], paths: ['filter-lab/threats/**', 'filter-lab/tests/test_threats.py', '.github/workflows/filter-lab-threats-rehearsal.yml']}}
+permissions: {contents: read}
+jobs:
+  repetition:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: {persist-credentials: false}
+      - run: PYTHONPATH=filter-lab python3 -m unittest filter-lab/tests/test_threats.py filter-lab/tests/test_trial_france.py
+      - run: bash filter-lab/threats/sources.sh src
+      - run: cp filter-lab/threats/retirer.txt src/
+      - name: Premier passage, puis le même jour, puis surveillance
+        run: |
+          export PEPOUZ_THREATS_KEY_PASSPHRASE="$(openssl rand -hex 24)"; umask 077; k="$RUNNER_TEMP/k"
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -aes-256-cbc -pass env:PEPOUZ_THREATS_KEY_PASSPHRASE -out "$k" 2>/dev/null; openssl pkey -in "$k" -passin env:PEPOUZ_THREATS_KEY_PASSPHRASE -pubout -out "$k.pub"
+          mkdir host; go() { python3 filter-lab/threats/threats_run.py --sources src --out host --public "$k.pub" --rehearsal host "$@"; }
+          go --key "$k" --first; go --key "$k"; go; wc -c host/*; cat host/dates.txt; if go --key "$k" --first; then exit 1; fi
