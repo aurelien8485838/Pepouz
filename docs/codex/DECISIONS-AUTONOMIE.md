@@ -35,3 +35,11 @@ Passage 1 (51880367529) et passage 2 (51886235793, observation enrichie) :
 Limites : deux passages le même jour ; aucun essai sur téléphone ; un nom fraîchement déposé peut appartenir à la vraie marque.
 - Passage 4 (51899548294, code épinglé `1a66aab`) : 1 ajout, 0 retrait, 30 noms en attente ; 148 sites comparés, 2 écarts, aucun reproduit.
 - 26 décembre 2026, 8 h 43 : accord du propriétaire, demande n° 11 fusionnée dans `main` (`f7503bf`). Essai quotidien à 3 h 23 UTC, sans clé ni publication. La mémoire de `main` repart de zéro : premiers retraits de règles mortes au plus tôt après trois jours différents.
+
+## Étape 4 — préparée sans clé ni publication (26 décembre 2026, « Achève Filter Lab avant »)
+
+- `filter-lab/threats/` : choix, limites, signature, envoi et relecture de la liste de menaces. Répété en CI avec une clé jetable : 168 noms, 3 525 octets.
+- Hébergement prévu : projet Cloudflare Pages séparé et gratuit `pepouz-menaces`, pour qu’une panne ne touche jamais la liste anti-pub.
+- Un mauvais jour (source absente, trop de nouveautés, service essentiel touché) : la liste de la veille est resignée, le propriétaire est prévenu par GitHub.
+- Retirer un site signalé à tort : une ligne dans `retirer.txt`, moins d’un jour.
+- `workflow.yml.example` : **non installé**. Accords spécifiques requis : clé Security déléguée chiffrée dans GitHub, création du projet, publication automatique.

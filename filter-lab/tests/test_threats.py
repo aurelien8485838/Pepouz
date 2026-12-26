@@ -81,6 +81,16 @@ class ThreatsTest(unittest.TestCase):
             found, gone, missing = run.news(src, NOW); self.assertEqual((set(found), gone, missing), ({"evil.com", "suivi-colissimo.fr"}, {"ok.com"}, []))
             (src / "psl.dat").write_text("com\n"); (src / "tranco.csv").write_text("1,google.com\n"); self.assertIsNone(run.references(src))
 
+    def test_owner_key(self):
+        import create_key
+        with tempfile.TemporaryDirectory() as d:
+            for bad in ("court", "phrase-secrète-assez-longue", "x" * 20 + "\n"): self.assertRaises(ValueError, create_key.create, pathlib.Path(d) / "k", bad)
+            private, public, pin = create_key.create(pathlib.Path(d) / "k", "phrase jetable 123 !"); self.assertEqual(sorted(p.name for p in (pathlib.Path(d) / "k").iterdir()), sorted([private.name, public.name]))
+            self.assertRaises(FileExistsError, create_key.create, pathlib.Path(d) / "k", "phrase jetable 123 !")
+            pem = subprocess.run(["openssl", "pkey", "-pubin", "-inform", "DER", "-in", public], capture_output=True, check=True).stdout
+            env = dict(os.environ, PEPOUZ_THREATS_KEY_PASSPHRASE="phrase jetable 123 !")
+            files, _ = t.step(None, {"a1.com": (NOW, "france")}, ALL, set(), {"b.org"}, NOW, private, pem, b"c", env, True); self.assertEqual(t.verified(files, pem)[0], 1)
+
     def test_upload_keeps_to_its_own_project(self):
         seen = []
         class Answer:

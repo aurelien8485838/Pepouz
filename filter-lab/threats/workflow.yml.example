@@ -1,0 +1,40 @@
+name: Pépouz’ Filter Lab — menaces
+# À installer dans main seulement après l’accord écrit du propriétaire (clé Security déléguée dans GitHub, publication automatique).
+on:
+  schedule:
+    - cron: '13 4,16 * * *'
+  workflow_dispatch:
+    inputs:
+      first:
+        description: "Première liste : à cocher une seule fois."
+        type: boolean
+        default: false
+permissions: {contents: read}
+concurrency: {group: pepouz-menaces, cancel-in-progress: false}
+jobs:
+  menaces:
+    if: github.repository_owner == 'aurelien8485838' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment: filter-lab-ads
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: {persist-credentials: false, ref: 'COMMIT-QUALIFIE'}
+      - run: bash filter-lab/ads-runner-prerequisites.sh
+      - run: bash filter-lab/threats/sources.sh src
+      - name: Noms retirés par le propriétaire
+        run: curl -sSfL --retry 3 --max-time 30 -o src/retirer.txt https://raw.githubusercontent.com/${{ github.repository }}/main/filter-lab/threats/retirer.txt
+      - name: Fabriquer, signer, publier, relire
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PEPOUZ_THREATS_KEY_PEM: ${{ secrets.PEPOUZ_THREATS_KEY_PEM }}
+          PEPOUZ_THREATS_KEY_PASSPHRASE: ${{ secrets.PEPOUZ_THREATS_KEY_PASSPHRASE }}
+          FIRST: ${{ github.event_name == 'workflow_dispatch' && inputs.first && '--first' || '' }}
+        run: |
+          set -eu; umask 077; key="$RUNNER_TEMP/k"; trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$PEPOUZ_THREATS_KEY_PEM" > "$key"; unset PEPOUZ_THREATS_KEY_PEM
+          head -1 "$key" | grep -qx -- '-----BEGIN ENCRYPTED PRIVATE KEY-----'
+          python3 filter-lab/threats/threats_run.py --sources src --out out --public filter-lab/threats/public.pem --key "$key" --publish $FIRST
+      - name: Vérifier la liste en ligne comme un téléphone
+        if: ${{ !cancelled() }}
+        run: python3 filter-lab/threats/threats_run.py --sources src --out out --public filter-lab/threats/public.pem
