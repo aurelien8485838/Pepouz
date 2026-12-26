@@ -185,10 +185,17 @@ public final class ThreatListTest {
         // Written and signed by the factory's own program with a throwaway key: both sides read the same format.
         Path f=Path.of("tests/fixtures/threats");byte[] body=Files.readAllBytes(f.resolve("menaces.txt"));
         PublicKey key=KeyFactory.getInstance("RSA").generatePublic(new java.security.spec.X509EncodedKeySpec(Files.readAllBytes(f.resolve("public.der"))));
-        var d=SecurityManifestWire.decode(S,Files.readAllBytes(f.resolve("manifeste.txt")));
+        var d=SecurityManifestWire.decode(S,Files.readAllBytes(f.resolve("menaces-manifeste.txt")));
         SecurityFeedManifest.requireFresh(S,d.expires,NOW);
         ok(SecurityFeedManifest.verify("pepouz-menaces",key,0,NOW,d.source,d.sequence,d.expires,d.length,d.digest(),d.signature()).sequence()==1);
         ok(Arrays.equals(d.digest(),AdsMandateRenewalTest.hash(body))&&set(body).equals(Set.of("ameli-remb.example.fr","fraude.example.com")));
+        var rsa=KeyFactory.getInstance("RSA");byte[] rootDer=Files.readAllBytes(f.resolve("root.der")),wire=Files.readAllBytes(f.resolve("pubs-mandat.txt"));
+        int cut=new String(wire,StandardCharsets.US_ASCII).lastIndexOf('\n',wire.length-2)+1;byte[] message=Arrays.copyOf(wire,cut),signature=HexFormat.of().parseHex(new String(wire,cut,wire.length-cut-1,StandardCharsets.US_ASCII));
+        var trust=DelegatedFeedTrust.decodeV2(A,"adaway",rsa.generatePublic(new java.security.spec.X509EncodedKeySpec(Files.readAllBytes(f.resolve("delegate.der")))),
+                rsa.generatePublic(new java.security.spec.X509EncodedKeySpec(rootDer)),AdsMandateRenewalTest.hash(rootDer),AdsMandateRenewalTest.hash(message),message,signature,NOW);
+        ok(trust.open()&&Arrays.equals(trust.mandate(),wire));byte[] pubs=Files.readAllBytes(f.resolve("pubs.txt"));
+        var declared=SecurityManifestWire.decode(A,Files.readAllBytes(f.resolve("pubs-manifeste.txt")));
+        ok(trust.verifyFeed(declared,31,NOW).sequence()==32&&Arrays.equals(declared.digest(),AdsMandateRenewalTest.hash(pubs))&&ScopedAdvertisingFeed.signed(pubs).exact.size()==3000);
         // The list shipped with the application is readable, short, and never touches an essential service or the names kept for everyone's safety.
         var shipped=ScopedAdvertisingFeed.parse(Files.newInputStream(Path.of("app/src/main/assets/reinforced.txt")));
         ok(shipped.exact.size()+shipped.suffix.size()<=60);
