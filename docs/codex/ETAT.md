@@ -1421,3 +1421,7 @@ Avenant de réorganisation expressément approuvé par le PO. Référentiel acti
 21f133 — J2 : collecte Hosts explicite Ads/deny-exact, conservation de l'original et rapport SHA-256, double vérification de conversion par le registre ; refus ou quarantaine si incohérence. 295/295 Pépouz’ Filter Lab, 24/24 collect dont cinq nouvelles régressions, quatre contrôles Python obligatoires réussis. Rejeu hors ligne des octets AdAway utilisateur et PSL sous registre/horloge de test : 6540 règles exactes, aucune admission ni preuve de droits. Distant, JVM intégrale, APK et réseau non réexécutés. Voir AUDIT-21F133.md. J2 ouvert.
 
 21f134 — J2 : intégration des trois suites de qualification à la CI, suppression du doublon expérimental, export des preuves APK liées au SHA exact. Voir AUDIT-21F134.md. Contrôles locaux réussis ; compilation distante et qualifications opérationnelles encore ouvertes.
+
+## 26 décembre 2026 — 0.9.5 publiée, endurance terminée
+- `v0.9.5` publiée par le propriétaire à 2 h 12 ; fichier en ligne identique au fichier signé vérifié.
+- Endurance (exécution 51859143827) : 180 minutes, 91 080 demandes, 0 échec, 0 fuite, même processus du début à la fin, mémoire entre 25 et 31 Mo environ, sans hausse continue. Émulateur Android 15, pas un vrai téléphone.
