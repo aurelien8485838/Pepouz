@@ -1,0 +1,49 @@
+name: Pépouz’ Filter Lab — listes automatiques
+# Installé avec l’accord du propriétaire, 26 décembre 2026, 15 h 22 : clé des menaces chiffrée ici, site séparé, publication quotidienne.
+# Les téléphones en 0.9.5 et avant ne lisent pas ces listes.
+on:
+  schedule:
+    - cron: '13 7,19 * * *'
+  workflow_dispatch:
+    inputs:
+      first:
+        description: "Première liste : à cocher une seule fois."
+        type: boolean
+        default: false
+permissions: {contents: read, actions: read}
+concurrency: {group: pepouz-listes, cancel-in-progress: false}
+jobs:
+  listes:
+    if: github.repository_owner == 'aurelien8485838' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment: filter-lab-ads
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: {persist-credentials: false, ref: '0af0ddb0c5c0b0b6c3a43f03af9e81ba95a6162b'}
+      - run: bash filter-lab/ads-runner-prerequisites.sh
+      - run: bash filter-lab/lists/sources.sh src
+      - name: Noms retirés par le propriétaire
+        run: curl -sSfL --retry 3 --max-time 30 -o src/retirer.txt https://raw.githubusercontent.com/${{ github.repository }}/main/filter-lab/lists/retirer.txt
+      - name: Liste publicitaire essayée ces dernières trente heures
+        env: {GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}'}
+        run: |
+          mkdir essai; id="$(gh api "repos/$REPO/actions/workflows/filter-lab-trial.yml/runs?branch=main&status=success&created=>=$(date -u -d '30 hours ago' +%FT%TZ)&per_page=1" -q '.workflow_runs[0].id // empty')"
+          [ -z "$id" ] || gh run download "$id" -R "$REPO" -n liste-essayee -D essai || echo "ABSENT essai"
+      - name: Fabriquer, signer, publier, relire
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PEPOUZ_THREATS_KEY_PEM: ${{ secrets.PEPOUZ_THREATS_KEY_PEM }}
+          PEPOUZ_THREATS_KEY_PASSPHRASE: ${{ secrets.PEPOUZ_THREATS_KEY_PASSPHRASE }}
+          PEPOUZ_ADS_DELEGATE_PEM: ${{ secrets.PEPOUZ_ADS_DELEGATE_PEM }}
+          PEPOUZ_ADS_DELEGATE_PASSPHRASE: ${{ secrets.PEPOUZ_ADS_DELEGATE_PASSPHRASE }}
+          FIRST: ${{ github.event_name == 'workflow_dispatch' && inputs.first && '--first' || '' }}
+        run: |
+          set -eu; umask 077; k="$RUNNER_TEMP/k"; trap 'rm -f "$k"*' EXIT
+          printf '%s\n' "$PEPOUZ_THREATS_KEY_PEM" > "$k.t"; printf '%s\n' "$PEPOUZ_ADS_DELEGATE_PEM" > "$k.a"; unset PEPOUZ_THREATS_KEY_PEM PEPOUZ_ADS_DELEGATE_PEM
+          for f in "$k.t" "$k.a"; do head -1 "$f" | tr -d '\r' | grep -qx -- '-----BEGIN ENCRYPTED PRIVATE KEY-----'; done
+          python3 filter-lab/lists/publish.py --sources src --out out --public filter-lab/lists/menaces-public.pem --ads-public filter-lab/lists/pubs-public.pem \
+            --key "$k.t" --ads-key "$k.a" --mandate filter-lab/lists/pubs-mandat.txt --trial essai --publish $FIRST
+      - name: Vérifier la liste en ligne comme un téléphone
+        if: ${{ !cancelled() }}
+        run: python3 filter-lab/lists/publish.py --sources src --out out --public filter-lab/lists/menaces-public.pem --ads-public filter-lab/lists/pubs-public.pem

@@ -1,0 +1,2 @@
+# Pépouz’ — noms à ne plus jamais proposer comme menace (site honnête signalé à tort). Un nom par ligne.
+# Lu dans la branche principale à chaque passage : l’ajout d’un nom ici le retire des téléphones en moins d’un jour.
