@@ -185,7 +185,7 @@ class ScopedCandidate(Candidate):
             with patch.object(m,'load',side_effect=with_key),patch.object(m,'THREATS',anchor):
                 m.stage(root2,self.psl,candidate_version='0.9.4',scoped_dir=handoff,scoped_pin=pin)
             boot=(root2/m.JAVA/'SignedFeedBootstrap.java').read_text()
-            self.assertIn('.withThreats(new Profile("pepouz-menaces",',boot);self.assertIn(hashlib.sha256(anchor.read_bytes()).hexdigest(),boot)
+            self.assertIn('.withThreats(new Profile("pepouz-menaces",',boot);self.assertIn('.withAutomaticAdvertising("https://pepouz-listes.pages.dev/pubs.txt"',boot);self.assertIn(hashlib.sha256(anchor.read_bytes()).hexdigest(),boot)
             self.assertEqual((root2/m.ASSETS/m.THREATS_ASSET).read_bytes(),anchor.read_bytes())
             self.assertNotIn('withThreats(new',(root/m.JAVA/'SignedFeedBootstrap.java').read_text())
             self.assertEqual(self.final.scoped_report('0.9.4',53,(handoff/'handoff.json',pin)),r)

@@ -35,12 +35,14 @@ THREATS = ROOT/'docs/codex/anchors/threats-public.der'
 THREATS_ASSET = 'signed-security-public.der'
 
 def threats_declaration(boot):
-    """Add the independent threat list to the reviewed advertising configuration."""
+    """Add the independent threat list and the automatic advertising route to the reviewed configuration."""
     end = '"https://pepouze-filters.pages.dev/signed-advertising-mandate.txt");'
-    return replace_once(boot,end,end[:-1]+'''.withThreats(new Profile("pepouz-menaces",
-            "https://pepouz-menaces.pages.dev/menaces.txt",
-            "https://pepouz-menaces.pages.dev/manifeste.txt",
-            "'''+hashlib.sha256(THREATS.read_bytes()).hexdigest()+'"));')
+    site = '"https://pepouz-listes.pages.dev/'
+    added = ('.withThreats(new Profile("pepouz-menaces",\n'
+             f'            {site}menaces.txt", {site}menaces-manifeste.txt",\n'
+             '            "'+hashlib.sha256(THREATS.read_bytes()).hexdigest()+'"))\n'
+             f'            .withAutomaticAdvertising({site}pubs.txt", {site}pubs-manifeste.txt", {site}pubs-mandat.txt");')
+    return replace_once(boot,end,end[:-1]+added)
 
 def replace_once(text, old, new):
     if text.count(old) != 1:

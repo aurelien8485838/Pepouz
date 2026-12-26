@@ -1427,7 +1427,7 @@ Avenant de réorganisation expressément approuvé par le PO. Référentiel acti
 - Endurance (exécution 51859143827) : 180 minutes, 91 080 demandes, 0 échec, 0 fuite, même processus du début à la fin, mémoire entre 23 et 31 Mo pendant la boucle, sans hausse continue. Émulateur Android 15, pas un vrai téléphone.
 
 ## 26 décembre 2026 — étape 2 de l’autonomie : l’appli se prépare (accord « Go étape 2 », 10 h 11)
-- `ThreatLimits` : une liste de menaces signée est refusée en entier si elle bloque un nom essentiel (`assets/never-blocked.txt`) ou un domaine qui le contient, si elle dépasse 20 000 noms, ou si elle ajoute plus de 500 noms par jour écoulé. La liste en place reste alors en vigueur ; un grand rattrapage redevient possible avec les jours.
+- `ListLimits` : une liste de menaces signée est refusée en entier si elle bloque un nom essentiel (`assets/never-blocked.txt`) ou un domaine qui le contient, si elle dépasse 20 000 noms, ou si elle ajoute plus de 500 noms par jour écoulé. La liste en place reste alors en vigueur ; un grand rattrapage redevient possible avec les jours.
 - `Configuration.withThreats` : la clé publique des menaces sera livrée avec l’application. **Aucune clé n’existe : la fonction est inactive** (`security == null`).
 - Une seule tâche de six heures renouvelle toutes les listes ; la tâche horaire Security n’est plus programmée.
 - La liste locale ne compte plus comme couverture : elle ne doit pas cacher une panne du DNS de sécurité.

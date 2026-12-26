@@ -24,10 +24,10 @@ final class SecurityFeedCoordinator {
     private final LongSupplier clock;
     private final Download download;
     private final Set<String> base, exceptions;
-    private ThreatLimits limits;
+    private ListLimits limits;
     /** Set once at start, from the application itself. */
-    synchronized void limit(ThreatLimits value)throws IOException {
-        if(family!=SecurityFeedManifest.Family.SECURITY||limits!=null||value==null)throw new IOException("Invalid threat limits");
+    synchronized void limit(ListLimits value)throws IOException {
+        if(limits!=null||value==null)throw new IOException("Invalid list limits");
         limits=value;
     }
 
@@ -127,6 +127,10 @@ final class SecurityFeedCoordinator {
 
     private void updateLocked(String declaredSource, long sequence, long expires, int length,
                               byte[] digest, byte[] signature, SecurityRulePublication.Inputs inputs, DelegatedFeedTrust successor) throws IOException {
+        updateLocked(declaredSource,sequence,expires,length,digest,signature,inputs,successor,endpoint);
+    }
+    private void updateLocked(String declaredSource, long sequence, long expires, int length,
+                              byte[] digest, byte[] signature, SecurityRulePublication.Inputs inputs, DelegatedFeedTrust successor, String route) throws IOException {
         RuleParser.checkInterrupted();
         byte[] hash = digest == null ? null : digest.clone();
         byte[] sig = signature == null ? null : signature.clone();
@@ -135,9 +139,13 @@ final class SecurityFeedCoordinator {
         SecurityFeedManifest m = SecurityFeedManifest.verify(family,source, key, store.floor(), now,
                 declaredSource, sequence, expires, length, hash, sig);
         // Authentication and rollback-floor parsing can take time; recheck before opening the connection.
-        requireScope(m,clock.getAsLong(),successor!=null?successor:store.trust());
+        DelegatedFeedTrust covering=successor!=null?successor:store.trust();
+        requireScope(m,clock.getAsLong(),covering);
+        // The root did not read this list: without the limits of the phone it is not admissible at all.
+        boolean unread=covering!=null&&covering.open();
+        if(unread&&limits==null)throw new IOException("Open mandate without limits");
         RuleParser.checkInterrupted();
-        byte[] body = download.fetch(endpoint, m);
+        byte[] body = download.fetch(route, m);
         if (body == null || body.length != length) throw new IOException("Invalid security download length");
         body = body.clone();
         try {
@@ -150,6 +158,10 @@ final class SecurityFeedCoordinator {
             // Final merged capacity is checked by the runtime before any future publication.
             ScopedAdvertisingFeed.Parsed parsed=ScopedAdvertisingFeed.signed(body);
             SecurityDomainFeed.validateCapacity(parsed.suffix,exceptions,Collections.emptySet(),Collections.emptySet(),parsed.exact.size());
+            if(unread){
+                SecurityFeedStore.Last last=store.last();
+                limits.checkAds(last==null?null:last.exact,last==null?null:last.domains,parsed.exact,parsed.suffix,last==null?0:clock.getAsLong()-last.written);
+            }
         } else {
             Set<String> names=SecurityDomainFeed.read(new ByteArrayInputStream(body));
             SecurityDomainFeed.validateCapacity(inputs == null ? base : inputs.originalDeny, inputs == null ? exceptions : inputs.allow,
@@ -224,6 +236,13 @@ final class SecurityFeedCoordinator {
     /** The mandate route is consulted only when the current mandate cannot authorize the
      * announced feed. Any refusal leaves the stored feed, floor and mandate untouched. */
     synchronized RenewalResult renewAdvertising(SecurityManifestWire.Declaration declaration,MandateSource mandates)throws IOException {
+        return renewAdvertising(declaration,mandates,endpoint);
+    }
+    /** True once this phone holds a list of the automatic route: the former route is then behind it for ever. */
+    synchronized boolean automatic()throws IOException {
+        DelegatedFeedTrust trust=store.trust();return trust!=null&&trust.open();
+    }
+    synchronized RenewalResult renewAdvertising(SecurityManifestWire.Declaration declaration,MandateSource mandates,String route)throws IOException {
         if(family!=SecurityFeedManifest.Family.ADVERTISING||declaration.family!=family)
             throw new IOException("Wrong advertising renewal family");
         RuleParser.checkInterrupted();
@@ -251,7 +270,7 @@ final class SecurityFeedCoordinator {
                 }
             }
             updateLocked(declaration.source,declaration.sequence,declaration.expires,declaration.length,
-                    declaration.digest(),declaration.signature(),null,successor);
+                    declaration.digest(),declaration.signature(),null,successor,route);
             return RenewalResult.UPDATED;
         }
     }

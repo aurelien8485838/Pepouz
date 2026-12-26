@@ -13,6 +13,10 @@ final class DelegatedFeedTrust {
     private static final String SCOPED_HEADER="pepouze.feed-delegation.v2";
     private static final long MAX_SCOPE_MS=90L*24*60*60*1000;
     private static final long MAX_GENERATIONS=8;
+    /** V3: the root no longer fixes the list itself. Any list it covers must also pass ListLimits on the phone. */
+    private static final String OPEN_HEADER="pepouze.feed-delegation.v3";
+    private static final long MAX_OPEN_MS=1100L*24*60*60*1000, MAX_OPEN_GENERATIONS=5000;
+    private static final byte[] OPEN=new byte[32];
     private final SecurityFeedManifest.Family family;
     private final String source;
     private final PublicKey key;
@@ -104,12 +108,14 @@ final class DelegatedFeedTrust {
     static byte[] canonicalV2(SecurityFeedManifest.Family family,String source,PublicKey key,long epoch,
             long floor,long issued,long expires,byte[] digest,long minimum,long maximum)throws IOException{
         rsa(key);
+        // The empty digest is the mark of an open mandate: no list can have it, and it can never pass for a fixed one.
+        boolean open=digest!=null&&java.util.Arrays.equals(digest,OPEN);
         if(family!=SecurityFeedManifest.Family.ADVERTISING||!"adaway".equals(source)||epoch<=0||floor<0||
-                issued<0||expires<=issued||expires-issued>MAX_SCOPE_MS||
-                digest==null||digest.length!=32||minimum<=floor||maximum<minimum||maximum-minimum>=MAX_GENERATIONS)
+                issued<0||expires<=issued||expires-issued>(open?MAX_OPEN_MS:MAX_SCOPE_MS)||
+                digest==null||digest.length!=32||minimum<=floor||maximum<minimum||maximum-minimum>=(open?MAX_OPEN_GENERATIONS:MAX_GENERATIONS))
             throw new IOException("Invalid scoped delegation fields");
         try{
-            return (SCOPED_HEADER+"\n"+family.header+"\n"+source+"\n"+epoch+"\n"+floor+"\n"+issued+"\n"+expires+"\n"+
+            return ((open?OPEN_HEADER:SCOPED_HEADER)+"\n"+family.header+"\n"+source+"\n"+epoch+"\n"+floor+"\n"+issued+"\n"+expires+"\n"+
                 hex(hash(key.getEncoded()))+"\n"+hex(digest)+"\n"+minimum+"\n"+maximum+"\n").getBytes(StandardCharsets.US_ASCII);
         }catch(GeneralSecurityException e){throw new IOException(e);}
     }
@@ -139,7 +145,7 @@ final class DelegatedFeedTrust {
         byte[] snapshot=message.clone();
         for(byte v:snapshot)if(v!='\n'&&(v<32||v>126))throw new IOException("Invalid scoped character");
         String[] fields=new String(snapshot,StandardCharsets.US_ASCII).split("\n",-1);
-        if(fields.length!=12||!SCOPED_HEADER.equals(fields[0])||family==null||!family.header.equals(fields[1])||
+        if(fields.length!=12||!SCOPED_HEADER.equals(fields[0])&&!OPEN_HEADER.equals(fields[0])||family==null||!family.header.equals(fields[1])||
                 !fields[2].equals(source)||!fields[11].isEmpty())
             throw new IOException("Invalid scoped delegation envelope");
         try{
@@ -160,6 +166,7 @@ final class DelegatedFeedTrust {
     }
 
     boolean scoped(){return scopedDigest!=null;}
+    boolean open(){return scoped()&&java.util.Arrays.equals(scopedDigest,OPEN);}
 
     /** Canonical scope followed by its root signature in one bounded line. */
     byte[] mandate()throws IOException{
@@ -211,7 +218,7 @@ final class DelegatedFeedTrust {
         }catch(GeneralSecurityException e){throw new IOException(e);}
     }
     private void requireCorpusAndSequence(long sequence,byte[] digest)throws IOException{
-        if(scoped()&&(sequence<minimum||sequence>maximum||digest==null||!MessageDigest.isEqual(scopedDigest,digest)))
+        if(scoped()&&(sequence<minimum||sequence>maximum||digest==null||!open()&&!MessageDigest.isEqual(scopedDigest,digest)))
             throw new IOException("Feed exceeds signed corpus or sequence scope");
     }
     /** Timeless authenticated store check: expired records retain the floor,

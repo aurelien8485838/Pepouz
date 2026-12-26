@@ -129,10 +129,18 @@ final class SignedFeedBootstrap {
             return new Configuration(null,profile,rootPin,scopePin,previousDirectPin,mandate);
         }
         /** Adds the independent threat list. Its public key comes with the application and is replaced only by an update of it;
-         * what the list may do is bounded by ThreatLimits, not by the signature alone. */
+         * what the list may do is bounded by ListLimits, not by the signature alone. */
         Configuration withThreats(Profile threats){
             if(security!=null||threats==null||threats.delegation!=null)throw new IllegalArgumentException("Invalid threat profile");
-            return new Configuration(threats,advertising,rootPin,scopePin,previousDirectPin,mandate);
+            Configuration next=new Configuration(threats,advertising,rootPin,scopePin,previousDirectPin,mandate);
+            next.automatic=automatic;return next;
+        }
+        private String[] automatic;
+        /** Adds the automatic advertising route: list, manifest, root-signed open mandate. Bounded by ListLimits. */
+        Configuration withAutomaticAdvertising(String body,String manifest,String openMandate){
+            if(rootPin==null||automatic!=null||body==null||manifest==null||openMandate==null)throw new IllegalArgumentException("Invalid automatic route");
+            Configuration next=new Configuration(security,advertising,rootPin,scopePin,previousDirectPin,mandate);
+            next.automatic=new String[]{body,manifest,openMandate};return next;
         }
         private Profile resolveAdvertising(ExperimentalFeedBootstrap.Assets assets,long now)throws IOException{
             if(rootPin==null)return advertising;
@@ -206,6 +214,8 @@ final class SignedFeedBootstrap {
         if(s!=null)validate(s,routes);validate(a,routes);
         String mandate=configuration.mandate;
         if(mandate!=null&&!routes.add(route(mandate)))throw new IOException("Distinct signed distribution routes required");
+        String[] automatic=configuration.automatic;
+        if(automatic!=null)for(String route:automatic)if(!routes.add(route(route)))throw new IOException("Distinct signed distribution routes required");
         PublicKey sk=s==null?null:key(assets,s,SecurityFeedManifest.Family.SECURITY);
         PublicKey ak=key(assets,a,SecurityFeedManifest.Family.ADVERTISING);
         if(sk!=null&&((RSAPublicKey)sk).getModulus().equals(((RSAPublicKey)ak).getModulus()))
@@ -215,11 +225,15 @@ final class SignedFeedBootstrap {
         if(!Files.isDirectory(directory,LinkOption.NOFOLLOW_LINKS))throw new IOException("Invalid signed distribution directory");
         RuleRuntime runtime=new RuleRuntime(directory,s==null?null:s.source,s==null?null:s.body,sk,clock,
                 s==null?null:(requested,m)->transport.fetch(s.body,requested,m),s==null?null:s.manifest,
-                a.source,a.body,ak,(requested,m)->transport.fetch(a.body,requested,m),a.manifest,
+                a.source,a.body,ak,(requested,m)->transport.fetch(automatic!=null&&automatic[0].equals(requested)?automatic[0]:a.body,requested,m),a.manifest,
                 s==null?null:s.delegation,a.delegation);
         runtime.initializeSecurityChoice(security);
         runtime.initializeAdvertisingChoice(advertising);
-        if(s!=null&&s.delegation==null)runtime.initializeThreatLimits(ThreatLimits.read(ExperimentalFeedBootstrap.read(assets,"never-blocked.txt",32768)));
+        if(s!=null&&s.delegation==null||automatic!=null){
+            ListLimits limits=ListLimits.read(ExperimentalFeedBootstrap.read(assets,"never-blocked.txt",32768));
+            if(s!=null&&s.delegation==null)runtime.initializeThreatLimits(limits);
+            if(automatic!=null)runtime.initializeAutomaticAdvertising(automatic[0],automatic[1],()->transport.mandate(automatic[2]),limits);
+        }
         if(mandate!=null)runtime.initializeAdvertisingMandates(()->transport.mandate(mandate));
         // Seed independent empty stores from signed APK assets only. An expired or
         // missing seed is unavailable until authenticated renewal; no historical fallback.

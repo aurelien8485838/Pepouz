@@ -38,7 +38,7 @@ class Host(http.server.BaseHTTPRequestHandler):
                 "name": "Pepouz.apk", "state": "uploaded", "size": apk.stat().st_size, "digest": "sha256:" + s["digest"],
                 "browser_download_url": "https://github.com" + REPO + tag + "/Pepouz.apk"}]}).encode(),
                 Content_Type="application/json")
-        if name == "pepouz-menaces.pages.dev":
+        if name == "pepouz-listes.pages.dev":
             # The signed threat list of a rehearsal: a folder beside the state file.
             wanted = state.parent / "menaces" / pathlib.PurePosixPath(self.path).name
             return self.reply(200, wanted.read_bytes(), Content_Type="text/plain; charset=utf-8") if wanted.is_file() else self.reply(404)

@@ -128,8 +128,18 @@ final class RuleRuntime {
         finally{replacing=false;}
     }
 
+    // Null unless an approved build knows a second, automatic advertising route.
+    private String automaticBody,automaticManifest;
+    private SecurityFeedCoordinator.MandateSource automaticMandates;
+    /** Initialization only. The former route stays the fallback until a root-signed open mandate has been received. */
+    synchronized void initializeAutomaticAdvertising(String body,String manifest,SecurityFeedCoordinator.MandateSource mandates,ListLimits limits)throws IOException {
+        if(advertisingCoordinator==null||installed!=null||replacing||automaticManifest!=null)throw new IOException("Automatic route unavailable");
+        SecurityFeedTransport.authorized(body,body);SecurityFeedTransport.authorized(manifest,manifest);
+        advertisingCoordinator.limit(limits);
+        automaticBody=body;automaticMandates=Objects.requireNonNull(mandates);automaticManifest=manifest;
+    }
     /** Initialization only: what no signed threat list may do on this phone. */
-    synchronized void initializeThreatLimits(ThreatLimits limits)throws IOException {
+    synchronized void initializeThreatLimits(ListLimits limits)throws IOException {
         if(coordinator==null||installed!=null||replacing)throw new IOException("Threat limits unavailable");
         coordinator.limit(limits);
     }
@@ -349,6 +359,7 @@ final class RuleRuntime {
     byte[] downloadConfiguredManifest(SecurityFeedManifest.Family family,String requested)throws IOException {
         if(family==null)throw new IOException("Missing locally configured feed family");
         String configured=family==SecurityFeedManifest.Family.SECURITY?manifestEndpoint:advertisingManifestEndpoint;
+        if(family==SecurityFeedManifest.Family.ADVERTISING&&automaticManifest!=null&&automaticManifest.equals(requested))configured=automaticManifest;
         return SecurityFeedTransport.downloadManifest(family,configured,requested);
     }
 
@@ -384,14 +395,26 @@ final class RuleRuntime {
         replacing=true;
         try {
             gate.requireInstalled(installed);
-            byte[] envelope=Objects.requireNonNull(download).fetch(SecurityFeedManifest.Family.ADVERTISING,advertisingManifestEndpoint);
-            RuleParser.checkInterrupted();
-            SecurityManifestWire.Declaration declaration=SecurityManifestWire.decode(SecurityFeedManifest.Family.ADVERTISING,envelope);
-            SecurityFeedCoordinator.RenewalResult staged=advertisingCoordinator.renewAdvertising(declaration,advertisingMandates);
+            Objects.requireNonNull(download);
+            SecurityFeedCoordinator.RenewalResult staged=null;
+            if(automaticManifest!=null)try{
+                staged=advertisingCoordinator.renewAdvertising(advertisingDeclaration(download,automaticManifest),automaticMandates,automaticBody);
+            }catch(IOException refused){
+                // Nothing there yet, or nothing acceptable: the route signed word for word by the root still serves this phone.
+                if(refused instanceof InterruptedIOException&&!(refused instanceof java.net.SocketTimeoutException)
+                        ||Thread.currentThread().isInterrupted()||advertisingCoordinator.automatic())throw refused;
+            }
+            if(staged==null)staged=advertisingCoordinator.renewAdvertising(advertisingDeclaration(download,advertisingManifestEndpoint),advertisingMandates);
             boolean changed=applyAdvertisingRecordLocked();
             return staged==SecurityFeedCoordinator.RenewalResult.UPDATED?staged:
                     changed?SecurityFeedCoordinator.RenewalResult.RECOVERED:SecurityFeedCoordinator.RenewalResult.UNCHANGED;
         } finally { replacing=false; }
+    }
+
+    private static SecurityManifestWire.Declaration advertisingDeclaration(ManifestDownload download,String endpoint)throws IOException {
+        byte[] envelope=download.fetch(SecurityFeedManifest.Family.ADVERTISING,endpoint);
+        RuleParser.checkInterrupted();
+        return SecurityManifestWire.decode(SecurityFeedManifest.Family.ADVERTISING,envelope);
     }
 
     /** Recover the latest authenticated advertising record without downloading or persisting

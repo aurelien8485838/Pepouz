@@ -17,7 +17,7 @@ sha() { sha256sum "$1" | cut -d' ' -f1; }
 # One certificate authority, known to the emulator only.
 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -keyout "$work/ca.key" -out "$work/ca.crt" -subj "/CN=Disposable rehearsal authority" -addext basicConstraints=critical,CA:TRUE 2>/dev/null
 openssl req -newkey rsa:2048 -nodes -keyout "$work/h.key" -out "$work/h.csr" -subj "/CN=api.github.com" 2>/dev/null
-printf 'subjectAltName=DNS:api.github.com,DNS:github.com,DNS:release-assets.githubusercontent.com,DNS:pepouz-menaces.pages.dev\n' > "$work/ext"
+printf 'subjectAltName=DNS:api.github.com,DNS:github.com,DNS:release-assets.githubusercontent.com,DNS:pepouz-listes.pages.dev\n' > "$work/ext"
 openssl x509 -req -in "$work/h.csr" -CA "$work/ca.crt" -CAkey "$work/ca.key" -CAcreateserial -days 2 -extfile "$work/ext" -out "$work/h.crt" 2>/dev/null
 echo '{"status":404}' > "$work/state"
 # Some runner images already serve port 443: without our stand-in host, every update check below would fail for no reason.
@@ -27,7 +27,7 @@ sudo python3 scripts/fake-release-host.py "$work/state" "$work/h.crt" "$work/h.k
 sudo apt-get update -qq; sudo apt-get install -y -qq dnsmasq-base imagemagick > /dev/null
 up="$(resolvectl dns 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+){3}' | head -1)"
 sudo dnsmasq --no-daemon --no-resolv --no-hosts --listen-address=127.0.0.1 --bind-interfaces --server="${up:-1.1.1.1}" \
-  --address=/security.cloudflare-dns.com/1.1.1.2 --address=/livebox.home/192.168.1.1 --address=/imprimante/192.168.1.40 --address=/api.github.com/10.0.2.2 --address=/github.com/10.0.2.2 --address=/release-assets.githubusercontent.com/10.0.2.2 --address=/pepouz-menaces.pages.dev/10.0.2.2 > "$out/dns.txt" 2>&1 &
+  --address=/security.cloudflare-dns.com/1.1.1.2 --address=/livebox.home/192.168.1.1 --address=/imprimante/192.168.1.40 --address=/api.github.com/10.0.2.2 --address=/github.com/10.0.2.2 --address=/release-assets.githubusercontent.com/10.0.2.2 --address=/pepouz-listes.pages.dev/10.0.2.2 > "$out/dns.txt" 2>&1 &
 sleep 2
 pgrep -f fake-release-host.py > /dev/null || { cat "$out/requests.txt"; echo "UPDATE_ENVIRONMENT port 443 unavailable"; exit 1; }
 
@@ -112,8 +112,8 @@ if [ -n "${THREATS_KEY:-}" ]; then
   serve() { # generation, private key, names: a second, independent writing of the signed format
     local g="$1" k="$2" m="$work/m"; shift 2; printf '%s\n' "$@" | LC_ALL=C sort > "$work/b"
     printf 'pepouze.security-feed.v1\npepouz-menaces\n%s\n%s\n%s\n%s\n' "$g" "$(( ($(date +%s) + 6*86400) * 1000 ))" "$(stat -c %s "$work/b")" "$(sha256sum "$work/b" | cut -d' ' -f1)" > "$m"
-    openssl dgst -sha256 -sign "$k" "$m" | od -An -v -tx1 | tr -d ' \n' >> "$m"; echo >> "$m"; mv "$work/b" "$work/menaces/menaces.txt"; mv "$m" "$work/menaces/manifeste.txt"; }
-  given() { grep -c 'pepouz-menaces.pages.dev/manifeste' "$out/requests.txt"; }
+    openssl dgst -sha256 -sign "$k" "$m" | od -An -v -tx1 | tr -d ' \n' >> "$m"; echo >> "$m"; mv "$work/b" "$work/menaces/menaces.txt"; mv "$m" "$work/menaces/menaces-manifeste.txt"; }
+  given() { grep -c 'pepouz-listes.pages.dev/menaces-manifeste' "$out/requests.txt"; }
   again() { local n; n="$(given)"; open; tap 'Réglages'; sleep 2; tap 'Mises à jour'; for i in $(seq 1 20); do [ "$(given)" -gt "$n" ] && break; sleep 2; done; fact "$1-demandee" "$(if [ "$(given)" -gt "$n" ]; then echo yes; else echo no; fi)"; sleep 8; }
   openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$work/foreign.pem" 2>/dev/null
   serve 1 "$THREATS_KEY" debian.org
