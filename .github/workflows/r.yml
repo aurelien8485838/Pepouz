@@ -1,5 +1,5 @@
 name: Reception de la liste en ligne par la version publiee
-on: {push: {branches: [codex/reception-3]}}
+on: {push: {branches: [codex/reception-4]}}
 permissions: {contents: read}
 jobs:
   r:

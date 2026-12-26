@@ -54,8 +54,8 @@ crashes() { adb logcat -d -b crash 2>/dev/null | grep -c "$pkg"; }
 
 adb install -r "$apk"; adb shell dumpsys package "$pkg" | grep -m1 versionName
 adb shell appops set "$pkg" ACTIVATE_VPN allow; adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS 2>/dev/null
-echo "SANS_PEPOUZ pbstck=$(resolves cdn.pbstck.com) doubleclick=$(resolves ad.doubleclick.net)"
+echo "SANS_PEPOUZ tblcontent=$(resolves api.tblcontent.com) notifpush=$(resolves notifpush.com) cmp=$(resolves cmp.quantcast.com) pbstck=$(resolves cdn.pbstck.com) doubleclick=$(resolves ad.doubleclick.net)"
 open; tap 'Activer ma protection' > /dev/null; echo "TUNNEL $(tunnel 20)"
-for i in $(seq 1 20); do echo "ESSAI $i pbstck=$(resolves cdn.pbstck.com) smilewanted=$(resolves prebid.smilewanted.com) doubleclick=$(resolves ad.doubleclick.net) example=$(resolves example.com)"; [ "$(resolves cdn.pbstck.com)" = no ] && break; sleep 15; done
-for n in example.com www.lemonde.fr www.20minutes.fr gate.first-id.fr www.impots.gouv.fr www.airfrance.fr accounts.google.com; do echo "OUVERT $n $(retry $n 3)"; done
+for i in $(seq 1 20); do echo "ESSAI $i tblcontent=$(resolves api.tblcontent.com) notifpush=$(resolves notifpush.com) pbstck=$(resolves cdn.pbstck.com) smilewanted=$(resolves prebid.smilewanted.com) doubleclick=$(resolves ad.doubleclick.net) example=$(resolves example.com)"; [ "$(resolves api.tblcontent.com)" = no ] && [ "$(resolves notifpush.com)" = no ] && break; sleep 15; done
+for n in cmp.quantcast.com ads.google.com s.click.aliexpress.com buy.tinypass.com h.online-metrix.net tags.tiqcdn.com geolocation.onetrust.com cdn.tagcommander.com example.com www.lemonde.fr www.20minutes.fr gate.first-id.fr www.impots.gouv.fr www.airfrance.fr accounts.google.com; do echo "OUVERT $n $(retry $n 3)"; done
 echo "PLANTAGES $(crashes)"
