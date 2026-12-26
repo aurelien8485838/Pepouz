@@ -1,6 +1,7 @@
 # Pépouz’ — blocage renforcé. Rédigé par Le Dépanneur Numérique, d’après nos visites de sites français.
 # Ces adresses servent à la fois à la publicité ou à la mesure et à un morceau de certains sites.
 # Bloquées seulement si l’utilisateur active le réglage. Jamais ici : paiement, connexion, contrôle antirobot, fenêtre de consentement.
+# Mesuré le 26 décembre 2026 : bloquer first-id.fr rend Sud Ouest, Charente Libre et L’Express entièrement vides. Retiré.
 # Gestionnaires de balises : ils appellent publicité et mesure, parfois aussi une partie de la page
 e:assets.adobedtm.com
 e:cdn.tagcommander.com
@@ -22,7 +23,6 @@ e:static.klaviyo.com
 e:syndication.x.com
 e:track-eu1.hubspot.com
 s:abtasty.com
-s:first-id.fr
 s:hs-analytics.net
 s:kameleoon.eu
 s:kameleoon.io
